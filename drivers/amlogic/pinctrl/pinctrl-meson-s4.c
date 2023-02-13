@@ -1023,7 +1023,7 @@ static struct meson_pmx_func meson_s4_periphs_functions[] = {
 };
 
 static struct meson_bank meson_s4_periphs_banks[] = {
-	/*      name  first        last    irq  pullen  pull  dir  out  in */
+	/*      name  first       last    pullen  pull  dir  out   in   ds */
 	BANK_DS("B", GPIOB_0,    GPIOB_13,
 		0x63,  0,  0x64,  0,  0x62, 0,  0x61, 0,  0x60, 0, 0x67, 0),
 	BANK_DS("C", GPIOC_0,    GPIOC_7,
