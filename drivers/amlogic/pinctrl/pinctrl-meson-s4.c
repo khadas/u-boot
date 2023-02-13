@@ -1023,13 +1023,13 @@ static struct meson_pmx_func meson_s4_periphs_functions[] = {
 };
 
 static struct meson_bank meson_s4_periphs_banks[] = {
-	/*      name  first       last    pullen  pull  dir  out   in   ds */
-	BANK_DS("E", GPIOE_0,    GPIOE_1,
-		0x43,  0,  0x44,  0,  0x42, 0,  0x41, 0,  0x40, 0, 0x47, 0),
+	/*      name  first        last    irq  pullen  pull  dir  out  in */
 	BANK_DS("B", GPIOB_0,    GPIOB_13,
 		0x63,  0,  0x64,  0,  0x62, 0,  0x61, 0,  0x60, 0, 0x67, 0),
 	BANK_DS("C", GPIOC_0,    GPIOC_7,
 		0x53,  0,  0x54,  0,  0x52, 0,  0x51, 0,  0x50, 0, 0x57, 0),
+	BANK_DS("E", GPIOE_0,    GPIOE_1,
+		0x43,  0,  0x44,  0,  0x42, 0,  0x41, 0,  0x40, 0, 0x47, 0),
 	BANK_DS("D", GPIOD_0,    GPIOD_11,
 		0x33,  0,  0x34,  0,  0x32, 0,  0x31, 0,  0x30, 0, 0x37, 0),
 	BANK_DS("H", GPIOH_0,    GPIOH_11,
@@ -1068,6 +1068,7 @@ static int meson_s4_parse_dt_extra(struct meson_pinctrl *pc)
 
 static struct meson_pinctrl_data meson_s4_periphs_pinctrl_data = {
 	.name		= "periphs-banks",
+	.pin_base	= 0,
 	.groups		= meson_s4_periphs_groups,
 	.funcs		= meson_s4_periphs_functions,
 	.banks		= meson_s4_periphs_banks,
