@@ -125,8 +125,19 @@ SECTIONS
 	. = ALIGN(4096);
 	__RO_END__ = .;
 
+#ifdef CONFIG_AML_UASAN
+	/* uasan global register */
+	.init_array :
+	{
+		__init_array_start = .;
+		KEEP(*(.init_array))
+		__init_array_end = .;
+	}
+#endif
+
 	. = ALIGN(4096);
 	__DATA_START__ = .;
+
 	. = ALIGN(8);
 	.data : {
 		*(.data*)

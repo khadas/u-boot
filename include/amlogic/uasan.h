@@ -42,7 +42,7 @@
 
 #define UASAN_STACK_SIZE		(256 * 1024)
 
-#define UASAN_UBOOT_SIZE		(256 * 1024 * 1024UL)
+#define UASAN_UBOOT_SIZE		(288 * 1024 * 1024UL)
 
 #ifndef __ASSEMBLY__
 

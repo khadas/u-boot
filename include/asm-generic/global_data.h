@@ -28,6 +28,10 @@
 #include <linux/build_bug.h>
 #include <asm-offsets.h>
 
+#ifdef CONFIG_AML_UASAN
+#include <amlogic/uasan.h>
+#endif
+
 struct acpi_ctx;
 struct driver_rt;
 struct upl;
@@ -441,6 +445,17 @@ struct global_data {
 	 * @upl: Universal Payload-handoff information
 	 */
 	struct upl *upl;
+#endif
+#ifdef CONFIG_AML_UASAN
+	int	      uasan_enabled;
+	int	      in_asan_report;
+	unsigned long use_mem_end;
+	unsigned long use_mem_size;
+	unsigned long phy_mem_low;
+	unsigned long phy_mem_high;
+	unsigned long shadow_addr;
+	unsigned long shadow_size;
+	unsigned long section_red_zones[SECTION_RED_ZONE_NUM];
 #endif
 };
 #ifndef DO_DEPS_ONLY
