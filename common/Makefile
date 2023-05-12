@@ -16,6 +16,9 @@ obj-$(CONFIG_AUTOBOOT) += autoboot.o
 obj-$(CONFIG_BUTTON_CMD) += button_cmd.o
 obj-y += version.o
 
+UASAN_SANITIZE_board_f.o := n
+UASAN_SANITIZE_dlmalloc.o := n
+
 # # boards
 obj-y += board_f.o
 obj-y += board_r.o

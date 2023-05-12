@@ -133,6 +133,7 @@ i3c_bus_to_i3c_master(struct i3c_bus *i3cbus)
 	return container_of(i3cbus, struct i3c_master_controller, bus);
 }
 
+#ifndef CONFIG_AML_UASAN
 static int i3c_device_match(struct udevice *dev, struct driver *drv)
 {
 	struct i3c_device *i3cdev;
@@ -176,6 +177,7 @@ struct bus_type i3c_bus_type = {
 	.probe = i3c_device_probe,
 	.remove = i3c_device_remove,
 };
+#endif
 
 static enum i3c_addr_slot_status
 i3c_bus_get_addr_slot_status(struct i3c_bus *bus, u16 addr)

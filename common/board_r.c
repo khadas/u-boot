@@ -220,6 +220,10 @@ static int initr_malloc(void)
 	 */
 	start = gd->relocaddr - TOTAL_MALLOC_LEN;
 	gd_set_malloc_start(start);
+#ifdef CONFIG_AML_UASAN
+	/* skip red zone size */
+	start -= MEM_SECTION_RED_ZONE_SIZE;
+#endif
 	mem_malloc_init(start, TOTAL_MALLOC_LEN);
 	return 0;
 }

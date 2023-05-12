@@ -174,5 +174,14 @@ __weak int arm_reserve_mmu(void)
 	}
 #endif
 
+#ifdef CONFIG_AML_UASAN
+	extern void record_section_red_zone(unsigned long addr);
+	/* insert red zone */
+	printf("\n[UASAN] reserve [%08lx - %08lx] for mmu\n",
+		gd->start_addr_sp, gd->start_addr_sp + gd->arch.tlb_size);
+	gd->start_addr_sp -= MEM_SECTION_RED_ZONE_SIZE;
+	record_section_red_zone(gd->start_addr_sp);
+#endif
+
 	return 0;
 }

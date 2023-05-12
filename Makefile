@@ -2059,6 +2059,10 @@ ifneq ($(KBUILD_SRC),)
 	fi;
 endif
 
+ifdef CONFIG_AML_UASAN
+	echo "#define CONFIG_AML_UASAN 1"  >> $(config_h)
+endif
+
 # prepare2 creates a makefile if using a separate output directory
 prepare2: prepare3 outputmakefile cfg
 
