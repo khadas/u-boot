@@ -78,7 +78,9 @@
 #ifdef CONFIG_AMLOGIC_ENV_ENCRYPT
 #include <amlogic/env_encrypt.h>
 #endif
-
+#ifdef CONFIG_ARMV8_MULTIENTRY
+#include <asm/arch-meson/smp.h>
+#endif
 DECLARE_GLOBAL_DATA_PTR;
 
 ulong monitor_flash_len;
@@ -286,7 +288,9 @@ static int initr_dm_devices(void)
 		if (ret)
 			return ret;
 	}
-
+#ifdef CONFIG_ARMV8_MULTIENTRY
+	cpu_smp_init_r();
+#endif
 	return 0;
 }
 

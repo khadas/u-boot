@@ -51,6 +51,9 @@
 #include <linux/errno.h>
 #include <linux/log2.h>
 #include <linux/string.h>
+#ifdef CONFIG_ARMV8_MULTIENTRY
+#include <asm/arch-meson/smp.h>
+#endif
 
 DECLARE_GLOBAL_DATA_PTR;
 
@@ -736,7 +739,9 @@ static int reserve_stacks(void)
 {
 	/* make stack pointer 16-byte aligned */
 	gd->start_addr_sp = reserve_stack_aligned(16);
-
+#ifdef CONFIG_ARMV8_MULTIENTRY
+	gd->start_addr_sp -= ((NR_CPUS - 1) * secondary_sp_size);
+#endif
 	/*
 	 * let the architecture-specific code tailor gd->start_addr_sp and
 	 * gd->irq_sp

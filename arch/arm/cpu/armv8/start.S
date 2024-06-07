@@ -63,6 +63,7 @@ _bss_end_ofs:
 	.quad	__bss_end - _start
 
 reset:
+	branch_if_slave x0, skip_bl33z
 	/* Allow the board to save important registers */
 #if CONFIG_IS_ENABLED(AMLOGIC_RAMDUMP)
 	/* jump to bl33z */

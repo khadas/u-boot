@@ -18,7 +18,7 @@
 #define AML_VDDEE_INIT_VOLTAGE    810       // VDDEE voltage
 
 /* SMP definitions */
-#define CPU_RELEASE_ADDR		secondary_boot_func
+//#define CPU_RELEASE_ADDR		secondary_boot_func
 
 /*Distinguish whether to use efuse to adjust vddee*/
 #define CONFIG_PDVFS_ENABLE
