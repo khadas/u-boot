@@ -16,6 +16,7 @@
 extern int u_boot_hush_start(void);
 extern int parse_string_outer(const char *str, int flag);
 extern int parse_file_outer(void);
+
 int set_local_var(const char *s, int flg_export);
 #else
 static inline int u_boot_hush_start(void)
@@ -63,7 +64,7 @@ static inline int set_local_var_modern(char *s, int flg_export)
 	return 0;
 }
 #endif
-
+void release_cmd_locker(int cpu);
 void unset_local_var(const char *name);
 char *get_local_var(const char *s);
 

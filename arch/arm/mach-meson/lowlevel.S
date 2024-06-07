@@ -9,7 +9,6 @@
 #include <linux/linkage.h>
 #include <asm/gic.h>
 #include <asm/macro.h>
-#include <asm/u-boot.h>
 
 	.align 2
 ENTRY(secondary_boot_func)

@@ -123,6 +123,14 @@
 
 #endif
 
+#ifdef CONFIG_ARMV8_MULTIENTRY
+#include <spinlock.h>
+#include <asm/arch-meson/smp.h>
+static spin_lock_t cmd_lock = {.lock = UNLOCK };
+static int lock_holder = -1;
+static int lock_depth;
+#endif
+
 #ifdef __U_BOOT__
 DECLARE_GLOBAL_DATA_PTR;
 
@@ -856,6 +864,14 @@ static int builtin_not_written(struct child_prog *child)
 {
 	printf("builtin_%s not written\n",child->argv[0]);
 	return EXIT_FAILURE;
+}
+#endif
+
+#ifdef CONFIG_ARMV8_MULTIENTRY
+void release_cmd_locker(int cpu)
+{
+	if (lock_holder == cpu)
+		spin_unlock(&cmd_lock);
 }
 #endif
 
@@ -3265,6 +3281,13 @@ int parse_string_outer(const char *s, int flag)
 		return 1;
 	if (!*s)
 		return 0;
+#ifdef CONFIG_ARMV8_MULTIENTRY
+	if (lock_holder != get_core_id() && (gd->flags & GD_FLG_SMP)) {
+		spin_lock(&cmd_lock);
+		lock_holder = get_core_id();
+	}
+	lock_depth++;
+#endif
 	if (!(p = strchr(s, '\n')) || *++p) {
 		p = xmalloc(strlen(s) + 2);
 		strcpy(p, s);
@@ -3272,14 +3295,27 @@ int parse_string_outer(const char *s, int flag)
 		setup_string_in_str(&input, p);
 		rcode = parse_stream_outer(&input, flag);
 		free(p);
+#ifndef CONFIG_ARMV8_MULTIENTRY
 		return rcode == -2 ? last_return_code : rcode;
+#endif
 	} else {
 #endif
 	setup_string_in_str(&input, s);
+
 	rcode = parse_stream_outer(&input, flag);
+#ifndef CONFIG_ARMV8_MULTIENTRY
 	return rcode == -2 ? last_return_code : rcode;
+#endif
 #ifdef __U_BOOT__
 	}
+#endif
+#ifdef CONFIG_ARMV8_MULTIENTRY
+	lock_depth--;
+	if (!lock_depth) {
+		lock_holder = -1;
+		spin_unlock(&cmd_lock);
+	}
+	return rcode == -2 ? last_return_code : rcode;
 #endif
 }
 

@@ -35,6 +35,10 @@ void malloc_stats();
 #ifdef CONFIG_AML_UASAN
 #include <amlogic/uasan.h>
 #endif
+#ifdef CONFIG_ARMV8_MULTIENTRY
+#include <spinlock.h>
+static spin_lock_t malloc_lock;
+#endif
 
 DECLARE_GLOBAL_DATA_PTR;
 
@@ -634,6 +638,9 @@ void mem_malloc_init(ulong start, ulong size)
 	      mem_malloc_end);
 #if CONFIG_IS_ENABLED(SYS_MALLOC_CLEAR_ON_INIT)
 	memset((void *)mem_malloc_start, 0x0, size);
+#endif
+#ifdef CONFIG_ARMV8_MULTIENTRY
+	spin_lock_init(&malloc_lock);
 #endif
 }
 
@@ -1327,6 +1334,9 @@ Void_t* mALLOc_impl(bytes) size_t bytes;
       set_inuse_bit_at_offset(victim, victim_size);
       check_malloced_chunk(victim, nb);
       VALGRIND_MALLOCLIKE_BLOCK(chunk2mem(victim), bytes, SIZE_SZ, false);
+#ifdef CONFIG_ARMV8_MULTIENTRY
+      spin_unlock(&malloc_lock);
+#endif
 #ifdef CONFIG_AML_UASAN
       uasan_alloc(victim, bytes);
       return chunk2mem(victim);
@@ -1360,7 +1370,9 @@ Void_t* mALLOc_impl(bytes) size_t bytes;
 	set_inuse_bit_at_offset(victim, victim_size);
 	check_malloced_chunk(victim, nb);
 	VALGRIND_MALLOCLIKE_BLOCK(chunk2mem(victim), bytes, SIZE_SZ, false);
-
+#ifdef CONFIG_ARMV8_MULTIENTRY
+	spin_unlock(&malloc_lock);
+#endif
 #ifdef CONFIG_AML_UASAN
 	uasan_alloc(victim, bytes);
 	return chunk2mem(victim);
@@ -1390,6 +1402,9 @@ Void_t* mALLOc_impl(bytes) size_t bytes;
       set_foot(remainder, remainder_size);
       check_malloced_chunk(victim, nb);
       VALGRIND_MALLOCLIKE_BLOCK(chunk2mem(victim), bytes, SIZE_SZ, false);
+#ifdef CONFIG_ARMV8_MULTIENTRY
+      spin_unlock(&malloc_lock);
+#endif
 #ifdef CONFIG_AML_UASAN
       uasan_alloc(victim, bytes);
       return chunk2mem(victim);
@@ -1405,6 +1420,9 @@ Void_t* mALLOc_impl(bytes) size_t bytes;
       set_inuse_bit_at_offset(victim, victim_size);
       check_malloced_chunk(victim, nb);
       VALGRIND_MALLOCLIKE_BLOCK(chunk2mem(victim), bytes, SIZE_SZ, false);
+#ifdef CONFIG_ARMV8_MULTIENTRY
+      spin_unlock(&malloc_lock);
+#endif
 #ifdef CONFIG_AML_UASAN
       uasan_alloc(victim, bytes);
       return chunk2mem(victim);
@@ -1466,6 +1484,9 @@ Void_t* mALLOc_impl(bytes) size_t bytes;
 	    set_foot(remainder, remainder_size);
 	    check_malloced_chunk(victim, nb);
 	    VALGRIND_MALLOCLIKE_BLOCK(chunk2mem(victim), bytes, SIZE_SZ, false);
+#ifdef CONFIG_ARMV8_MULTIENTRY
+	    spin_unlock(&malloc_lock);
+#endif
 #ifdef CONFIG_AML_UASAN
 	    uasan_alloc(victim, bytes);
 	    return chunk2mem(victim);
@@ -1480,6 +1501,9 @@ Void_t* mALLOc_impl(bytes) size_t bytes;
 	    unlink(victim, bck, fwd);
 	    check_malloced_chunk(victim, nb);
 	    VALGRIND_MALLOCLIKE_BLOCK(chunk2mem(victim), bytes, SIZE_SZ, false);
+#ifdef CONFIG_ARMV8_MULTIENTRY
+	    spin_unlock(&malloc_lock);
+#endif
 #ifdef CONFIG_AML_UASAN
 	    uasan_alloc(victim, bytes);
 	    return chunk2mem(victim);
@@ -1538,8 +1562,15 @@ Void_t* mALLOc_impl(bytes) size_t bytes;
 
     /* Try to extend */
     malloc_extend_top(nb);
-    if ( (remainder_size = chunksize(top) - nb) < (long)MINSIZE)
+#ifdef CONFIG_ARMV8_MULTIENTRY
+    if ((remainder_size = chunksize(top) - nb) < (long)MINSIZE) {
+      spin_unlock(&malloc_lock);
       return NULL; /* propagate failure */
+    }
+#else
+    if ((remainder_size = chunksize(top) - nb) < (long)MINSIZE)
+      return NULL; /* propagate failure */
+#endif
   }
 
   victim = top;
@@ -1548,6 +1579,9 @@ Void_t* mALLOc_impl(bytes) size_t bytes;
   set_head(top, remainder_size | PREV_INUSE);
   check_malloced_chunk(victim, nb);
   VALGRIND_MALLOCLIKE_BLOCK(chunk2mem(victim), bytes, SIZE_SZ, false);
+#ifdef CONFIG_ARMV8_MULTIENTRY
+  spin_unlock(&malloc_lock);
+#endif
 #ifdef CONFIG_AML_UASAN
   uasan_alloc(victim, bytes);
   return chunk2mem(victim);
@@ -1606,6 +1640,9 @@ void fREe_impl(mem) Void_t* mem;
 
   if (mem == NULL)                              /* free(0) has no effect */
     return;
+#ifdef CONFIG_ARMV8_MULTIENTRY
+  spin_lock(&malloc_lock);
+#endif
 
   p = mem2chunk(mem);
   hd = p->size;
@@ -1646,6 +1683,9 @@ void fREe_impl(mem) Void_t* mem;
     top = p;
     if ((unsigned long)(sz) >= (unsigned long)trim_threshold)
       malloc_trim(top_pad);
+#ifdef CONFIG_ARMV8_MULTIENTRY
+    spin_unlock(&malloc_lock);
+#endif
     return;
   }
 
@@ -1682,6 +1722,9 @@ void fREe_impl(mem) Void_t* mem;
   set_foot(p, sz);
   if (!islr)
     frontlink(p, sz, idx, bck, fwd);
+#ifdef CONFIG_ARMV8_MULTIENTRY
+  spin_unlock(&malloc_lock);
+#endif
 }
 
 /*
@@ -1719,6 +1762,37 @@ void fREe_impl(mem) Void_t* mem;
 */
 
 STATIC_IF_MCHECK
+#ifdef CONFIG_ARMV8_MULTIENTRY
+Void_t* rEALLOc_impl(Void_t* oldmem, size_t bytes)
+{
+  void *new;
+  mchunkptr oldp;
+  size_t oldsize;
+
+  if (bytes <= 0)
+    return NULL;
+  if (bytes < ARCH_DMA_MINALIGN)
+    bytes = ARCH_DMA_MINALIGN;
+
+  if (!oldmem)
+    return mALLOc(bytes);
+
+  oldp = mem2chunk(oldmem);
+  oldsize = chunksize(oldp);
+
+  new = mALLOc(bytes);
+  if (!new)
+    return NULL;
+
+  if (oldsize > bytes)
+    memcpy(new, oldmem, bytes);
+  else
+    memcpy(new, oldmem, oldsize);
+
+  fREe(oldmem);
+  return new;
+}
+#else
 #if __STD_C
 Void_t* rEALLOc_impl(Void_t* oldmem, size_t bytes)
 #else
@@ -1981,6 +2055,7 @@ Void_t* rEALLOc_impl(oldmem, bytes) Void_t* oldmem; size_t bytes;
   return chunk2mem(newp);
 #endif
 }
+#endif
 
 /*
 
