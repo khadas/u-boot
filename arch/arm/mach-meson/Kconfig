@@ -69,6 +69,13 @@ config MESON_T6D
 	help
 	  Select this if your SoC is an T950D5
 
+config MESON_T6W
+	bool "T6W"
+	select ARM64
+	select DM
+	select DM_SERIAL
+	help
+		Support Amlogic Meson T6W
 
 endchoice
 

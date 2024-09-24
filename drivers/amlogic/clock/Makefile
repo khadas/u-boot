@@ -2,3 +2,4 @@
 #
 obj-y += clk.o
 obj-$(CONFIG_CLK_MESON_T6D) += clk_meson_t6d.o clk_measure.o
+obj-$(CONFIG_CLK_MESON_T6W) += clk_meson_t6w.o clk_measure.o
