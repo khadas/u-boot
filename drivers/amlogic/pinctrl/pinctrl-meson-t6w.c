@@ -3,7 +3,6 @@
  * Copyright (c) 2024 Amlogic, Inc. All rights reserved.
  */
 
-#include <common.h>
 #include <dm.h>
 #include <dm/pinctrl.h>
 #include <dt-bindings/amlogic/gpio/meson-t6w-gpio.h>
@@ -45,7 +44,7 @@ static struct meson_pinctrl_data meson_t6w_analog_pinctrl_data = {
 	.num_groups	= ARRAY_SIZE(meson_t6w_analog_groups),
 	.num_funcs	= ARRAY_SIZE(meson_t6w_analog_functions),
 	.num_banks	= ARRAY_SIZE(meson_t6w_analog_banks),
-	.gpio_driver	= &meson_axg_gpio_driver,
+	.gpio_driver	= DM_DRIVER_REF(meson_axg_gpio),
 	.pmx_data	= &meson_t6w_analog_pmx_banks_data,
 };
 
@@ -1927,7 +1926,7 @@ static struct meson_pinctrl_data meson_t6w_periphs_pinctrl_data = {
 	.num_groups	= ARRAY_SIZE(meson_t6w_periphs_groups),
 	.num_funcs	= ARRAY_SIZE(meson_t6w_periphs_functions),
 	.num_banks	= ARRAY_SIZE(meson_t6w_periphs_banks),
-	.gpio_driver	= &meson_axg_gpio_driver,
+	.gpio_driver	= DM_DRIVER_REF(meson_axg_gpio),
 	.pmx_data	= &meson_t6w_periphs_pmx_banks_data,
 	.parse_dt	= meson_t6w_parse_dt_extra,
 };
