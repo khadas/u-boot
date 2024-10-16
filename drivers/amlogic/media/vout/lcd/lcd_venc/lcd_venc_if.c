@@ -190,10 +190,10 @@ int lcd_venc_probe(struct aml_lcd_data_s *pdata)
 
 	if (!pdata)
 		return -1;
-
 	switch (pdata->chip_type) {
-#if defined(CONFIG_MESON_T6D)
+#if defined(CONFIG_MESON_T6D) || defined(CONFIG_MESON_T6W)
 	case LCD_CHIP_T6D:
+	case LCD_CHIP_T6W:
 		ret = lcd_venc_op_init_t6d(&lcd_venc_op);
 		break;
 #endif

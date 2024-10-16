@@ -238,6 +238,7 @@ defined(CONFIG_STORE_COMPATIBLE)
 #define AML_VPU_CLK_LEVEL_DFT 10
 
 /* LCD */
+#define CONFIG_AML_LCD_PXP 1
 
 /* osd */
 #define OSD_SCALE_ENABLE
