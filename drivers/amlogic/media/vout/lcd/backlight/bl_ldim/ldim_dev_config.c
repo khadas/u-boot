@@ -271,16 +271,24 @@ static int ldim_dev_get_config_from_dts(struct ldim_dev_driver_s *dev_drv,
 	case LDIM_DEV_TYPE_SPI:
 		/* get spi config */
 		propdata = (char *)fdt_getprop(dt_addr, child_offset, "spi_bus_num", NULL);
-		if (!propdata)
+		if (!propdata) {
 			LDIMERR("failed to get spi_bus_num\n");
-		else
-			dev_drv->spi_info.bus_num = be32_to_cpup((u32 *)propdata);
+		} else {
+			temp = be32_to_cpup((u32 *)propdata);
+			dev_drv->spi_info.bus_num[0] = temp & 0xf;
+			dev_drv->spi_info.bus_num[1] = (temp >> 4) & 0xf;
+			if (dev_drv->spi_info.bus_num[1])
+				dev_drv->spi_info.spi_dev_num = 2;
+		}
 
 		propdata = (char *)fdt_getprop(dt_addr, child_offset, "spi_chip_select", NULL);
-		if (!propdata)
+		if (!propdata) {
 			LDIMERR("failed to get spi_chip_select\n");
-		else
-			dev_drv->spi_info.chip_select = be32_to_cpup((u32 *)propdata);
+		} else {
+			temp = be32_to_cpup((u32 *)propdata);
+			dev_drv->spi_info.chip_select[0] = temp & 0xf;
+			dev_drv->spi_info.chip_select[1] = (temp >> 4) & 0xf;
+		}
 
 		propdata = (char *)fdt_getprop(dt_addr, child_offset, "spi_max_frequency", NULL);
 		if (!propdata)
@@ -295,12 +303,12 @@ static int ldim_dev_get_config_from_dts(struct ldim_dev_driver_s *dev_drv,
 			dev_drv->spi_info.mode = be32_to_cpup((u32 *)propdata);
 
 		if (lcd_debug_print_flag & LCD_DBG_PR_BL_NORMAL) {
-			LDIMPR("spi bus_num=%d, chip_select=%d",
-			       dev_drv->spi_info.bus_num,
-			       dev_drv->spi_info.chip_select);
-			LDIMPR("max_frequency=%d, mode=%d\n",
+			LDIMPR("spi bus_num=%d:%d, chip_select=%d:%d",
+				dev_drv->spi_info.bus_num[0], dev_drv->spi_info.bus_num[1],
+				dev_drv->spi_info.chip_select[0], dev_drv->spi_info.chip_select[1]);
+			LDIMPR("max_frequency=%d, mode=%d, spi_dev_num:%d\n",
 			       dev_drv->spi_info.max_speed_hz,
-			       dev_drv->spi_info.mode);
+			       dev_drv->spi_info.mode, dev_drv->spi_info.spi_dev_num);
 		}
 
 		propdata = (char *)fdt_getprop(dt_addr, child_offset, "spi_cs_delay", NULL);
@@ -616,17 +624,25 @@ int ldim_dev_get_config_from_json(struct ldim_dev_driver_s *dev_drv)
 	switch (dev_drv->type) {
 	case LDIM_DEV_TYPE_SPI:
 		spi_info = &dev_drv->spi_info;
-		spi_info->bus_num = json_get_obj_u32(jsp, child, "bus_number", 2);
-		spi_info->chip_select = json_get_obj_u32(jsp, child, "chip_select", 0);
+		spi_info->bus_num[0] = json_get_obj_u32(jsp, child, "bus_number", 2);
+		spi_info->bus_num[1] = json_get_obj_u32(jsp, child, "bus_number1", 0);
+		spi_info->chip_select[0] = json_get_obj_u32(jsp, child, "chip_select", 0);
+		spi_info->chip_select[1] = json_get_obj_u32(jsp, child, "chip_select1", 0);
 		spi_info->max_speed_hz = json_get_obj_u32(jsp, child, "max_frequency_hz", 3000000);
 		spi_info->mode = json_get_obj_u32(jsp, child, "spi_mode", 0);
 		dev_drv->cs_hold_delay = json_get_obj_u32(jsp, child, "cs_hold_delay_ms", 0);
 		dev_drv->cs_clk_delay = json_get_obj_u32(jsp, child, "cs_clk_delay_ms", 0);
+		if (spi_info->bus_num[1])
+			spi_info->spi_dev_num = 2;
+		else
+			spi_info->spi_dev_num = 1;
 
 		if (lcd_debug_print_flag & LCD_DBG_PR_BL_NORMAL) {
-			LDIMPR("spi bus: %d, cs:%d, max_freq:%d, mode: %d\n"
+			LDIMPR("spi_dev_num:%d, spi bus: %d:%d, cs:%d:%d, max_freq:%d, mode: %d\n"
 			       "cs_hold_dly:%dms, cs_clk_dly:%dms\n",
-			       spi_info->bus_num, spi_info->chip_select, spi_info->max_speed_hz,
+			       spi_info->spi_dev_num, spi_info->bus_num[0], spi_info->bus_num[1],
+				   spi_info->chip_select[0],  spi_info->chip_select[1],
+				   spi_info->max_speed_hz,
 			       spi_info->mode, dev_drv->cs_hold_delay, dev_drv->cs_clk_delay);
 		}
 		break;
@@ -819,6 +835,7 @@ int ldim_dev_get_config_from_ini(struct ldim_dev_driver_s *dev_drv)
 	int init_len, data_cnt, buf_size;
 	char dbg_str[160];
 	int i, dbg_str_len = 0, ret = 0;
+	struct ldim_spi_dev_info_s *spi_info;
 
 	inip = get_lcd_ini_parse_mem(0);
 	if (!inip)
@@ -841,20 +858,31 @@ int ldim_dev_get_config_from_ini(struct ldim_dev_driver_s *dev_drv)
 
 	switch (dev_drv->type) {
 	case LDIM_DEV_TYPE_SPI:
-		dev_drv->spi_info.max_speed_hz = lcd_ini_get_val(inip, psec, "if_freq", 0);
-		dev_drv->spi_info.bus_num = lcd_ini_get_val(inip, psec, "if_attr_0", 0);
-		dev_drv->spi_info.chip_select = lcd_ini_get_val(inip, psec, "if_attr_1", 0);
+		spi_info = &dev_drv->spi_info;
+		spi_info->max_speed_hz = lcd_ini_get_val(inip, psec, "if_freq", 0);
+		val = lcd_ini_get_val(inip, psec, "if_attr_0", 0);
+		spi_info->bus_num[0] = val & 0xf;
+		spi_info->bus_num[1] = (val >> 4) & 0xf;
+		if (spi_info->bus_num[1])
+			spi_info->spi_dev_num = 2;
+		else
+			spi_info->spi_dev_num = 1;
 
-		dev_drv->spi_info.mode = lcd_ini_get_val(inip, psec, "if_attr_2", 0);
+		val = lcd_ini_get_val(inip, psec, "if_attr_1", 0);
+		spi_info->chip_select[0] = val & 0xf;
+		spi_info->chip_select[1] = (val >> 4) & 0xf;
+
+		spi_info->mode = lcd_ini_get_val(inip, psec, "if_attr_2", 0);
 		dev_drv->cs_hold_delay = lcd_ini_get_val(inip, psec, "if_attr_4", 0);
 		dev_drv->cs_clk_delay = lcd_ini_get_val(inip, psec, "if_attr_5", 0);
+
 		if (lcd_debug_print_flag & LCD_DBG_PR_BL_NORMAL) {
-			LDIMPR("spi bus_num: %d, chip_select: %d, max_speed_hz: %d\n",
-				dev_drv->spi_info.bus_num, dev_drv->spi_info.chip_select,
-				dev_drv->spi_info.max_speed_hz);
-			LDIMPR("spi mode: %d, cs_hold_delay=%dus, cs_clk_delay=%dus\n",
-			       dev_drv->spi_info.mode, dev_drv->cs_hold_delay,
-			       dev_drv->cs_clk_delay);
+			LDIMPR("spi_dev_num:%d, spi bus: %d:%d, cs:%d:%d, max_freq:%d, mode: %d\n"
+			       "cs_hold_dly:%dms, cs_clk_dly:%dms\n",
+			       spi_info->spi_dev_num, spi_info->bus_num[0], spi_info->bus_num[1],
+				   spi_info->chip_select[0],  spi_info->chip_select[1],
+				   spi_info->max_speed_hz,
+			       spi_info->mode, dev_drv->cs_hold_delay, dev_drv->cs_clk_delay);
 		}
 		break;
 	default:
