@@ -560,6 +560,15 @@ int gpt_restore(struct blk_desc *desc, char *str_disk_guid,
  */
 int is_valid_gpt_buf(struct blk_desc *desc, void *buf);
 
+#ifdef CONFIG_AMLOGIC_MODIFY
+/**
+ * erase_gpt_part_table() - erase Primary GPT and Backup GPT
+ *
+ * @return - '0' on success, otherwise error
+ */
+int erase_gpt_part_table(struct blk_desc *dev_desc);
+#endif
+
 /**
  * write_mbr_and_gpt_partitions() - write MBR, Primary GPT and Backup GPT
  *

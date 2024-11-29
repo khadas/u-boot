@@ -1,0 +1,330 @@
+# function list
+
+config PXP_EMULATOR
+	bool "Amlogic Pxp emulater flag"
+	help
+		Support PXP environment
+
+config AMLOGIC_MODIFY
+        bool "Amlogic modify flag"
+        help
+                Support Amlogic to modify
+
+config PXP_DDR
+	bool "Amlogic Pxp ddr flag"
+	help
+		Support PXP ddr environment
+		If this config is open, then DDR is running under PXP/PTM mode,
+		Which is simulation by software. The behavior is not same
+		as real SOC. This config must be closed if running on real
+		chips.
+
+config PXP_STO
+	bool "Amlogic Pxp storage flag"
+	help
+		Support PxP storage preload mode.
+		When it's enabled, data were load to ram background.
+		When it's disabled, data were load to the storage media
+		module which makes the routine works much more like the
+		silicon chip.
+
+config PXP_SCS
+	bool "Amlogic Pxp scs flag"
+	help
+		Support PXP scs environment
+		If this option is open, then SCS check may be disabled for
+		fast PXP bring up. This config should be closed if SCS feature
+		is ready.
+
+config BYPASS_AOCPU
+    bool "Amlogic bypass aocpu flag"
+    help
+        Support bypass aocpu environment
+        If this option is open, aocpu is bypass. This config should
+		be closed when aopuc is ready.
+
+config BUILD_UNSIGN
+	bool "Amlogic pxp unsign flag"
+	help
+		Support PXP no signed environment
+		When PXP bring up this option is open. This config should be
+		closed when signature is ready.
+
+config AML_SIGNED_UBOOT
+	bool "Amlogic signed bootloader"
+	help
+		Enable signed bootloader
+		For Amlogic boards
+
+config AML_UPDATE_PDVFS
+	bool "Enable AML PDVFS Update"
+	default n
+	help
+		Update pdvfs Voltage and frequency tables to determine based on other qualifiers
+		For Amlogic boards
+
+config AML_CS_SIGNING_SCHEME
+	string "Amlogic chipset signing scheme"
+	default "rsa-mldsa" if MESON_S6
+	default "rsa"
+	help
+		Signed bootloader chipset signing scheme
+
+config AML_DV_SIGNING_SCHEME
+	string "Amlogic device-vendor signing scheme"
+	default "rsa-mldsa" if MESON_S6
+	default "rsa"
+	help
+		Signed bootloader device vendor signing scheme
+
+config BOARD_PACKAGE_NAME
+	string "rtos sdk name"
+	default ""
+	help
+		This config can help to select bl30 board name.
+
+config KALLSYMS
+	bool "Support call stack dump when crash"
+	default y
+	help
+		This config can help to print call stack like linux kernel panic
+		when crash. It's very useful for debug crash issues.
+
+config PXP_AOCPU
+	bool "Amlogic Pxp aocpu flag"
+	help
+		Support PXP aocpu bring up
+		if this option is enable, then BL30 will be executed on AOCPU
+
+config KALLSYMS
+	bool "Support call stack dump when crash"
+	default y
+	help
+		This config can help to print call stack like linux kernel panic
+		when crash. It's very useful for debug crash issues.
+
+config AML_BL33_COMPRESS_ENABLE
+	bool "Amlogic U-boot compress"
+	help
+		Support U-boot compress function
+
+config AML_CRYPTO_AES
+	bool "Amlogic Crypto AES for Secure Boot"
+	help
+		"Support AES for Amlogic Secure Boot"
+
+config AML_SECURE_BOOT_V3
+	bool "Amlogic SecureBoot V3"
+	help
+		"Support Amlogic SecureBoot V3 version"
+
+config FIP_IMG_SUPPORT
+	bool "Amlogic FIP IMG format file"
+	help
+		"Support Amlogic FIP IMG format"
+
+config AML_SECURE_UBOOT
+	bool "Amlogic SecureBoot function"
+	help
+		"Support Amlogic SecureBoot function"
+
+config SECURE_POWER_CONTROL
+	bool "Amlogic device MEM_PD control"
+
+config AML_CRYPTO_UBOOT
+	bool "Encrypt Amlogic U-boot"
+	help
+		"Support U-boot encrypt function"
+
+config UBOOT_RUN_IN_SRAM
+	bool "Amlogic U-boot run in sram"
+	default n
+	help
+		"Support Amlogic U-boot run in SRAM"
+
+config AML_TSENSOR
+	bool "Amlogic Temp Sensor"
+	help
+		"Support Amlogic Thermal Sensor"
+
+config AML_TSENSOR_COOL
+	bool "Amlogic HIGH TEMP COOL"
+	depends on AML_TSENSOR
+	help
+		"Support Amlogic High Temperature Cool"
+
+config AML_OSCRING
+	bool "Amlogic OSCRING MSR"
+	help
+		"Support Amlogic chip oscring msr"
+
+config AMLOGIC_TIME_PROFILE
+	bool "profile for uboot time"
+	default y
+	help
+		catch and dump function/commands which cost long time
+		This option should be done with env "setenv time_profile 1"
+
+config SYS_VENDOR
+	string "Vendor name"
+	default "amlogic"
+	help
+	  This option contains information about board name.
+	  Based on this option board/<CONFIG_SYS_VENDOR>/<CONFIG_SYS_BOARD> will
+	  be used.
+
+config NEED_BL32
+	bool "Enable bl32"
+	default n
+	help
+		"Support bl32 function"
+
+config RAMDISK_MEM_ADDR
+	hex
+	default 0x0a000000
+	help
+		"select ramdisk load address"
+
+config DTB_MEM_ADDR
+	hex
+	default 0x01000000
+	help
+		"select Device tree load address"
+
+config MULTI_DTB
+	bool "Amlogic Multi-DT function"
+	default n
+	help
+		"Support Multi-DT function"
+
+config KEY_PRESERVE
+	bool "Amlogic Key Preserve"
+	default n
+	help
+		"Support Amlogic Key Preserve for iotrace debug"
+
+config DDR_FULL_FW
+	bool "full ddr fw support for soc using advanced boot loader"
+	default n
+	help
+		Support full ddr fw for soc using advanced boot loader as
+		bl2, such as sc2/t7/s4/t3/p1/s5....
+
+config AMLOGIC_ETH
+        bool "Amlogic ethernet modify flag"
+        help
+                Support Amlogic to modify for ethernet
+
+config SECURE_POWER_CONTROL
+	bool "Amlogic device MEM_PD control"
+	help
+		Support Amlogic secure power control
+
+config AMLOGIC_EMMC
+	bool "Amlogic emmc/sdcard modify flag"
+	help
+		Support Amlogic to modify for
+		emmc/sdcard
+
+config AMPK
+	bool "Amlogic AMPK and efuse_obj set_enc"
+	default n
+	help
+		"Embed vendor public key into ACS for AMPK
+		and enables efuse_obj set_enc command
+		"
+
+choice
+	prompt "BL2E size"
+	default BL2E_64K
+
+config BL2E_64K
+	bool "64KB"
+	help
+		This config enable 64KB select of BL2E size
+		BL2E size must be one of BL2E_64K/BL2E_96K/BL2E_128K/
+		BL2E_256K/BL2E_1024K
+
+config BL2E_96K
+	bool "96KB"
+	help
+		This config enable 96KB select of BL2E size
+		BL2E size must be one of BL2E_64K/BL2E_96K/BL2E_128K/
+		BL2E_256K/BL2E_1024K
+
+config BL2E_128K
+	bool "128KB"
+	help
+		This config enable 128KB select of BL2E size
+		BL2E size must be one of BL2E_64K/BL2E_96K/BL2E_128K/
+		BL2E_256K/BL2E_1024K
+
+config BL2E_256K
+	bool "256KB"
+	help
+		This config enable 256KB select of BL2E size
+		BL2E size must be one of BL2E_64K/BL2E_96K/BL2E_128K/
+		BL2E_256K/BL2E_1024K
+
+config BL2E_1024K
+	bool "1024KB"
+	help
+		This config enable 1024KB select of BL2E size
+		BL2E size must be one of BL2E_64K/BL2E_96K/BL2E_128K/
+		BL2E_256K/BL2E_1024K
+
+endchoice
+
+config BL2E_PAYLOAD_SIZE
+	int
+	default   65536 if BL2E_64K
+	default   98304 if BL2E_96K
+	default  131072 if BL2E_128K
+	default  262144 if BL2E_256K
+	default 1048576 if BL2E_1024K
+
+config ZIRCON_BOOT_IMAGE
+	bool "Build Zircon compatible boot image"
+	default n
+
+# T6D series boards
+
+if MESON_T6D
+
+config SYS_SOC
+	default "t6d"
+
+config DDRFW_TYPE
+	string "t6d DDR FW Type"
+	default "ddr4"
+
+config CHIPSET_NAME
+	string "T6D CHIPSET NAME"
+	default "t950d5"
+
+config CHIPSET_VARIANT
+	string "T6D CHIPSET VARIANT"
+	default ""
+
+config AMLOGIC_KEY_TYPE
+	string "T6D AMLOGIC KEY TYPE"
+	default "dev-keys"
+
+choice
+	prompt "T6D Board"
+
+config T6D_BR301
+	bool "T6D_BR301"
+	select TARGET_T6D_BR301
+	help
+		Select T6D BR301 config
+endchoice
+
+config TARGET_T6D_BR301
+	bool "T6D BR301 board"
+	depends on T6D_BR301
+endif
+
+# Amlogic boards
+
+source "board/amlogic/t6d_br301/Kconfig"

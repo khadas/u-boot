@@ -63,7 +63,16 @@ config MESON_A1
 	help
 	  Select this if your SoC is an A113L
 
+config MESON_T6D
+	bool "T6D"
+	select MESON64_COMMON
+	help
+	  Select this if your SoC is an T950D5
+
+
 endchoice
+
+source "board/amlogic/Kconfig"
 
 config SYS_SOC
 	default "meson"

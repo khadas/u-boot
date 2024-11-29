@@ -696,6 +696,10 @@ enum gd_flags {
 	 * drivers shall not be called.
 	 */
 	GD_FLG_HAVE_CONSOLE = 0x8000000,
+#ifdef CONFIG_AMLOGIC_MODIFY
+	/* Cache enabled */
+	GD_FLG_CACHE_EN = 0x10000000,
+#endif
 };
 
 #endif /* __ASSEMBLY__ */

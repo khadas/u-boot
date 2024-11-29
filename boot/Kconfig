@@ -1777,7 +1777,6 @@ config USE_PREBOOT
 	  "preboot" when a user holds down a certain combination of keys.
 
 config PREBOOT
-	string "preboot default value"
 	depends on USE_PREBOOT && !USE_DEFAULT_ENV_FILE
 	default "usb start" if USB_KEYBOARD
 	default ""

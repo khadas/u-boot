@@ -61,7 +61,7 @@ config ENV_IS_DEFAULT
 		     !ENV_IS_IN_MMC && !ENV_IS_IN_NAND && \
 		     !ENV_IS_IN_NVRAM && !ENV_IS_IN_ONENAND && \
 		     !ENV_IS_IN_REMOTE && !ENV_IS_IN_SPI_FLASH && \
-		     !ENV_IS_IN_UBI
+		     !ENV_IS_IN_UBI && !ENV_IS_IN_STORAGE
 	select ENV_IS_NOWHERE
 
 config ENV_IS_NOWHERE
@@ -72,6 +72,14 @@ config ENV_IS_NOWHERE
 	  while U-Boot is running, but once U-Boot exits it may not be
 	  stored. If no other ENV_IS_IN_ is defined, U-Boot will always start
 	  up with the default environment.
+
+config ENV_IS_IN_STORAGE
+	bool "Environment is in Amlogic storage device"
+	depends on AML_STORAGE
+	help
+	  Define this if you have a Amlogic virtual storage device which you
+	  want to use for the environment.
+	  This virtual device maybe a emmc or a nand device, or any others
 
 config ENV_IS_IN_EEPROM
 	bool "Environment in EEPROM"
@@ -602,7 +610,7 @@ config ENV_SIZE
 	hex "Environment Size"
 	default 0x40000 if ENV_IS_IN_SPI_FLASH && ARCH_ZYNQMP
 	default 0x20000 if ARCH_ZYNQ || ARCH_OMAP2PLUS || ARCH_AT91
-	default 0x10000 if ARCH_SUNXI
+	default 0x10000 if ARCH_SUNXI || ARCH_MESON
 	default 0x8000 if ARCH_ROCKCHIP && ENV_IS_IN_MMC
 	default 0x2000 if ARCH_ROCKCHIP && ENV_IS_IN_SPI_FLASH
 	default 0x8000 if ARCH_ZYNQMP || ARCH_VERSAL || ARCH_VERSAL_NET || ARCH_VERSAL2

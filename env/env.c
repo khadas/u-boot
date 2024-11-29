@@ -64,6 +64,10 @@ static enum env_location env_locations[] = {
 #ifdef CONFIG_ENV_IS_NOWHERE
 	ENVL_NOWHERE,
 #endif
+
+#ifdef CONFIG_ENV_IS_IN_STORAGE
+	ENVL_STORAGE,
+#endif
 };
 
 static bool env_has_inited(enum env_location location)

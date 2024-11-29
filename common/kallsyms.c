@@ -6,6 +6,13 @@
  */
 
 /* We need the weak marking as this symbol is provided specially */
+
+#ifdef CONFIG_AMLOGIC_MODIFY
+#include <string.h>
+#include <stddef.h>
+#include <vsprintf.h>
+#endif
+
 extern const char system_map[] __attribute__((weak));
 
 /* Given an address, return a pointer to the symbol name and store

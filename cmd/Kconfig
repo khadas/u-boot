@@ -1446,6 +1446,11 @@ config CMD_OPTEE_RPMB
 	  in the Replay Protection Memory Block partition in eMMC by
 	  using Persistent Objects in OPTEE
 
+config AML_STORAGE
+	bool "aml storage support"
+	help
+	storage cmd support
+
 config CMD_MTD
 	bool "mtd"
 	depends on MTD
@@ -3000,6 +3005,8 @@ config CMD_STACKPROTECTOR_TEST
 	  the stack smashing detection mechanisms.
 
 endmenu
+
+source "cmd/amlogic/Kconfig"
 
 config CMD_UBI
 	tristate "Enable UBI - Unsorted block images commands"

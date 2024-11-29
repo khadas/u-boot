@@ -251,7 +251,9 @@ enum {
 	IH_COMP_LZO,			/* lzo   Compression Used	*/
 	IH_COMP_LZ4,			/* lz4   Compression Used	*/
 	IH_COMP_ZSTD,			/* zstd   Compression Used	*/
-
+#ifdef CONFIG_AMLOGIC_MODIFY
+	IH_COMP_LZ4_ANDROID,	/* lz4   Compression Used by android */
+#endif
 	IH_COMP_COUNT,
 };
 
@@ -333,6 +335,10 @@ struct legacy_img_hdr {
 	uint8_t		ih_comp;	/* Compression Type		*/
 	uint8_t		ih_name[IH_NMLEN];	/* Image Name		*/
 };
+
+#ifdef CONFIG_AMLOGIC_MODIFY
+typedef struct legacy_img_hdr image_header_t;
+#endif
 
 struct image_info {
 	ulong		start, end;		/* start/end of blob */

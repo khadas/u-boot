@@ -246,6 +246,8 @@ obj-$(CONFIG_X86) += x86/
 # Meson
 obj-$(CONFIG_CMD_MESON) += meson/
 
+obj-$(CONFIG_AML_DRIVER) += amlogic/
+
 obj-$(CONFIG_ARCH_MVEBU) += mvebu/
 
 # TI

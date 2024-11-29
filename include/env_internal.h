@@ -115,6 +115,9 @@ enum env_location {
 	ENVL_SPI_FLASH,
 	ENVL_UBI,
 	ENVL_NOWHERE,
+#ifdef CONFIG_AMLOGIC_MODIFY
+	ENVL_STORAGE,
+#endif
 
 	ENVL_COUNT,
 };

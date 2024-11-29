@@ -69,4 +69,8 @@ struct bd_info {
 
 #endif /* __ASSEMBLY__ */
 
+#ifdef CONFIG_AMLOGIC_MODIFY
+typedef struct bd_info bd_t;
+#endif
+
 #endif	/* __ASM_GENERIC_U_BOOT_H__ */

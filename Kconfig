@@ -586,7 +586,7 @@ config STACK_SIZE
 
 config SYS_MEM_TOP_HIDE
 	hex "Exclude some memory from U-Boot / OS information"
-	default 0x0
+	default 0x800000
 	help
 	  If set, this specified memory area will get subtracted from the top
 	  (end) of RAM and won't get "touched" at all by U-Boot. By fixing up

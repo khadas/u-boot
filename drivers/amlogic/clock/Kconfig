@@ -1,0 +1,6 @@
+config CLK_MESON_T6D
+	bool "Enable clock support for Amlogic T6D"
+	depends on CLK && ARCH_MESON
+	default MESON_T6D
+	help
+	  Enable clock support for the Amlogic T6D SoC family

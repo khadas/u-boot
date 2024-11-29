@@ -252,7 +252,9 @@ mkeficapsule-objs := generated/lib/uuid.o \
 	generated/lib/sha1.o \
 	$(LIBFDT_OBJS) \
 	mkeficapsule.o
+ifndef CONFIG_AMLOGIC_MODIFY
 hostprogs-$(CONFIG_TOOLS_MKEFICAPSULE) += mkeficapsule
+endif
 
 mkfwumdata-objs := mkfwumdata.o generated/lib/crc32.o
 HOSTLDLIBS_mkfwumdata += -luuid

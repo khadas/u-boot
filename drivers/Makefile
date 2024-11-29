@@ -45,6 +45,8 @@ obj-$(CONFIG_$(XPL_)VIDEO) += video/
 
 obj-y += bus/
 
+obj-$(CONFIG_AML_DRIVER) += amlogic/
+
 ifndef CONFIG_TPL_BUILD
 ifndef CONFIG_VPL_BUILD
 ifdef CONFIG_XPL_BUILD

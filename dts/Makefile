@@ -17,7 +17,7 @@ else
 dt_dir := dts/upstream/src/$(ARCH)
 endif
 else
-dt_dir := arch/$(ARCH)/dts
+dt_dir := arch/$(ARCH)/dts/amlogic
 endif
 
 ifneq ($(CONFIG_OF_UPSTREAM_INCLUDE_LOCAL_FALLBACK_DTBOS),)
@@ -62,7 +62,7 @@ arch-dtbs:
 ifneq ($(CONFIG_OF_UPSTREAM_INCLUDE_LOCAL_FALLBACK_DTBOS),)
 PHONY += local-dtbos
 local-dtbos:
-	$(Q)$(MAKE) $(build)=arch/$(ARCH)/dts dtbos
+	$(Q)$(MAKE) $(build)=arch/$(ARCH)/dts/amlogic dtbos
 endif
 
 ifeq ($(CONFIG_XPL_BUILD),y)

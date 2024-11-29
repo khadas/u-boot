@@ -60,6 +60,10 @@ struct cmd_tbl {
 #endif
 };
 
+#ifdef CONFIG_AMLOGIC_MODIFY
+typedef struct cmd_tbl  cmd_tbl_t;
+#endif
+
 /**
  * cmd_arg_get() - Get a particular argument
  *

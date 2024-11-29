@@ -9,6 +9,7 @@
 #include <linux/linkage.h>
 #include <asm/macro.h>
 #include <asm/armv8/mmu.h>
+#include <version.h>
 
 /*************************************************************************
  *
@@ -29,6 +30,15 @@ _start:
 #include <asm/arch/boot0.h>
 #else
 	b	reset
+#endif
+
+#ifdef	CONFIG_AMLOGIC_MODIFY
+	.globl __scs_bl33_devkey
+__scs_bl33_devkey:
+	.space	2048
+	.globl __scs_krnl_devkey
+__scs_krnl_devkey:
+	.space	2048
 #endif
 
 	.align 3
@@ -54,6 +64,11 @@ _bss_end_ofs:
 
 reset:
 	/* Allow the board to save important registers */
+#if (defined CONFIG_SUPPORT_BL33Z) && (defined CONFIG_FULL_RAMDUMP)
+	/* jump to bl33z */
+	bl	load_bl33z
+#endif
+skip_bl33z:
 	b	save_boot_params
 .globl	save_boot_params_ret
 save_boot_params_ret:
@@ -131,6 +146,13 @@ pie_fixup_done:
 	set_vbar vbar_el2, x0
 	mov	x0, #0x33ff
 	msr	cptr_el2, x0			/* Enable FP/SIMD */
+#ifdef CONFIG_AMLOGIC_MODIFY
+	branch_if_slave x0, 0f
+	mrs	x0, sctlr_el2
+	orr x0, x0, #(1 << 0)		/* SCTLR_M_BIT */
+	orr x0, x0, #(1 << 2)		/* SCTLR_C_BIT */
+	msr	sctlr_el2, x0
+#endif
 	b	0f
 1:	set_vbar vbar_el1, x0
 	mov	x0, #3 << 20

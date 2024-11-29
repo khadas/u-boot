@@ -1713,6 +1713,7 @@ int fdtdec_setup(void)
 			return ret;
 	}
 
+#ifndef CONFIG_AMOGIC_MODIFY
 	/* Allow the early environment to override the fdt address */
 	if (!IS_ENABLED(CONFIG_XPL_BUILD)) {
 		ulong addr;
@@ -1723,6 +1724,7 @@ int fdtdec_setup(void)
 			gd->fdt_src = FDTSRC_ENV;
 		}
 	}
+#endif
 
 	if (CONFIG_IS_ENABLED(MULTI_DTB_FIT))
 		setup_multi_dtb_fit();

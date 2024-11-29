@@ -14,10 +14,21 @@
 #include <asm/global_data.h>
 #include <asm/system.h>
 #include <asm/armv8/mmu.h>
+#include <asm/sections.h>
+
+#ifdef CONFIG_AMLOGIC_MODIFY
+#include <asm/amlogic/arch/register.h>
+#include <asm/io.h>
+#include <linux/sizes.h>
+
+#define DDR_SKIP_ZERO_ADDR_START_64KB_MAP   0x10000
+#endif
 
 DECLARE_GLOBAL_DATA_PTR;
 
 #if !CONFIG_IS_ENABLED(SYS_DCACHE_OFF)
+
+
 
 /*
  *  With 4k page granule, a virtual address is split into 4 lookup parts
@@ -303,6 +314,14 @@ static void map_range(u64 virt, u64 phys, u64 size, int level,
 {
 	u64 map_size = BIT_ULL(level2shift(level));
 	int i, idx;
+
+#ifdef CONFIG_AMLOGIC_MODIFY
+	if ((virt == 0) && (phys == 0)) {
+		virt += DDR_SKIP_ZERO_ADDR_START_64KB_MAP;
+		phys += DDR_SKIP_ZERO_ADDR_START_64KB_MAP;
+		size -= DDR_SKIP_ZERO_ADDR_START_64KB_MAP;
+	}
+#endif
 
 	idx = (virt >> level2shift(level)) & (MAX_PTE_ENTRIES - 1);
 	for (i = idx; size; i++) {
@@ -666,11 +685,51 @@ void dump_pagetable(u64 ttbr, u64 tcr)
 	walk_pagetable(ttbr, tcr, pagetable_print_entry, NULL);
 }
 
+#ifdef CONFIG_AMLOGIC_MODIFY
+/* update mmu map from bl2 ddr auto detect size */
+int mmu_map_update(void)
+{
+	ulong ddr_size =
+	    ((readl(SYSCTRL_SEC_STATUS_REG4) & ~0xfffffUL) << 4) >
+	    0xe0000000 ? 0xe0000000 : ((readl(SYSCTRL_SEC_STATUS_REG4) & ~0xfffffUL) << 4);
+
+	u32 rsv_addr;
+	u32 reg_size;
+	u32 rsv_size;
+#if defined(P_AO_SEC_GP_CFG3)
+	rsv_addr = readl(P_AO_SEC_GP_CFG5);
+	reg_size = readl(P_AO_SEC_GP_CFG3);
+#elif defined(SYSCTRL_SEC_STATUS_REG15)
+	rsv_addr = readl(SYSCTRL_SEC_STATUS_REG17);
+	reg_size = readl(SYSCTRL_SEC_STATUS_REG15);
+#endif
+	if ((reg_size >> 16) & 0xff)
+		rsv_size = (((reg_size & ~0xffff) >> 16) << 16) + ((reg_size & 0xffff) << 16);
+	else
+		rsv_size = (((reg_size & ~0xffff) >> 16) << 10) + ((reg_size & 0xffff) << 10);
+
+	rsv_addr += SZ_1M;
+	rsv_size -= SZ_1M;
+
+	bd_mem_map[0].size = rsv_addr;
+
+	bd_mem_map[1].virt = rsv_addr + rsv_size;
+	bd_mem_map[1].phys = rsv_addr + rsv_size;
+	bd_mem_map[1].size = ddr_size - bd_mem_map[1].phys;
+
+	return 0;
+}
+#endif
+
 /* Returns the estimated required size of all page tables */
 __weak u64 get_page_table_size(void)
 {
 	u64 one_pt = MAX_PTE_ENTRIES * sizeof(u64);
 	u64 size;
+
+#ifdef CONFIG_AMLOGIC_MODIFY
+	mmu_map_update();
+#endif
 
 	/* Account for all page tables we would need to cover our memory map */
 	size = one_pt * count_ranges();
@@ -821,6 +880,10 @@ void dcache_enable(void)
 		setup_all_pgtables();
 
 	set_sctlr(get_sctlr() | CR_C);
+
+#ifdef CONFIG_AMLOGIC_MODIFY
+	gd->flags |= GD_FLG_CACHE_EN;
+#endif
 }
 
 void dcache_disable(void)
@@ -832,6 +895,10 @@ void dcache_disable(void)
 	/* if cache isn't enabled no need to disable */
 	if (!(sctlr & CR_C))
 		return;
+
+#ifdef CONFIG_AMLOGIC_MODIFY
+	gd->flags &= ~GD_FLG_CACHE_EN;
+#endif
 
 	if (IS_ENABLED(CONFIG_CMO_BY_VA_ONLY)) {
 		/*
@@ -1112,3 +1179,14 @@ void __weak enable_caches(void)
 	icache_enable();
 	dcache_enable();
 }
+
+#ifdef CONFIG_FULL_RAMDUMP
+void load_bl33z(void)
+{
+	unsigned long bl33z_entry = (unsigned long)_end;
+	typedef unsigned long (*__FUNC_TPL)(void);
+	__FUNC_TPL func_tpl = (__FUNC_TPL)bl33z_entry;
+
+	func_tpl();
+}
+#endif
