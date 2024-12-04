@@ -12,6 +12,10 @@
 #include <efi_loader.h>
 #include <semihosting.h>
 
+#if (IS_ENABLED(CONFIG_KALLSYMS))
+#include "stacktrace_64.h"
+#endif
+
 DECLARE_GLOBAL_DATA_PTR;
 
 int interrupt_init(void)
@@ -94,6 +98,11 @@ void show_regs(struct pt_regs *regs)
 	for (i = 0; i < 29; i += 2)
 		printf("x%-2d: %016lx x%-2d: %016lx\n",
 		       i, regs->regs[i], i+1, regs->regs[i+1]);
+#if (IS_ENABLED(CONFIG_KALLSYMS))
+	dump_backtrace(regs);
+#else
+	printf("\n\n !!! enable CONFIG_KALLSYMS to show call trace !!!\n");
+#endif
 	printf("\n");
 	dump_instr(regs);
 }

@@ -111,6 +111,9 @@ static int initr_reloc(void)
  */
 static int initr_caches(void)
 {
+#ifdef CONFIG_AMLOGIC_MODIFY
+	dcache_disable();
+#endif
 	/* Enable caches */
 	enable_caches();
 	return 0;
