@@ -204,13 +204,13 @@ int do_reboot (cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 		char * mode = argv[1];
 
 		if (strcmp(mode, "next") == 0) {
-			store_restore_bootidx();
+			//store_restore_bootidx();
 			reboot_mode_val = AMLOGIC_NORMAL_BOOT;
 		} else if (strcmp(mode, "next,quiescent") == 0) {
-			store_restore_bootidx();
+			//store_restore_bootidx();
 			reboot_mode_val = AMLOGIC_QUIESCENT_REBOOT;
 		} else if (strcmp(mode, "next,bootloader") == 0) {
-			store_restore_bootidx();
+			//store_restore_bootidx();
 			reboot_mode_val = AMLOGIC_BOOTLOADER_REBOOT;
 		} else if (strcmp(mode, "quiescent") == 0) {
 			reboot_mode_val = AMLOGIC_QUIESCENT_REBOOT;
@@ -226,12 +226,12 @@ int do_reboot (cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 		else if (strcmp(mode, "update") == 0)
 			reboot_mode_val = AMLOGIC_UPDATE_REBOOT;
 		else if (strcmp(mode, "fastboot") == 0) {
-			if (dynamic_partition) {
-				printf("dynamic partition, enter fastbootd");
-				reboot_mode_val = AMLOGIC_FACTORY_RESET_REBOOT;
-				run_command("bcb fastbootd",0);
-			} else
-				reboot_mode_val = AMLOGIC_FASTBOOT_REBOOT;
+			//if (dynamic_partition) {
+			//printf("dynamic partition, enter fastbootd");
+			//reboot_mode_val = AMLOGIC_FACTORY_RESET_REBOOT;
+			//run_command("bcb fastbootd",0);
+			//} else
+			reboot_mode_val = AMLOGIC_FASTBOOT_REBOOT;
 		} else if (strcmp(mode, "bootloader") == 0)
 			reboot_mode_val = AMLOGIC_BOOTLOADER_REBOOT;
 		else if (strcmp(mode, "suspend_off") == 0)
@@ -339,7 +339,7 @@ U_BOOT_CMD(
 
 int do_systemsuspend(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 {
-	pm_suspend();
+	//pm_suspend();
 	return 0;
 }
 
