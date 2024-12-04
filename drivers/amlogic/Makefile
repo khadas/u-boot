@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0+
 
 obj-y += clock/
-#obj-y += pinctrl/
+obj-y += pinctrl/
 #obj-y += i2c/
 obj-y += watchdog/
 obj-y += adc/

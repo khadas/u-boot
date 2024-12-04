@@ -44,7 +44,7 @@ static struct meson_pinctrl_data meson_t6d_analog_pinctrl_data = {
 	.num_groups	= ARRAY_SIZE(meson_t6d_analog_groups),
 	.num_funcs	= ARRAY_SIZE(meson_t6d_analog_functions),
 	.num_banks	= ARRAY_SIZE(meson_t6d_analog_banks),
-	.gpio_driver	= &meson_axg_gpio_driver,
+	.gpio_driver	= DM_DRIVER_REF(meson_axg_gpio),
 	.pmx_data	= &meson_t6d_analog_pmx_banks_data,
 };
 
@@ -1586,7 +1586,7 @@ static struct meson_pinctrl_data meson_t6d_periphs_pinctrl_data = {
 	.num_groups	= ARRAY_SIZE(meson_t6d_periphs_groups),
 	.num_funcs	= ARRAY_SIZE(meson_t6d_periphs_functions),
 	.num_banks	= ARRAY_SIZE(meson_t6d_periphs_banks),
-	.gpio_driver	= &meson_axg_gpio_driver,
+	.gpio_driver	= DM_DRIVER_REF(meson_axg_gpio),
 	.pmx_data	= &meson_t6d_periphs_pmx_banks_data,
 	.parse_dt	= meson_t6d_parse_dt_extra,
 };
