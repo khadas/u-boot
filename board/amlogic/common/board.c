@@ -652,6 +652,7 @@ const char * const _aml_env_reserv_array[] = {
 	"recovery_check_part",
 	"rollback_reason",
 	"defenv_para",	//set in board_late_init
+	"sw_version",	//linux swupdate version
 	NULL//Keep NULL be last to tell END
 };
 
