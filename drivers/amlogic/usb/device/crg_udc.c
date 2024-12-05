@@ -3494,7 +3494,7 @@ int crg_gadget_remove(struct crg_gadget_dev *crg_udc)
 	return 0;
 }
 
-int usb_gadget_handle_interrupts(int index)
+int dm_usb_gadget_handle_interrupts(struct udevice *dev)
 {
 	return crg_gadget_handle_interrupt(&crg_udc_dev);
 }

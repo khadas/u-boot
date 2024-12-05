@@ -39,11 +39,11 @@ obj-$(CONFIG_DM_SPI) += spi/
 
 #obj-$(CONFIG_MTD) += mtd/
 
-#obj-$(CONFIG_AMLOGIC_USB) += usb/host/
+obj-$(CONFIG_AMLOGIC_USB) += usb/host/
 
-#obj-$(CONFIG_AMLOGIC_USB) += usb/phy/
+obj-$(CONFIG_AMLOGIC_USB) += usb/phy/
 
-#obj-$(CONFIG_AMLOGIC_USB) += usb/device/
+obj-$(CONFIG_AMLOGIC_USB) += usb/device/
 
 obj-$(CONFIG_$(SPL_TPL_)CMD_JTAG) += jtag/
 

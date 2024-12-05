@@ -1103,5 +1103,8 @@ int usb_kbd_remove_for_test(void);
 #else
 static inline int usb_kbd_remove_for_test(void) { return 0; }
 #endif
-
+#ifdef CONFIG_AMLOGIC_USB
+void set_usb_power_off(void);
+int usb_aml_detect_operation(int argc, char * const argv[]);
+#endif
 #endif /*_USB_H_ */

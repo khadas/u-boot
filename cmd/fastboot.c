@@ -59,17 +59,21 @@ static int do_fastboot_tcp(int argc, char *const argv[],
 static int do_fastboot_usb(int argc, char *const argv[],
 			   uintptr_t buf_addr, size_t buf_size)
 {
+#ifndef CONFIG_AMLOGIC_USB
 	int controller_index;
 	char *usb_controller;
 	struct udevice *udc;
 	char *endp;
+#endif
 	int ret;
+
+
 
 	if (!IS_ENABLED(CONFIG_USB_FUNCTION_FASTBOOT)) {
 		pr_err("Fastboot USB not enabled\n");
 		return CMD_RET_FAILURE;
 	}
-
+#ifndef CONFIG_AMLOGIC_USB
 	if (argc < 2)
 		return CMD_RET_USAGE;
 
@@ -85,6 +89,7 @@ static int do_fastboot_usb(int argc, char *const argv[],
 		pr_err("USB init failed: %d\n", ret);
 		return CMD_RET_FAILURE;
 	}
+#endif
 
 	g_dnl_clear_detach();
 	ret = g_dnl_register("usb_dnl_fastboot");
@@ -104,13 +109,19 @@ static int do_fastboot_usb(int argc, char *const argv[],
 		if (ctrlc())
 			break;
 		schedule();
+#ifdef CONFIG_AMLOGIC_USB
+		dm_usb_gadget_handle_interrupts(NULL);
+#else
 		dm_usb_gadget_handle_interrupts(udc);
+#endif
 	}
 
 	ret = CMD_RET_SUCCESS;
 
 exit:
+#ifndef CONFIG_AMLOGIC_USB
 	udc_device_put(udc);
+#endif
 	g_dnl_unregister();
 	g_dnl_clear_detach();
 
