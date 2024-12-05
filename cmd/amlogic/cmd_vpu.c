@@ -3,9 +3,9 @@
  * Copyright (c) 2019 Amlogic, Inc. All rights reserved.
  */
 
-#include <common.h>
 #include <command.h>
 #include <amlogic/media/vpu/vpu.h>
+#include <vsprintf.h>
 
 static int do_vpu_enable(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 {

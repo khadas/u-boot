@@ -9,7 +9,6 @@
  * BMP handling routines
  */
 
-#include <common.h>
 #include <image.h>
 #include <amlogic/lcd.h>
 #include <bmp_layout.h>
@@ -21,6 +20,7 @@
 #ifdef CONFIG_ZAPPER_IRDETO_BOOT
 #include <amlogic/zapper_boot.h>
 #endif
+#include <config.h>
 
 extern int osd_enabled;
 
@@ -31,6 +31,10 @@ static int bmp_scale(void);
 static int bmp_scale(ulong src_addr, ulong dst_addr, unsigned int new_width,
 		     unsigned new_height);
 #endif
+
+#ifndef getenv
+#define getenv env_get
+#endif//#ifndef getenv
 
 /*
  * Allocate and decompress a BMP image using gunzip().
