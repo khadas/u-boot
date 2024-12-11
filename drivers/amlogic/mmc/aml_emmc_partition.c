@@ -18,8 +18,10 @@
 #include <part_efi.h>
 #include <amlogic/partition_table.h>
 #include <linux/compat.h>
+#include <linux/bug.h>
 #include <u-boot/crc.h>
 #include <amlogic/aml_mmc.h>
+#include "meson_gx_mmc.h"
 
 DECLARE_GLOBAL_DATA_PTR;
 /* using mbr*/
@@ -276,16 +278,9 @@ int fill_ept_by_gpt(struct mmc *mmc)
 
 	ALLOC_CACHE_ALIGN_BUFFER_PAD(gpt_header, gpt_head, 1, dev_desc->blksz);
 
-	if (is_gpt_valid(dev_desc, (dev_desc->lba - 1), gpt_head, &gpt_pte) != 1) {
+	if (gpt_verify_headers(dev_desc, gpt_head, &gpt_pte) != 1) {
 		ret = gpt_repair_headers(dev_desc);
 		printf("Repaired Backup GPT %s\n", ret ? "failed" : "success");
-		if (ret)
-			return ret;
-	}
-
-	if (is_gpt_valid(dev_desc, GPT_PRIMARY_PARTITION_TABLE_LBA, gpt_head, &gpt_pte) != 1) {
-		ret = gpt_repair_headers(dev_desc);
-		printf("Repaired Primary GPT %s\n", ret ? "failed" : "success");
 		if (ret)
 			return ret;
 	}
@@ -296,9 +291,6 @@ int fill_ept_by_gpt(struct mmc *mmc)
 	}
 
 	for (i = 0; i < le32_to_cpu(gpt_head->num_partition_entries); i++) {
-		if (!is_pte_valid(&gpt_pte[i]))
-			break;
-
 		partitions[i].offset = le64_to_cpu(gpt_pte[i].starting_lba << 9ULL);
 		partitions[i].size = ((le64_to_cpu(gpt_pte[i].ending_lba) + 1) -
 			le64_to_cpu(gpt_pte[i].starting_lba)) << 9ULL;
@@ -1412,23 +1404,16 @@ int aml_gpt_valid(struct mmc *mmc) {
 	} else {
 		ALLOC_CACHE_ALIGN_BUFFER_PAD(gpt_header, gpt_head, 1, dev_desc->blksz);
 		gpt_entry *gpt_pte = NULL;
-		if (is_gpt_valid(dev_desc, GPT_PRIMARY_PARTITION_TABLE_LBA,
-				gpt_head, &gpt_pte) != 1) {
-			if (is_gpt_valid(dev_desc, (dev_desc->lba - 1),
-					gpt_head, &gpt_pte) != 1) {
+		if (gpt_verify_headers(dev_desc, gpt_head, &gpt_pte) != 0) {
 				printf("gpt is invalid\n");
 				return 1;
-			} else {
-				printf("%s: *** Using Backup GPT ***\n",
-					__func__);
-			}
 		}
 	}
 
 	return 0;
 }
 
-void trans_ept_to_diskpart(struct _iptbl *ept, disk_partition_t *disk_part) {
+void trans_ept_to_diskpart(struct _iptbl *ept, struct disk_partition *disk_part) {
 	struct partitions *part = ept->partitions;
 	int count = ept->count;
 	int i;
@@ -1855,7 +1840,7 @@ static inline char * get_part_name(struct partitions *part, int num)
 }
 
 int get_part_info_from_tbl(struct blk_desc *dev_desc,
-	int num, disk_partition_t *info)
+	int num, struct disk_partition *info)
 {
     int ret = 0;
     struct partitions *part;
@@ -1875,7 +1860,7 @@ int get_part_info_from_tbl(struct blk_desc *dev_desc,
     return ret;
 }
 #if (CONFIG_MPT_DEBUG)
-void show_partition_info(disk_partition_t *info)
+void show_partition_info(struct disk_partition *info)
 {
 	printf("----------%s----------\n", __func__);
 	printf("name %10s\n", info->name);
@@ -1918,7 +1903,7 @@ struct virtual_partition *aml_get_virtual_partition_by_name(const char *name)
 }
 
 int get_part_info_by_name(struct blk_desc *dev_desc,
-	const char *name, disk_partition_t *info)
+	const char *name, struct disk_partition *info)
 {
 	struct partitions *partition = NULL;
 	struct partitions virtual;
@@ -2082,9 +2067,6 @@ int check_gpt_part(struct blk_desc *dev_desc, void *buf)
 	gpt_h->header_crc32 = calc_crc32;
 
 	for (i = 0; i < le32_to_cpu(gpt_h->num_partition_entries); i++) {
-		if (!is_pte_valid(&gpt_e[i]))
-			break;
-
 		offset_old = le64_to_cpu(gpt_e[i].starting_lba << 9ULL);
 		size_old = ((le64_to_cpu(gpt_e[i].ending_lba) + 1) -
 			le64_to_cpu(gpt_e[i].starting_lba)) << 9ULL;
@@ -2184,6 +2166,7 @@ static int update_key_info(struct mmc *mmc, unsigned char *addr, unsigned int si
 	struct partitions * part = NULL;
 	struct virtual_partition *vpart = NULL;
 	int valid_flag = 0;
+	struct meson_mmc_plat *pdata = mmc->priv;
 
 	vpart = aml_get_virtual_partition_by_name(MMC_KEY_NAME);
 	part = aml_get_partition_by_name(MMC_RESERVED_NAME);
@@ -2208,9 +2191,9 @@ static int update_key_info(struct mmc *mmc, unsigned char *addr, unsigned int si
 	}
 
 	if (key_infos[0].stamp > key_infos[1].stamp)
-		mmc->key_stamp = key_infos[0].stamp;
+		pdata->key_stamp = key_infos[0].stamp;
 	else
-		mmc->key_stamp = key_infos[1].stamp;
+		pdata->key_stamp = key_infos[1].stamp;
 
 	return valid_flag;
 }
@@ -2281,6 +2264,7 @@ int update_old_key(struct mmc *mmc, void *addr, unsigned int size)
 {
 	int ret = 0;
 	int valid_flag;
+	struct meson_mmc_plat *pdata = mmc->priv;
 
 	if (stamp_after(key_infos[1].stamp, key_infos[0].stamp)) {
 		memcpy(&key_infos[1], &key_infos[0], sizeof(struct aml_key_info));
@@ -2297,7 +2281,7 @@ int update_old_key(struct mmc *mmc, void *addr, unsigned int size)
 	/*update key*/
 	if (ret)
 		ret = -3;
-	mmc->key_stamp = key_infos[0].stamp;
+	pdata->key_stamp = key_infos[0].stamp;
 	return ret;
 }
 
@@ -2326,6 +2310,7 @@ int mmc_key_write_backup(const char *name, unsigned char *addr, unsigned int siz
 	struct partitions * part = NULL;
 	struct virtual_partition *vpart = NULL;
 	char checksum_info[512] = {0};
+	struct meson_mmc_plat *pdata;
 
 	vpart = aml_get_virtual_partition_by_name(MMC_KEY_NAME);
 	part = aml_get_partition_by_name(MMC_RESERVED_NAME);
@@ -2335,7 +2320,8 @@ int mmc_key_write_backup(const char *name, unsigned char *addr, unsigned int siz
 	if (mmc == NULL)
 		return -10;
 
-	key_infos[0].stamp =  mmc->key_stamp + 1;
+	pdata = mmc->priv;
+	key_infos[0].stamp =  pdata->key_stamp + 1;
 	key_infos[0].magic = 9;
 	key_infos[0].checksum = _calc_key_checksum(addr, size);
 	printf("new stamp %d, checksum 0x%llx, magic %d\n",
@@ -2394,6 +2380,172 @@ int mmc_key_read_backup(const char *name, unsigned char *addr, unsigned int size
 		break;
 	}
 _out:
+	return 0;
+}
+
+int mmc_key_erase(void)
+{
+	ulong start, start_blk, blkcnt, n;
+	struct partitions * part = NULL;
+	struct virtual_partition *vpart = NULL;
+	struct mmc *mmc;
+	vpart = aml_get_virtual_partition_by_name(MMC_KEY_NAME);
+	part = aml_get_partition_by_name(MMC_RESERVED_NAME);
+	int dev = EMMC_DTB_DEV;
+
+	mmc = find_mmc_device(dev);
+	start = part->offset + vpart->offset;
+	start_blk = (start / MMC_BLOCK_SIZE);
+#ifdef KEY_BACKUP
+	blkcnt = (vpart->size / MMC_BLOCK_SIZE) * 2 + 2;//key and backup key
+#else
+	blkcnt = (vpart->size / MMC_BLOCK_SIZE) * 2;//key and backup key
+#endif
+	info_disprotect |= DISPROTECT_KEY;
+	n = blk_derase(mmc_get_blk_desc(mmc), start_blk, blkcnt);
+	info_disprotect &= ~DISPROTECT_KEY;
+	if (n != blkcnt) {
+		pr_err("[%s] %d mmc_berase error\n",
+				__func__, __LINE__);
+		return 1;
+	}
+	return 0;
+}
+
+int mmc_key_write(unsigned char *buf, unsigned int size, uint32_t *actual_length)
+{
+	ulong ret;
+	unsigned char * temp_buf = buf;
+	struct virtual_partition *vpart = NULL;
+#ifndef KEY_BACKUP
+	int dev = EMMC_DTB_DEV;
+	int i = 2;
+	struct mmc *mmc;
+	ulong start, start_blk, blkcnt;
+	struct partitions * part = NULL;
+#endif
+	vpart = aml_get_virtual_partition_by_name(MMC_KEY_NAME);
+	info_disprotect |= DISPROTECT_KEY;
+#ifdef KEY_BACKUP
+	if (size > vpart->size)
+		size = vpart->size;
+	ret = mmc_key_write_backup(MMC_KEY_NAME, temp_buf, size);
+	if (ret != 0) {
+		pr_err("[%s] %d, mmc_bwrite error\n",
+			__func__, __LINE__);
+		return 1;
+	}
+#else
+	part = aml_get_partition_by_name(MMC_RESERVED_NAME);
+	mmc = find_mmc_device(dev);
+	start = part->offset + vpart->offset;
+	start_blk = (start / MMC_BLOCK_SIZE);
+	blkcnt = size / MMC_BLOCK_SIZE;
+	do {
+		ret = blk_dwrite(mmc_get_blk_desc(mmc), start_blk, blkcnt, temp_buf);
+		if (ret != blkcnt) {
+			pr_err("[%s] %d, mmc_bwrite error\n",
+				__func__, __LINE__);
+			return 1;
+		}
+		start_blk += vpart->size / MMC_BLOCK_SIZE;
+	} while (--i);
+#endif
+	info_disprotect &= ~DISPROTECT_KEY;
+	*actual_length = size;
+	return 0;
+}
+
+int mmc_key_read(unsigned char *buf, unsigned int size, uint32_t *actual_length)
+{
+	ulong ret;
+	unsigned char *temp_buf = buf;
+	struct virtual_partition *vpart = NULL;
+#ifndef KEY_BACKUP
+	struct mmc *mmc;
+	int dev = EMMC_DTB_DEV;
+	ulong start, start_blk, blkcnt;
+	struct partitions * part = NULL;
+#endif
+	vpart = aml_get_virtual_partition_by_name(MMC_KEY_NAME);
+	info_disprotect |= DISPROTECT_KEY;
+#ifdef KEY_BACKUP
+	if (size > vpart->size)
+		size = vpart->size;
+	ret = mmc_key_read_backup(MMC_KEY_NAME, temp_buf, size);
+	if (ret != 0) {
+		pr_err("[%s] %d, mmc_bread error\n",
+			__func__, __LINE__);
+		return 1;
+	}
+#else
+	part = aml_get_partition_by_name(MMC_RESERVED_NAME);
+	mmc = find_mmc_device(dev);
+	start = part->offset + vpart->offset;
+	start_blk = (start / MMC_BLOCK_SIZE);
+	blkcnt = size / MMC_BLOCK_SIZE;
+	ret = blk_dread(mmc_get_blk_desc(mmc), start_blk, blkcnt, temp_buf);
+	if (ret != blkcnt) {
+		pr_err("[%s] %d, mmc_bread error\n",
+			__func__, __LINE__);
+		return 1;
+	}
+#endif
+	info_disprotect &= ~DISPROTECT_KEY;
+	*actual_length = size;
+	return 0;
+}
+
+int erase_gpt_part_table(struct blk_desc *dev_desc)
+{
+	gpt_header *gpt_h;
+	int size;
+	lbaint_t lba;
+	int cnt;
+
+	printf("come to erase_gpt_part_table \n");
+
+	size = PAD_TO_BLOCKSIZE(sizeof(gpt_header), dev_desc);
+	gpt_h = malloc_cache_aligned(size);
+	if (gpt_h == NULL) {
+		printf("%s: calloc failed!\n", __func__);
+		return -1;
+	}
+	memset(gpt_h, 0, size);
+
+	/* Setup the Protective MBR */
+	ALLOC_CACHE_ALIGN_BUFFER_PAD(legacy_mbr, p_mbr, 1, dev_desc->blksz);
+	if (p_mbr == NULL) {
+		printf("%s: calloc failed!\n", __func__);
+		free(gpt_h);
+		return -1;
+	}
+
+	/* Clear all data in MBR except of backed up boot code */
+	memset((char *)p_mbr + MSDOS_MBR_BOOT_CODE_SIZE, 0, sizeof(*p_mbr) -
+			MSDOS_MBR_BOOT_CODE_SIZE);
+
+	/* Write MBR sector to the MMC device */
+	if (blk_dwrite(dev_desc, 0, 1, p_mbr) != 1) {
+		printf("** Can't write to device %d **\n",
+			dev_desc->devnum);
+		free(gpt_h);
+		return -1;
+	}
+
+	/* write Primary GPT */
+	lba = GPT_PRIMARY_PARTITION_TABLE_LBA;
+	cnt = 1;	/* GPT Header (1 block) */
+	printf("%s: erase '%s' (%d blks at 0x" LBAF ")\n",
+		       __func__, "Primary GPT Header", cnt, lba);
+	if (blk_dwrite(dev_desc, lba, cnt, gpt_h) != cnt) {
+		printf("%s: failed erase '%s' (%d blks at 0x" LBAF ")\n",
+		       __func__, "Primary GPT Header", cnt, lba);
+		free(gpt_h);
+		return 1;
+	}
+	gpt_partition = false;
+	free(gpt_h);
 	return 0;
 }
 

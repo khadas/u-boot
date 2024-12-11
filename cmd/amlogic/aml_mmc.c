@@ -1202,7 +1202,7 @@ static int amlmmc_get_ext_csd(int argc, char *const argv[])
 		return 1;
 	}
 	mmc_init(mmc);
-	ret = mmc_get_ext_csd(mmc, ext_csd);
+	ret = mmc_send_ext_csd(mmc, ext_csd);
 	printf("read EXT_CSD byte[%d] val[0x%x] %s\n",
 			byte, ext_csd[byte], (ret == 0) ? "ok" : "fail");
 	return ret;
@@ -1814,7 +1814,7 @@ static int send_part_wp_type(struct mmc *mmc, char *name)
 	int i;
 	int ret;
 
-	ret = mmc_get_ext_csd(mmc, ext_csd);
+	ret = mmc_send_ext_csd(mmc, ext_csd);
 	if (ret) {
 		printf("Failed: get ext_csd failed\n");
 		return 1;
@@ -1871,7 +1871,7 @@ static int send_add_wp_type(struct mmc *mmc, u64 start, u64 cnt)
 	int i;
 	int ret;
 
-	ret = mmc_get_ext_csd(mmc, ext_csd);
+	ret = mmc_send_ext_csd(mmc, ext_csd);
 	if (ret) {
 		printf("Failed: get ext_csd failed\n");
 		return 1;
@@ -1947,7 +1947,7 @@ static int set_part_write_protect(struct mmc *mmc, u8 wp_type, char *name)
 	u64 check_group_start;
 	u64 set_protect_cnt = 0;
 
-	err = mmc_get_ext_csd(mmc, ext_csd);
+	err = mmc_send_ext_csd(mmc, ext_csd);
 	if (err) {
 		printf("Failed: get ext_csd failed\n");
 		return 1;
@@ -2006,7 +2006,7 @@ static int set_add_write_protect(struct mmc *mmc, u8 wp_type, u64 start, u64 cnt
 	u64 set_protect_cnt = 0;
 	u64 mmc_boundary = 0;
 	int blk_shift;
-	err = mmc_get_ext_csd(mmc, ext_csd);
+	err = mmc_send_ext_csd(mmc, ext_csd);
 
 	if (err) {
 		printf("Failed: get ext_csd failed\n");
@@ -2171,7 +2171,7 @@ static int do_amlmmc_boot_wp(cmd_tbl_t *cmdtp, int flag, int argc, char *const a
 
 	mmc_init(mmc);
 
-	ret = mmc_get_ext_csd(mmc, ext_csd);
+	ret = mmc_send_ext_csd(mmc, ext_csd);
 	if (ret)
 		printf("get ext_csd failed\n");
 
@@ -2243,7 +2243,7 @@ static int do_amlmmc_boot_wp_status(cmd_tbl_t *cmdtp,
 	}
 
 	mmc_init(mmc);
-	ret = mmc_get_ext_csd(mmc, ext_csd);
+	ret = mmc_send_ext_csd(mmc, ext_csd);
 	if (ret)
 		printf("get ext_csd failed\n");
 	boot_wp_status =  ext_csd[EXT_CSD_BOOT_WP_STATUS];
@@ -2290,7 +2290,7 @@ static int set_part_clear_wp(struct mmc *mmc, char *name)
 	u64 set_protect_cnt = 0;
 	u8 wp_type = WP_CLEAR_TYPE;
 
-	err = mmc_get_ext_csd(mmc, ext_csd);
+	err = mmc_send_ext_csd(mmc, ext_csd);
 	if (err) {
 		printf("get ext_csd failed\n");
 		return 1;
@@ -2355,7 +2355,7 @@ static int set_add_clear_wp(struct mmc *mmc, u64 start, u64 cnt)
 	int blk_shift;
 	u64 mmc_boundary;
 
-	err = mmc_get_ext_csd(mmc, ext_csd);
+	err = mmc_send_ext_csd(mmc, ext_csd);
 	if (err) {
 		printf("get ext_csd failed\n");
 		return 1;
@@ -2515,7 +2515,7 @@ static int send_part_wp_status(struct mmc *mmc, char *name)
 	u64 wp_grp_size, start = 0, part_end;
 	u64 group_start;
 
-	err = mmc_get_ext_csd(mmc, ext_csd);
+	err = mmc_send_ext_csd(mmc, ext_csd);
 	if (err) {
 		printf("Failed: get ext_csd failed\n");
 		return 1;
@@ -2552,7 +2552,7 @@ static int send_add_wp_status(struct mmc *mmc, u64 start, u64 cnt)
 	u64 group_start;
 	int blk_shift;
 	u64 mmc_boundary;
-	err = mmc_get_ext_csd(mmc, ext_csd);
+	err = mmc_send_ext_csd(mmc, ext_csd);
 	if (err) {
 		printf("Failed: get ext_csd failed\n");
 		return 1;
@@ -2713,7 +2713,7 @@ static int set_driver_strength(struct mmc *mmc, int strength)
 	u8 strength_type = 0;
 	u8 driver_strength;
 	u8 hs_timing = 0;
-	ret = mmc_get_ext_csd(mmc, ext_csd);
+	ret = mmc_send_ext_csd(mmc, ext_csd);
 	if (ret) {
 		printf("get ext_csd failed\n");
 		return ret;
@@ -2739,7 +2739,7 @@ static int set_driver_strength(struct mmc *mmc, int strength)
 		printf("set ext_csd hs_timing field failed\n");
 		return ret;
 	}
-	ret = mmc_get_ext_csd(mmc, ext_csd);
+	ret = mmc_send_ext_csd(mmc, ext_csd);
 	if (ret) {
 		printf("get ext_csd failed\n");
 		return ret;
@@ -2756,7 +2756,7 @@ static int get_driver_strength(struct mmc *mmc)
 	u8 support_ds_type = 0;
 	u8 cur_driver_strength;
 	u8 hs_timing = 0;
-	ret = mmc_get_ext_csd(mmc, ext_csd);
+	ret = mmc_send_ext_csd(mmc, ext_csd);
 	if (ret) {
 		printf("get ext_csd failed\n");
 		return ret;

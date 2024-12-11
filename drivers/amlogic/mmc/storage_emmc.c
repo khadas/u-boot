@@ -16,6 +16,7 @@
 #include <asm/amlogic/arch/efuse.h>
 #include "../../../cmd/amlogic/ini/ini_io.h"
 #include <rand.h>
+#include <dm/pinctrl.h>
 
 #if IS_ENABLED(CONFIG_EFUSE_OBJ_API)
 extern efuse_obj_field_t efuse_field;

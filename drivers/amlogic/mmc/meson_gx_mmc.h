@@ -80,6 +80,9 @@ struct meson_mmc_plat {
 	struct mmc_config cfg;
 	struct mmc mmc;
 	void *regbase;
+	void *w_buf;
+	u8 key_stamp;
 };
 
+int mmc_set_ext_csd(struct mmc *mmc, u8 index, u8 value);
 #endif

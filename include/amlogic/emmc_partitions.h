@@ -304,6 +304,7 @@ int mmc_key_write_backup(const char *name,
 int mmc_key_read_backup(const char *name,
 			      unsigned char *addr, unsigned int size);
 
+int erase_gpt_part_table(struct blk_desc *dev_desc);
 #define PARTITION_ELEMENT(na, sz, flags) {.name = na, .size = sz, .mask_flags = flags,}
 
 #endif

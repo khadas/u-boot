@@ -67,6 +67,11 @@
 #include <wdt.h>
 #include <asm-generic/gpio.h>
 #include <relocate.h>
+#ifdef CONFIG_AML_STORAGE
+#include <amlogic/storage.h>
+#include <amlogic/emmc_partitions.h>
+#endif //end of CONFIG_AML_STORAGE
+#include <amlogic/aml_profile.h>
 
 DECLARE_GLOBAL_DATA_PTR;
 
@@ -304,6 +309,16 @@ static int initr_binman(void)
 	return ret;
 }
 
+#ifdef CONFIG_AML_STORAGE
+static int initr_storage(void)
+{
+	PUSH_TIME_TE(__func__, BL33_STORAGE_s);
+	store_init(0);
+	PUSH_TIME_TE(__func__, BL33_STORAGE_e);
+	return 0;
+}
+
+#else
 #if defined(CONFIG_MTD_NOR_FLASH)
 __weak int is_flash_available(void)
 {
@@ -393,6 +408,7 @@ static int initr_mmc(void)
 	return 0;
 }
 #endif
+#endif //end of CONFIG_AML_STORAGE
 
 #ifdef CONFIG_PVBLOCK
 static int initr_pvblock(void)
@@ -682,6 +698,9 @@ static init_fnc_t init_sequence_r[] = {
 #ifdef CONFIG_EFI_LOADER
 	efi_init_early,
 #endif
+#ifdef CONFIG_AML_STORAGE
+	initr_storage,
+#else
 #ifdef CONFIG_CMD_NAND
 	initr_nand,
 #endif
@@ -691,6 +710,7 @@ static init_fnc_t init_sequence_r[] = {
 #ifdef CONFIG_MMC
 	initr_mmc,
 #endif
+#endif // end of CONFIG_AML_STORAGE
 #ifdef CONFIG_XEN
 	xen_init,
 #endif

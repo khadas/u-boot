@@ -4,6 +4,7 @@
  */
 
 //#define DEBUG
+#include <config.h>
 #include <clk.h>
 #include <cpu_func.h>
 #include <dm.h>
@@ -11,6 +12,7 @@
 #include <malloc.h>
 #include <pwrseq.h>
 #include <mmc.h>
+#include <amlogic/mmc_private.h>
 #include <asm/io.h>
 #include <asm/gpio.h>
 #include <linux/delay.h>
@@ -746,12 +748,12 @@ u32 meson_tuning_transfer(struct udevice *dev, u32 opcode)
 	struct meson_mmc_plat *pdata = dev_get_plat(dev);
 	struct meson_host *host = dev_get_priv(dev);
 	struct mmc *mmc = &pdata->mmc;
-	int cmd_err = 0, n, nmatch, tuning_err = 0;
+	int n, nmatch, tuning_err = 0;
 
 	for (n = 0, nmatch = 0; n < TUNING_NUM_PER_POINT; n++) {
 		if (opcode == MMC_CMD_SEND_TUNING_BLOCK_HS200 ||
 		    opcode == MMC_CMD_SEND_TUNING_BLOCK) {
-			tuning_err = mmc_send_tuning(mmc, opcode, &cmd_err);
+			tuning_err = mmc_send_tuning(mmc, opcode);
 		} else {
 			tuning_err = meson_send_cali_blks(dev, opcode, host->blk_test,
 							  REFIX_BLK_CNT, MMC_PATTERN_NAME);
@@ -970,7 +972,7 @@ tuning:
 	return ret;
 }
 
-#ifdef CONFIG_MMC_HS400_ES_SUPPORT
+#if CONFIG_IS_ENABLED(MMC_HS400_ES_SUPPORT)
 static int emmc_test_bus(struct udevice *dev)
 {
 	struct meson_host *host = dev_get_priv(dev);
@@ -1141,10 +1143,10 @@ static const struct dm_mmc_ops meson_dm_mmc_ops = {
 	.set_ios = meson_dm_mmc_set_ios,
 	.get_cd = meson_get_cd,
 	.wait_dat0 = meson_wait_dat0,
-#ifdef MMC_SUPPORTS_TUNING
+#if CONFIG_IS_ENABLED(MMC_SUPPORTS_TUNING)
 	.execute_tuning = meson_execute_tuning,
 #endif
-#ifdef CONFIG_MMC_HS400_ES_SUPPORT
+#if CONFIG_IS_ENABLED(MMC_HS400_ES_SUPPORT)
 	.set_enhanced_strobe = meson_set_enhanced_strobe,
 #endif
 };
@@ -1292,6 +1294,26 @@ int meson_mmc_bind(struct udevice *dev)
 	struct meson_mmc_plat *pdata = dev_get_plat(dev);
 
 	return mmc_bind(dev, &pdata->mmc, &pdata->cfg);
+}
+
+u8 ext_csd_w[] = {191, 187, 185, 183, 179, 178, 177, 175,
+			173, 171, 169, 167, 165, 164, 163, 162,
+			161, 156, 155, 143, 140, 136, 134, 133,
+			132, 131, 62, 59, 56, 52, 37, 34,
+			33, 32, 31, 30, 29, 22, 17, 16, 15};
+
+int mmc_set_ext_csd(struct mmc *mmc, u8 index, u8 value)
+{
+	int ret = -21, i;
+
+	for (i = 0; i < sizeof(ext_csd_w); i++) {
+		if (ext_csd_w[i] == index)
+		break;
+	}
+	if (i != sizeof(ext_csd_w))
+		ret = mmc_switch(mmc, EXT_CSD_CMD_SET_NORMAL, index, value);
+
+	return ret;
 }
 
 static const struct udevice_id meson_mmc_match[] = {

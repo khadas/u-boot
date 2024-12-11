@@ -29,7 +29,7 @@ obj-$(CONFIG_AML_MKL) += mkl/
 
 obj-$(CONFIG_CPU_PM) += pm/
 
-#obj-$(CONFIG_DM_MMC) += mmc/
+obj-$(CONFIG_DM_MMC) += mmc/
 
 #obj-$(CONFIG_AMLOGIC_ETH) += net/
 
@@ -47,7 +47,7 @@ obj-$(CONFIG_AMLOGIC_USB) += usb/device/
 
 obj-$(CONFIG_$(SPL_TPL_)CMD_JTAG) += jtag/
 
-#obj-$(CONFIG_IMAGE_CHECK) += image_check/
+obj-$(CONFIG_IMAGE_CHECK) += image_check/
 
 obj-$(CONFIG_AMLOGIC_AMFC) += amfc/
 

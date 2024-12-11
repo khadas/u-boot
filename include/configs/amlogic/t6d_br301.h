@@ -341,7 +341,7 @@ defined(CONFIG_STORE_COMPATIBLE)
 /* other functions */
 #define CONFIG_LIBAVB		1
 
-#define CONFIG_MULTI_DTB    1
+//#define CONFIG_MULTI_DTB    1
 
 //#define CONFIG_CMD_HDMIRX   1
 #define CONFIG_CMD_CEC		1
