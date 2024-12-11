@@ -2,7 +2,7 @@
 
 obj-y += clock/
 obj-y += pinctrl/
-#obj-y += i2c/
+obj-y += i2c/
 obj-y += watchdog/
 obj-y += adc/
 #obj-y += pwm/
