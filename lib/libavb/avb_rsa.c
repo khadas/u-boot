@@ -54,9 +54,8 @@ static IAvbKey* iavb_parse_key_data(const uint8_t* data, size_t length) {
    * allocation.
    */
   key = (IAvbKey*)(avb_malloc(sizeof(IAvbKey) + 2 * h.key_num_bits / 8));
-  if (key == NULL) {
+	if (key == NULL)
     goto fail;
-  }
 
   key->len = h.key_num_bits / 32;
   key->n0inv = h.n0inv;
@@ -100,12 +99,10 @@ static int geM(const IAvbKey* key, uint32_t* a) {
   uint32_t i;
   for (i = key->len; i;) {
     --i;
-    if (a[i] < key->n[i]) {
+		if (a[i] < key->n[i])
       return 0;
-    }
-    if (a[i] > key->n[i]) {
+		if (a[i] > key->n[i])
       return 1;
-    }
   }
   return 1; /* equal */
 }

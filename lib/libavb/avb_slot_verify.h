@@ -24,7 +24,7 @@ extern "C" {
  * representation usable for error/debug output.
  */
 typedef enum {
-  AVB_SLOT_VERIFY_RESULT_OK,
+	AVB_SLOT_VERIFY_RESULT_OK = 0,
   AVB_SLOT_VERIFY_RESULT_ERROR_OOM,
   AVB_SLOT_VERIFY_RESULT_ERROR_IO,
   AVB_SLOT_VERIFY_RESULT_ERROR_VERIFICATION,
@@ -69,7 +69,8 @@ typedef enum {
   AVB_HASHTREE_ERROR_MODE_RESTART,
   AVB_HASHTREE_ERROR_MODE_EIO,
   AVB_HASHTREE_ERROR_MODE_LOGGING,
-  AVB_HASHTREE_ERROR_MODE_MANAGED_RESTART_AND_EIO
+	AVB_HASHTREE_ERROR_MODE_MANAGED_RESTART_AND_EIO,
+	AVB_HASHTREE_ERROR_MODE_PANIC
 } AvbHashtreeErrorMode;
 
 /* Flags that influence how avb_slot_verify() works.
@@ -138,6 +139,7 @@ typedef struct {
   uint8_t* data;
   size_t data_size;
   bool preloaded;
+	AvbSlotVerifyResult verify_result;
 } AvbPartitionData;
 
 /* AvbVBMetaData contains a vbmeta struct loaded from a partition when
@@ -286,12 +288,13 @@ typedef struct {
   AvbHashtreeErrorMode resolved_hashtree_error_mode;
 } AvbSlotVerifyData;
 
+extern uint8_t boot_key_hash[AVB_SHA256_DIGEST_SIZE];
 /* Calculates a digest of all vbmeta images in |data| using
  * the digest indicated by |digest_type|. Stores the result
  * in |out_digest| which must be large enough to hold a digest
  * of the requested type.
  */
-void avb_slot_verify_data_calculate_vbmeta_digest(AvbSlotVerifyData* data,
+void avb_slot_verify_data_calculate_vbmeta_digest(const AvbSlotVerifyData *data,
                                                   AvbDigestType digest_type,
                                                   uint8_t* out_digest);
 
