@@ -3,7 +3,6 @@
  * Copyright (c) 2019 Amlogic, Inc. All rights reserved.
  */
 
-#include <common.h>
 #include <malloc.h>
 #include <asm/amlogic/arch/gpio.h>
 #include <fdtdec.h>
@@ -99,11 +98,11 @@ static void ldim_config_print(struct aml_ldim_driver_s *ldim_drv)
 	struct ldim_dev_driver_s *dev_drv = ldim_drv->dev_drv;
 
 	LDIMPR("%s:\n", __func__);
-	printf("valid_flag            = %d\n"
-		"ldim_on_flag          = %d\n"
-		"bl_row                = %d\n"
-		"bl_col                = %d\n"
-		"dev_index             = %d\n",
+	printf("valid_flag     = %d\n"
+		"ldim_on_flag  = %d\n"
+		"bl_row        = %d\n"
+		"bl_col        = %d\n"
+		"dev_index     = %d\n",
 		ldim_drv->valid_flag,
 		ldim_drv->ldim_on_flag,
 		ldim_drv->config.row,
@@ -157,30 +156,74 @@ static int ldim_config_load_from_dts(char *dt_addr, int child_offset,
 }
 #endif
 
-static int ldim_config_load_from_unifykey(unsigned char *para, struct aml_ldim_driver_s *ldim_drv)
+#ifdef CONFIG_AML_LCD_JSON
+static int ldim_config_load_from_json(struct aml_ldim_driver_s *ldim_drv)
 {
-	unsigned char *p;
+	struct json_parse_s *jsp = get_panel_jsp(0);
+	struct json_s *parent;
 
-	if (!para) {
-		LDIMERR("backlight unifykey buf is NULL\n");
+	if (!json_parse_ok(jsp)) {
+		LDIMERR("panel0 json not ready\n");
 		return -1;
 	}
 
-	p = para;
+	parent = json_path_to_node(jsp, jsp->root,  "/backlight/basic_info");
+	if (!parent) {
+		LDIMERR("failed find /backlight/basic_info\n");
+		return -1;
+	}
 
-	/* ldim: 24byte */
-	/* get bl_ldim_region_row_col 4byte*/
-	ldim_drv->config.row = *(p + LCD_UKEY_BL_LDIM_ROW);
-	ldim_drv->config.col = *(p + LCD_UKEY_BL_LDIM_COL);
+	parent = json_get_object_child(jsp, parent, "ldim_row_col");
+	if (!parent)
+		return -1;
 
-	/* get ldim_dev_index 1byte*/
-	ldim_drv->config.dev_index = *(p + LCD_UKEY_BL_LDIM_DEV_INDEX);
+	ldim_drv->config.row = json_get_arr_u32(jsp, parent, 0, 0);
+	ldim_drv->config.col = json_get_arr_u32(jsp, parent, 1, 0);
+	ldim_drv->config.dev_index = 0;
+	LDIMPR("%s dev_index:%d,  row:%d, col: %d\n",
+	       __func__, ldim_drv->config.dev_index, ldim_drv->config.row, ldim_drv->config.col);
 
 	return 0;
 }
+#else
+static inline int ldim_config_load_from_json(struct aml_ldim_driver_s *ldim_drv)
+{
+	return -1;
+}
+#endif
+
+#ifdef CONFIG_CMD_AML_MODEL
+static int ldim_config_load_from_ini(struct aml_ldim_driver_s *ldim_drv)
+{
+	void *inip, *psec;
+
+	inip = get_lcd_ini_parse_mem(0);
+	if (!inip)
+		return -1;
+
+	psec = lcd_ini_get_section(inip, "Backlight_Attr");
+	if (!psec) {
+		LDIMERR("%s: not find Backlight_Attr\n", __func__);
+		return -1;
+	}
+
+	ldim_drv->config.row = lcd_ini_get_val(inip, psec, "bl_ldim_row", 0);
+	ldim_drv->config.col = lcd_ini_get_val(inip, psec, "bl_ldim_col", 0);
+	ldim_drv->config.dev_index = lcd_ini_get_val(inip, psec, "bl_ldim_dev_index", 0xff);
+	LDIMPR("%s dev_index:%d,  row:%d, col: %d\n",
+	       __func__, ldim_drv->config.dev_index, ldim_drv->config.row, ldim_drv->config.col);
+
+	return 0;
+}
+#else
+static inline int ldim_config_load_from_ini(struct aml_ldim_driver_s *ldim_drv)
+{
+	return -1;
+}
+#endif
 
 int aml_ldim_probe(struct aml_bl_drv_s *bdrv, char *dt_addr, int child_offset,
-		unsigned char *key_buf, int flag)
+		unsigned char *key_buf, int config_load)
 {
 	struct aml_lcd_data_s *pdata = aml_lcd_get_data();
 	unsigned int size;
@@ -198,20 +241,19 @@ int aml_ldim_probe(struct aml_bl_drv_s *bdrv, char *dt_addr, int child_offset,
 
 	ldim_driver->data = pdata;
 
-	switch (flag) {
-	case 0: /* dts */
+	switch (config_load) {
+	case LCD_CONFIG_DTS: /* dts */
 #ifdef CONFIG_OF_LIBFDT
 		ret = ldim_config_load_from_dts(dt_addr, child_offset, ldim_driver);
-		if (ret)
-			break;
 #endif
 		break;
-	case 2: /* unifykey */
-		ret = ldim_config_load_from_unifykey(key_buf, ldim_driver);
-		if (ret)
-			break;
+	case LCD_CONFIG_FILE:
+		if (get_lcd_panel_file_type(0) == PANEL_FILE_JSON)
+			ret = ldim_config_load_from_json(ldim_driver);
+		else if (get_lcd_panel_file_type(0) == PANEL_FILE_INI)
+			ret = ldim_config_load_from_ini(ldim_driver);
 		break;
-	case 1: /* bsp */
+	case LCD_CONFIG_BSP: /* bsp */
 		LDIMPR("%s: not support bsp config\n", __func__);
 		break;
 	default:

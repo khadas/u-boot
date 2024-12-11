@@ -325,11 +325,9 @@ static void lcd_extern_info_print(struct lcd_extern_driver_s *edrv)
 
 	EXTPR("[%d]: driver info:\n", edrv->index);
 	printf("index:            %d\n"
-		"key_valid:        %d\n"
 		"dev_cnt:          %d\n"
 		"i2c_bus:          %d\n",
-		edrv->index, edrv->key_valid,
-		edrv->dev_cnt, edrv->i2c_bus);
+		edrv->index, edrv->dev_cnt, edrv->i2c_bus);
 	if (edrv->i2c_sck_gpio < LCD_EXTERN_GPIO_NUM_MAX) {
 		printf("i2c_sck_gpio:     %d\n"
 			"i2c_sck_gpio_off: %d\n",
@@ -610,7 +608,7 @@ int lcd_extern_probe(char *dtaddr, int load_id)
 	unsigned int drv_cnt_flag;
 	int ret = 0, i;
 
-	if (load_id & 0x1)
+	if (load_id != LCD_CONFIG_BSP)
 		drv_cnt_flag = lcd_extern_get_drv_cnt_flag_from_dts(pdata, dtaddr);
 	else
 		drv_cnt_flag = lcd_extern_get_drv_cnt_flag_from_bsp(pdata);
@@ -676,7 +674,7 @@ int lcd_extern_remove(void)
 	return 0;
 }
 
-int lcd_extern_drv_index_add(int drv_index, int dev_index)
+int lcd_extern_dev_index_add(int drv_index, int dev_index)
 {
 	int dev_cnt, i;
 
@@ -713,7 +711,7 @@ int lcd_extern_drv_index_add(int drv_index, int dev_index)
 	return 0;
 }
 
-int lcd_extern_drv_index_remove(int drv_index, int dev_index)
+int lcd_extern_dev_index_remove(int drv_index, int dev_index)
 {
 	int find, i;
 

@@ -3,7 +3,6 @@
  * Copyright (c) 2019 Amlogic, Inc. All rights reserved.
  */
 
-#include <common.h>
 #include <malloc.h>
 #include <amlogic/media/vout/lcd/aml_lcd.h>
 #include "lcd_reg.h"
@@ -196,27 +195,10 @@ static void lcd_power_info_print(struct aml_lcd_drv_s *pdrv, int status)
 	while (i < LCD_PWR_STEP_MAX) {
 		if (power_step->type >= LCD_POWER_TYPE_MAX)
 			break;
-		switch (power_step->type) {
-		case LCD_POWER_TYPE_CPU:
-		case LCD_POWER_TYPE_PMU:
-		case LCD_POWER_TYPE_WAIT_GPIO:
-		case LCD_POWER_TYPE_CLK_SS:
-			printf("  %d: type=%d, index=%d, value=%d, delay=%d\n",
-				i, power_step->type, power_step->index,
-				power_step->value, power_step->delay);
-			break;
-		case LCD_POWER_TYPE_EXTERN:
-			printf("  %d: type=%d, index=%d, delay=%d\n",
-				i, power_step->type, power_step->index,
-				power_step->delay);
-			break;
-		case LCD_POWER_TYPE_SIGNAL:
-			printf("  %d: type=%d, delay=%d\n",
-				i, power_step->type, power_step->delay);
-			break;
-		default:
-			break;
-		}
+
+		printf("  %d: type=%d, index=%d, value=%d, delay=%d\n",
+		       i, power_step->type, power_step->index,
+		       power_step->value, power_step->delay);
 		i++;
 		power_step++;
 	}
@@ -537,6 +519,9 @@ static void lcd_reg_print_mipi(struct aml_lcd_drv_s *pdrv)
 		{MIPI_DSI_DWC_LPCLK_CTRL_OS,   "DWC_LPCLK_CTRL_OS"},
 		{MIPI_DSI_DWC_CMD_MODE_CFG_OS, "DWC_CMD_MODE_CFG_OS"},
 		{MIPI_DSI_DWC_VID_MODE_CFG_OS, "DWC_VID_MODE_CFG_OS"},
+		{MIPI_DSI_DWC_VID_PKT_SIZE_OS, "DWC_VID_PKT_SIZE_OS"},
+		{MIPI_DSI_DWC_VID_NUM_CHUNKS_OS, "DWC_VID_NUM_CHUNKS_OS"},
+		{MIPI_DSI_DWC_VID_NULL_SIZE_OS, "DWC_VID_NULL_SIZE_OS"},
 		{MIPI_DSI_DWC_MODE_CFG_OS,     "DWC_MODE_CFG_OS"},
 		{MIPI_DSI_DWC_PHY_STATUS_OS,   "DWC_PHY_STATUS_OS"},
 		{MIPI_DSI_DWC_INT_ST0_OS,      "DWC_INT_ST0_OS"},
@@ -648,36 +633,6 @@ void lcd_reg_print(struct aml_lcd_drv_s *pdrv)
  * lcd debug match data
  * **********************************
  */
-static struct lcd_debug_info_s lcd_debug_info_t5m = {
-	.reg_pinmux_table = lcd_reg_dump_pinmux_t3,
-
-	.reg_dump_lvds   = lcd_reg_print_lvds,
-	.reg_dump_vbyone = lcd_reg_print_vbyone,
-#ifdef CONFIG_AML_LCD_TABLET
-	.reg_dump_mipi   = NULL,
-	.reg_dump_edp    = NULL,
-#endif
-#ifdef CONFIG_AML_LCD_TCON
-	.reg_dump_mlvds  = lcd_reg_print_tcon,
-	.reg_dump_p2p    = lcd_reg_print_tcon,
-#endif
-};
-
-static struct lcd_debug_info_s lcd_debug_info_txhd2 = {
-	.reg_pinmux_table = lcd_reg_dump_pinmux_txdh2,
-
-	.reg_dump_lvds   = lcd_reg_print_lvds,
-	.reg_dump_vbyone = NULL,
-#ifdef CONFIG_AML_LCD_TABLET
-	.reg_dump_mipi   = NULL,
-	.reg_dump_edp    = NULL,
-#endif
-#ifdef CONFIG_AML_LCD_TCON
-	.reg_dump_mlvds  = lcd_reg_print_tcon,
-	.reg_dump_p2p    = NULL,
-#endif
-};
-
 static struct lcd_debug_info_s lcd_debug_info_t3x_0 = {
 	.reg_pinmux_table = lcd_reg_dump_pinmux_t3,
 
@@ -708,8 +663,8 @@ static struct lcd_debug_info_s lcd_debug_info_t3x_1 = {
 #endif
 };
 
-static struct lcd_debug_info_s lcd_debug_info_c3 = {
-	.reg_pinmux_table = lcd_reg_dump_pinmux_c3,
+static struct lcd_debug_info_s lcd_debug_info_s6 = {
+	.reg_pinmux_table = NULL,
 
 	.reg_dump_lvds   = NULL,
 	.reg_dump_vbyone = NULL,
@@ -723,15 +678,26 @@ static struct lcd_debug_info_s lcd_debug_info_c3 = {
 #endif
 };
 
+static struct lcd_debug_info_s lcd_debug_info_t6d = {
+	.reg_pinmux_table = lcd_reg_dump_pinmux_t3,
+
+	.reg_dump_lvds   = lcd_reg_print_lvds,
+	.reg_dump_vbyone = lcd_reg_print_vbyone,
+#ifdef CONFIG_AML_LCD_TABLET
+	.reg_dump_mipi   = NULL,
+	.reg_dump_edp    = NULL,
+#endif
+#ifdef CONFIG_AML_LCD_TCON
+	.reg_dump_mlvds  = lcd_reg_print_tcon,
+	.reg_dump_p2p    = lcd_reg_print_tcon,
+#endif
+};
+
 void lcd_debug_probe(struct aml_lcd_drv_s *pdrv)
 {
 	struct lcd_debug_info_s *lcd_debug_info = NULL;
 
 	switch (pdrv->data->chip_type) {
-	case LCD_CHIP_T5M:
-	case LCD_CHIP_T6D:
-		lcd_debug_info = &lcd_debug_info_t5m;
-		break;
 	case LCD_CHIP_T3X:
 		switch (pdrv->index) {
 		case 1:
@@ -742,12 +708,11 @@ void lcd_debug_probe(struct aml_lcd_drv_s *pdrv)
 			break;
 		}
 		break;
-
-	case LCD_CHIP_TXHD2:
-		lcd_debug_info = &lcd_debug_info_txhd2;
+	case LCD_CHIP_S6:
+		lcd_debug_info = &lcd_debug_info_s6;
 		break;
-	case LCD_CHIP_C3:
-		lcd_debug_info = &lcd_debug_info_c3;
+	case LCD_CHIP_T6D:
+		lcd_debug_info = &lcd_debug_info_t6d;
 		break;
 	default:
 		lcd_debug_info = NULL;

@@ -243,19 +243,9 @@ int lcd_phy_config_init(struct aml_lcd_data_s *pdata)
 #endif
 
 	switch (pdata->chip_type) {
-#ifdef CONFIG_MESON_T5M
-	case LCD_CHIP_T5M:
-		lcd_phy_ctrl = lcd_phy_config_init_t5m(pdata);
-		break;
-#endif
 #ifdef CONFIG_MESON_T3X
 	case LCD_CHIP_T3X:
 		lcd_phy_ctrl = lcd_phy_config_init_t3x(pdata);
-		break;
-#endif
-#ifdef CONFIG_MESON_TXHD2
-	case LCD_CHIP_TXHD2:
-		lcd_phy_ctrl = lcd_phy_config_init_txhd2(pdata);
 		break;
 #endif
 #ifdef CONFIG_MESON_S6

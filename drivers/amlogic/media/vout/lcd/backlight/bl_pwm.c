@@ -43,18 +43,7 @@ struct bl_pwm_ctrl_config_s {
 
 static struct bl_pwm_ctrl_config_s *bl_pwm_ctrl_conf;
 
-static struct bl_pwm_misc_s pwm_misc_dft[] = {
-	/* pwm_reg,    bit_pre_div, bit_clk_sel, bit_clk_en, bit_pwm_en, val_en*/
-	{PWM_MISC_REG_AB,   8,       4,          15,         0,          1,},
-	{PWM_MISC_REG_AB,   16,      6,          23,         1,          1,},
-	{PWM_MISC_REG_CD,   8,       4,          15,         0,          1,},
-	{PWM_MISC_REG_CD,   16,      6,          23,         1,          1,},
-	{PWM_MISC_REG_EF,   8,       4,          15,         0,          1,},
-	{PWM_MISC_REG_EF,   16,      6,          23,         1,          1,},
-	{PWM_REG_MAX,       0,       0,          0,          0,          0,}
-};
-
-static unsigned int pwm_reg_dft[] = {
+__maybe_unused static unsigned int pwm_reg_dft[] = {
 	PWM_PWM_A,
 	PWM_PWM_B,
 	PWM_PWM_C,
@@ -68,90 +57,7 @@ static unsigned int pwm_reg_dft[] = {
 	PWM_REG_MAX
 };
 
-static struct bl_pwm_misc_s pwm_ao_misc_dft[] = {
-	/* pwm_reg,       bit_pre_div, bit_clk_sel, bit_clk_en, bit_pwm_en, val_en*/
-	{AO_PWM_MISC_REG_AB,   8,       4,          15,         0,          1,},
-	{AO_PWM_MISC_REG_AB,   16,      6,          23,         1,          1,},
-	{PWM_REG_MAX,          0,       0,          0,          0,          0,}
-};
-
-static unsigned int pwm_ao_reg_dft[] = {
-	AO_PWM_PWM_A,
-	AO_PWM_PWM_B,
-	PWM_REG_MAX
-};
-
-static struct bl_pwm_clkctrl_s pwm_clk_ctrl_t7[] = {
-	/* pwm_reg,                bit_div, bit_sel, bit_en*/
-	{CLKCTRL_PWM_CLK_AB_CTRL,   0,       9,       8},
-	{CLKCTRL_PWM_CLK_AB_CTRL,   16,      25,      24},
-	{CLKCTRL_PWM_CLK_CD_CTRL,   0,       9,       8},
-	{CLKCTRL_PWM_CLK_CD_CTRL,   16,      25,      24},
-	{CLKCTRL_PWM_CLK_EF_CTRL,   0,       9,       8},
-	{CLKCTRL_PWM_CLK_EF_CTRL,   16,      25,      24},
-	{PWM_REG_MAX,               0,       0,       0}
-};
-
-static struct bl_pwm_misc_s pwm_misc_t7[] = {
-	/* pwm_reg,      bit_pre_div, bit_clk_sel, bit_clk_en, bit_pwm_en, val_en*/
-	{PWMAB_MISC_REG_AB,   8,       4,          15,         0,          1,},
-	{PWMAB_MISC_REG_AB,   16,      6,          23,         1,          1,},
-	{PWMCD_MISC_REG_AB,   8,       4,          15,         0,          1,},
-	{PWMCD_MISC_REG_AB,   16,      6,          23,         1,          1,},
-	{PWMEF_MISC_REG_AB,   8,       4,          15,         0,          1,},
-	{PWMEF_MISC_REG_AB,   16,      6,          23,         1,          1,},
-	{PWM_REG_MAX,         0,       0,          0,          0,          0,}
-};
-
-static unsigned int pwm_reg_t7[] = {
-	PWMAB_PWM_A,
-	PWMAB_PWM_B,
-	PWMCD_PWM_A,
-	PWMCD_PWM_B,
-	PWMEF_PWM_A,
-	PWMEF_PWM_B,
-	PWM_REG_MAX
-};
-
-static struct bl_pwm_clkctrl_s pwm_ao_clk_ctrl_t7[] = {
-	/* pwm_reg,                    bit_div, bit_sel, bit_en*/
-	{CLKCTRL_PWM_CLK_AO_AB_CTRL,   0,       9,       8},
-	{CLKCTRL_PWM_CLK_AO_AB_CTRL,   16,      25,      24},
-	{CLKCTRL_PWM_CLK_AO_CD_CTRL,   0,       9,       8},
-	{CLKCTRL_PWM_CLK_AO_CD_CTRL,   16,      25,      24},
-	{CLKCTRL_PWM_CLK_AO_EF_CTRL,   0,       9,       8},
-	{CLKCTRL_PWM_CLK_AO_EF_CTRL,   16,      25,      24},
-	{CLKCTRL_PWM_CLK_AO_GH_CTRL,   0,       9,       8},
-	{CLKCTRL_PWM_CLK_AO_GH_CTRL,   16,      25,      24},
-	{PWM_REG_MAX,                  0,       0,       0}
-};
-
-static struct bl_pwm_misc_s pwm_ao_misc_t7[] = {
-	/* pwm_reg,          bit_pre_div, bit_clk_sel, bit_clk_en, bit_pwm_en, val_en*/
-	{PWM_AO_AB_MISC_REG_AB,   8,       4,          15,         0,          1,},
-	{PWM_AO_AB_MISC_REG_AB,   16,      6,          23,         1,          1,},
-	{PWM_AO_CD_MISC_REG_AB,   8,       4,          15,         0,          1,},
-	{PWM_AO_CD_MISC_REG_AB,   16,      6,          23,         1,          1,},
-	{PWM_AO_EF_MISC_REG_AB,   8,       4,          15,         0,          1,},
-	{PWM_AO_EF_MISC_REG_AB,   16,      6,          23,         1,          1,},
-	{PWM_AO_GH_MISC_REG_AB,   8,       4,          15,         0,          1,},
-	{PWM_AO_GH_MISC_REG_AB,   16,      6,          23,         1,          1,},
-	{PWM_REG_MAX,             0,       0,          0,          0,          0,}
-};
-
-static unsigned int pwm_ao_reg_t7[] = {
-	PWM_AO_AB_PWM_A,
-	PWM_AO_AB_PWM_B,
-	PWM_AO_CD_PWM_A,
-	PWM_AO_CD_PWM_B,
-	PWM_AO_EF_PWM_A,
-	PWM_AO_EF_PWM_B,
-	PWM_AO_GH_PWM_A,
-	PWM_AO_GH_PWM_B,
-	PWM_REG_MAX
-};
-
-static struct bl_pwm_clkctrl_s pwm_clk_ctrl_t3[] = {
+__maybe_unused static struct bl_pwm_clkctrl_s pwm_clk_ctrl_dft[] = {
 	/* pwm_reg,                bit_div, bit_sel, bit_en*/
 	{CLKCTRL_PWM_CLK_AB_CTRL,   0,       9,       8},
 	{CLKCTRL_PWM_CLK_AB_CTRL,   16,      25,      24},
@@ -227,49 +133,10 @@ static unsigned int pwm_reg_t3[] = {
 	PWM_REG_MAX
 };
 
-static struct bl_pwm_ctrl_config_s bl_pwm_ctrl_conf_dft = {
-	.pwm_div_flag = 0,
-	.pwm_vs_flag = 0,
-	.pwm_clk = NULL,
-	.pwm_misc = pwm_misc_dft,
-	.pwm_reg = pwm_reg_dft,
-	.pwm_cnt = 6,
-	.pwm_ao_clk = NULL,
-	.pwm_ao_misc = pwm_ao_misc_dft,
-	.pwm_ao_reg = pwm_ao_reg_dft,
-	.pwm_ao_cnt = 2,
-};
-
-static struct bl_pwm_ctrl_config_s bl_pwm_ctrl_conf_tl1 = {
-	.pwm_div_flag = 0,
-	.pwm_vs_flag = 1,
-	.pwm_clk = NULL,
-	.pwm_misc = pwm_misc_dft,
-	.pwm_reg = pwm_reg_dft,
-	.pwm_cnt = 6,
-	.pwm_ao_clk = NULL,
-	.pwm_ao_misc = pwm_ao_misc_dft,
-	.pwm_ao_reg = pwm_ao_reg_dft,
-	.pwm_ao_cnt = 2,
-};
-
-static struct bl_pwm_ctrl_config_s bl_pwm_ctrl_conf_t7 = {
+static struct bl_pwm_ctrl_config_s bl_pwm_ctrl_conf_t3x = {
 	.pwm_div_flag = 1,
 	.pwm_vs_flag = 1,
-	.pwm_clk = pwm_clk_ctrl_t7,
-	.pwm_misc = pwm_misc_t7,
-	.pwm_reg = pwm_reg_t7,
-	.pwm_cnt = 6,
-	.pwm_ao_clk = pwm_ao_clk_ctrl_t7,
-	.pwm_ao_misc = pwm_ao_misc_t7,
-	.pwm_ao_reg = pwm_ao_reg_t7,
-	.pwm_ao_cnt = 8,
-};
-
-static struct bl_pwm_ctrl_config_s bl_pwm_ctrl_conf_t3 = {
-	.pwm_div_flag = 1,
-	.pwm_vs_flag = 1,
-	.pwm_clk = pwm_clk_ctrl_t3,
+	.pwm_clk = pwm_clk_ctrl_dft,
 	.pwm_misc = pwm_misc_t3,
 	.pwm_reg = pwm_reg_t3,
 	.pwm_cnt = 10,
@@ -283,7 +150,7 @@ static struct bl_pwm_ctrl_config_s bl_pwm_ctrl_conf_t3 = {
 static struct bl_pwm_ctrl_config_s bl_pwm_ctrl_conf_s6 = {
 	.pwm_div_flag = 1,
 	.pwm_vs_flag = 0,
-	.pwm_clk = pwm_clk_ctrl_t3,
+	.pwm_clk = pwm_clk_ctrl_dft,
 	.pwm_misc = pwm_misc_s6,
 	.pwm_reg = pwm_reg_dft,
 	.pwm_cnt = 10,
@@ -298,7 +165,7 @@ static struct bl_pwm_ctrl_config_s bl_pwm_ctrl_conf_s6 = {
 static struct bl_pwm_ctrl_config_s bl_pwm_ctrl_conf_t6d = {
 	.pwm_div_flag = 1,
 	.pwm_vs_flag = 1,
-	.pwm_clk = pwm_clk_ctrl_t3,
+	.pwm_clk = pwm_clk_ctrl_dft,
 	.pwm_misc = pwm_misc_t6d,
 	.pwm_reg = pwm_reg_dft,
 	.pwm_cnt = 10,
@@ -393,6 +260,16 @@ char *bl_pwm_num_to_str(unsigned int num)
 	}
 
 	return bl_pwm_invalid_name;
+}
+
+int bl_str_to_pwm_method(const char *str, int def_val)
+{
+	if (strcmp(str, "BL_PWM_NEGATIVE") == 0)
+		return BL_PWM_NEGATIVE;
+	else if (strcmp(str, "BL_PWM_POSITIVE") == 0)
+		return BL_PWM_POSITIVE;
+	else
+		return def_val;
 }
 
 static void bl_pwm_set_duty(struct bl_pwm_config_s *bl_pwm)
@@ -824,26 +701,8 @@ void bl_pwm_reg_print(struct bl_pwm_config_s *bl_pwm)
 int aml_bl_pwm_reg_config_init(struct aml_lcd_data_s *pdata)
 {
 	switch (pdata->chip_type) {
-	case LCD_CHIP_G12A:
-	case LCD_CHIP_G12B:
-	case LCD_CHIP_SM1:
-		bl_pwm_ctrl_conf = &bl_pwm_ctrl_conf_dft;
-		break;
-	case LCD_CHIP_TL1:
-	case LCD_CHIP_TM2:
-	case LCD_CHIP_T5:
-	case LCD_CHIP_T5D:
-	case LCD_CHIP_T5W:
-	case LCD_CHIP_TXHD2:
-		bl_pwm_ctrl_conf = &bl_pwm_ctrl_conf_tl1;
-		break;
-	case LCD_CHIP_T7:
-		bl_pwm_ctrl_conf = &bl_pwm_ctrl_conf_t7;
-		break;
-	case LCD_CHIP_T3:
-	case LCD_CHIP_T5M:
 	case LCD_CHIP_T3X:
-		bl_pwm_ctrl_conf = &bl_pwm_ctrl_conf_t3;
+		bl_pwm_ctrl_conf = &bl_pwm_ctrl_conf_t3x;
 		break;
 #if (IS_ENABLED(CONFIG_MESON_S6))
 	case LCD_CHIP_S6:

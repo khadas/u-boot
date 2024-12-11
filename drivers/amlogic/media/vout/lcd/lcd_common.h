@@ -5,26 +5,42 @@
 
 #ifndef _AML_LCD_COMMON_H
 #define _AML_LCD_COMMON_H
+
 #include <div64.h>
+#include <amlogic/aml_model.h>
 #include <amlogic/media/vout/lcd/aml_lcd.h>
 #include "./lcd_clk/lcd_clk_config.h"
-#include "lcd_unifykey.h"
+#include "lcd_reg.h"
+#ifdef CONFIG_AML_LCD_JSON
+#include "lcd_parser/json_parse.h"
+#endif
+#ifdef CONFIG_CMD_AML_MODEL
+#include "lcd_parser/lcd_ini.h"
+#endif
 
-/* 20240314: sync from uboot2019 (3fb59b45dc4) + 405906/5 + 407129/6 */
-/* 20240318: optimize tcon reserved memory */
-/* 20240412: lcd_extern support more option for tcon pmic usage */
-/* 20240607: lcd tcon support extern header */
-/* 20240618: lcd tcon new ctrl_type(resolution) for demura multi lut */
-/* 20240620: optimize tcon multi data set */
-/* 20240704: lcd tcon support user info */
-/* 20240710: add support for S6 */
-/* 20240712: lcd tcon lut dma flow optimize */
-/* 20240806: support phy tuning function */
-/* 20240815: sync lcd multi-timing from 2019 */
-/* 20240909: update phy tuning: get real state from register */
-/* 20240923: support reserved memory to transmit panel parameter to kernel */
-/* 20241108: optimize config load flow */
-#define LCD_DRV_VERSION    "20241108"
+/* 20241211: initial version */
+#define LCD_DRV_VERSION    "20241211"
+
+#define CFMT_RGB565          0x05
+#define CFMT_RGB_6bit        0x06
+#define CFMT_RGB_8bit        0x08
+#define CFMT_RGB_10bit       0x0a
+#define CFMT_RGB_12bit       0x0c
+#define CFMT_YCbCr422_8bit   0x18
+#define CFMT_YCbCr422_10bit  0x1a
+#define CFMT_YCbCr422_12bit  0x1c
+#define CFMT_YCbCr444_8bit   0x28
+#define CFMT_YCbCr444_10bit  0x2a
+#define CFMT_YCbCr444_12bit  0x2c
+#define CFMT_YCbCr420_8bit   0x38
+#define CFMT_YCbCr420_10bit  0x3a
+#define CFMT_YCbCr420_12bit  0x3c
+
+struct color_fmt_info_s {
+	unsigned int cfmt;
+	unsigned char bits;
+	char name[32];
+};
 
 void mdelay(unsigned long n);
 
@@ -54,7 +70,17 @@ static inline unsigned long long lcd_diff(unsigned long long a, unsigned long lo
 	return (a >= b) ? (a - b) : (b - a);
 }
 
+static inline int lcd_s32_constraint(int v, int min, int max)
+{
+	return v > max ? max : v < min ? min : v;
+}
+
 extern unsigned int lcd_prbs_freq, lcd_prbs_performed, lcd_prbs_err;
+
+struct num_str_s {
+	int  num;
+	char str[32];
+};
 
 void lcd_display_init_test(struct aml_lcd_drv_s *pdrv);
 void lcd_display_init_reg_dump(struct aml_lcd_drv_s *pdrv);
@@ -65,6 +91,12 @@ void lcd_display_init_reg_dump(struct aml_lcd_drv_s *pdrv);
 #define LCD_CMA_PAGE_SIZE_8K (8 * 1024)
 
 /* lcd common */
+int strnum_get_num(const char *str, struct num_str_s *arr, int size_arr, int dft);
+char *strnum_get_str(int num, struct num_str_s *arr, int size_arr, char *dft);
+unsigned char *lcd_init_table_load_array(char *name, unsigned char cmd_size,
+					 unsigned int *buf, int buf_len,
+					 int tbl_max, int *tbl_cnt);
+
 int lcd_base_config_load_from_dts(char *dt_addr, struct aml_lcd_drv_s *pdrv);
 int lcd_base_config_load_from_bsp(struct aml_lcd_drv_s *pdrv);
 void lcd_panel_config_load_to_drv(struct aml_lcd_drv_s *pdrv);
@@ -86,6 +118,11 @@ unsigned char dtimg_info_add(char *c_buf, struct lcd_detail_timing_s *dtm, unsig
 void lcd_encl_on(struct aml_lcd_drv_s *pdrv);
 unsigned int lcd_config_timing_check(struct aml_lcd_drv_s *pdrv,
 				     struct lcd_detail_timing_s *ptiming);
+
+void update_panel_param_to_kernel(void);
+unsigned char lcd_get_dbg_source(void);
+unsigned char lcd_panel_config_load_detect(int index, int dt_valid, const char *func_name);
+
 void lcd_clk_frame_rate_init(struct lcd_detail_timing_s *ptiming);
 void lcd_default_to_basic_timing_init_config(struct aml_lcd_drv_s *pdrv);
 void lcd_enc_timing_init_config(struct aml_lcd_drv_s *pdrv);
@@ -109,17 +146,42 @@ void lcd_phy_cfg_print(struct phy_config_s *cfg);
 void lcd_phy_attr_print(struct phy_attr_s *phy, u32 lane_num);
 
 /* lcd cus_ctrl */
-void lcd_cus_ctrl_dump_raw_data(struct aml_lcd_drv_s *pdrv);
-void lcd_cus_ctrl_dump_info(struct aml_lcd_drv_s *pdrv);
 int lcd_cus_ctrl_load_from_dts(struct aml_lcd_drv_s *pdrv);
-int lcd_cus_ctrl_load_from_unifykey(struct aml_lcd_drv_s *pdrv, unsigned char *buf,
-		unsigned int max_size, unsigned char version);
-void lcd_cus_ctrl_config_remove(struct aml_lcd_drv_s *pdrv);
-int lcd_cus_ctrl_config_update(struct aml_lcd_drv_s *pdrv, void *param, unsigned int mask_sel);
-void lcd_cus_ctrl_state_clear(struct aml_lcd_drv_s *pdrv, unsigned int mask_sel);
-int lcd_cus_ctrl_timing_is_valid(struct aml_lcd_drv_s *pdrv);
-int lcd_cus_ctrl_timing_is_activated(struct aml_lcd_drv_s *pdrv);
-struct lcd_detail_timing_s **lcd_cus_ctrl_timing_match_get(struct aml_lcd_drv_s *pdrv);
+int lcd_cus_ctrl_load_from_ini(struct aml_lcd_drv_s *pdrv, void *inip, void *psec,
+			       unsigned char version);
+
+/* lcd model */
+int lcd_get_str_array_cnt(const char *data_str);
+int lcd_trans_str_array(const char *data_str, unsigned int *data_buf, int cnt_max);
+unsigned int lcd_get_str_array_index(const char *data_str, unsigned int index,
+				     unsigned int def_val);
+
+void mem_dump(unsigned char *addr, int size);
+void panel_param_mem_dump(void);
+int is_panel_param_mem_ok(void);
+void update_panel_param_to_kernel(void);
+
+int path_name_compose(const char *path, const char *name, char *path_name);
+int set_panel_file_parse_mem(int index, void *parse_mem, int size, unsigned char type);
+void *get_panel_file_parse_mem(int index);
+void rm_panel_file_parse_mem(int index);
+int panel_file_parse_mem_save(void);
+
+int panel_param_mem_put(unsigned char *mem, const char *name, u32 len);
+unsigned char *panel_param_mem_get(const char *name, u32 *len);
+int panel_param_mem_modify(unsigned char *mem, const char *name, u32 len);
+
+#ifdef CONFIG_AML_LCD_JSON
+struct json_parse_s *get_panel_jsp(int index);
+struct json_parse_s *get_panel_jsp(int index);
+struct json_parse_s *panel_json_parse(int index);
+int panel_json_mem_save(void *parse_mem, int index);
+void panel_json_mem_free(void *parse_mem);
+#endif
+
+int lcd_ukey_get_size(const char *key_name);
+unsigned char *lcd_ukey_get_tcon(const char *key_name, int *len);
+int lcd_ukey_write(const char *key_name, unsigned char *buf, int len);
 
 /* lcd venc */
 void lcd_wait_vsync(struct aml_lcd_drv_s *pdrv);
@@ -131,6 +193,7 @@ void lcd_set_venc(struct aml_lcd_drv_s *pdrv);
 void lcd_venc_enable(struct aml_lcd_drv_s *pdrv, int flag);
 void lcd_mute_set(struct aml_lcd_drv_s *pdrv,  unsigned char flag);
 void lcd_venc_reg_print(struct aml_lcd_drv_s *pdrv);
+void lcd_venc_save_bootctrl_to_regs(struct aml_lcd_drv_s *pdrv);
 int lcd_venc_probe(struct aml_lcd_data_s *pdata);
 
 /* lcd clk*/
@@ -244,11 +307,6 @@ void edp_tx_ctrl(struct aml_lcd_drv_s *pdrv, int flag);
 #endif
 
 void lcd_wait_vsync(struct aml_lcd_drv_s *pdrv);
-#if IS_ENABLED(CONFIG_CMD_INI)
-unsigned int is_support_dccd(void);
-unsigned int dccd_has_tcon_file(void);
-unsigned int get_dccd_crc(void);
-#endif
 
 /* aml_bl driver */
 void aml_bl_probe_single(unsigned char index, int load_id);
@@ -262,8 +320,6 @@ void aml_bl_set_level(int index, unsigned int level);
 unsigned int aml_bl_get_level(int index);
 void aml_bl_config_print(int index);
 int aml_bl_pwm_reg_config_init(struct aml_lcd_data_s *pdata);
-
-unsigned int lcd_crc32(unsigned int seed, const unsigned char *ptr, int buf_len);
 
 #endif
 

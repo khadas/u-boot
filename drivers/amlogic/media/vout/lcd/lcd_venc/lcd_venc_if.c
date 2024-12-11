@@ -21,6 +21,7 @@ static struct lcd_venc_op_s lcd_venc_op = {
 	.venc_set = NULL,
 	.venc_enable = NULL,
 	.mute_set = NULL,
+	.bootctrl_to_regs = NULL,
 };
 
 void lcd_wait_vsync(struct aml_lcd_drv_s *pdrv)
@@ -170,6 +171,19 @@ void lcd_venc_reg_print(struct aml_lcd_drv_s *pdrv)
 	lcd_venc_op.venc_reg_dump(pdrv);
 }
 
+void lcd_venc_save_bootctrl_to_regs(struct aml_lcd_drv_s *pdrv)
+{
+	if (!pdrv)
+		return;
+	if (!lcd_venc_op.bootctrl_to_regs) {
+		if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
+			LCDPR("[%d]: %s: no spare regs for bootctrl\n", pdrv->index, __func__);
+		return;
+	}
+
+	lcd_venc_op.bootctrl_to_regs(pdrv);
+}
+
 int lcd_venc_probe(struct aml_lcd_data_s *pdata)
 {
 	int ret;
@@ -178,16 +192,9 @@ int lcd_venc_probe(struct aml_lcd_data_s *pdata)
 		return -1;
 
 	switch (pdata->chip_type) {
-#if defined (CONFIG_MESON_T5M) || defined(CONFIG_MESON_T6D)
-	case LCD_CHIP_T5M:
+#if defined(CONFIG_MESON_T6D)
 	case LCD_CHIP_T6D:
-		ret = lcd_venc_op_init_t5m(&lcd_venc_op);
-		break;
-#endif
-#if defined(CONFIG_MESON_C3) || defined(CONFIG_MESON_A4)
-	case LCD_CHIP_C3:
-	case LCD_CHIP_A4:
-		ret = lcd_venc_op_init_c3(&lcd_venc_op);
+		ret = lcd_venc_op_init_t6d(&lcd_venc_op);
 		break;
 #endif
 #ifdef CONFIG_MESON_T3X
@@ -195,7 +202,6 @@ int lcd_venc_probe(struct aml_lcd_data_s *pdata)
 		ret = lcd_venc_op_init_t3x(&lcd_venc_op);
 		break;
 #endif
-	case LCD_CHIP_TXHD2:
 	case LCD_CHIP_S6:
 	default:
 		ret = lcd_venc_op_init_dft(&lcd_venc_op);

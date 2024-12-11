@@ -3,7 +3,6 @@
  * Copyright (c) 2019 Amlogic, Inc. All rights reserved.
  */
 
-#include <common.h>
 #include <malloc.h>
 #include <asm/amlogic/arch/gpio.h>
 #include <fdtdec.h>

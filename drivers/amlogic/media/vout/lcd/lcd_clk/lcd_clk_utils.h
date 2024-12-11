@@ -50,17 +50,8 @@ unsigned char lcd_dsi_generate_DSI_PLL_s6_model(struct aml_lcd_drv_s *pdrv);
  * lcd clk chip init help func
  * ****************************************************
  */
-#ifdef CONFIG_MESON_T5M
-void lcd_clk_config_chip_init_t5m(struct aml_lcd_drv_s *pdrv, struct lcd_clk_config_s *cconf);
-#endif
 #ifdef CONFIG_MESON_T3X
 void lcd_clk_config_chip_init_t3x(struct aml_lcd_drv_s *pdrv, struct lcd_clk_config_s *cconf);
-#endif
-#ifdef CONFIG_MESON_A4
-void lcd_clk_config_chip_init_a4(struct aml_lcd_drv_s *pdrv, struct lcd_clk_config_s *cconf);
-#endif
-#ifdef CONFIG_MESON_TXHD2
-void lcd_clk_config_chip_init_txhd2(struct aml_lcd_drv_s *pdrv, struct lcd_clk_config_s *cconf);
 #endif
 #ifdef CONFIG_MESON_S6
 void lcd_clk_config_chip_init_s6(struct aml_lcd_drv_s *pdrv, struct lcd_clk_config_s *cconf);

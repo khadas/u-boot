@@ -3,7 +3,6 @@
  * Copyright (c) 2019 Amlogic, Inc. All rights reserved.
  */
 
-#include <common.h>
 #include <malloc.h>
 #include <amlogic/media/vout/lcd/aml_lcd.h>
 #include "lcd_reg.h"
@@ -39,10 +38,7 @@ void lcd_lvds_enable(struct aml_lcd_drv_s *pdrv)
 		bit_num = 1;
 	}
 
-	if (pdrv->data->chip_type == LCD_CHIP_T7 ||
-	    pdrv->data->chip_type == LCD_CHIP_T3 ||
-	    pdrv->data->chip_type == LCD_CHIP_T3X ||
-	    pdrv->data->chip_type == LCD_CHIP_T5M)
+	if (pdrv->data->chip_type == LCD_CHIP_T3X)
 		lcd_vcbus_write(LVDS_SER_EN + offset, 0xfff);
 
 	if (pdrv->data->chip_type == LCD_CHIP_T6D)
@@ -60,10 +56,7 @@ void lcd_lvds_enable(struct aml_lcd_drv_s *pdrv)
 			(1 << 12) |		//g_select  //0:R, 1:G, 2:B, 3:0
 			(2 << 14));		//b_select  //0:R, 1:G, 2:B, 3:0;
 
-	if (pdrv->data->chip_type == LCD_CHIP_T5M ||
-	    pdrv->data->chip_type == LCD_CHIP_T3 ||
-	    pdrv->data->chip_type == LCD_CHIP_T7 ||
-	    pdrv->data->chip_type == LCD_CHIP_T3X ||
+	if (pdrv->data->chip_type == LCD_CHIP_T3X ||
 	    pdrv->data->chip_type == LCD_CHIP_T6D) {
 		lcd_vcbus_write(P2P_BIT_REV + offset, 2);
 	}

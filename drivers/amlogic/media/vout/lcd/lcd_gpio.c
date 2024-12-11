@@ -3,7 +3,6 @@
  * Copyright (c) 2019 Amlogic, Inc. All rights reserved.
  */
 
-#include <common.h>
 #include <errno.h>
 #include <dm.h>
 #include <asm/gpio.h>

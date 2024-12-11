@@ -11,6 +11,8 @@
 #include <asm/gpio.h>
 #include <amlogic/media/vout/lcd/lcd_timing.h>
 #include <amlogic/media/vout/lcd/lcd_cus_ctrl.h>
+#include <amlogic/aml_model.h>
+
 #ifdef CONFIG_AML_LCD_TCON
 #include <amlogic/media/vout/lcd/lcd_tcon_data.h>
 #endif
@@ -319,11 +321,10 @@ struct dsi_config_s {
 	unsigned int lane_byte_clk;
 
 	/* non_burst vid packet */
+	unsigned int user_pkt_size;
 	unsigned int vid_num_chunks;
-	unsigned int pixel_per_chunk; /* pkt_size */
 	unsigned int vid_null_size;
-	unsigned int byte_per_chunk; /* internal usage */
-	unsigned int multi_pkt_en;   /* internal usage */
+	unsigned int vid_pkt_size;
 
 	/* vid timing */
 	unsigned int hline;
@@ -735,11 +736,19 @@ struct aml_lcd_cma_mem {
 	unsigned char *bitmap;
 };
 
+#define LCD_CONFIG_NONE 0
+#define LCD_CONFIG_DTS  1
+#define LCD_CONFIG_UKEY 2
+#define LCD_CONFIG_FILE 3
+#define LCD_CONFIG_BSP  4
+#define LCD_CONFIG_ERR  0xff
+
 struct aml_lcd_drv_s {
 	unsigned int index;
 	unsigned int status;
 	unsigned char mode;
 	unsigned char key_valid;
+	unsigned char config_load;
 	unsigned char probe_done;
 	unsigned char clk_path; /* 0=hpll, 1=gp0_pll */
 	char init_mode[64];
@@ -750,13 +759,12 @@ struct aml_lcd_drv_s {
 	unsigned char viu_sel; // 1=vout; 2=vou2; 3=vout3
 
 	struct lcd_config_s config;
+	struct lcd_vmode_mgr_s vmode_mgr;
+	struct lcd_disp_tmg_req_s disp_req;
 	struct aml_lcd_data_s *data;
 	struct lcd_boot_ctrl_s boot_ctrl;
 	struct lcd_duration_s *std_duration;
-	struct lcd_vmode_mgr_s vmode_mgr;
 	void *clk_conf;
-	struct aml_lcd_cma_mem cma_pool;
-	struct lcd_disp_tmg_req_s disp_req;
 
 	int  (*outputmode_check)(struct aml_lcd_drv_s *pdrv, char *mode);
 	int  (*config_valid)(struct aml_lcd_drv_s *pdrv, char *mode);
@@ -769,7 +777,7 @@ struct aml_lcd_drv_s {
 	void (*tcon_table_print)(void);
 	void (*tcon_data_print)(unsigned char index);
 	void (*tcon_spi_print)(void);
-	int (*tcon_spi_data_load)(void);
+	int (*tcon_spi_data_load)(struct aml_lcd_drv_s *pdrv);
 	unsigned int (*tcon_reg_read)(unsigned int addr, unsigned int flag);
 	void (*tcon_reg_write)(unsigned int addr, unsigned int val,
 			       unsigned int flag);
@@ -825,7 +833,8 @@ int aml_lcd_mipi_dsi_read(int index,
 		unsigned char *payload, unsigned char *rd_data, unsigned char rd_byte_len);
 void aml_lcd_driver_test(int index, int num);
 int aml_lcd_driver_prbs(int index, unsigned int s, unsigned int prbs_freq, unsigned int mode_flag);
-void aml_lcd_driver_unifykey_dump(int index, unsigned int flag);
+void aml_lcd_panel_dump(int index, const char *path);
+void aml_lcd_param_mem_dump(void);
 void aml_lcd_config_check(int index);
 
 void aml_lcd_driver_ext_info(int index);
@@ -841,43 +850,5 @@ void aml_lcd_driver_bl_config_print(int index);
 void aml_lcd_list(void);
 void aml_lcd_set(uint8_t drv_idx, char *lcd_type_name);
 
-#ifdef CONFIG_CMD_INI
-int is_panel_param_mem_ok(void);
-int is_ukey_in_param_mem(void);
-void panel_param_mem_dump(void);
-unsigned char *get_panel_param_mem(void);
-int panel_param_mem_put(unsigned char *mem, const char *name, u32 len);
-unsigned char *panel_param_mem_get(const char *name, u32 *len);
-int panel_param_mem_modify(unsigned char *mem, const char *name, u32 len);
-#else
-static inline int is_panel_param_mem_ok(void)
-{
-	return 0;
-}
-
-static inline int is_ukey_in_param_mem(void)
-{
-	return 0;
-}
-
-static inline void panel_param_mem_dump(void)
-{
-}
-
-static inline unsigned char *get_panel_param_mem(void)
-{
-	return NULL;
-}
-
-static inline unsigned char *panel_param_mem_get(const char *name, u32 *len)
-{
-	return NULL;
-}
-
-static inline int panel_param_mem_modify(unsigned char *mem, const char *name, u32 len)
-{
-	return -1;
-}
-#endif
 
 #endif /* INC_AML_LCD_VOUT_H */

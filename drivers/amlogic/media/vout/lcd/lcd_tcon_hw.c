@@ -3,7 +3,6 @@
  * Copyright (c) 2019 Amlogic, Inc. All rights reserved.
  */
 
-#include <common.h>
 #include <malloc.h>
 // #include <asm/arch/io.h>
 #include <amlogic/media/vout/lcd/aml_lcd.h>
@@ -46,7 +45,7 @@ void tcon_lut_dma_stop_t6d(struct aml_lcd_drv_s *pdrv)
 	lcd_tcon_setb(0x36f, 0, 15, 1); // disable tcon intr
 }
 
-void tcon_lut_dma_init_t5m(struct aml_lcd_drv_s *pdrv, struct lcd_tcon_dma_ops_s *ops)
+void tcon_lut_dma_init_t6d(struct aml_lcd_drv_s *pdrv, struct lcd_tcon_dma_ops_s *ops)
 {
 	ops->status = 0;
 	ops->addr_list = NULL;
@@ -69,7 +68,6 @@ void tcon_lut_dma_deinit(struct aml_lcd_drv_s *pdrv, struct lcd_tcon_dma_ops_s *
 		return;
 
 	switch (pdrv->data->chip_type) {
-	case LCD_CHIP_T5M:
 	case LCD_CHIP_T3X:
 		lcd_tcon_setb(0x367, 0, 16, 1); // disable tcon intr
 		lcd_tcon_setb(0x207, 0, 31, 1); // disable dma clk
@@ -778,7 +776,7 @@ static int lcd_tcon_data_set(struct aml_lcd_drv_s *pdrv, struct tcon_mem_map_tab
 			       __func__, i, block_header->block_size);
 			continue;
 		}
-		temp_crc32 = lcd_crc32(0, &data_buf[4], (block_header->block_size - 4));
+		temp_crc32 = cal_CRC32(0, &data_buf[4], (block_header->block_size - 4));
 		if (temp_crc32 != block_header->crc32) {
 			LCDERR("%s: block[%d] %s: data crc 0x%x error (raw 0x%x)\n",
 				__func__, i, block_header->name,
@@ -832,7 +830,7 @@ static int lcd_tcon_data_set(struct aml_lcd_drv_s *pdrv, struct tcon_mem_map_tab
 	return 0;
 }
 
-int lcd_tcon_top_set_t5m(struct aml_lcd_drv_s *pdrv)
+int lcd_tcon_top_set_t3x(struct aml_lcd_drv_s *pdrv)
 {
 	struct lcd_config_s *pconf = &pdrv->config;
 
@@ -877,16 +875,7 @@ int lcd_tcon_top_set_t6d(struct aml_lcd_drv_s *pdrv)
 	return 0;
 }
 
-void lcd_tcon_global_reset_txhd2(struct aml_lcd_drv_s *pdrv)
-{
-	lcd_reset_setb(RESET1_MASK, 0, 4, 1);
-	lcd_reset_setb(RESET1_LEVEL, 0, 4, 1);
-	udelay(1);
-	lcd_reset_setb(RESET1_LEVEL, 1, 4, 1);
-	udelay(2);
-}
-
-void lcd_tcon_global_reset_t5m(struct aml_lcd_drv_s *pdrv)
+void lcd_tcon_global_reset_t6d(struct aml_lcd_drv_s *pdrv)
 {
 	lcd_reset_setb(RESETCTRL_RESET2_MASK, 0, 5, 1);
 	lcd_reset_setb(RESETCTRL_RESET2_LEVEL, 0, 5, 1);
@@ -904,7 +893,7 @@ void lcd_tcon_global_reset_t3x(struct aml_lcd_drv_s *pdrv)
 	udelay(2);
 }
 
-int lcd_tcon_enable_t5m(struct aml_lcd_drv_s *pdrv)
+int lcd_tcon_enable_dft(struct aml_lcd_drv_s *pdrv)
 {
 	struct lcd_tcon_config_s *tcon_conf = get_lcd_tcon_config();
 	struct tcon_mem_map_table_s *mm_table = get_lcd_tcon_mm_table();
@@ -955,53 +944,7 @@ int lcd_tcon_enable_t5m(struct aml_lcd_drv_s *pdrv)
 	return 0;
 }
 
-int lcd_tcon_enable_txhd2(struct aml_lcd_drv_s *pdrv)
-{
-	struct lcd_tcon_config_s *tcon_conf = get_lcd_tcon_config();
-	struct tcon_mem_map_table_s *mm_table = get_lcd_tcon_mm_table();
-	struct lcd_tcon_local_cfg_s *local_cfg = get_lcd_tcon_local_cfg();
-	int ret;
-
-	ret = lcd_tcon_valid_check();
-	if (ret)
-		return -1;
-	if (!tcon_conf || !mm_table || !local_cfg)
-		return -1;
-
-	//don't disable encl for system continuous vsync,
-	//  just disable tcon pre_proc_clk in tcon bin
-	//lcd_venc_enable(pdrv, 0);
-
-	/* step 1: tcon top */
-	//lcd_tcon_top_set_t5m(pdrv);
-
-	/* step 2: tcon_core_reg_update */
-	if (mm_table->core_reg_header) {
-		if (mm_table->core_reg_header->block_ctrl == 0) {
-			local_cfg->cur_core_reg_table = mm_table->core_reg_table;
-			local_cfg->cur_user_info = mm_table->user_info;
-			local_cfg->cur_core_header = mm_table->core_reg_header;
-			local_cfg->cur_core_ext_header = mm_table->core_reg_ext_header;
-			lcd_tcon_core_reg_set(pdrv, tcon_conf, mm_table,
-				mm_table->core_reg_table);
-		}
-	}
-
-	/* step 3:  tcon data set */
-	if (mm_table->version > 0 && mm_table->version < 0xff)
-		lcd_tcon_data_set(pdrv, mm_table);
-
-	/* step 4: tcon_top_output_set */
-	lcd_tcon_write(TCON_OUT_CH_SEL0, 0x76543210);
-	lcd_tcon_write(TCON_OUT_CH_SEL1, 0xba98);
-
-	//lcd_venc_enable(pdrv, 1);
-	lcd_tcon_setb(0x207, 1, 4, 1);//enable pre_proc_clk
-
-	return 0;
-}
-
-int lcd_tcon_disable_t5m(struct aml_lcd_drv_s *pdrv)
+int lcd_tcon_disable_dft(struct aml_lcd_drv_s *pdrv)
 {
 	struct lcd_tcon_config_s *tcon_conf = get_lcd_tcon_config();
 	/* disable unit(reg_func_enable) timing signal */
@@ -1049,7 +992,7 @@ int lcd_tcon_forbidden_check_fhd(void)
 
 //ret: bit[0]: fatal error, block driver
 //     bit[1]: warning, only print warning message
-int lcd_tcon_setting_check_t5m(struct aml_lcd_drv_s *pdrv, struct lcd_detail_timing_s *ptiming,
+int lcd_tcon_setting_check_uhd(struct aml_lcd_drv_s *pdrv, struct lcd_detail_timing_s *ptiming,
 			       unsigned char *core_reg_table, char *ferr_str, char *warn_str)
 {
 	unsigned int *table32;
@@ -1115,7 +1058,7 @@ int lcd_tcon_setting_check_t5m(struct aml_lcd_drv_s *pdrv, struct lcd_detail_tim
 	return ret;
 }
 
-int lcd_tcon_setting_check_txhd2(struct aml_lcd_drv_s *pdrv, struct lcd_detail_timing_s *ptiming,
+int lcd_tcon_setting_check_fhd(struct aml_lcd_drv_s *pdrv, struct lcd_detail_timing_s *ptiming,
 				 unsigned char *core_reg_table, char *ferr_str, char *warn_str)
 {
 	unsigned int *table32;

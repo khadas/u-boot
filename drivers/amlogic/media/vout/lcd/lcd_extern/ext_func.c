@@ -222,7 +222,7 @@ void lcd_extern_check_handler(struct lcd_extern_driver_s *edrv, struct lcd_exter
 			cmp_len = data_len;//offset=0,len=0, special case for whole data check
 		}
 		if (edev->check_block[i].offset + cmp_len > data_len) {
-			EXTERR("[%d]: %s: dev[%d] : check_block[%d] offset+len %d oversize!\n",
+			EXTERR("[%d]: %s: dev[%d]: check_block[%d] offset+len %d oversize!\n",
 			       edrv->index, __func__, edev->dev_index, i,
 			       edev->check_block[i].offset + cmp_len);
 			continue;

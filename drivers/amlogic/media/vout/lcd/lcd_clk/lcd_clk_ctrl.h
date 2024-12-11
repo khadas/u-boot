@@ -31,31 +31,6 @@
 #define LCD_PLL_OD1_HPLL_G12A        16
 
 /* **********************************
- * TL1
- * **********************************
- */
-/* ******** register bit ******** */
-/* PLL_CNTL 0x20 */
-#define LCD_PLL_LOCK_TL1             31
-#define LCD_PLL_EN_TL1               28
-#define LCD_PLL_RST_TL1              29
-#define LCD_PLL_N_TL1                10
-#define LCD_PLL_M_TL1                0
-
-#define LCD_PLL_OD3_TL1              19
-#define LCD_PLL_OD2_TL1              23
-#define LCD_PLL_OD1_TL1              21
-
-/* **********************************
- * T7
- * **********************************
- */
-#define LCD_PLL_OD3_T7               23
-#define LCD_PLL_OD2_T7               21
-#define LCD_PLL_OD1_T7               19
-#define LCD_PLL_LOCK_T7              31
-
-/* **********************************
  * Spread Spectrum
  * **********************************
  */

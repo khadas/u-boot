@@ -3,9 +3,9 @@
  * Copyright (c) 2019 Amlogic, Inc. All rights reserved.
  */
 
-#include <common.h>
 #include <malloc.h>
 #include <dm.h>
+#include <linux/list.h>
 #if (IS_ENABLED(CONFIG_AMLOGIC_TEE))
 #include <amlogic/tee_aml.h>
 #endif
@@ -70,6 +70,9 @@ struct lcd_rsvd_mem_s {
 };
 
 struct lcd_rsvd_mem_s *lcd_reserved_memory;
+#ifdef CONFIG_ARMV8_MULTIENTRY
+spin_lock_t lcd_mem_lock = INIT_SPIN_LOCK;
+#endif
 
 static inline int list_is_first(const struct list_head *list,
 				const struct list_head *head)
@@ -96,12 +99,22 @@ __weak void kfree(void *mem)
 
 static inline void lrm_spin_lock(void)
 {
+#ifdef CONFIG_ARMV8_MULTIENTRY
+	if (gd->flags & GD_FLG_SMP)
+		spin_lock(&lcd_mem_lock);
+#else
 	;
+#endif
 }
 
 static inline void lrm_spin_unlock(void)
 {
+#ifdef CONFIG_ARMV8_MULTIENTRY
+	if (gd->flags & GD_FLG_SMP)
+		spin_unlock(&lcd_mem_lock);
+#else
 	;
+#endif
 }
 
 static inline struct lcd_rsvd_mem_s *lrm_get(void)

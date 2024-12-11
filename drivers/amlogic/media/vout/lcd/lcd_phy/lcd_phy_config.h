@@ -28,14 +28,8 @@ struct lcd_phy_ctrl_s {
 	void (*phy_set_edp)(struct aml_lcd_drv_s *pdrv, int status);
 };
 
-#ifdef CONFIG_MESON_T5M
-struct lcd_phy_ctrl_s *lcd_phy_config_init_t5m(struct aml_lcd_data_s *pdata);
-#endif
 #ifdef CONFIG_MESON_T3X
 struct lcd_phy_ctrl_s *lcd_phy_config_init_t3x(struct aml_lcd_data_s *pdata);
-#endif
-#ifdef CONFIG_MESON_TXHD2
-struct lcd_phy_ctrl_s *lcd_phy_config_init_txhd2(struct aml_lcd_data_s *pdata);
 #endif
 #ifdef CONFIG_MESON_S6
 struct lcd_phy_ctrl_s *lcd_phy_config_init_s6(struct aml_lcd_data_s *pdata);

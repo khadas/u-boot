@@ -3,7 +3,6 @@
  * Copyright (c) 2019 Amlogic, Inc. All rights reserved.
  */
 
-#include <common.h>
 #include <amlogic/media/vout/lcd/aml_lcd.h>
 #include "lcd_reg.h"
 #include "lcd_common.h"
@@ -11,7 +10,6 @@
 static void lcd_lane_map_chip_init(struct aml_lcd_drv_s *pdrv, struct phy_config_s *phy_cfg)
 {
 	switch (pdrv->data->chip_type) {
-	case LCD_CHIP_TXHD2:
 	case LCD_CHIP_T6D:
 		phy_cfg->lane_offset = 0;
 		phy_cfg->lane_mask = 0x3ff;
@@ -198,16 +196,6 @@ static void lcd_lvds_lane_swap(struct aml_lcd_drv_s *pdrv, unsigned int *map0, u
 	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
 		LCDPR("[%d]: %s\n", pdrv->index, __func__);
 
-	// 12-12 channel:
-	// d0_a:0 d1_a:1 d2_a:2 clk_a:3 d3_a:4 d4_a:5 d0_b:6 d1_b:7 d2_b:8 clk_b:9 d3_b:a d4_b:b
-	// DIF_CH0:d0_a DIF_CH1:d1_a DIF_CH2:d2_a DIF_CH3:clk_a DIF_CH4:d3_a DIF_CH5:d4_a
-	// DIF_CH6:d0_b DIF_CH7:d1_b DIF_CH8:d2_b DIF_CH9:clk_b DIF_CH10:d3_b DIF_CH11:d4_b
-						// port_swap, lane_reverse
-	unsigned int ch_map_6lane[8] = {0x456789ab, 0x0123,  // 1, 1
-					0x10ba9876, 0x5432,  // 1, 0
-					0xab012345, 0x6789,  // 0, 1
-					0x76543210, 0xba98}; // 0, 0
-
 	// 10-12 channel: //2k chips
 	// d0_a:0 d1_a:1 d2_a:2 clk_a:3 d3_a:4 d0_b:6 d1_b:7 d2_b:8 clk_b:9 d3_b:a
 	// 5 & b: null
@@ -251,11 +239,6 @@ static void lcd_lvds_lane_swap(struct aml_lcd_drv_s *pdrv, unsigned int *map0, u
 
 	/* lvds swap */
 	switch (pdrv->data->chip_type) {
-	case LCD_CHIP_T5M:
-		*map0 = ch_map_6lane[ch_reg_idx];
-		*map1 = ch_map_6lane[ch_reg_idx + 1];
-		break;
-	case LCD_CHIP_TXHD2:
 	case LCD_CHIP_T6D:
 		*map0 = ch_map_5lane[ch_reg_idx];
 		*map1 = ch_map_5lane[ch_reg_idx + 1];
@@ -602,46 +585,6 @@ void lcd_lvds_dphy_set(struct aml_lcd_drv_s *pdrv, unsigned char on_off)
 			lcd_combo_dphy_setb(reg_dphy_tx_ctrl0, 0, 16, 16);
 		}
 		break;
-	case LCD_CHIP_T5M:
-		if (on_off) {
-			/* set fifo_clk_sel: div 7 */
-			lcd_ana_write(ANACTRL_LVDS_TX_PHY_CNTL0, (1 << 6));
-			/* set cntl_ser_en:  8-channel to 1 */
-			lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL0, 0xfff, 16, 12);
-			/* pn swap */
-			lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL0, 1, 2, 1);
-			/* decoupling fifo enable, gated clock enable */
-			lcd_ana_write(ANACTRL_LVDS_TX_PHY_CNTL1, (1 << 30) | (1 << 24));
-			/* decoupling fifo write enable after fifo enable */
-			lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL1, 1, 31, 1);
-
-			lcd_lane_map_set(pdrv);
-		} else {
-			/* disable fifo */
-			lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL1, 0, 30, 2);
-			/* disable lane */
-			lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL0, 0, 16, 12);
-		}
-		break;
-	case LCD_CHIP_TXHD2:
-		reg_dphy_tx_ctrl0 = COMBO_DPHY_EDP_LVDS_TX_PHY0_CNTL0;
-		reg_dphy_tx_ctrl1 = COMBO_DPHY_EDP_LVDS_TX_PHY0_CNTL1;
-		if (on_off) {
-			/* set fifo_clk_sel: div 7 */
-			lcd_combo_dphy_write(reg_dphy_tx_ctrl0, (1 << 6));
-			/* set cntl_ser_en:  8-channel */
-			lcd_combo_dphy_setb(reg_dphy_tx_ctrl0, 0xfff, 16, 12);
-			/* decoupling fifo enable, gated clock enable */
-			lcd_combo_dphy_write(reg_dphy_tx_ctrl1, 0xc1000000);
-
-			lcd_lane_map_set(pdrv);
-		} else {
-			/* disable fifo */
-			lcd_combo_dphy_setb(reg_dphy_tx_ctrl1, 0, 30, 2);
-			/* disable lane */
-			lcd_combo_dphy_setb(reg_dphy_tx_ctrl0, 0, 16, 16);
-		}
-		break;
 	case LCD_CHIP_T6D:
 		if (on_off) {
 			lcd_ana_write(ANACTRL_LVDS_TX_PHY_CNTL1, 0xc3000000);
@@ -736,27 +679,6 @@ void lcd_vbyone_dphy_set(struct aml_lcd_drv_s *pdrv, unsigned char on_off)
 			lcd_combo_dphy_setb(reg_dphy_tx_ctrl0, 0, 16, 16);
 		}
 		break;
-	case LCD_CHIP_T5M:
-		if (on_off) {
-			/* set fifo_clk_sel: div 7 */
-			lcd_ana_write(ANACTRL_LVDS_TX_PHY_CNTL0, (div_sel << 6));
-			/* set cntl_ser_en:  8-channel to 1 */
-			lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL0, 0xfff, 16, 12);
-			/* pn swap */
-			lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL0, 1, 2, 1);
-			/* decoupling fifo enable, gated clock enable */
-			lcd_ana_write(ANACTRL_LVDS_TX_PHY_CNTL1, (1 << 30) | (1 << 24));
-			/* decoupling fifo write enable after fifo enable */
-			lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL1, 1, 31, 1);
-
-			lcd_lane_map_set(pdrv);
-		} else {
-			/* disable fifo */
-			lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL1, 0, 30, 2);
-			/* disable lane */
-			lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL0, 0, 16, 12);
-		}
-		break;
 	default:
 		if (on_off) {
 			/* set fifo_clk_sel: div 7 */
@@ -796,48 +718,6 @@ void lcd_mlvds_dphy_set(struct aml_lcd_drv_s *pdrv, unsigned char on_off)
 		div_sel = 2;
 
 	switch (pdrv->data->chip_type) {
-	case LCD_CHIP_T5M:
-		if (on_off) {
-			/* fifo_clk_sel[7:6]: 0=div6, 1=div 7, 2=div8, 3=div10 */
-			lcd_ana_write(ANACTRL_LVDS_TX_PHY_CNTL0, (div_sel << 6));
-			/* serializer_en[27:16] */
-			lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL0, 0xfff, 16, 12);
-			/* pn swap[2] */
-			lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL0, 1, 2, 1);
-			/* fifo enable[30], phy_clock gating[24] */
-			lcd_ana_write(ANACTRL_LVDS_TX_PHY_CNTL1, (1 << 30) | (1 << 24));
-			/* fifo write enable[31] */
-			lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL1, 1, 31, 1);
-
-			lcd_lane_map_set(pdrv);
-		} else {
-			/* disable fifo */
-			lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL1, 0, 30, 2);
-			/* disable lane */
-			lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL0, 0, 16, 12);
-		}
-		break;
-	case LCD_CHIP_TXHD2:
-		if (on_off) {
-			/* fifo_clk_sel[7:6]: 0=div6, 1=div 7, 2=div8, 3=div10 */
-			lcd_ana_write(COMBO_DPHY_EDP_LVDS_TX_PHY0_CNTL0, (div_sel << 6));
-			/* serializer_en[27:16] */
-			lcd_ana_setb(COMBO_DPHY_EDP_LVDS_TX_PHY0_CNTL0, 0xfff, 16, 12);
-			/* pn swap[2] */
-			lcd_ana_setb(COMBO_DPHY_EDP_LVDS_TX_PHY0_CNTL0, 1, 2, 1);
-			/* fifo enable[30], phy_clock gating[24] */
-			lcd_ana_write(COMBO_DPHY_EDP_LVDS_TX_PHY0_CNTL1, (1 << 30) | (1 << 24));
-			/* fifo write enable[31] */
-			lcd_ana_setb(COMBO_DPHY_EDP_LVDS_TX_PHY0_CNTL1, 1, 31, 1);
-
-			lcd_lane_map_set(pdrv);
-		} else {
-			/* disable fifo */
-			lcd_ana_setb(COMBO_DPHY_EDP_LVDS_TX_PHY0_CNTL1, 0, 30, 2);
-			/* disable lane */
-			lcd_ana_setb(COMBO_DPHY_EDP_LVDS_TX_PHY0_CNTL0, 0, 16, 12);
-		}
-		break;
 	case LCD_CHIP_T6D:
 		if (on_off) {
 			lcd_ana_write(ANACTRL_LVDS_TX_PHY_CNTL1, 0xc3000000);
@@ -891,28 +771,6 @@ void lcd_p2p_dphy_set(struct aml_lcd_drv_s *pdrv, unsigned char on_off)
 	}
 
 	switch (pdrv->data->chip_type) {
-	case LCD_CHIP_T5M:
-		if (on_off) {
-			/* fifo_clk_sel[7:6]: 0=div6, 1=div 7, 2=div8, 3=div10 */
-			lcd_ana_write(ANACTRL_LVDS_TX_PHY_CNTL0, (phy_div << 6));
-			/* serializer_en[27:16] */
-			lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL0, 0xfff, 16, 12);
-			/* pn swap[2] */
-			lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL0, 1, 2, 1);
-
-			/* fifo enable[30], phy_clock gating[24] */
-			lcd_ana_write(ANACTRL_LVDS_TX_PHY_CNTL1, (1 << 30) | (1 << 24));
-			/* fifo write enable[31] */
-			lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL1, 1, 31, 1);
-
-			lcd_lane_map_set(pdrv);
-		} else {
-			/* disable fifo */
-			lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL1, 0, 30, 2);
-			/* disable lane */
-			lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL0, 0, 16, 12);
-		}
-		break;
 	case LCD_CHIP_T3X:
 		if (on_off) {
 			// sel dphy data_in
@@ -989,27 +847,21 @@ void lcd_dphy_reg_print(struct aml_lcd_drv_s *pdrv)
 		{COMBO_DPHY_EDP_LVDS_TX_PHY2_CNTL0, "COMBO_DPHY_EDP_LVDS_TX_PHY2_CNTL0"},
 		{COMBO_DPHY_EDP_LVDS_TX_PHY2_CNTL1, "COMBO_DPHY_EDP_LVDS_TX_PHY2_CNTL1"}
 	};
-	struct reg_name_set_s dphy_reg_t5m[] = {
+	struct reg_name_set_s dphy_reg_t6d[] = {
 		{ANACTRL_LVDS_TX_PHY_CNTL0, "ANACTRL_LVDS_TX_PHY_CNTL0"},
 		{ANACTRL_LVDS_TX_PHY_CNTL1, "ANACTRL_LVDS_TX_PHY_CNTL1"},
 		{ANACTRL_LVDS_TX_PHY_CNTL2, "ANACTRL_LVDS_TX_PHY_CNTL2"},
 		{ANACTRL_LVDS_TX_PHY_CNTL3, "ANACTRL_LVDS_TX_PHY_CNTL3"}
-	};
-	struct reg_name_set_s dphy_reg_txhd2[] = {
-		{COMBO_DPHY_CNTL0,                  "COMBO_DPHY_CNTL0"},
-		{COMBO_DPHY_EDP_LVDS_TX_PHY0_CNTL0, "COMBO_DPHY_EDP_LVDS_TX_PHY0_CNTL0"},
-		{COMBO_DPHY_EDP_LVDS_TX_PHY0_CNTL1, "COMBO_DPHY_EDP_LVDS_TX_PHY0_CNTL1"}
 	};
 
 	if (!pdrv)
 		return;
 
 	switch (pdrv->data->chip_type) {
-	case LCD_CHIP_T5M:
 	case LCD_CHIP_T6D:
 		reg_ch_swap = ch_swap_reg_dft;
 		size_ch_swap = ARRAY_SIZE(ch_swap_reg_dft);
-		reg_dphy_table = &dphy_reg_t5m[0];
+		reg_dphy_table = &dphy_reg_t6d[0];
 		size_dphy = 2;
 		reg_bus = LCD_REG_DBG_ANA_BUS;
 		break;
@@ -1025,13 +877,6 @@ void lcd_dphy_reg_print(struct aml_lcd_drv_s *pdrv)
 			reg_dphy_table = &dphy_reg_t3x[0];
 			size_dphy = 2;
 		}
-		reg_bus = LCD_REG_DBG_COMBOPHY_BUS;
-		break;
-	case LCD_CHIP_TXHD2:
-		reg_ch_swap = ch_swap_reg_dft;
-		size_ch_swap = ARRAY_SIZE(ch_swap_reg_dft);
-		reg_dphy_table = dphy_reg_txhd2;
-		size_dphy = ARRAY_SIZE(dphy_reg_txhd2);
 		reg_bus = LCD_REG_DBG_COMBOPHY_BUS;
 		break;
 	default:

@@ -6,6 +6,7 @@
 #ifndef INC_AML_LCD_H
 #define INC_AML_LCD_H
 
+#include <linux/delay.h>
 #include <linux/list.h>
 #include <amlogic/media/vout/lcd/lcd_vout.h>
 #include <amlogic/media/vout/lcd/aml_bl.h>

@@ -123,6 +123,7 @@ struct lcd_extern_dev_s {
 struct lcd_extern_driver_s {
 	int index;
 	unsigned char key_valid;
+	unsigned char config_load;
 	char gpio_name[LCD_EXTERN_GPIO_NUM_MAX][LCD_CPU_GPIO_NAME_MAX];
 	unsigned int dev_cnt;
 	struct lcd_extern_dev_s *dev[LCD_EXTERN_DEV_MAX];
@@ -146,8 +147,8 @@ struct lcd_extern_driver_s *lcd_extern_get_driver(int drv_index);
 struct lcd_extern_dev_s *lcd_extern_get_dev(struct lcd_extern_driver_s *edrv, int dev_index);
 int lcd_extern_probe(char *dtaddr, int load_id);
 int lcd_extern_remove(void);
-int lcd_extern_drv_index_add(int drv_index, int dev_index);
-int lcd_extern_drv_index_remove(int drv_index, int dev_index);
+int lcd_extern_dev_index_add(int drv_index, int dev_index);
+int lcd_extern_dev_index_remove(int drv_index, int dev_index);
 int lcd_extern_init(void);
 
 #endif

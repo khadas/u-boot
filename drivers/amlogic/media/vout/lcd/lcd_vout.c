@@ -3,7 +3,6 @@
  * Copyright (c) 2019 Amlogic, Inc. All rights reserved.
  */
 
-#include <common.h>
 #include <malloc.h>
 #include <amlogic/cpu_id.h>
 #include <fdtdec.h>
@@ -24,6 +23,9 @@
 #include "command.h"
 
 //DECLARE_GLOBAL_DATA_PTR;
+#ifndef CONFIG_DTB_MEM_ADDR
+#define CONFIG_DTB_MEM_ADDR     0x01000000
+#endif
 
 unsigned int lcd_debug_print_flag;
 static unsigned int lcd_debug_test_flag;
@@ -31,34 +33,15 @@ struct aml_lcd_data_s *lcd_data;
 static struct aml_lcd_drv_s *lcd_driver[LCD_MAX_DRV];
 static struct lcd_debug_ctrl_s debug_ctrl;
 static char *g_dt_addr = (char *)0x01000000;
-//static int lcd_poweron_suspend = 1;
 char *lcd_pm_name[LCD_MAX_DRV] = {"lcd_drv0_pm", "lcd_drv1_pm", "lcd_drv2_pm"};
 
 unsigned int lcd_prbs_freq = 0, lcd_prbs_performed = 0, lcd_prbs_err = 0;
 
+//static int aml_lcd_driver_suspend(void *pm_ops);
+//static int aml_lcd_driver_resume(void *pm_ops);
+//static int aml_lcd_driver_poweroff(void *pm_ops);
+
 static void lcd_update_ctrl_bootargs(struct aml_lcd_drv_s *pdrv);
-
-static struct aml_lcd_data_s lcd_data_c3 = {
-	.chip_type = LCD_CHIP_C3,
-	.chip_name = "c3",
-	.rev_type = 0,
-	.drv_max = 1,
-	.offset_venc = {0},
-	.offset_venc_if = {0},
-	.offset_venc_data = {0},
-	.dft_conf = {NULL, NULL, NULL},
-};
-
-static struct aml_lcd_data_s lcd_data_t5m = {
-	.chip_type = LCD_CHIP_T5M,
-	.chip_name = "t5m",
-	.rev_type = 0,
-	.drv_max = 1,
-	.offset_venc = {0x0},
-	.offset_venc_if = {0x0},
-	.offset_venc_data = {0x0},
-	.dft_conf = {NULL, NULL, NULL},
-};
 
 __maybe_unused static struct aml_lcd_data_s lcd_data_t3x = {
 	.chip_type = LCD_CHIP_T3X,
@@ -68,28 +51,6 @@ __maybe_unused static struct aml_lcd_data_s lcd_data_t3x = {
 	.offset_venc = {0x0, (0x100 << 2), 0},
 	.offset_venc_if = {0x0, (0x500 << 2), 0},
 	.offset_venc_data = {0x0, (0x100 << 2), 0},
-};
-
-__maybe_unused static struct aml_lcd_data_s lcd_data_a4 = {
-	.chip_type = LCD_CHIP_A4,
-	.chip_name = "a4",
-	.rev_type = 0,
-	.drv_max = 1,
-	.offset_venc = {0},
-	.offset_venc_if = {0},
-	.offset_venc_data = {0},
-	.dft_conf = {NULL, NULL, NULL},
-};
-
-__maybe_unused static struct aml_lcd_data_s lcd_data_txhd2 = {
-	.chip_type = LCD_CHIP_TXHD2,
-	.chip_name = "txhd2",
-	.rev_type = 0,
-	.drv_max = 1,
-	.offset_venc = {0x0},
-	.offset_venc_if = {0x0},
-	.offset_venc_data = {0x0},
-	.dft_conf = {NULL, NULL, NULL},
 };
 
 static struct aml_lcd_data_s lcd_data_s6 = {
@@ -123,23 +84,9 @@ static void lcd_chip_detect(void)
 	cpu_type = get_cpu_id().family_id;
 	rev_type = get_cpu_id().chip_rev;
 	switch (cpu_type) {
-	case MESON_CPU_MAJOR_ID_C3:
-		lcd_data = &lcd_data_c3;
-		break;
-	case MESON_CPU_MAJOR_ID_T5M:
-		lcd_data = &lcd_data_t5m;
-		break;
 	/*
 	case MESON_CPU_MAJOR_ID_T3X:
 		lcd_data = &lcd_data_t3x;
-		break;
-	*/
-	case MESON_CPU_MAJOR_ID_A4:
-		lcd_data = &lcd_data_a4;
-		break;
-	/*
-	case MESON_CPU_MAJOR_ID_TXHD2:
-		lcd_data = &lcd_data_txhd2;
 		break;
 	*/
 	case MESON_CPU_MAJOR_ID_S6:
@@ -306,7 +253,7 @@ static void lcd_power_ctrl(struct aml_lcd_drv_s *pdrv, int status)
 				       pdrv->index, __func__);
 				break;
 			}
-			pdrv->tcon_spi_data_load();
+			pdrv->tcon_spi_data_load(pdrv);
 			break;
 #endif
 #ifdef CONFIG_AML_LCD_BACKLIGHT
@@ -410,13 +357,12 @@ static void lcd_module_enable(struct aml_lcd_drv_s *pdrv, char *mode)
 
 	sync_duration = pconf->timing.act_timing.sync_duration_num;
 	sync_duration = (sync_duration * 100) / pconf->timing.act_timing.sync_duration_den;
-	LCDPR("[%d]: enable: %s, %s, %ux%u@%u.%02uHz, %s mode, ver %s\n",
+	LCDPR("[%d]: enable: %s, %s, %ux%u@%u.%02uHz, ver:%s\n",
 	      pdrv->index, pconf->basic.model_name,
 	      lcd_type_type_to_str(pconf->basic.lcd_type),
 	      pconf->timing.act_timing.h_active,
 	      pconf->timing.act_timing.v_active,
 	      (sync_duration / 100), (sync_duration % 100),
-	      lcd_type_type_to_str(pdrv->config.basic.lcd_type),
 	      LCD_DRV_VERSION);
 
 	if ((pdrv->status & LCD_STATUS_ENCL_ON) == 0)
@@ -475,6 +421,7 @@ static void lcd_module_disable(struct aml_lcd_drv_s *pdrv)
 	lcd_venc_enable(pdrv, 0);
 	lcd_disable_clk(pdrv);
 	pdrv->status = 0;
+	lcd_update_ctrl_bootargs(pdrv);
 }
 
 static void lcd_module_prepare(struct aml_lcd_drv_s *pdrv, char *mode)
@@ -720,6 +667,7 @@ static void lcd_update_ctrl_bootargs(struct aml_lcd_drv_s *pdrv)
 	val |= (pdrv->boot_ctrl.ppc & 0x3) << 20;
 	val |= (pdrv->boot_ctrl.clk_mode & 0x3) << 22;
 	val |= (pdrv->boot_ctrl.base_frame_rate & 0xff) << 24;
+	lcd_venc_save_bootctrl_to_regs(pdrv);
 
 	if (pdrv->index == 0) {
 		sprintf(type_str, "panel_type");
@@ -734,16 +682,8 @@ static void lcd_update_ctrl_bootargs(struct aml_lcd_drv_s *pdrv)
 	sprintf(env_str, "lcd%d_attr", pdrv->index);
 	sprintf(ctrl_str, "0x%08x,%s,%s", val,
 		pdrv->boot_ctrl.custom_pinmux ? pdrv->config.basic.model_name : "",
-		pdrv->key_valid ? "" : (env_get(type_str) ? env_get(type_str) : ""));
+		env_get(type_str) ? env_get(type_str) : "");
 	env_set(env_str, ctrl_str);
-
-	//if (strlen(pdrv->config.basic.model_name) > 0) {
-	//	if (pdrv->index == 0)
-	//		sprintf(env_str, "panel_name");
-	//	else
-	//		sprintf(env_str, "panel%d_name", pdrv->index);
-	//	env_set(env_str, pdrv->config.basic.model_name);
-	//}
 
 	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
 		LCDPR("[%d]: %s: ppc=%d, clk_mode=%d, base_fr=%d, bootctrl=%s\n",
@@ -766,8 +706,7 @@ static void lcd_update_debug_bootargs(void)
 
 	/*
 	 *bit[31:30]: lcd mode(0=normal, 1=tv; 2=tablet, 3=TBD)
-	 *bit[29:28]: lcd debug para source(0=normal, 1=dts, 2=unifykey,
-	 *                                  3=bsp for uboot)
+	 *bit[29:28]: lcd debug para source(0=normal, 1=dts, 2=unifykey, 3=file)
 	 *bit[27:20]: reserved
 	 *bit[19:16]: lcd test pattern
 	 *bit[15:0]:  lcd debug print flag
@@ -794,59 +733,35 @@ char *lcd_get_dt_addr(void)
 	return g_dt_addr;
 }
 
+unsigned char lcd_get_dbg_source(void)
+{
+	return debug_ctrl.debug_para_source;
+}
+
 static int lcd_config_probe(void)
 {
-	int load_id = 0, load_id_lcd, load_id_temp;
 	struct aml_lcd_drv_s *pdrv;
 	unsigned int drv_cnt_flag;
 	int i, ret;
+	int init_load_id = LCD_CONFIG_DTS;
 
-#ifdef CONFIG_DTB_MEM_ADDR
-	g_dt_addr = (char *)CONFIG_DTB_MEM_ADDR;
-#endif
+	g_dt_addr = (char *)env_get_ulong("dtb_mem_addr", 16, CONFIG_DTB_MEM_ADDR);
 #ifdef CONFIG_AML_LCD_PXP
 	g_dt_addr = (char *)0x06000000;
 #endif
 
-#ifdef CONFIG_OF_LIBFDT
-	if (fdt_check_header(g_dt_addr) < 0) {
-		LCDERR("check dts: %s, load default lcd parameters\n",
-			fdt_strerror(fdt_check_header(g_dt_addr)));
-	} else {
-		load_id = 0x1;
-	}
-#endif
-	/*load_id: bit[8]:debug_force, bit[4]:key, bit[0]:dts*/
-	switch (debug_ctrl.debug_para_source) {
-	case 1:
-		LCDPR("lcd_debug_para: 1,dts\n");
-		load_id = 0x101;
-		break;
-	case 2:
-		LCDPR("lcd_debug_para: 2,unifykey\n");
-		load_id = 0x111;
-		break;
-	case 3:
-		LCDPR("lcd_debug_para: 3,bsp\n");
-		load_id = 0x100;
-		break;
-	default:
-		break;
-	}
-	load_id_lcd = load_id;
-
 	lcd_reserved_memory_init(g_dt_addr);
 
-	if (load_id_lcd & 0x1) {
-		drv_cnt_flag = lcd_get_drv_cnt_flag_from_dts(g_dt_addr);
-		if (drv_cnt_flag == 0) {
-			LCDPR("not find /lcd node\n");
-			drv_cnt_flag = lcd_get_drv_cnt_flag_from_bsp();
-			load_id_lcd &= ~(1 << 0);
-		}
-	} else {
+	drv_cnt_flag = lcd_get_drv_cnt_flag_from_dts(g_dt_addr);
+	if (drv_cnt_flag == 0) {
+		LCDPR("not find /lcd node\n");
 		drv_cnt_flag = lcd_get_drv_cnt_flag_from_bsp();
+		init_load_id = LCD_CONFIG_BSP;
+	} else {
+		init_load_id = LCD_CONFIG_DTS;
 	}
+	if (drv_cnt_flag == 0)
+		return -1;
 
 	for (i = 0; i < lcd_data->drv_max; i++) {
 		if ((drv_cnt_flag & (1 << i)) == 0)
@@ -855,7 +770,7 @@ static int lcd_config_probe(void)
 		if (!pdrv)
 			continue;
 
-		if (load_id_lcd & 0x1)
+		if (init_load_id == LCD_CONFIG_DTS)
 			ret = lcd_base_config_load_from_dts(g_dt_addr, pdrv);
 		else
 			ret = lcd_base_config_load_from_bsp(pdrv);
@@ -864,26 +779,18 @@ static int lcd_config_probe(void)
 			lcd_driver_remove(i);
 			continue;
 		}
-		load_id_temp = load_id_lcd & 0xff;
-		if ((load_id_lcd & (1 << 8)) == 0) {
-			if (pdrv->key_valid)
-				load_id_temp |= (1 << 4);
-			else
-				load_id_temp &= ~(1 << 4);
-		}
 
-		if (lcd_get_panel_config(g_dt_addr, load_id_temp, pdrv)) {
+		if (lcd_get_panel_config(g_dt_addr, pdrv->config_load, pdrv)) {
 			lcd_driver_remove(pdrv->index);
 			continue;
 		}
 		lcd_panel_config_load_to_drv(pdrv);
 #ifdef CONFIG_AML_LCD_BACKLIGHT
-		aml_bl_probe_single(i, load_id_temp);
+		aml_bl_probe_single(i, init_load_id);
 #endif
 	}
-
 #ifdef CONFIG_AML_LCD_EXTERN
-	lcd_extern_probe(g_dt_addr, load_id);
+	lcd_extern_probe(g_dt_addr, init_load_id);
 #endif
 
 	return 0;
@@ -904,54 +811,6 @@ void lcd_power_domain_off(struct aml_lcd_data_s *lcd_data_p)
 	}
 	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
 		LCDPR("lcd power domain off\n");
-#endif
-}
-
-void lcd_handle_panel_param_to_kernel(void)
-{
-#ifdef CONFIG_CMD_INI
-#define PANEL_PARAM_KEY_NUM_MAX (64 - 1)
-#define PANEL_PARAM_KEY_SIZE 64
-#define PANEL_PARAM_HEAD_SIZE PANEL_PARAM_KEY_SIZE
-#define PANEL_PARAM_KEY_MEM_OFST (PANEL_PARAM_KEY_NUM_MAX * PANEL_PARAM_KEY_SIZE +\
-			PANEL_PARAM_HEAD_SIZE)
-	unsigned char *panel_param;
-	unsigned int size = 0, key_size = 0, key_mem_size = 0;
-	phys_addr_t paddr;
-	unsigned char *panel_rsvd;
-	struct panel_param_head_s {
-		unsigned int _crc32, size;
-		unsigned short key_cnt, ukey_exist;
-		unsigned char rsvd[PANEL_PARAM_HEAD_SIZE - 12];
-	} *head;
-
-	panel_param = get_panel_param_mem();
-	if (panel_param) {
-		head = (struct panel_param_head_s *)panel_param;
-		if (head->size <= PANEL_PARAM_KEY_MEM_OFST || head->key_cnt == 0) {
-			LCDPR("error panel_param header\n");
-			return;
-		}
-		key_size = head->key_cnt * PANEL_PARAM_KEY_SIZE + PANEL_PARAM_HEAD_SIZE;
-		key_mem_size = head->size - PANEL_PARAM_KEY_MEM_OFST;
-		size  = key_size + key_mem_size;
-
-		panel_rsvd = (unsigned char *)lrm_alloc_tail(size, &paddr, "panel_config");
-		if (!panel_rsvd) {
-			LCDPR("no rsvd mem to save panel_config\n");
-			return;
-		}
-		memcpy(panel_rsvd, panel_param, key_size);
-		memcpy(panel_rsvd + key_size, panel_param + PANEL_PARAM_KEY_MEM_OFST,
-		       key_mem_size);
-
-		head = (struct panel_param_head_s *)panel_rsvd;
-		head->size = size;
-		head->_crc32 = lcd_crc32(0, panel_rsvd + 4, size - 4);
-
-		LCDPR("%s, paddr:0x%llx crc:0x%x, size:%d, key_cnt:%d, ukey_exist:%d\n", __func__,
-		      (u64)paddr, head->_crc32, head->size, head->key_cnt, head->ukey_exist);
-	}
 #endif
 }
 
@@ -995,7 +854,7 @@ int lcd_probe(void)
 
 	lcd_update_debug_bootargs();
 
-	lcd_handle_panel_param_to_kernel();
+	panel_file_parse_mem_save();
 	lrm_handle_mem_info_to_kernel();
 
 	return 0;
@@ -1509,18 +1368,33 @@ int aml_lcd_driver_prbs(int index, unsigned int ms, unsigned int prbs_freq, unsi
 	return aml_lcd_prbs_test(pdrv, ms, mode_flag);
 }
 
-void aml_lcd_driver_unifykey_dump(int index, unsigned int flag)
+void aml_lcd_panel_dump(int index, const char *path)
 {
-	unsigned int key_flag = LCD_UKEY_DEBUG_NORMAL;
+	unsigned char type;
 
-	if (flag & (1 << 0)) {
-		key_flag = LCD_UKEY_DEBUG_NORMAL;
-	} else if (flag & (1 << 1)) {
-#ifdef CONFIG_AML_LCD_TCON
-		key_flag = (LCD_UKEY_DEBUG_TCON | LCD_UKEY_TCON_SIZE_NEW);
+	type = get_lcd_panel_file_type(index);
+	switch (type) {
+	case PANEL_FILE_JSON:
+#ifdef CONFIG_AML_LCD_JSON
+		json_dump_path(get_panel_jsp(index), path);
 #endif
+		break;
+	case PANEL_FILE_INI:
+#ifdef CONFIG_CMD_AML_MODEL
+		lcd_ini_list_key_value(index);
+#endif
+#ifdef CONFIG_CMD_INI
+		handle_model_list_panel_key(index);
+#endif
+		break;
+	default:
+		break;
 	}
-	lcd_unifykey_dump(index, key_flag);
+}
+
+void aml_lcd_param_mem_dump(void)
+{
+	panel_param_mem_dump();
 }
 
 int aml_lcd_driver_suspend(void *pm_ops)
@@ -1530,7 +1404,7 @@ int aml_lcd_driver_suspend(void *pm_ops)
 	struct dev_pm_ops *pm = (struct dev_pm_ops *)pm_ops;
 	struct aml_lcd_drv_s *pdrv;
 
-	printf("%s %d: pm->name=%s\n", __func__, __LINE__, pm->name);
+	printf("%s: pm->name=%s\n", __func__, pm->name);
 	for (i = 0; i < LCD_MAX_DRV; i++) {
 		if (strcmp(pm->name, lcd_pm_name[i]) == 0)
 			break;
@@ -1542,7 +1416,6 @@ int aml_lcd_driver_suspend(void *pm_ops)
 
 	aml_lcd_driver_disable(i);
 	pdrv->power_on_suspend = 1;
-	LCDPR("%s driver disabled\n", __func__);
 	LCDPR("[%d]: %s: driver disabled\n", pdrv->index, __func__);
 #endif
 	return 0;

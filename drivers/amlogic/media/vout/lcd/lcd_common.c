@@ -3,7 +3,6 @@
  * Copyright (c) 2019 Amlogic, Inc. All rights reserved.
  */
 
-#include <common.h>
 #include <malloc.h>
 #include <dm.h>
 #include <asm/gpio.h>
@@ -13,59 +12,152 @@
 #include "env.h"
 #include <command.h>
 
-void lcd_cma_pool_init(struct aml_lcd_cma_mem *cma,
-		phys_addr_t pa, unsigned long size, unsigned int page_size)
+int strnum_get_num(const char *str, struct num_str_s *arr, int size_arr, int dft)
 {
-	LCDPR("%s pa:0x%llx, size:0x%lx, page_size:0x%x\n", __func__, pa, size, page_size);
-	cma->page_size = page_size;
-	cma->size = (size / page_size) * page_size;
-	cma->page_num = cma->size / cma->page_size;
-	cma->page_pos = 0;
-	cma->offset = 0;
-	cma->pbase = pa;
-	cma->vbase = (unsigned char *)cma->pbase;
-	cma->ready = 1;
-}
+	int i = 0;
 
-//Its a one-time-deal for uboot, no free. think twice before use this
-void *lcd_cma_pool_simple_alloc(struct aml_lcd_cma_mem *cma, unsigned long size)
-{
-	unsigned int pages;
-	void *va = NULL;
+	if (!str || !arr)
+		return dft;
 
-	if (!cma || !cma->vbase || cma->page_size == 0)
-		return NULL;
-
-	pages = (size + cma->page_size - 1) / cma->page_size;
-	if (pages > cma->page_num - cma->page_pos)
-		return NULL;
-
-	va = cma->vbase + cma->page_pos * cma->page_size;
-	cma->page_pos += pages;
-
-	return va;
-}
-
-void *lcd_alloc_dma_buffer(struct aml_lcd_drv_s *pdrv, unsigned long size)
-{
-	void *addr = NULL;
-	struct aml_lcd_cma_mem *cma;
-
-	if (!pdrv)
-		return NULL;
-
-	cma = &pdrv->cma_pool;
-
-	if (cma->ready) {
-		addr = lcd_cma_pool_simple_alloc(cma, size);
-	} else if (cma->exist) {
-		lcd_cma_pool_init(cma, cma->pbase, cma->size, LCD_CMA_PAGE_SIZE_4K);
-		addr = lcd_cma_pool_simple_alloc(cma, size);
-	} else {
-		addr = memalign(16, size);
+	for (i = 0; i < size_arr; i++) {
+		if (strcmp(str, arr[i].str) == 0)
+			return arr[i].num;
 	}
+	return dft;
+}
 
-	return addr;
+char *strnum_get_str(int num, struct num_str_s *arr, int size_arr, char *dft)
+{
+	int i = 0;
+
+	if (!arr)
+		return dft;
+
+	for (i = 0; i < size_arr; i++) {
+		if (num == arr[i].num)
+			return arr[i].str;
+	}
+	return dft;
+}
+
+unsigned char *lcd_init_table_dynamic_load_array(char *name, unsigned int *buf, int buf_len,
+						 int tbl_max, int *tbl_cnt)
+{
+	unsigned char *table, type, size;
+	int data_cnt, step = 0, i = 0;
+
+	if (!buf || buf_len == 0 || tbl_max == 0 || !tbl_cnt)
+		return NULL;
+
+	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
+		LCDPR("%s: %s: buf_len=%d, tbl_max=%d\n", __func__, name, buf_len, tbl_max);
+
+	while (1) {
+		if ((i + 2) > buf_len) {
+			LCDERR("%s: %s: step[%d]: no ending error\n", __func__, name, step);
+			return NULL;
+		}
+		if ((i + 2) > tbl_max) {
+			LCDERR("%s: %s: step[%d]: size out of support (max %d)\n",
+			       __func__, name, step, tbl_max);
+			return NULL;
+		}
+		type = buf[i];
+		size = buf[i + 1];
+		if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
+			LCDPR("%s: %s: step[%d]: type=0x%x, size=%d, i=%d\n",
+			      __func__, name, step, type, size, i);
+		}
+		i += 2;
+
+		if (type == LCD_EXT_CMD_TYPE_END)
+			break;
+		if (size == 0)
+			goto init_dynamic_array_next;
+		if ((i + size) > buf_len) {
+			LCDERR("%s: %s: step[%d]: size out of support (buf_len %d)\n",
+			       __func__, name, step, buf_len);
+			return NULL;
+		}
+		if ((i + size) > tbl_max) {
+			LCDERR("%s: %s: step[%d]: size out of support (max %d)\n",
+				__func__, name, step, tbl_max);
+			return NULL;
+		}
+
+		i += size;
+
+init_dynamic_array_next:
+		step++;
+	}
+	data_cnt = i;
+
+	table = (unsigned char *)malloc(data_cnt);
+	if (!table) {
+		LCDERR("%s: Not enough memory\n", __func__);
+		return NULL;
+	}
+	memset(table, 0, data_cnt);
+	for (i = 0; i < data_cnt; i++)
+		table[i] = buf[i];
+	*tbl_cnt = data_cnt;
+
+	return table;
+}
+
+unsigned char *lcd_init_table_fixed_load_array(char *name, unsigned char cmd_size,
+					       unsigned int *buf, int buf_len,
+					       int tbl_max, int *tbl_cnt)
+{
+	unsigned char *table, type;
+	int data_cnt, step = 0, i = 0;
+
+	if (cmd_size == 0 || !buf || buf_len == 0 || tbl_max == 0 || !tbl_cnt)
+		return NULL;
+
+	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
+		LCDPR("%s: %s: buf_len=%d, tbl_max=%d\n", __func__, name, buf_len, tbl_max);
+
+	while (1) {
+		if ((i + cmd_size) > buf_len) {
+			LCDERR("%s: %s: step[%d]: no ending error\n", __func__, name, step);
+			return NULL;
+		}
+		if ((i + cmd_size) > tbl_max) {
+			LCDERR("%s: %s: step[%d]: size out of support (max %d)\n",
+			       __func__, name, step, tbl_max);
+			return NULL;
+		}
+		type = buf[i];
+		i += cmd_size;
+
+		if (type == LCD_EXT_CMD_TYPE_END)
+			break;
+		step++;
+	}
+	data_cnt = i;
+
+	table = (unsigned char *)malloc(data_cnt);
+	if (!table) {
+		LCDERR("%s: Not enough memory\n", __func__);
+		return NULL;
+	}
+	memset(table, 0, data_cnt);
+	for (i = 0; i < data_cnt; i++)
+		table[i] = buf[i];
+	*tbl_cnt = data_cnt;
+
+	return table;
+}
+
+unsigned char *lcd_init_table_load_array(char *name, unsigned char cmd_size,
+					 unsigned int *buf, int buf_len,
+					 int tbl_max, int *tbl_cnt)
+{
+	if (cmd_size == LCD_EXT_CMD_SIZE_DYNAMIC)
+		return lcd_init_table_dynamic_load_array(name, buf, buf_len, tbl_max, tbl_cnt);
+
+	return lcd_init_table_fixed_load_array(name, cmd_size, buf, buf_len, tbl_max, tbl_cnt);
 }
 
 void lcd_detail_timing_print(struct aml_lcd_drv_s *pdrv, struct lcd_detail_timing_s *dt)
@@ -81,8 +173,8 @@ void lcd_detail_timing_print(struct aml_lcd_drv_s *pdrv, struct lcd_detail_timin
 	ck_vbp = (verr & 0x4) ? ck[0] : (verr & 0x8) ? ck[1] : ck[2];
 	ck_vfp = (verr & 0x1) ? ck[0] : (verr & 0x2) ? ck[1] : ck[2];
 
-	printf("ht:%4d(%4d ~ %4d), hact:%4d hbp:%d%s, hsw:%2d, hfp:%3d%s, hpol:%d\n"
-	       "vt:%4d(%4d ~ %4d), vact:%4d vbp:%d%s, vsw:%2d, vfp:%3d%s, vpol:%d\n"
+	printf("ht:%4d(%4d ~ %4d), hact:%4d, hbp:%d%s, hsw:%2d, hfp:%3d%s, hpol:%d\n"
+	       "vt:%4d(%4d ~ %4d), vact:%4d, vbp:%d%s, vsw:%2d, vfp:%3d%s, vpol:%d\n"
 	       "lcd_bits:%d, cfmt:%d, fr_adj_type:%d, switch_type:0x%x\n"
 	       "ss_level:%d, ss_mode:%d, ss_freq:%d, ss_force:%d\n"
 	       "pclk:%d(%d ~ %d)\n"
@@ -1071,30 +1163,3 @@ unsigned int str_add_vmode(char *buf, struct lcd_vmode_info_s *vm_info, unsigned
 
 	return i;
 }
-
-unsigned int lcd_crc32(unsigned int seed, const unsigned char *ptr, int buf_len)
-{
-	static const unsigned int s_crc32[16] = {
-	    0, 0x1db71064, 0x3b6e20c8, 0x26d930ac, 0x76dc4190, 0x6b6b51f4, 0x4db26158, 0x5005713c,
-	    0xedb88320, 0xf00f9344, 0xd6d6a3e8, 0xcb61b38c, 0x9b64c2b0, 0x86d3d2d4, 0xa00ae278,
-	    0xbdbdf21c};
-
-	unsigned int crcu32 = seed;
-	unsigned char b;
-
-	if (buf_len <= 0)
-		return 0;
-
-	if (!ptr)
-		return 0;
-
-	crcu32 = ~crcu32;
-	while (buf_len--) {
-		b = *ptr++;
-		crcu32 = (crcu32 >> 4) ^ s_crc32[(crcu32 & 0xF) ^ (b & 0xF)];
-		crcu32 = (crcu32 >> 4) ^ s_crc32[(crcu32 & 0xF) ^ (b >> 4)];
-	}
-
-	return ~crcu32;
-}
-

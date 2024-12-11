@@ -36,26 +36,9 @@ struct reg_info_t {
 
 #define MK_REG_INFO(REG_NAME)({.name = #REG_NAME, .reg_offst = REG_NAME})
 
-static unsigned int lcd_reg_dump_pinmux_txdh2[] = {
-	PERIPHS_PIN_MUX_5,
-	PERIPHS_PIN_MUX_6,
-	LCD_DEBUG_REG_END
-};
-
 static unsigned int lcd_reg_dump_pinmux_t3[] = {
 	PADCTRL_PIN_MUX_REG7,
 	PADCTRL_PIN_MUX_REG8,
-	LCD_DEBUG_REG_END
-};
-
-static unsigned int lcd_reg_dump_pinmux_c3[] = {
-	PADCTRL_PIN_MUX_REG0,
-	PADCTRL_PIN_MUX_REG1,
-	PADCTRL_PIN_MUX_REG3,
-	PADCTRL_PIN_MUX_REG4,
-	PADCTRL_PIN_MUX_REGB,
-	PADCTRL_PIN_MUX_REGJ,
-	PADCTRL_PIN_MUX_REGK,
 	LCD_DEBUG_REG_END
 };
 

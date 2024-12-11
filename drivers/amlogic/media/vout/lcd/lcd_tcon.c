@@ -3,7 +3,6 @@
  * Copyright (c) 2019 Amlogic, Inc. All rights reserved.
  */
 
-#include <common.h>
 #include <malloc.h>
 // #include <asm/arch/io.h>
 #if (IS_ENABLED(CONFIG_AMLOGIC_TEE))
@@ -33,6 +32,7 @@ static struct tcon_mem_map_table_s tcon_mm_table = {
 	.lut_valid_flag = 0,
 };
 static struct lcd_tcon_local_cfg_s tcon_local_cfg;
+static unsigned char *g_tcon_bin_path, *g_tcon_bin_path_k;
 
 int lcd_tcon_valid_check(void)
 {
@@ -133,6 +133,176 @@ unsigned char lcd_tcon_lrc(unsigned char *buf, unsigned int len)
 	return temp;
 }
 
+static unsigned char *init_tcon_bin_path_mem(void)
+{
+	struct lcd_tcon_bin_path_header_s *header;
+
+	if (!g_tcon_bin_path) {
+		g_tcon_bin_path = (unsigned char *)malloc(TCON_BIN_PATH_MAX_SIZE);
+		if (!g_tcon_bin_path) {
+			LCDERR("%s: malloc memory error!\n", __func__);
+			return NULL;
+		}
+	}
+	memset(g_tcon_bin_path, 0, TCON_BIN_PATH_MAX_SIZE);
+
+	header = (struct lcd_tcon_bin_path_header_s *)g_tcon_bin_path;
+	header->mem_total_size = TCON_BIN_PATH_MAX_SIZE;
+
+	return g_tcon_bin_path;
+}
+
+static unsigned char *init_tcon_bin_path_k_mem(void)
+{
+	struct lcd_tcon_bin_path_header_s *header;
+
+	if (!g_tcon_bin_path_k) {
+		g_tcon_bin_path_k = (unsigned char *)malloc(TCON_BIN_PATH_MAX_SIZE);
+		if (!g_tcon_bin_path_k) {
+			LCDERR("%s: malloc memory error!\n", __func__);
+			return NULL;
+		}
+	}
+	memset(g_tcon_bin_path_k, 0, TCON_BIN_PATH_MAX_SIZE);
+
+	header = (struct lcd_tcon_bin_path_header_s *)g_tcon_bin_path_k;
+	header->mem_total_size = TCON_BIN_PATH_MAX_SIZE;
+
+	return g_tcon_bin_path_k;
+}
+
+/* for uboot use */
+static unsigned char *get_tcon_bin_path_mem(void)
+{
+	if (!g_tcon_bin_path) {
+		g_tcon_bin_path = init_tcon_bin_path_mem();
+		if (!g_tcon_bin_path)
+			return NULL;
+	}
+
+	return g_tcon_bin_path;
+}
+
+/* save to reserved memory for kernel */
+static unsigned char *get_tcon_bin_path_k_mem(void)
+{
+	if (!g_tcon_bin_path_k) {
+		g_tcon_bin_path_k = init_tcon_bin_path_k_mem();
+		if (!g_tcon_bin_path_k)
+			return NULL;
+	}
+
+	return g_tcon_bin_path_k;
+}
+
+static int get_tcon_data_bin_by_id(unsigned char **buf, int id)
+{
+	unsigned char *bin_buf;
+	char *path;
+	int offset, bin_size;
+	unsigned int data_size, raw_crc32, temp_crc32;
+
+	if (!buf)
+		return -1;
+	if (buf[id]) //for reload
+		free(buf[id]);
+
+	offset = 32 + 256 * id + 4;
+	if (!g_tcon_bin_path || offset > TCON_BIN_PATH_MAX_SIZE - 256)
+		return -1;
+
+	path = (char *)(g_tcon_bin_path + offset);
+	bin_buf = model_read_file_to_buffer((const char *)path, &bin_size);
+	if (!bin_buf || bin_size <= 0) {
+		LCDPR("%s: read %s error, size:%d\n", __func__, path, bin_size);
+		return -1;
+	}
+
+	data_size = bin_buf[8] |
+		(bin_buf[9] << 8) |
+		(bin_buf[10] << 16) |
+		(bin_buf[11] << 24);
+	if (data_size > bin_size) {
+		memset(bin_buf, 0, bin_size);
+		free(bin_buf);
+		return -1;
+	}
+	raw_crc32 = bin_buf[0] |
+		(bin_buf[1] << 8) |
+		(bin_buf[2] << 16) |
+		(bin_buf[3] << 24);
+	temp_crc32 = cal_CRC32(0, &bin_buf[4], (data_size - 4));
+	if (raw_crc32 != temp_crc32) {
+		if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
+			LCDERR("%s: bin[%d] crc32 check error (raw=0x%08x, cal=0x%02x)\n",
+			       __func__, id, raw_crc32, temp_crc32);
+		} else {
+			LCDERR("%s: bin[%d] crc32 check error\n", __func__, id);
+		}
+		memset(bin_buf, 0, bin_size);
+		free(bin_buf);
+		return -1;
+	}
+
+	buf[id] = bin_buf;
+	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
+		LCDPR("%s: bin[%d] finish, bin_size = %d\n", __func__, id, bin_size);
+
+	return 0;
+}
+
+static int lcd_tcon_bin_path_resv_mem_set(void)
+{
+	struct lcd_tcon_bin_path_header_s *header;
+	unsigned char *buf, *mem_vaddr;
+	unsigned int block_size, temp_crc, n, i;
+
+	if (tcon_rmem.flag == 0)
+		return 0;
+
+	buf = get_tcon_bin_path_k_mem();
+	if (!buf) {
+		LCDERR("%s: bin_path buf invalid\n", __func__);
+		return -1;
+	}
+	header = (struct lcd_tcon_bin_path_header_s *)buf;
+	if (header->data_size > tcon_rmem.bin_path_rmem.mem_size ||
+	    header->data_size < sizeof(struct lcd_tcon_bin_path_header_s)) {
+		LCDERR("%s: bin_path data_size error\n", __func__);
+		return -1;
+	}
+	if (header->block_cnt > 32) {
+		LCDERR("%s: bin_path block_cnt error\n", __func__);
+		return -1;
+	}
+	temp_crc = cal_CRC32(0, &buf[4], (header->data_size - 4));
+	if (header->crc32 != temp_crc) {
+		LCDERR("%s: bin_path data crc error\n", __func__);
+		return -1;
+	}
+
+	if (tcon_mm_table.data_size) {
+		for (i = 0; i < tcon_mm_table.block_cnt; i++) {
+			block_size = tcon_mm_table.data_size[i];
+			if (block_size == 0)
+				continue;
+			n = 32 + (i * 256);
+			buf[n] = block_size & 0xff;
+			buf[n + 1] = (block_size >> 8) & 0xff;
+			buf[n + 2] = (block_size >> 16) & 0xff;
+			buf[n + 3] = (block_size >> 24) & 0xff;
+		}
+
+		/* update data check */
+		header->crc32 = cal_CRC32(0, &buf[4], (header->data_size - 4));
+	}
+
+	mem_vaddr = (unsigned char *)(unsigned long)(tcon_rmem.bin_path_rmem.mem_paddr);
+	memcpy(mem_vaddr, buf, header->data_size);
+
+	return 0;
+}
+
 /* **********************************
  * tcon function api
  * **********************************
@@ -188,50 +358,6 @@ int lcd_tcon_init_setting_check(struct aml_lcd_drv_s *pdrv, struct lcd_detail_ti
 
 	return ret;
 }
-
-#ifdef CONFIG_CMD_INI
-static int lcd_tcon_bin_path_resv_mem_set(void)
-{
-	unsigned char *buf, *mem_vaddr;
-	unsigned int data_size, block_size, temp_crc, n, i;
-
-	if (tcon_rmem.flag == 0)
-		return 0;
-
-	buf = handle_tcon_path_resv_mem_get(tcon_rmem.bin_path_rmem.mem_size);
-	if (!buf) {
-		LCDERR("%s: bin_path buf invalid\n", __func__);
-		return -1;
-	}
-
-	data_size = buf[4] | (buf[5] << 8) | (buf[6] << 16) | (buf[7] << 24);
-
-	if (tcon_mm_table.data_size) {
-		for (i = 0; i < tcon_mm_table.block_cnt; i++) {
-			block_size = tcon_mm_table.data_size[i];
-			if (block_size == 0)
-				continue;
-			n = 32 + (i * 256);
-			buf[n] = block_size & 0xff;
-			buf[n + 1] = (block_size >> 8) & 0xff;
-			buf[n + 2] = (block_size >> 16) & 0xff;
-			buf[n + 3] = (block_size >> 24) & 0xff;
-		}
-
-		/* update data check */
-		temp_crc = lcd_crc32(0, &buf[4], (data_size - 4));
-		buf[0] = temp_crc & 0xff;
-		buf[1] = (temp_crc >> 8) & 0xff;
-		buf[2] = (temp_crc >> 16) & 0xff;
-		buf[3] = (temp_crc >> 24) & 0xff;
-	}
-
-	mem_vaddr = (unsigned char *)(unsigned long)(tcon_rmem.bin_path_rmem.mem_paddr);
-	memcpy(mem_vaddr, buf, data_size);
-
-	return 0;
-}
-#endif
 
 int lcd_tcon_enable(struct aml_lcd_drv_s *pdrv)
 {
@@ -504,7 +630,7 @@ void lcd_tcon_data_block_regen_crc(unsigned char *data)
 	header = (struct lcd_tcon_data_block_header_s *)data;
 
 	raw_crc32 = (data[0] | (data[1] << 8) | (data[2] << 16) | (data[3] << 24));
-	new_crc32 = lcd_crc32(0, data + 4, header->block_size - 4);
+	new_crc32 = cal_CRC32(0, data + 4, header->block_size - 4);
 	if (raw_crc32 != new_crc32) {
 		data[0] = (unsigned char)(new_crc32 & 0xff);
 		data[1] = (unsigned char)((new_crc32 >> 8) & 0xff);
@@ -601,14 +727,250 @@ int get_lcd_tcon_data_size(unsigned char *data_buf)
 		return 0;
 }
 
+#if defined(CONFIG_AML_LCD_JSON) || defined(CONFIG_CMD_AML_MODEL)
+static void lcd_tcon_data_path_head_add(unsigned char *p, u32 cnt)
+{
+	struct lcd_tcon_bin_path_header_s *header;
+	unsigned int temp;
+
+	header = (struct lcd_tcon_bin_path_header_s *)p;
+	header->version = 1;
+	header->data_load_level = 1;
+	header->init_load = 1;
+	header->ready = 1;
+	header->block_cnt = cnt;
+
+	temp = 32 + cnt * 256;
+	header->data_size = temp;
+
+	temp = cal_CRC32(0, &p[4], (header->data_size - 4));
+	header->crc32 = temp;
+}
+#endif
+
+#ifdef CONFIG_AML_LCD_JSON
+static int lcd_panel_parse_tcon_from_json(struct aml_lcd_drv_s *pdrv)
+{
+	struct lcd_tcon_init_block_header_s *header;
+	unsigned char *bin_path, *bin_path_k;
+	const char *str, *dir_uboot, *dir_kernel;
+	unsigned char *data = NULL;
+	char path[TCON_BIN_PATH_LEN], *p0, *p1;
+	int ret = 0, size, cnt = 0, i, index;
+	unsigned int temp_crc32;
+	int tcon_bin_cnt = 0, tcon_bin_cnt_rsvd = 0;
+	__maybe_unused struct json_s *parent, *child;
+	struct json_parse_s *jsp;
+
+	index = pdrv->index;
+	jsp = get_panel_jsp(index);
+	if (!json_parse_ok(jsp)) {
+		LCDPR("%s: lcd%d json not ready\n", __func__, index);
+		return -1;
+	}
+
+	parent = json_get_object_child(jsp, jsp->root, "tcon");
+	if (!parent) {
+		LCDPR("can't find /tcon\n");
+		return 0;
+	}
+	dir_uboot = json_get_obj_str(jsp, parent, "panel_dir_uboot", NULL);
+	if (!dir_uboot) {
+		LCDPR("can't find /data/panel_dir_uboot\n");
+		return 0;
+	}
+
+	dir_kernel = json_get_obj_str(jsp, parent, "panel_dir_kernel", NULL);
+	if (!dir_kernel)
+		dir_kernel = dir_uboot;
+
+	str = json_get_obj_str(jsp, parent, "tcon_reg_path", NULL);
+	if (!str) {
+		LCDERR("can't find /data/tcon_reg_path\n");
+		return -1;
+	}
+
+	ret = path_name_compose(dir_uboot, str, path);
+	if (ret) {
+		LCDPR("tcon_reg_path not right\n");
+		return -1;
+	}
+	data = model_read_file_to_buffer((const char *)path, &size);
+	if (!data || size <= 0) {
+		LCDERR("can't open file:%s\n", path);
+		return -1;
+	}
+	header = (struct lcd_tcon_init_block_header_s *)data;
+	temp_crc32 = cal_CRC32(0, &data[4], (header->block_size - 4));
+	if (temp_crc32 != header->crc32) {
+		if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
+			LCDERR("%s: tcon_bin crc32 check error (raw=0x%08x, cal=0x%02x)\n",
+			       __func__, header->crc32, temp_crc32);
+		} else {
+			LCDERR("%s: tcon_bin crc32 check error\n", __func__);
+		}
+		return -1;
+	}
+	if (lcd_debug_print_flag)
+		LCDPR("tcon_reg size:%d path:%s\n", size, path);
+	panel_param_mem_put(data, "tcon_core_reg", header->block_size);
+	memset(data, 0, size);
+	free(data);
+	data = NULL;
+
+	child = json_get_object_child(jsp, parent, "tcon_data_path");
+	cnt = json_get_array_size(jsp, child);
+	if (cnt <= 0) {
+		LCDPR("tcon_data_path error\n");
+		return 0;
+	}
+
+	bin_path = get_tcon_bin_path_mem();
+	bin_path_k = get_tcon_bin_path_k_mem();
+	if (!bin_path || !bin_path_k) {
+		LCDERR("no memory to save tcon data path\n");
+		return -1;
+	}
+	p0 = (char *)(bin_path + sizeof(struct lcd_tcon_bin_path_header_s));
+	p1 = (char *)(bin_path_k + sizeof(struct lcd_tcon_bin_path_header_s));
+
+	for (i = 0; i < cnt; i++) {
+		str = json_get_arr_str(jsp, child, i, NULL);
+		if (!str)
+			continue;
+		if (path_name_compose(dir_uboot, str, path) == 0) {
+			strlcpy(p0 + 4, path, TCON_BIN_PATH_LEN - 4);
+			tcon_bin_cnt++;
+			p0 += TCON_BIN_PATH_LEN;
+		}
+		if (path_name_compose(dir_kernel, str, path) == 0) {
+			strlcpy(p1 + 4, path, TCON_BIN_PATH_LEN - 4);
+			tcon_bin_cnt_rsvd++;
+			p1 += TCON_BIN_PATH_LEN;
+		}
+	}
+	lcd_tcon_data_path_head_add((u8 *)bin_path, tcon_bin_cnt);
+	lcd_tcon_data_path_head_add((u8 *)bin_path_k, tcon_bin_cnt_rsvd);
+
+	return 0;
+}
+#else
+static inline int lcd_panel_parse_tcon_from_json(struct aml_lcd_drv_s *pdrv)
+{
+	return -1;
+}
+#endif
+
+#ifdef CONFIG_CMD_AML_MODEL
+static int lcd_panel_parse_tcon_from_ini(struct aml_lcd_drv_s *pdrv)
+{
+	void *inip, *psec;
+	const char *str;
+	struct lcd_tcon_init_block_header_s *init_header;
+	struct lcd_tcon_bin_path_header_s *path_header;
+	unsigned char *data = NULL, *bin_path, *bin_path_k;
+	char path[32], *p0, *p1;
+	int size, i;
+	unsigned int temp_crc32;
+	int tcon_bin_cnt = 0, tcon_bin_cnt_rsvd = 0;
+
+	inip = get_lcd_ini_parse_mem(pdrv->index);
+	if (!inip) {
+		LCDERR("%s: parse_mem not ready\n", __func__);
+		return -1;
+	}
+
+	psec = lcd_ini_get_section(inip, "tcon_Path");
+	if (!psec) {
+		LCDERR("%s: not find tcon_Path\n", __func__);
+		return -1;
+	}
+
+	str = lcd_ini_get_str(inip, psec, "TCON_BIN_PATH", NULL);
+	if (!str) {
+		LCDERR("%s: can't find TCON_BIN_PATH\n", __func__);
+		return -1;
+	}
+
+	data = model_read_file_to_buffer((const char *)str, &size);
+	if (!data || size <= 0) {
+		LCDERR("%s: read file error: %s\n", __func__, str);
+		return -1;
+	}
+	init_header = (struct lcd_tcon_init_block_header_s *)data;
+	temp_crc32 = cal_CRC32(0, &data[4], (init_header->block_size - 4));
+	if (temp_crc32 != init_header->crc32) {
+		if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
+			LCDERR("%s: tcon_bin crc32 check error (raw=0x%08x, cal=0x%02x)\n",
+			       __func__, init_header->crc32, temp_crc32);
+		} else {
+			LCDERR("%s: tcon_bin crc32 check error\n", __func__);
+		}
+		memset(data, 0, size);
+		free(data);
+		return -1;
+	}
+	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
+		LCDPR("%s: read tcon_reg bin ok:%s, size:%d\n", __func__, str, size);
+	panel_param_mem_put(data, "tcon_core_reg", init_header->block_size);
+	memset(data, 0, size);
+	free(data);
+	data = NULL;
+
+	bin_path = get_tcon_bin_path_mem();
+	bin_path_k = get_tcon_bin_path_k_mem();
+	if (!bin_path || !bin_path_k) {
+		LCDERR("no memory to save tcon data path\n");
+		return -1;
+	}
+	p0 = (char *)(bin_path + sizeof(struct lcd_tcon_bin_path_header_s));
+	p1 = (char *)(bin_path_k + sizeof(struct lcd_tcon_bin_path_header_s));
+
+	for (i = 0; i < 32; i++) {
+		snprintf(path, 31, "TCON_DATA_%d_BIN_PATH", i);
+		str = lcd_ini_get_str(inip, psec, path, NULL);
+		if (!str)
+			break;
+		strlcpy(p0 + 4, str, TCON_BIN_PATH_LEN - 4);
+		tcon_bin_cnt++;
+		p0 += TCON_BIN_PATH_LEN;
+	}
+	lcd_tcon_data_path_head_add((u8 *)bin_path, tcon_bin_cnt);
+
+	str = lcd_ini_get_str(inip, psec, "TCON_BIN_PATH_K", NULL);
+	if (str) {
+		for (i = 0; i < 32; i++) {
+			snprintf(path, 31, "TCON_DATA_%d_BIN_PATH_K", i);
+			str = lcd_ini_get_str(inip, psec, path, NULL);
+			if (!str)
+				break;
+			strlcpy(p1 + 4, path, TCON_BIN_PATH_LEN - 4);
+			tcon_bin_cnt_rsvd++;
+			p1 += TCON_BIN_PATH_LEN;
+		}
+		lcd_tcon_data_path_head_add((u8 *)bin_path_k, tcon_bin_cnt_rsvd);
+	} else { //no tcon_bin_path_k
+		path_header = (struct lcd_tcon_bin_path_header_s *)bin_path;
+		memcpy(bin_path_k, bin_path, path_header->data_size);
+		if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
+			LCDPR("%s: tcon bin_path_k same as uboot\n", __func__);
+	}
+
+	return 0;
+}
+#else
+static inline int lcd_panel_parse_tcon_from_ini(struct aml_lcd_drv_s *pdrv)
+{
+	return -1;
+}
+#endif
+
 static int lcd_tcon_reserved_mem_data_load(struct aml_lcd_drv_s *pdrv)
 {
-#ifdef CONFIG_CMD_INI
 	unsigned char *vaddr;
 	unsigned int size = 0;
 	int i, data_relocate = 0;
 	char name[32];
-#endif
 	int ret;
 
 	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
@@ -629,9 +991,11 @@ static int lcd_tcon_reserved_mem_data_load(struct aml_lcd_drv_s *pdrv)
 		LCDERR("%s: data_size error\n", __func__);
 		return -1;
 	}
-#ifdef CONFIG_CMD_INI
+	if (pdrv->config_load != LCD_CONFIG_FILE && pdrv->config_load != LCD_CONFIG_UKEY)
+		return -1;
+
 	for (i = 0; i < tcon_mm_table.block_cnt; i++) {
-		ret = handle_tcon_data_load(tcon_mm_table.data_mem_vaddr, i);
+		ret = get_tcon_data_bin_by_id(tcon_mm_table.data_mem_vaddr, i);
 		if (ret)
 			continue;
 
@@ -671,65 +1035,46 @@ static int lcd_tcon_reserved_mem_data_load(struct aml_lcd_drv_s *pdrv)
 		}
 		lcd_tcon_data_load(pdrv, tcon_mm_table.data_mem_vaddr[i], i);
 	}
-#endif
 
 	return 0;
 }
 
 static int lcd_tcon_bin_path_update(unsigned int size)
 {
-#ifdef CONFIG_CMD_INI
+	struct lcd_tcon_bin_path_header_s *header;
 	unsigned char *mem_vaddr;
-	unsigned int data_size, block_cnt;
-	unsigned int data_crc32, temp_crc32;
+	unsigned int  temp_crc32;
 
 	/* notice: different with kernel flow: mem_vaddr is not mapping to mem_paddr */
-	tcon_rmem.bin_path_rmem.mem_vaddr = handle_tcon_path_mem_get(size);
-	if (!tcon_rmem.bin_path_rmem.mem_vaddr) {
+	mem_vaddr = get_tcon_bin_path_mem();
+	if (!mem_vaddr) {
 		LCDERR("%s: get mem error\n", __func__);
 		return -1;
 	}
-	mem_vaddr = tcon_rmem.bin_path_rmem.mem_vaddr;
-	data_size = mem_vaddr[4] |
-		(mem_vaddr[5] << 8) |
-		(mem_vaddr[6] << 16) |
-		(mem_vaddr[7] << 24);
-	if (data_size < 32) { /* header size */
-		LCDERR("%s: tcon_bin_path data_size error\n", __func__);
+	header = (struct lcd_tcon_bin_path_header_s *)mem_vaddr;
+	if (header->data_size > size ||
+	    header->data_size < sizeof(struct lcd_tcon_bin_path_header_s)) {
+		LCDERR("%s: bin_path data_size error\n", __func__);
 		return -1;
 	}
-	block_cnt = mem_vaddr[16] |
-		(mem_vaddr[17] << 8) |
-		(mem_vaddr[18] << 16) |
-		(mem_vaddr[19] << 24);
-	if (block_cnt > 32) {
-		LCDERR("%s: tcon_bin_path block_cnt error\n", __func__);
+	if (header->block_cnt > 32) {
+		LCDERR("%s: bin_path block_cnt error\n", __func__);
 		return -1;
 	}
-	data_crc32 = mem_vaddr[0] |
-		(mem_vaddr[1] << 8) |
-		(mem_vaddr[2] << 16) |
-		(mem_vaddr[3] << 24);
-	temp_crc32 = lcd_crc32(0, &mem_vaddr[4], (data_size - 4));
-	if (data_crc32 != temp_crc32) {
-		LCDERR("%s: tcon_bin_path data crc error\n", __func__);
+	temp_crc32 = cal_CRC32(0, &mem_vaddr[4], (header->data_size - 4));
+	if (header->crc32 != temp_crc32) {
+		LCDERR("%s: bin_path data crc error\n", __func__);
 		return -1;
 	}
 
-	tcon_mm_table.version = mem_vaddr[8] |
-		(mem_vaddr[9] << 8) |
-		(mem_vaddr[10] << 16) |
-		(mem_vaddr[11] << 24);
-	tcon_mm_table.data_load_level = mem_vaddr[12] |
-		(mem_vaddr[13] << 8) |
-		(mem_vaddr[14] << 16) |
-		(mem_vaddr[15] << 24);
-	tcon_mm_table.block_cnt = block_cnt;
-	//tcon_mm_table.init_load = mem_vaddr[20];
+	tcon_rmem.bin_path_rmem.mem_vaddr = mem_vaddr;
+	tcon_mm_table.version = header->version;
+	tcon_mm_table.data_load_level = header->data_load_level;
+	tcon_mm_table.block_cnt = header->block_cnt;
+	//tcon_mm_table.init_load = header->init_load;
 	//LCDPR("%s: init_load: %d\n", __func__, tcon_mm_table.init_load);
 
 	tcon_mm_table.bin_path_valid = 1;
-#endif
 
 	return 0;
 }
@@ -743,7 +1088,7 @@ static void lcd_tcon_axi_tbl_set_valid(unsigned int type, int valid)
 		for (i = 0; i < lcd_tcon_conf->axi_tbl_len; i++) {
 			axi_cfg = &lcd_tcon_conf->axi_mem_cfg_tbl[i];
 			if (type == axi_cfg->mem_type) {
-				if (lcd_debug_print_flag) {
+				if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
 					LCDPR("%s [%d] type=%d, valid=%d\n", __func__,
 						i, type, axi_cfg->mem_valid);
 				}
@@ -802,22 +1147,25 @@ static int lcd_tcon_mm_table_config(void)
 
 	tcon_mm_table.data_mem_vaddr =
 		(unsigned char **)malloc(tcon_mm_table.block_cnt * sizeof(unsigned char *));
-	if (!tcon_mm_table.data_mem_vaddr) {
-		LCDERR("%s: Not enough memory\n", __func__);
-		return -1;
-	}
-	memset(tcon_mm_table.data_mem_vaddr, 0,
-	       tcon_mm_table.block_cnt * sizeof(unsigned char *));
+	if (!tcon_mm_table.data_mem_vaddr)
+		goto lcd_tcon_mm_table_config_no_mem;
+	memset(tcon_mm_table.data_mem_vaddr, 0, tcon_mm_table.block_cnt * sizeof(unsigned char *));
 
 	tcon_mm_table.data_size =
 		(unsigned int *)malloc(tcon_mm_table.block_cnt * sizeof(unsigned int));
-	if (!tcon_mm_table.data_size) {
-		LCDERR("%s: Not enough memory\n", __func__);
-		return -1;
-	}
+	if (!tcon_mm_table.data_size)
+		goto lcd_tcon_mm_table_config_no_mem;
 	memset(tcon_mm_table.data_size, 0, tcon_mm_table.block_cnt * sizeof(unsigned int));
 
 	return 0;
+
+lcd_tcon_mm_table_config_no_mem:
+	if (tcon_mm_table.data_mem_vaddr)
+		free(tcon_mm_table.data_mem_vaddr);
+	if (tcon_mm_table.data_size)
+		free(tcon_mm_table.data_size);
+	LCDERR("%s: Not enough memory\n", __func__);
+	return -1;
 }
 
 #if (IS_ENABLED(CONFIG_AMLOGIC_TEE))
@@ -1092,109 +1440,125 @@ void lcd_tcon_init_data_version_update(char *data_buf)
 	tcon_local_cfg.bin_ver[TCON_BIN_VER_LEN - 1] = '\0';
 }
 
-static int lcd_tcon_load_init_data_from_unifykey_new(struct aml_lcd_drv_s *pdrv)
+static int lcd_tcon_core_reg_check_load(struct aml_lcd_drv_s *pdrv, unsigned char *buf, int len)
 {
-	int key_len, data_len;
-	unsigned char *buf, *p;
-	struct lcd_tcon_init_block_header_s *data_header = NULL, *tmp_header;
-	struct lcd_tcon_init_block_ext_header_s *data_ext_header = NULL;
+	int data_len;
+	unsigned char *p;
+	struct lcd_tcon_init_block_header_s *header = NULL, *tmp_header;
+	struct lcd_tcon_init_block_ext_header_s *ext_header = NULL;
 	struct lcd_tcon_config_s *tcon_conf = get_lcd_tcon_config();
-	int ret;
 
-	ret = lcd_unifykey_get_size("lcd_tcon", &key_len);
-	if (ret)
+	if (!buf) {
+		LCDERR("null tcon reg buf\n");
 		return -1;
-	buf = (unsigned char *)calloc(1, key_len);
-	if (!buf)
-		return -1;
-
-	ret = lcd_unifykey_get_tcon("lcd_tcon", buf, key_len);
-	if (ret)
-		goto lcd_tcon_load_init_data_new_err;
-
+	}
 	tmp_header = (struct lcd_tcon_init_block_header_s *)buf;
-	data_header = calloc(1, tmp_header->header_size);
-	if (!data_header)
-		goto lcd_tcon_load_init_data_new_err;
-	memcpy(data_header, tmp_header, tmp_header->header_size);
-	data_len = tcon_mm_table.core_reg_table_size + data_header->header_size
-			+ data_header->ext_header_size;
-	if (key_len < data_len || data_header->block_size < data_len) {
+	header = calloc(1, tmp_header->header_size);
+	if (!header)
+		goto lcd_tcon_core_reg_check_load_err;
+
+	memcpy(header, tmp_header, tmp_header->header_size);
+	data_len = tcon_mm_table.core_reg_table_size + header->header_size +
+			header->ext_header_size;
+	if (len < data_len || header->block_size < data_len) {
 		LCDERR("%s: key_len(%d) or data block_size(%d) are not enough, need %d\n",
-			__func__, key_len, data_header->block_size, data_len);
-		goto lcd_tcon_load_init_data_new_err;
+			__func__, len, header->block_size, data_len);
+		goto lcd_tcon_core_reg_check_load_err;
 	}
-	if (data_header->ext_header_size > 0) {
-		data_ext_header = (struct lcd_tcon_init_block_ext_header_s *)
-			calloc(1, data_header->ext_header_size);
-		if (!data_ext_header)
-			goto lcd_tcon_load_init_data_new_err;
-		memcpy(data_ext_header, buf + data_header->header_size, sizeof(*data_ext_header));
-		tcon_mm_table.core_reg_ext_header = data_ext_header;
+
+	if (header->ext_header_size > 0) {
+		ext_header = (struct lcd_tcon_init_block_ext_header_s *)
+				calloc(1, header->ext_header_size);
+		if (!ext_header)
+			goto lcd_tcon_core_reg_check_load_err;
+		memcpy(ext_header, buf + header->header_size, sizeof(*ext_header));
+		tcon_mm_table.core_reg_ext_header = ext_header;
 	}
-	tcon_mm_table.core_reg_header = data_header;
+	tcon_mm_table.core_reg_header = header;
 	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-		LCDPR("unifykey header:\n");
-		LCDPR("crc32             = 0x%08x\n", data_header->crc32);
-		LCDPR("block_size        = %d\n", data_header->block_size);
-		LCDPR("chipid            = %d\n", data_header->chipid);
-		LCDPR("resolution        = %dx%d\n",
-			data_header->h_active, data_header->v_active);
-		LCDPR("block_ctrl        = 0x%x\n", data_header->block_ctrl);
-		LCDPR("name              = %s\n", data_header->name);
-		if (data_ext_header) {
-			LCDPR("unifykey extern header:\n");
-			LCDPR("framerate_range   = %d~%d\n", data_ext_header->framerate_min,
-				data_ext_header->framerate_max);
+		LCDPR("header:\n");
+		LCDPR("crc32             = 0x%08x\n", header->crc32);
+		LCDPR("block_size        = %d\n",     header->block_size);
+		LCDPR("chipid            = %d\n",     header->chipid);
+		LCDPR("resolution        = %dx%d\n",  header->h_active, header->v_active);
+		LCDPR("block_ctrl        = 0x%x\n",   header->block_ctrl);
+		LCDPR("name              = %s\n",     header->name);
+		if (ext_header) {
+			LCDPR("extern header:\n");
+			LCDPR("framerate_range   = %d~%d\n", ext_header->framerate_min,
+			ext_header->framerate_max);
 		}
 	}
-	if (data_header->block_size > data_len) {
+	if (header->block_size > data_len) {
 		//user info
-		tcon_mm_table.user_info = calloc(sizeof(char),
-			data_header->block_size - data_len + 1);
+		tcon_mm_table.user_info = calloc(sizeof(char), header->block_size - data_len + 1);
 		if (!tcon_mm_table.user_info)
-			goto lcd_tcon_load_init_data_new_err;
-		memcpy(tcon_mm_table.user_info, buf + data_len,
-			data_header->block_size - data_len);
+			goto lcd_tcon_core_reg_check_load_err;
+
+		memcpy(tcon_mm_table.user_info, buf + data_len, header->block_size - data_len);
 		if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
 			LCDPR("user info:\n%s\n", tcon_mm_table.user_info);
 	}
-	lcd_tcon_init_data_version_update(data_header->version);
+	lcd_tcon_init_data_version_update(header->version);
 
 	data_len = tcon_mm_table.core_reg_table_size;
 	if (!tcon_mm_table.core_reg_table) {
 		tcon_mm_table.core_reg_table = (unsigned char *)calloc(1, data_len);
 		if (!tcon_mm_table.core_reg_table)
-			goto lcd_tcon_load_init_data_new_err;
+			goto lcd_tcon_core_reg_check_load_err;
 	}
-	p = buf + data_header->header_size + data_header->ext_header_size;
+	p = buf + header->header_size + header->ext_header_size;
 	memcpy(tcon_mm_table.core_reg_table, p, data_len);
 	if (tcon_conf && tcon_conf->tcon_init_table_pre_proc)
 		tcon_conf->tcon_init_table_pre_proc(tcon_mm_table.core_reg_table);
-	free(buf);
 
 	tcon_local_cfg.cur_core_reg_table = tcon_mm_table.core_reg_table;
 	tcon_local_cfg.cur_user_info = tcon_mm_table.user_info;
 	tcon_local_cfg.cur_core_header = tcon_mm_table.core_reg_header;
 	tcon_local_cfg.cur_core_ext_header = tcon_mm_table.core_reg_ext_header;
 	lcd_tcon_init_setting_check(pdrv, pdrv->config.timing.dft_timing,
-				    tcon_mm_table.core_reg_table);
+		tcon_mm_table.core_reg_table);
 
-	LCDPR("tcon: load init data len: %d, ver: %s\n",
-	      data_len, tcon_local_cfg.bin_ver);
+	LCDPR("tcon: load init data len: %d, ver: %s\n", data_len, tcon_local_cfg.bin_ver);
 	return 0;
 
-lcd_tcon_load_init_data_new_err:
-	if (buf)
-		free(buf);
-	if (data_header)
-		free(data_header);
-	if (data_ext_header)
-		free(data_ext_header);
+lcd_tcon_core_reg_check_load_err:
+	if (header)
+		free(header);
+	if (ext_header)
+		free(ext_header);
 	if (tcon_mm_table.user_info)
 		free(tcon_mm_table.user_info);
 	LCDERR("%s: tcon unifykey load error!!!\n", __func__);
 	return -1;
+}
+
+static int lcd_tcon_load_init_data(struct aml_lcd_drv_s *pdrv)
+{
+	unsigned int size = 0;
+	unsigned char *buf;
+	int ukey_flag = 0, ret = 0;
+
+	if (pdrv->index != 0)
+		return 0;
+
+	buf = panel_param_mem_get("tcon_core_reg", &size);
+	if (!buf) {
+		buf = lcd_ukey_get_tcon("lcd_tcon", &size);
+		if (!buf) {
+			LCDPR("%s error\n", __func__);
+			return -1;
+		}
+		ukey_flag = 1;
+	}
+
+	ret = lcd_tcon_core_reg_check_load(pdrv, buf, size);
+	if (ukey_flag) {
+		memset(buf, 0, size);
+		free(buf);
+	}
+
+	return ret;
 }
 
 static int lcd_tcon_reserved_memory_init_dts(char *dt_addr, struct aml_lcd_drv_s *pdrv)
@@ -1220,7 +1584,7 @@ static int lcd_tcon_reserved_memory_init_dts(char *dt_addr, struct aml_lcd_drv_s
 	parent_offset = fdt_path_offset(dt_addr, "/reserved-memory/linux,lcd_tcon");
 	if (parent_offset < 0) {
 		if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-			LCDERR("can't find rmem node: /reserved-memory/linux,lcd_tcon\n");
+			LCDPR("can't find: rmem linux,lcd_tcon, try tcon mem from lrm\n");
 		goto tcon_rsvd_try_alloc_from_lrm;
 	}
 
@@ -1281,9 +1645,9 @@ int lcd_tcon_is_dccd_flow(void)
 	return tcon_local->is_dccd_flow;
 }
 
-#ifdef CONFIG_CMD_INI
 static void lcd_tcon_update_dccd_flow(void)
 {
+#ifdef CONFIG_CMD_INI
 	struct tcon_mem_map_table_s *mm_table = get_lcd_tcon_mm_table();
 	struct lcd_tcon_local_cfg_s *tcon_local = get_lcd_tcon_local_cfg();
 	struct lcd_tcon_init_block_header_s *header;
@@ -1331,19 +1695,23 @@ __is_dccd_flow_exit:
 	if (lcd_debug_print_flag & LCD_DBG_PR_BL_NORMAL)
 		LCDPR("%s: dccd flow flag=%d\n", __func__, is_dccd_flow);
 	tcon_local->is_dccd_flow = is_dccd_flow;
-}
 #endif
+}
 
 static int lcd_tcon_get_config(char *dt_addr, struct aml_lcd_drv_s *pdrv, int load_id)
 {
 	int ret;
 
-	if (load_id & 0x1) {
-		ret = lcd_tcon_reserved_memory_init_dts(dt_addr, pdrv);
-		if (ret)
-			lcd_tcon_reserved_memory_init_default(pdrv);
-	} else {
+	if (load_id == LCD_CONFIG_BSP)
 		lcd_tcon_reserved_memory_init_default(pdrv);
+	else
+		lcd_tcon_reserved_memory_init_dts(dt_addr, pdrv);
+
+	if (load_id == LCD_CONFIG_FILE) {
+		if (get_lcd_panel_file_type(pdrv->index) == PANEL_FILE_JSON)
+			lcd_panel_parse_tcon_from_json(pdrv);
+		else if (get_lcd_panel_file_type(pdrv->index) == PANEL_FILE_INI)
+			lcd_panel_parse_tcon_from_ini(pdrv);
 	}
 
 	if (tcon_rmem.rsv_mem_paddr) {
@@ -1354,15 +1722,16 @@ static int lcd_tcon_get_config(char *dt_addr, struct aml_lcd_drv_s *pdrv, int lo
 	}
 
 	tcon_mm_table.core_reg_table_size = lcd_tcon_conf->reg_table_len;
-	if (lcd_tcon_conf->core_reg_ver)
-		lcd_tcon_load_init_data_from_unifykey_new(pdrv);
+
+	ret = lcd_tcon_load_init_data(pdrv);
+	if (ret)
+		return -1;
 
 	lcd_tcon_reserved_mem_data_load(pdrv);
 
-#ifdef CONFIG_CMD_INI
 	lcd_tcon_update_dccd_flow();
 	lcd_tcon_bin_path_resv_mem_set();
-#endif
+
 #if (IS_ENABLED(CONFIG_AMLOGIC_TEE))
 	lcd_tcon_mem_tee_protect(1);
 #endif
@@ -1373,32 +1742,15 @@ static int lcd_tcon_get_config(char *dt_addr, struct aml_lcd_drv_s *pdrv, int lo
  * tcon match data
  * **********************************
  */
-static struct lcd_tcon_axi_mem_cfg_s axi_mem_cfg_tbl_t5m[] = {
-	{ TCON_AXI_MEM_TYPE_OD,     0x00800000, 0x261, 0 },  /* 8M */
-	{ TCON_AXI_MEM_TYPE_DEMURA, 0x00100000, 0x1a9, 0 },  /* 1M */
-};
-
 static struct lcd_tcon_axi_mem_cfg_s axi_mem_cfg_tbl_t3x[] = {
 	{ TCON_AXI_MEM_TYPE_OD,     0x00400000, 0x261, 0 },  /* 4M */
 	{ TCON_AXI_MEM_TYPE_OD,     0x00400000, 0x26d, 0 },  /* 4M */
 	{ TCON_AXI_MEM_TYPE_DEMURA, 0x00100000, 0x1a9, 0 },  /* 1M */
 };
 
-static struct lcd_tcon_axi_mem_cfg_s axi_mem_cfg_tbl_txhd2[] = {
+static struct lcd_tcon_axi_mem_cfg_s axi_mem_cfg_tbl_t6d[] = {
 	{ TCON_AXI_MEM_TYPE_OD,     0x00400000, 0x261, 0 },  /* 4M */
 	{ TCON_AXI_MEM_TYPE_DEMURA, 0x00100000, 0x19b, 0 },  /* 1M */
-};
-
-static struct lcd_tcon_dma_ops_s lcd_tcon_dma_ops_t5m = {
-	.status = 0,
-	.addr_list = NULL,
-	.get_frame_cnt = tcon_lut_dma_get_frame_cnt,
-	.start = tcon_lut_dma_start,
-	.stop = tcon_lut_dma_stop,
-	.mif_set = tcon_lut_dma_mif_set,
-	.init = tcon_lut_dma_init_t5m,
-	.deinit = tcon_lut_dma_deinit,
-	.init_trans = lcd_tcon_dma_data_init_trans,
 };
 
 static struct lcd_tcon_dma_ops_s lcd_tcon_dma_ops_t3x = {
@@ -1420,74 +1772,24 @@ static struct lcd_tcon_dma_ops_s lcd_tcon_dma_ops_t6d = {
 	.start = tcon_lut_dma_start_t6d,
 	.stop = tcon_lut_dma_stop_t6d,
 	.mif_set = tcon_lut_dma_mif_set,
-	.init = tcon_lut_dma_init_t5m,
+	.init = tcon_lut_dma_init_t6d,
 	.deinit = tcon_lut_dma_deinit,
 	.init_trans = lcd_tcon_dma_data_init_trans,
-};
-
-static struct lcd_tcon_config_s tcon_data_t5m = {
-	.tcon_valid = 0,
-
-	.core_reg_ver = 1, /* new version with header */
-	.core_reg_width = LCD_TCON_CORE_REG_WIDTH_T5,
-	.reg_table_width = LCD_TCON_TABLE_WIDTH_T5,
-	.reg_table_len = LCD_TCON_TABLE_LEN_T5,
-	.core_reg_start = TCON_CORE_REG_START_T5,
-
-	.reg_top_ctrl = REG_LCD_TCON_MAX,
-	.bit_en = BIT_TOP_EN_T5,
-
-	.reg_core_od = REG_CORE_OD_T5,
-	.bit_od_en = BIT_OD_EN_T5,
-
-	.reg_ctrl_timing_base = REG_LCD_TCON_MAX,
-	.ctrl_timing_offset = CTRL_TIMING_OFFSET_T5,
-	.ctrl_timing_cnt = CTRL_TIMING_CNT_T5,
-
-	.axi_bank = LCD_TCON_AXI_BANK_T5,
-
-	.rsv_mem_size    = 0x00a02840,
-	.axi_size        = 0x00a00000, /* 10M */
-	.bin_path_size   = 0x00002800, /* 10K */
-	.secure_cfg_size = 0x00000040, /* 64byte */
-	.vac_size        = 0,
-	.demura_set_size = 0,
-	.demura_lut_size = 0,
-	.acc_lut_size    = 0,
-
-	.axi_tbl_len = ARRAY_SIZE(axi_mem_cfg_tbl_t5m),
-	.axi_mem_cfg_tbl = axi_mem_cfg_tbl_t5m,
-	.lut_dma_ops = &lcd_tcon_dma_ops_t5m,
-
-	.tcon_init_table_pre_proc = lcd_tcon_init_table_pre_proc,
-	.tcon_global_reset = lcd_tcon_global_reset_t5m,
-	.tcon_top_init = lcd_tcon_top_set_t5m,
-	.tcon_enable = lcd_tcon_enable_t5m,
-	.tcon_disable = lcd_tcon_disable_t5m,
-	.tcon_forbidden_check = lcd_tcon_forbidden_check_4k,
-	.tcon_check = lcd_tcon_setting_check_t5m,
 };
 
 static struct lcd_tcon_config_s tcon_data_t3x = {
 	.tcon_valid = 0,
 
 	.core_reg_ver = 1, /* new version with header */
-	.core_reg_width = LCD_TCON_CORE_REG_WIDTH_T5,
-	.reg_table_width = LCD_TCON_TABLE_WIDTH_T5,
-	.reg_table_len = LCD_TCON_TABLE_LEN_T3X,
-	.core_reg_start = TCON_CORE_REG_START_T5,
+	.core_reg_width = 32,
+	.reg_table_width = 32,
+	.reg_table_len = 0x1478, /* 0x51e*4 */
+	.core_reg_start = 0x0100,
 
-	.reg_top_ctrl = REG_LCD_TCON_MAX,
-	.bit_en = BIT_TOP_EN_T5,
+	.reg_core_od = 0x263,
+	.bit_od_en = 31,
 
-	.reg_core_od = REG_CORE_OD_T5,
-	.bit_od_en = BIT_OD_EN_T5,
-
-	.reg_ctrl_timing_base = REG_LCD_TCON_MAX,
-	.ctrl_timing_offset = CTRL_TIMING_OFFSET_T5,
-	.ctrl_timing_cnt = CTRL_TIMING_CNT_T5,
-
-	.axi_bank = LCD_TCON_AXI_BANK_T3X,
+	.axi_bank = 3,
 
 	.rsv_mem_size    = 0x00a02840, /* 10M10k */
 	.axi_size        = 0x00a00000, /* 10M */
@@ -1504,76 +1806,26 @@ static struct lcd_tcon_config_s tcon_data_t3x = {
 
 	.tcon_init_table_pre_proc = lcd_tcon_init_table_pre_proc,
 	.tcon_global_reset = lcd_tcon_global_reset_t3x,
-	.tcon_top_init = lcd_tcon_top_set_t5m,
-	.tcon_enable = lcd_tcon_enable_t5m,
-	.tcon_disable = lcd_tcon_disable_t5m,
+	.tcon_top_init = lcd_tcon_top_set_t3x,
+	.tcon_enable = lcd_tcon_enable_dft,
+	.tcon_disable = lcd_tcon_disable_dft,
 	.tcon_forbidden_check = lcd_tcon_forbidden_check_4k,
-	.tcon_check = lcd_tcon_setting_check_t5m,
-};
-
-static struct lcd_tcon_config_s tcon_data_txhd2 = {
-	.tcon_valid = 0,
-
-	.core_reg_ver = 1, /* new version with header */
-	.core_reg_width = LCD_TCON_CORE_REG_WIDTH_T5D,
-	.reg_table_width = LCD_TCON_TABLE_WIDTH_T5D,
-	.reg_table_len = LCD_TCON_TABLE_LEN_TXHD2,
-	.core_reg_start = TCON_CORE_REG_START_T5D,
-
-	.reg_top_ctrl = REG_LCD_TCON_MAX,
-	.bit_en = BIT_TOP_EN_T5D,
-
-	.reg_core_od = REG_CORE_OD_T5D,
-	.bit_od_en = BIT_OD_EN_T5D,
-
-	.reg_ctrl_timing_base = REG_LCD_TCON_MAX,
-	.ctrl_timing_offset = CTRL_TIMING_OFFSET_T5D,
-	.ctrl_timing_cnt = CTRL_TIMING_CNT_T5D,
-
-	.axi_bank = LCD_TCON_AXI_BANK_TXHD2,
-
-	.rsv_mem_size    = 0x00502840,
-	.axi_size        = 0x00500000, /* 5M*/
-	.bin_path_size   = 0x00002800, /* 10K */
-	.secure_cfg_size = 0x00000040, /* 64byte */
-	.vac_size        = 0,
-	.demura_set_size = 0,
-	.demura_lut_size = 0,
-	.acc_lut_size    = 0,
-
-	.axi_tbl_len = ARRAY_SIZE(axi_mem_cfg_tbl_txhd2),
-	.axi_mem_cfg_tbl = axi_mem_cfg_tbl_txhd2,
-	.lut_dma_ops = NULL,
-
-	.tcon_init_table_pre_proc = lcd_tcon_init_table_pre_proc,
-	.tcon_global_reset = lcd_tcon_global_reset_txhd2,
-	.tcon_top_init = lcd_tcon_top_set_t5m,
-	.tcon_enable = lcd_tcon_enable_txhd2,
-	.tcon_disable = lcd_tcon_disable_t5m,
-	.tcon_forbidden_check = lcd_tcon_forbidden_check_fhd,
-	.tcon_check = lcd_tcon_setting_check_txhd2,
+	.tcon_check = lcd_tcon_setting_check_uhd,
 };
 
 static struct lcd_tcon_config_s tcon_data_t6d = {
 	.tcon_valid = 0,
 
 	.core_reg_ver = 1, /* new version with header */
-	.core_reg_width = LCD_TCON_CORE_REG_WIDTH_T5D,
-	.reg_table_width = LCD_TCON_TABLE_WIDTH_T5D,
-	.reg_table_len = LCD_TCON_TABLE_LEN_T6D,
-	.core_reg_start = TCON_CORE_REG_START_T5D,
+	.core_reg_width = 32,
+	.reg_table_width = 32,
+	.reg_table_len = 0x1668, /* 0x59a*4 */
+	.core_reg_start = 0x0100,
 
-	.reg_top_ctrl = REG_LCD_TCON_MAX,
-	.bit_en = BIT_TOP_EN_T5D,
+	.reg_core_od = 0x263,
+	.bit_od_en = 31,
 
-	.reg_core_od = REG_CORE_OD_T5D,
-	.bit_od_en = BIT_OD_EN_T5D,
-
-	.reg_ctrl_timing_base = REG_LCD_TCON_MAX,
-	.ctrl_timing_offset = CTRL_TIMING_OFFSET_T5D,
-	.ctrl_timing_cnt = CTRL_TIMING_CNT_T5D,
-
-	.axi_bank = LCD_TCON_AXI_BANK_T6D,
+	.axi_bank = 2,
 
 	.rsv_mem_size    = 0x00502840,
 	.axi_size        = 0x00500000, /* 5M*/
@@ -1584,17 +1836,17 @@ static struct lcd_tcon_config_s tcon_data_t6d = {
 	.demura_lut_size = 0,
 	.acc_lut_size    = 0,
 
-	.axi_tbl_len = ARRAY_SIZE(axi_mem_cfg_tbl_txhd2),
-	.axi_mem_cfg_tbl = axi_mem_cfg_tbl_txhd2,
+	.axi_tbl_len = ARRAY_SIZE(axi_mem_cfg_tbl_t6d),
+	.axi_mem_cfg_tbl = axi_mem_cfg_tbl_t6d,
 	.lut_dma_ops = &lcd_tcon_dma_ops_t6d,
 
 	.tcon_init_table_pre_proc = lcd_tcon_init_table_pre_proc,
-	.tcon_global_reset = lcd_tcon_global_reset_t5m,
+	.tcon_global_reset = lcd_tcon_global_reset_t6d,
 	.tcon_top_init = lcd_tcon_top_set_t6d,
-	.tcon_enable = lcd_tcon_enable_t5m,
-	.tcon_disable = lcd_tcon_disable_t5m,
+	.tcon_enable = lcd_tcon_enable_dft,
+	.tcon_disable = lcd_tcon_disable_dft,
 	.tcon_forbidden_check = lcd_tcon_forbidden_check_fhd,
-	.tcon_check = lcd_tcon_setting_check_txhd2,
+	.tcon_check = lcd_tcon_setting_check_fhd,
 };
 
 int lcd_tcon_probe(char *dt_addr, struct aml_lcd_drv_s *pdrv, int load_id)
@@ -1604,14 +1856,8 @@ int lcd_tcon_probe(char *dt_addr, struct aml_lcd_drv_s *pdrv, int load_id)
 
 	lcd_tcon_conf = NULL;
 	switch (pdrv->data->chip_type) {
-	case LCD_CHIP_T5M:
-		lcd_tcon_conf = &tcon_data_t5m;
-		break;
 	case LCD_CHIP_T3X:
 		lcd_tcon_conf = &tcon_data_t3x;
-		break;
-	case LCD_CHIP_TXHD2:
-		lcd_tcon_conf = &tcon_data_txhd2;
 		break;
 	case LCD_CHIP_T6D:
 		lcd_tcon_conf = &tcon_data_t6d;
@@ -1628,8 +1874,7 @@ int lcd_tcon_probe(char *dt_addr, struct aml_lcd_drv_s *pdrv, int load_id)
 		lcd_tcon_conf->tcon_valid = 1;
 		break;
 	case LCD_P2P:
-		if (pdrv->data->chip_type == LCD_CHIP_TXHD2 ||
-		    pdrv->data->chip_type == LCD_CHIP_T6D)
+		if (pdrv->data->chip_type == LCD_CHIP_T6D)
 			lcd_tcon_conf->tcon_valid = 0;
 		else
 			lcd_tcon_conf->tcon_valid = 1;
