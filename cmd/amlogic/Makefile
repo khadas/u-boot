@@ -19,6 +19,7 @@ obj-y += cmd_version.o
 ifdef  CONFIG_AML_UPDATE_PDVFS
 obj-y += cmd_pdvfs.o
 endif
+obj-$(CONFIG_AML_TSENSOR) += cmd_tsensor.o
 
 obj-$(CONFIG_CMD_DMCRW) += cmd_dmc.o
 

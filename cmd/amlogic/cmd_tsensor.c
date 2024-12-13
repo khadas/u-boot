@@ -3,7 +3,7 @@
  * Copyright (c) 2019 Amlogic, Inc. All rights reserved.
  */
 
-#include <common.h>
+#include <vsprintf.h>
 #include <command.h>
 #include <asm/amlogic/arch/tsensor.h>
 
