@@ -13,6 +13,10 @@
 #define _FASTBOOT_H_
 
 #include <linux/types.h>
+#ifdef CONFIG_AMLOGIC_MODIFY
+#include <amlogic/android_vab.h>
+#include <version.h>
+#endif
 
 #define FASTBOOT_VERSION	"0.4"
 
@@ -30,25 +34,39 @@
 #define FASTBOOT_COMMAND_LEN	(64 + 1)
 #define FASTBOOT_RESPONSE_LEN	(64 + 1)
 
+#ifdef CONFIG_AMLOGIC_MODIFY
+extern int busy_flag;
+extern u32 kMaxFetchSizeDefault;
+#endif
+
 /**
  * All known commands to fastboot
  */
 enum {
 	FASTBOOT_COMMAND_GETVAR = 0,
+#ifdef CONFIG_FASTBOOT_WRITING_CMD
 	FASTBOOT_COMMAND_DOWNLOAD,
+#ifdef CONFIG_AMLOGIC_MODIFY
+#if !CONFIG_IS_ENABLED(NO_FASTBOOT_FLASHING)
+	FASTBOOT_COMMAND_FLASHING,
+#endif
+#endif
 	FASTBOOT_COMMAND_FLASH,
 	FASTBOOT_COMMAND_ERASE,
+#endif
 	FASTBOOT_COMMAND_BOOT,
 	FASTBOOT_COMMAND_CONTINUE,
 	FASTBOOT_COMMAND_REBOOT,
 	FASTBOOT_COMMAND_REBOOT_BOOTLOADER,
 	FASTBOOT_COMMAND_REBOOT_FASTBOOTD,
 	FASTBOOT_COMMAND_REBOOT_RECOVERY,
+#ifdef CONFIG_FASTBOOT_WRITING_CMD
 	FASTBOOT_COMMAND_SET_ACTIVE,
 	FASTBOOT_COMMAND_OEM_FORMAT,
 	FASTBOOT_COMMAND_OEM_PARTCONF,
 	FASTBOOT_COMMAND_OEM_BOOTBUS,
 	FASTBOOT_COMMAND_OEM_RUN,
+#endif
 	FASTBOOT_COMMAND_OEM_CONSOLE,
 	FASTBOOT_COMMAND_OEM_BOARD,
 	FASTBOOT_COMMAND_ACMD,
@@ -65,6 +83,18 @@ enum fastboot_reboot_reason {
 	FASTBOOT_REBOOT_REASON_RECOVERY,
 	FASTBOOT_REBOOT_REASONS_COUNT
 };
+
+#ifdef CONFIG_AMLOGIC_MODIFY
+struct fastboot_read {
+	unsigned int totalBytes;
+	unsigned int transferredBytes; //transferredBytes <= totalBytes
+	unsigned int dataCheckAlg;
+	void *priv;//now for backup req->buf
+	void *buf;
+};
+
+extern struct fastboot_read fastboot_readInfo;
+#endif
 
 /**
  * fastboot_response() - Writes a response of the form "$tag$reason".
@@ -92,6 +122,23 @@ void fastboot_fail(const char *reason, char *response);
  * @response: Pointer to fastboot response buffer
  */
 void fastboot_okay(const char *reason, char *response);
+
+#ifdef CONFIG_AMLOGIC_MODIFY
+/**
+ * fastboot_busy() - Write a INFO response of the form "INFO$reason".
+ *
+ * @reason: Pointer to returned reason string
+ * @response: Pointer to fastboot response buffer
+ */
+void fastboot_busy(const char *reason, char *response);
+
+/**
+ *check lock state
+ *return 1 if locked
+ *return 0 if unlocked
+ */
+int check_lock(void);
+#endif
 
 /**
  * fastboot_set_reboot_flag() - Set flag to indicate reboot-bootloader
