@@ -11,6 +11,10 @@
 #include <asm/io.h>
 #include <linux/iopoll.h>
 
+#ifdef CONFIG_AMLOGIC_MODIFY
+#include <asm/amlogic/arch/register.h>
+#endif
+
 #define RNG_DATA	0x00
 #define RNG_S4_DATA	0x08
 #define RNG_S4_CFG	0x00
@@ -73,7 +77,23 @@ static int meson_rng_wait_status(void __iomem *cfg_addr, int bit)
 
 static u32 meson_common_rng_read(fdt_addr_t base)
 {
+#ifdef CONFIG_AMLOGIC_MODIFY
+	volatile unsigned int val;
+#ifdef CONFIG_HW_RNG_OLD
+	val = readl(RNG_USR_DATA);
+#else
+	do {} while (readl(RNG_REE_READY) & 0x1);
+	do {} while (readl(RNG_REE_CFG) & 0x1);
+	writel(readl(RNG_REE_CFG) | (1 << 31), RNG_REE_CFG);
+	do {} while (readl(RNG_REE_CFG) >> 31);
+
+	val = readl(RNG_REE_OUT0);
+	writel(0x1, RNG_REE_READY);
+	return val;
+#endif
+#else
 	return readl(base);
+#endif
 }
 
 static u32 meson_s4_rng_read(fdt_addr_t base)

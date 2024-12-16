@@ -38,6 +38,23 @@
 #endif
 #include <asm/setup.h>
 
+#ifdef CONFIG_AMLOGIC_MODIFY
+#include <asm/amlogic/arch/cpu.h>
+#include <asm/amlogic/arch/register.h>
+
+#include <stdlib.h>
+#ifdef CONFIG_AMLOGIC_TIME_PROFILE
+#include <initcall.h>
+#include <amlogic/aml_profile.h>
+#endif
+#endif
+
+#ifdef CONFIG_ARMV8_MULTIENTRY
+#include <asm/arch-meson/smp.h>
+#include <cli.h>
+#endif
+
+
 DECLARE_GLOBAL_DATA_PTR;
 
 static struct tag *params;
@@ -66,6 +83,15 @@ static void announce_and_cleanup(int fake)
 #endif
 
 	board_quiesce_devices();
+
+#ifdef CONFIG_AMLOGIC_MODIFY
+	if (IS_ENABLED(CONFIG_SILENT_CONSOLE)) {
+		/* disable silent */
+		gd->flags &= ~GD_FLG_SILENT;
+	}
+
+	run_command("dmc_vio_check", 0);
+#endif
 
 	printf("\nStarting kernel ...%s\n\n", fake ?
 		"(fake run for tracing)" : "");
@@ -183,6 +209,7 @@ static void setup_end_tag(struct bd_info *bd)
 
 __weak void setup_board_tags(struct tag **in_params) {}
 
+#ifndef CONFIG_AMLOGIC_MODIFY
 #ifdef CONFIG_ARM64
 static void do_nonsec_virt_switch(void)
 {
@@ -190,6 +217,168 @@ static void do_nonsec_virt_switch(void)
 	dcache_disable();	/* flush cache before swtiching to EL2 */
 }
 #endif
+#endif
+
+/*
+ * suffix kernel bootargs to bootargs
+ *
+ */
+#ifdef CONFIG_AMLOGIC_MODIFY
+static void add_kernel_bootargs(struct bootm_headers *images)
+{
+	int node, len_args_uboot, len_args_dts, len;
+	char *bootargs_dts, *bootargs_uboot;
+	char *bootargs_new;
+	char  *p, *q, *t, *z, *s;
+	static char kerenl_dts_update;
+	char buf[256];
+
+	if (kerenl_dts_update)
+		return;
+
+	kerenl_dts_update = 1;
+	node = fdt_path_offset(images->ft_addr, "/chosen");
+	if (node < 0) {
+		printf("Can't find /chosen node from DTB\n");
+		return;
+	}
+	bootargs_dts = (char *)fdt_getprop(images->ft_addr, node, "bootargs", &len);
+	if (!bootargs_dts) {
+		printf("Can't find bootargs property in chosen\n");
+		return;
+	}
+	bootargs_uboot = env_get("bootargs");
+	if (!bootargs_uboot)
+		return;
+
+	len_args_uboot = strlen(bootargs_uboot);
+	len_args_dts = strlen(bootargs_dts);
+	len = len_args_uboot + len_args_dts + 2;
+
+	bootargs_new = (char *)malloc(len);
+	if (!bootargs_new) {
+		printf("fail to malloc new bootargs memory\n");
+		return;
+	}
+
+	memcpy(bootargs_new, bootargs_uboot, len_args_uboot);
+	bootargs_new[len_args_uboot] = ' ';
+	memcpy(bootargs_new + len_args_uboot + 1, bootargs_dts, len_args_dts);
+	bootargs_new[len - 1] = '\0';
+	p = bootargs_new;
+	while ((q = strchr(p, ' '))) {
+		if (q == p) {
+			p = q + 1;
+			continue;
+		}
+		memset(buf, 0, sizeof(buf));
+		if ((q - p) > sizeof(buf)) {
+			memcpy(buf, p, sizeof(buf));
+			printf("%s is oversized\n", buf);
+			p = q + 1;
+			continue;
+		}
+		memcpy(buf, p, q - p);
+		len = strlen(buf);
+		p = q + 1;
+		z = p;
+		while (z) {
+			t = strstr(z, buf);
+			if (t) {
+				s = t;
+				if (strchr(s, ' ') && (*(t + len) == ' ')) {
+					memmove(t, t + len, z + strlen(z) - t - len + 1);
+					z = t;
+				} else {
+					if (strlen(t) == len) {
+						memmove(t, t + len, z + strlen(z) - t - len + 1);
+						break;
+					} else {
+						z = t + len;
+					}
+				}
+			} else {
+				break;
+			}
+		}
+	}
+
+	env_set("bootargs", bootargs_new);
+	free(bootargs_new);
+}
+
+/*
+ * kernel 5.15 limit boot env number to 32, there are lots of unused/default
+ * zero envs which may cause boot failed in kernel. So remove these envs
+ */
+static void fix_bootargs(void)
+{
+	static char const *remove_list[] = {
+		"dolby_status=",
+		"dolby_vision_on=",
+		"hdr_policy=",
+		"hdr_priority=",
+		"disable_ir=",
+		"lcd_debug=",
+		"recovery_offset=",
+		"hdmi_read_edid=",
+		"ramoops.pstore_en=",
+		"ramoops.record_size=",
+		"ramoops.console_size="
+	};
+	int i, len, rlen, find;
+	char *cmdline, *p, *q;
+	char buf[64];
+	unsigned long value;
+
+	cmdline = env_get("bootargs");
+	if (!cmdline)
+		return;
+
+	p      = cmdline;
+	debug("bootargs:%s\n", cmdline);
+	while (*p) {
+		/* get an arg */
+		q = strchr(p, ' ');
+		if (!q)
+			break;
+		rlen = strlen(q);
+		find = 0;
+		/* match remove args */
+		for (i = 0; i < ARRAY_SIZE(remove_list); i++) {
+			len = strlen(remove_list[i]);
+			if (!memcmp(p, remove_list[i], len)) {
+				/* copy this env to temp buffer and check it's value */
+				memset(buf, 0, sizeof(buf));
+				memcpy(buf, p, q - p);
+				if (buf[len] == ' ') { /* empty one */
+					find = 1;
+				} else {
+					value = -1UL;
+					str2long(buf + len, &value);
+					if (!value ||
+						!strncmp(p, "ramoops.pstore_en=", len) ||
+						!strncmp(p, "ramoops.record_size=", len) ||
+						!strncmp(p, "ramoops.console_size=", len))
+						find = 1;
+				}
+				if (find) {
+					memmove(p, q + 1, rlen);
+					//pr_info("remove env:%s\n", buf);
+					break;
+				}
+			}
+		}
+		if (find)
+			continue;
+		else
+			p = q + 1;
+	}
+	debug("new boot args:%s\n", cmdline);
+	/* update env */
+	env_set("bootargs", cmdline);
+}
+#endif /* CONFIG_AMLOGIC_MODIFY */
 
 __weak void board_prep_linux(struct bootm_headers *images) { }
 
@@ -287,13 +476,34 @@ static void switch_to_el1(void)
 #endif
 
 /* Subcommand: GO */
+#ifdef CONFIG_AMLOGIC_MODIFY
+extern void jump_to_a32_kernel(unsigned long, unsigned long, unsigned long);
+#endif
 static void boot_jump_linux(struct bootm_headers *images, int flag)
 {
+#ifdef  CONFIG_AML_UPDATE_PDVFS
+	run_command("update_pdvfs", 0);
+	run_command("update_cooling_state", 0);
+#endif
+
+	if (IS_ENABLED(CONFIG_CMD_SCMI_SHMEM_ADDR))
+		run_command("update_scmi_shmem", 0);
+
+#ifdef  CONFIG_KEY_PRESERVE
+	(*((volatile unsigned int *)(STARTUP_KEY_PRESERVE))) |= 0x1;
+#endif
+
 #ifdef CONFIG_ARM64
 	void (*kernel_entry)(void *fdt_addr, void *res0, void *res1,
 			void *res2);
 	int fake = (flag & BOOTM_STATE_OS_FAKE_GO);
 
+#ifdef CONFIG_AMLOGIC_MODIFY
+	unsigned long machid = 0xf81;
+#endif
+#ifdef CONFIG_ARMV8_MULTIENTRY
+	int waitcount = 0;
+#endif
 	kernel_entry = (void (*)(void *fdt_addr, void *res0, void *res1,
 				void *res2))images->ep;
 
@@ -301,9 +511,54 @@ static void boot_jump_linux(struct bootm_headers *images, int flag)
 		(ulong) kernel_entry);
 	bootstage_mark(BOOTSTAGE_ID_RUN_OS);
 
+#ifdef CONFIG_AML_KASLR_SEED
+	int node, ret, len;
+	char *prop, *bootargs;
+	uint64_t seed;
+
+	node = fdt_path_offset(images->ft_addr, "/chosen");
+	if (node < 0)
+		printf("Can't find /chosen node from DTB\n");
+
+	bootargs = (char *)fdt_getprop(images->ft_addr, node, "bootargs", &len);
+	if (!bootargs)
+		printf("Can't find bootargs property in chosen\n");
+
+	char *env = env_get("ramdump_enable");
+
+	if ((bootargs && strstr(bootargs, "ramoops_io_en=1")) || (env && (env[0] == '1'))) {
+		ret = fdt_appendprop_string(images->ft_addr, node, "bootargs", " nokaslr");
+		if (!ret)
+			printf("Not enable kaslr for debug purpose\n");
+		else
+			printf("Fail to set nokaslr %s\n", fdt_strerror(ret));
+	} else {
+		prop = (char *)fdt_getprop(images->ft_addr, node, "kaslr-seed", NULL);
+		if (!prop) {
+			printf("Can't find kaslr-seed property in chosen\n");
+		} else {
+			srand(timer_get_us());
+			/*
+			 * random() function use hardware RNG, not software, ignore
+			 * coverity weak cryptor report.
+			 */
+			/* coverity[dont_call] */
+			seed = (uint64_t)rand();
+			//printf("--leo-- seed 0x%llx\n", seed);
+
+			ret = fdt_setprop(images->ft_addr, node, "kaslr-seed", &seed, sizeof(seed));
+			if (!ret)
+				printf("Enable kaslr\n");
+			else
+				printf("Can't set kaslr-seed value in chosen\n");
+		}
+	}
+#endif
+
 	announce_and_cleanup(fake);
 
 	if (!fake) {
+#ifndef CONFIG_AMLOGIC_MODIFY
 #ifdef CONFIG_ARMV8_PSCI
 		armv8_setup_psci();
 #endif
@@ -325,6 +580,34 @@ static void boot_jump_linux(struct bootm_headers *images, int flag)
 			armv8_switch_to_el2((u64)images->ft_addr, 0, 0, 0,
 					    images->ep,
 					    ES_TO_AARCH64);
+#endif
+#else
+#ifdef CONFIG_ARMV8_MULTIENTRY
+		while (cpu_online_status() & 0xfffffffe) {
+			waitcount++;
+			if (waitcount >= timeout_cout) {
+				if (!is_secondary_core_power_on())
+					break;
+				else
+					waitcount = 0;
+			} else {
+				mdelay(1);
+			}
+		}
+#endif
+
+		PUSH_TIME_TE(__func__, BL33_BOOT_KERNEL_s);
+		extern uint32_t get_time(void);
+		printf("uboot time: %u us\n", get_time());
+		DUMP_TE();
+		if (images->os.arch == IH_ARCH_ARM) {
+			printf("boot 32bit kernel\n");
+			jump_to_a32_kernel(images->ep, machid, (unsigned long)images->ft_addr);
+		}
+		else {
+			printf("boot 64bit kernel\n");
+			kernel_entry(images->ft_addr, NULL, NULL, NULL);
+		}
 #endif
 	}
 #else
@@ -380,6 +663,11 @@ static void boot_jump_linux(struct bootm_headers *images, int flag)
 int do_bootm_linux(int flag, struct bootm_info *bmi)
 {
 	struct bootm_headers *images = bmi->images;
+
+#ifdef CONFIG_AMLOGIC_MODIFY
+	add_kernel_bootargs(images);
+	fix_bootargs();
+#endif
 
 	/* No need for those on ARM */
 	if (flag & BOOTM_STATE_OS_BD_T || flag & BOOTM_STATE_OS_CMDLINE)

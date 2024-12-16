@@ -85,7 +85,14 @@ static int on_silent(const char *name, const char *value, enum env_op op,
 			return 0;
 
 	if (value != NULL)
+#ifdef CONFIG_AMLOGIC_MODIFY
+		if (value[0] == '1')
+			gd->flags |= GD_FLG_SILENT;
+		else
+			gd->flags &= ~GD_FLG_SILENT;
+#else
 		gd->flags |= GD_FLG_SILENT;
+#endif
 	else
 		gd->flags &= ~GD_FLG_SILENT;
 
@@ -990,7 +997,11 @@ static bool console_update_silent(void)
 		return false;
 	}
 
+#ifndef CONFIG_AMLOGIC_MODIFY
 	if (env_get("silent")) {
+#else
+	if (env_get("silent") && (*env_get("silent") == '1')) {
+#endif
 		gd->flags |= GD_FLG_SILENT;
 		return false;
 	}

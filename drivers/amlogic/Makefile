@@ -11,9 +11,9 @@ obj-$(CONFIG_AMLOGIC_WIFI_USB2T) += wifi/
 
 obj-$(CONFIG_AML_MEDIA) += media/
 
-#obj-$(CONFIG_UNIFY_KEY_MANAGE) += keymanage/
+obj-$(CONFIG_UNIFY_KEY_MANAGE) += keymanage/
 
-#obj-$(CONFIG_SECURE_STORAGE) += storagekey/
+obj-$(CONFIG_SECURE_STORAGE) += storagekey/
 
 obj-$(CONFIG_SECURE_POWER_CONTROL) += power/
 

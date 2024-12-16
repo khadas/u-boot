@@ -35,6 +35,11 @@
 #include <bootm.h>
 #include <image.h>
 
+#if defined(CONFIG_OF_LIBFDT_OVERLAY) && defined(CONFIG_AMLOGIC_MODIFY)
+#include <dt_table.h>
+#include <image-android-dt.h>
+#endif
+
 #define MAX_CMDLINE_SIZE	SZ_4K
 
 #define IH_INITRD_ARCH IH_ARCH_DEFAULT
@@ -216,8 +221,13 @@ static int boot_get_kernel(const char *addr_fit, struct bootm_headers *images,
 			vendor_boot_img = map_sysmem(get_avendor_bootimg_addr(), 0);
 		}
 		printf("## Booting Android Image at 0x%08lx ...\n", img_addr);
+#ifdef CONFIG_AMLOGIC_MODIFY
+		ret = android_image_get_kernel(buf, images->verify,
+				os_data, os_len);
+#else
 		ret = android_image_get_kernel(boot_img, vendor_boot_img,
 					       images->verify, os_data, os_len);
+#endif
 		if (IS_ENABLED(CONFIG_CMD_ABOOTIMG)) {
 			unmap_sysmem(vendor_boot_img);
 			unmap_sysmem(boot_img);
@@ -325,6 +335,12 @@ static int bootm_find_os(const char *cmd_name, const char *addr_fit)
 		images.os.end = image_get_image_end(os_hdr);
 		images.os.load = image_get_load(os_hdr);
 		images.os.arch = image_get_arch(os_hdr);
+#ifdef CONFIG_AMLOGIC_MODIFY
+		if (images.os.arch == IH_ARCH_ARM) {
+			env_set("initrd_high", "0D000000");
+			env_set("fdt_high", "0D000000");
+		}
+#endif
 		break;
 #endif
 #if CONFIG_IS_ENABLED(FIT)
@@ -378,10 +394,54 @@ static int bootm_find_os(const char *cmd_name, const char *addr_fit)
 			vendor_boot_img = map_sysmem(get_avendor_bootimg_addr(), 0);
 		}
 		images.os.type = IH_TYPE_KERNEL;
+#ifdef CONFIG_AMLOGIC_MODIFY
+		#ifdef CONFIG_MODIFY_INITRD_HIGH
+		env_set("initrd_high", "0D000000");
+		#endif
+		if (image_get_magic((image_header_t *)images.os.image_start) == IH_MAGIC) {
+			#ifdef CONFIG_INITRD_FDT_HIGH_ADDR
+			switch (env_get_bootm_size()) {
+			case 0x8000000:
+				env_set("initrd_high", "06000000");
+				env_set("fdt_high", "06000000");
+				break;
+			case 0x10000000:
+			case 0x20000000:
+				env_set("initrd_high", "0F400000");
+				env_set("fdt_high", "0F400000");
+				break;
+			default:
+				env_set("initrd_high", "0D000000");
+				env_set("fdt_high", "0D000000");
+				break;
+			}
+			#else
+			env_set("initrd_high", "0D000000");
+			env_set("fdt_high", "0D000000");
+			#endif
+
+			images.os.arch = ((image_header_t *)(images.os.image_start))->ih_arch;
+			images.os.image_start += sizeof(image_header_t);
+		}
+		images.os.type = IH_TYPE_KERNEL;
+
+		if (images.os.arch == IH_ARCH_ARM)
+			images.os.comp = image_get_comp(os_hdr + 0x800);
+		else
+			images.os.comp =  android_image_get_comp(os_hdr);
+
+		images.os.os = IH_OS_LINUX;
+
+		images.os.end = android_image_get_end(os_hdr);
+		images.os.load = android_image_get_kload(os_hdr);
+		if (images.os.load == 0x10008000)
+			images.os.load = 0x1080000;
+#else
 		images.os.comp = android_image_get_kcomp(boot_img, vendor_boot_img);
 		images.os.os = IH_OS_LINUX;
 		images.os.end = android_image_get_end(boot_img, vendor_boot_img);
 		images.os.load = android_image_get_kload(boot_img, vendor_boot_img);
+#endif
 		images.ep = images.os.load;
 		ep_found = true;
 		if (IS_ENABLED(CONFIG_CMD_ABOOTIMG)) {
@@ -465,6 +525,147 @@ static int check_overlap(const char *name, ulong base, ulong end,
 	return 0;
 }
 
+/*
+ * load dtb overlay partition to mem
+*/
+#if defined(CONFIG_OF_LIBFDT_OVERLAY) && defined(CONFIG_AMLOGIC_MODIFY)
+static int read_fdto_partition(void)
+{
+	char cmd[128];
+	void *dtbo_mem_addr = NULL;
+	char dtbo_partition[32] = {0};
+	char *s1;
+	struct	dt_table_header hdr;
+
+	//run_command("get_valid_slot;", 0);
+	s1 = env_get("active_slot");
+	if (s1 && (strcmp(s1, "normal") == 0))
+		strcpy(dtbo_partition, "dtbo");
+	else if (s1 && (strcmp(s1, "_a") == 0))
+		strcpy(dtbo_partition, "dtbo_a");
+	else if (s1 && (strcmp(s1, "_b") == 0))
+		strcpy(dtbo_partition, "dtbo_b");
+
+	/*
+	* Though it is really no need to parse the adtimg infos
+	* here, but wasting time to read the whole dtbo image
+	* partition is unacceptable
+	*/
+	pr_info("Start read %s partition datas!\n", dtbo_partition);
+	extern int store_read(const char *name, loff_t off, size_t size, void *buf);
+	if (store_read(dtbo_partition, 0,
+		sizeof(struct dt_table_header), &hdr) < 0) {
+		pr_err("Fail to read header of DTBO partition\n");
+		return -1;
+	}
+
+#ifdef CONFIG_CMD_ADTIMG
+	if (!android_dt_check_header((ulong)&hdr)) {
+		printf("DTBO partition header is incorrect\n");
+		return -1;
+	}
+#endif
+
+	dtbo_mem_addr = malloc(fdt32_to_cpu(hdr.total_size));
+	if (!dtbo_mem_addr) {
+		printf("out of memory\n");
+		return -1;
+	} else {
+		if (store_read(dtbo_partition, 0,
+			fdt32_to_cpu(hdr.total_size), dtbo_mem_addr) < 0) {
+			printf("Fail to read DTBO partition\n");
+			free(dtbo_mem_addr);
+			return -1;
+		}
+		else {
+			sprintf(cmd, "0x%p", dtbo_mem_addr);
+			env_set("dtbo_mem_addr",cmd);
+		}
+	}
+
+	return 0;
+}
+
+static int get_fdto_totalsize(u32 *tz)
+{
+#ifdef CONFIG_CMD_ADTIMG
+	unsigned long long dtbo_mem_addr = 0x0;
+#endif
+	int ret;
+
+	ret = read_fdto_partition();
+	if (ret != 0)
+		return ret;
+
+#ifdef CONFIG_CMD_ADTIMG
+	dtbo_mem_addr = simple_strtoul(env_get("dtbo_mem_addr"), NULL, 16);
+	*tz = android_dt_get_totalsize(dtbo_mem_addr);
+#endif
+	return 0;
+}
+
+static int do_fdt_overlay(void)
+{
+	unsigned long long dtbo_mem_addr = 0x0;
+	int dtbo_num = 0;
+	int i;
+	char cmd[128];
+	unsigned long long dtbo_start;
+	char *dtbo_idx = NULL;
+	char idx[32];
+
+	if (!env_get("dtbo_mem_addr")) {
+		pr_err("No valid dtbo image found\n");
+		return -1;
+	}
+
+	dtbo_mem_addr = simple_strtoul(env_get("dtbo_mem_addr"), NULL, 16);
+#ifdef CONFIG_CMD_ADTIMG
+	if (!android_dt_check_header(dtbo_mem_addr)) {
+		pr_err("Error: DTBO image header is incorrect\n");
+		return -1;
+	}
+#endif
+
+	/* android_dt_print_contents(dtbo_mem_addr); */
+	dtbo_num = fdt32_to_cpu((
+		(const struct dt_table_header *)dtbo_mem_addr)->dt_entry_count);
+	pr_info("find %d dtbos\n", dtbo_num);
+
+	dtbo_idx = env_get("androidboot.dtbo_idx");
+	if (!dtbo_idx) {
+		pr_info("No androidboot.dtbo_idx configured\n");
+		pr_info("And no dtbos will be applied\n");
+		return -1;
+	}
+	pr_info("dtbos to be applied: %s\n", dtbo_idx);
+
+	#ifndef CONFIG_CMD_ADTIMG
+	pr_info("Error: No adtimg support found\n");
+	return -1;
+	#endif
+
+	for (i = 0; i < dtbo_num; i++) {
+		memset(idx, 0x00, sizeof(idx));
+		sprintf(idx, "%d", i);
+		if (strstr(dtbo_idx, idx)) {
+			printf("Apply dtbo %d\n", i);
+			sprintf(cmd, "adtimg addr 0x%llx;adtimg get dt --index=%d  dtbo_start 0x%llx",
+				dtbo_mem_addr, i, dtbo_mem_addr);
+			run_command(cmd, 0);
+			dtbo_start = simple_strtoul(
+					env_get("dtbo_start"), NULL, 16);
+
+			sprintf(cmd, "fdt apply 0x%llx", dtbo_start);
+			run_command(cmd, 0);
+		}
+	}
+
+	free((void *)dtbo_mem_addr);
+	return 0;
+}
+#endif
+
 int bootm_find_images(ulong img_addr, const char *conf_ramdisk,
 		      const char *conf_fdt, ulong start, ulong size)
 {
@@ -472,6 +673,10 @@ int bootm_find_images(ulong img_addr, const char *conf_ramdisk,
 	char addr_str[17];
 	void *buf;
 	int ret;
+
+#if defined(CONFIG_OF_LIBFDT_OVERLAY) && defined(CONFIG_AMLOGIC_MODIFY)
+	u32 fdto_totalsize = 0;
+#endif
 
 	if (IS_ENABLED(CONFIG_ANDROID_BOOT_IMAGE)) {
 		/* Look for an Android boot image */
@@ -515,6 +720,13 @@ int bootm_find_images(ulong img_addr, const char *conf_ramdisk,
 
 		if (IS_ENABLED(CONFIG_CMD_FDT))
 			set_working_fdt_addr(map_to_sysmem(images.ft_addr));
+#if defined(CONFIG_OF_LIBFDT_OVERLAY) && defined(CONFIG_AMLOGIC_MODIFY)
+		if (get_fdto_totalsize(&fdto_totalsize) == 0)
+			fdt_set_totalsize(images.ft_addr, fdt_get_header(images.ft_addr,
+				totalsize) + fdto_totalsize);
+		images.ft_len = fdt_get_header(images.ft_addr, totalsize);
+		do_fdt_overlay();
+#endif
 	}
 
 #if CONFIG_IS_ENABLED(FIT)
@@ -646,7 +858,7 @@ static int bootm_load_os(struct bootm_headers *images, int boot_progress)
 
 	flush_cache(flush_start, ALIGN(load_end, ARCH_DMA_MINALIGN) - flush_start);
 
-	debug("   kernel loaded at 0x%08lx, end = 0x%08lx\n", load, load_end);
+	printf("   kernel loaded at 0x%08lx, end = 0x%08lx\n", load, load_end);
 	bootstage_mark(BOOTSTAGE_ID_KERNEL_LOADED);
 
 	no_overlap = (os.comp == IH_COMP_NONE && load == image_start);
@@ -835,7 +1047,8 @@ int bootm_process_cmdline(char *buf, int maxlen, int flags)
 	/* Check config first to enable compiler to eliminate code */
 	if (IS_ENABLED(CONFIG_SILENT_CONSOLE) &&
 	    !IS_ENABLED(CONFIG_SILENT_U_BOOT_ONLY) &&
-	    (flags & BOOTM_CL_SILENT)) {
+	    (flags & BOOTM_CL_SILENT &&
+		!IS_ENABLED(CONFIG_AMLOGIC_MODIFY))) {
 		ret = fixup_silent_linux(buf, maxlen);
 		if (ret)
 			return log_msg_ret("silent", ret);
@@ -1005,6 +1218,20 @@ int bootm_run_states(struct bootm_info *bmi, int states)
 		else if (ret == BOOTM_ERR_OVERLAP)
 			ret = 0;
 	}
+
+	/* Check reserved memory region */
+#ifdef CONFIG_CMD_RSVMEM
+	ret = run_command("rsvmem check", 0);
+	if (ret) {
+		puts("rsvmem check failed\n");
+		return ret;
+	}
+#endif
+
+	/* memtag region protect */
+#ifdef CONFIG_CMD_MEMTAG
+	run_command("memtag check", 0);
+#endif
 
 	/* Relocate the ramdisk */
 #ifdef CONFIG_SYS_BOOT_RAMDISK_HIGH

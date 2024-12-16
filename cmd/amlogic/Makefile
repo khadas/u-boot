@@ -8,7 +8,7 @@ obj-$(CONFIG_CMD_LED_DISPLAY) += cmd_led_display.o
 obj-$(CONFIG_MESON_LEDS_STATE_CONTROL) += cmd_leds_state.o
 
 obj-$(CONFIG_AML_STORE_WRAPPER) += store_wrapper.o
-#obj-$(CONFIG_AML_IMG_READ) += imgread.o
+obj-$(CONFIG_AML_IMG_READ) += imgread.o
 obj-$(CONFIG_AML_DEFENV) += defenv_without.o
 obj-$(CONFIG_AML_ROBUST) += bootloader_status.o
 

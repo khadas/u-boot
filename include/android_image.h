@@ -358,4 +358,56 @@ struct andr_image_data {
 	u32 vendor_boot_img_total_size;  /* vendor boot image size */
 };
 
+
+#ifdef CONFIG_AMLOGIC_MODIFY
+
+#define VENDOR_RAMDISK_NAME_SIZE    32
+#define VENDOR_RAMDISK_TABLE_ENTRY_BOARD_ID_SIZE    16
+
+#define KERNEL_HIGH_DEC_ADDR        0x10000000
+#define KERNEL_DECOMPRESS_MAX_SIZE      0x1800000
+#define IOTRACE_LOAD_ADDR       0x4F00000
+#define KERNEL_LOAD_HIGH_ADDR       0xD000000
+#define KERNEL_DEFAULT_LOAD_ADDR    0x3000000
+#define DTB_LOAD_ADDR           0x1000000
+#define LOAD_ADDR_ALIGN_LENGTH      0x100000
+
+#define BOOT_IMG_HDR_SIZE         (0x800)
+#define BOOT_IMG_V3_HDR_SIZE      (0x1000)
+#define VENDOR_BOOT_IMG_HDR_SIZE  (0x1000)
+
+typedef struct andr_boot_img_hdr_v3 boot_img_hdr_v3_t;
+typedef struct andr_boot_img_hdr_v3 *p_boot_img_hdr_v3_t;
+
+typedef struct andr_boot_img_hdr_v0 boot_img_hdr_t;
+typedef struct andr_boot_img_hdr_v0 *p_boot_img_hdr_t;
+
+typedef struct andr_vnd_boot_img_hdr vendor_boot_img_hdr_t;
+typedef struct andr_vnd_boot_img_hdr *p_vendor_boot_img_hdr_t;
+
+struct vendor_ramdisk_table_entry_v4 {
+    u32 ramdisk_size;   /* size in bytes for the ramdisk image */
+    u32 ramdisk_offset; /* offset to the ramdisk image in vendor ramdisk section */
+    u32 ramdisk_type;   /* type of the ramdisk */
+    char ramdisk_name[VENDOR_RAMDISK_NAME_SIZE];    /* asciiz ramdisk name */
+    // Hardware identifiers describing the board, soc or platform which this
+    // ramdisk is intended to be loaded on.
+    u32 board_id[VENDOR_RAMDISK_TABLE_ENTRY_BOARD_ID_SIZE];
+};
+
+typedef struct vendor_ramdisk_table_entry_v4 vendor_ramdisk_table_entry_v4_t;
+typedef struct vendor_ramdisk_table_entry_v4 *p_vendor_ramdisk_table_entry_v4_t;
+
+struct vendor_boot_img {
+    vendor_boot_img_hdr_t hdr;
+    unsigned char         szData[1];
+};
+
+typedef struct vendor_boot_img vendor_boot_img_t;
+typedef struct vendor_boot_img *p_vendor_boot_img_t;
+
+extern p_vendor_boot_img_t p_vender_boot_img;
+extern unsigned init_boot_ramdisk_size;
+#endif
+
 #endif

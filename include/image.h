@@ -1839,9 +1839,18 @@ struct andr_boot_img_hdr_v0;
  * Return: Zero, os start address and length on success,
  *		otherwise on failure.
  */
+#ifdef CONFIG_AMLOGIC_MODIFY
+struct andr_vnd_boot_img_hdr;
+int android_image_check_header(const struct andr_boot_img_hdr_v0 *hdr);
+int is_android_v3_header_image(void *img_addr);
+int vendor_boot_image_check_header(const struct andr_vnd_boot_img_hdr * hdr);
+int android_image_get_kernel(const struct andr_boot_img_hdr_v0 *hdr, int verify,
+				ulong *os_data, ulong *os_len);
+#else
 int android_image_get_kernel(const void *hdr,
 			     const void *vendor_boot_img, int verify,
 			     ulong *os_data, ulong *os_len);
+#endif
 
 /**
  * android_image_get_ramdisk() - Extracts the ramdisk load address and its size
@@ -1854,8 +1863,13 @@ int android_image_get_kernel(const void *hdr,
  * @rd_len:	Pointer to a ulong variable, will hold ramdisk length
  * Return: 0 if OK, -ENOPKG if no ramdisk, -EINVAL if invalid image
  */
+#ifdef CONFIG_AMLOGIC_MODIFY
+int android_image_get_ramdisk(const struct andr_boot_img_hdr_v0 *hdr,
+					ulong *rd_data, ulong *rd_len);
+#else
 int android_image_get_ramdisk(const void *hdr, const void *vendor_boot_img,
 			      ulong *rd_data, ulong *rd_len);
+#endif
 
 /**
  * android_image_get_second() - Extracts the secondary bootloader address
@@ -1868,7 +1882,11 @@ int android_image_get_ramdisk(const void *hdr, const void *vendor_boot_img,
  * @second_len : Pointer to a ulong variable, will hold secondary bootloader length
  * Return: 0 if succeeded, -1 if secondary bootloader size is 0
  */
+#ifdef CONFIG_AMLOGIC_MODIFY
+int android_image_get_second(const struct andr_boot_img_hdr_v0 *hdr, ulong *second_data, ulong *second_len);
+#else
 int android_image_get_second(const void *hdr, ulong *second_data, ulong *second_len);
+#endif
 bool android_image_get_dtbo(ulong hdr_addr, ulong *addr, u32 *size);
 
 /**
@@ -1896,8 +1914,12 @@ bool android_image_get_dtb_by_index(ulong hdr_addr, ulong vendor_boot_img,
  * @vendor_boot_img : Pointer to vendor boot image header
  * Return: The end address of Android boot image
  */
+#ifdef CONFIG_AMLOGIC_MODIFY
+ulong android_image_get_end(const struct andr_boot_img_hdr_v0 *hdr);
+#else
 ulong android_image_get_end(const struct andr_boot_img_hdr_v0 *hdr,
 			    const void *vendor_boot_img);
+#endif
 
 /**
  * android_image_get_kload() - Get the kernel load address
@@ -1909,8 +1931,12 @@ ulong android_image_get_end(const struct andr_boot_img_hdr_v0 *hdr,
  * @vendor_boot_img : Pointer to vendor boot image header
  * Return: The kernel load address
  */
+#ifdef CONFIG_AMLOGIC_MODIFY
+ulong android_image_get_kload(const void *hdr);
+#else
 ulong android_image_get_kload(const void *hdr,
 			      const void *vendor_boot_img);
+#endif
 
 /**
  * android_image_get_kcomp() - Get kernel compression type
@@ -1921,8 +1947,12 @@ ulong android_image_get_kload(const void *hdr,
  * @vendor_boot_img : Pointer to vendor boot image header
  * Return: Kernel compression type
  */
+#ifdef CONFIG_AMLOGIC_MODIFY
+ulong android_image_get_comp(const struct andr_boot_img_hdr_v0 *os_hdr);
+#else
 ulong android_image_get_kcomp(const void *hdr,
 			      const void *vendor_boot_img);
+#endif
 
 /**
  * android_print_contents() - Prints out the contents of the Android format image

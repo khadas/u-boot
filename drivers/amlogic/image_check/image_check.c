@@ -10,6 +10,7 @@
 #include <amlogic/image_check.h>
 #include <amlogic/aml_crypto.h>
 #include <cpu_func.h>
+#include <android_image.h>
 
 extern struct scs_krnl_key_t __scs_krnl_devkey;
 

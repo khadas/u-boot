@@ -72,6 +72,20 @@ bool android_dt_get_fdt_by_index(ulong hdr_addr, u32 index, ulong *addr,
 	return true;
 }
 
+#if defined(CONFIG_OF_LIBFDT_OVERLAY) && defined(CONFIG_AMLOGIC_MODIFY)
+u32 android_dt_get_totalsize(ulong hdr_addr)
+{
+	const struct dt_table_header *hdr;
+	u32 totalsize;
+
+	hdr = map_sysmem(hdr_addr, sizeof(*hdr));
+	totalsize = fdt32_to_cpu(hdr->total_size);
+	unmap_sysmem(hdr);
+
+	return totalsize;
+}
+#endif
+
 #if !defined(CONFIG_XPL_BUILD)
 static void android_dt_print_fdt_info(const struct fdt_header *fdt)
 {

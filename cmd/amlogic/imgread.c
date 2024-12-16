@@ -219,7 +219,7 @@ static int do_image_read_dtb_from_knl(const char *partname,
 		return __LINE__;
 	}
 
-	if (is_android_r_image((void *)hdr_addr)) {
+	if (is_android_v3_header_image((void *)hdr_addr)) {
 		const int preloadsz_r = preloadsz;
 		int rc_r = 0;
 		char *slot_name;
@@ -578,7 +578,7 @@ static int do_image_read_kernel(cmd_tbl_t *cmdtp, int flag, int argc, char * con
 	}
 	flashreadoff += IMG_PRELOAD_SZ;
 
-	if (!is_android_r_image((void *)hdr_addr)) {
+	if (!is_android_v3_header_image((void *)hdr_addr)) {
 
 		/*free vendor buffer first*/
 		if (p_vender_boot_img) {
@@ -1052,7 +1052,7 @@ static int do_image_read_kernel(cmd_tbl_t *cmdtp, int flag, int argc, char * con
 					MsgP("vendor_ramdisk_table_entry_size: 0x%x\n",
 					pvendorimghdr->vendor_ramdisk_table_entry_size);
 					MsgP("vendor_bootconfig_size: 0x%x\n",
-					pvendorimghdr->vendor_bootconfig_size);
+					pvendorimghdr->bootconfig_size);
 					ramdisk_table_size =
 						ALIGN(pvendorimghdr->vendor_ramdisk_table_size,
 						pagesz_r);

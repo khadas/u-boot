@@ -6,6 +6,8 @@
 #ifndef _AML_NORMAL_KEY_H_
 #define _AML_NORMAL_KEY_H_
 
+#include <linux/bitops.h>
+
 #define MAX_OBJ_NAME_LEN	80
 
 /*Attribute*/

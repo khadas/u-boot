@@ -191,9 +191,10 @@ int serial_init(void)
 {
 #if CONFIG_IS_ENABLED(SERIAL_PRESENT)
 	serial_find_console_or_panic();
-#ifndef CONFIG_AMLOGIC_MODIFY
+
 	gd->flags |= GD_FLG_SERIAL_READY;
 
+#ifndef CONFIG_AMLOGIC_MODIFY
 	if (IS_ENABLED(CONFIG_OF_SERIAL_BAUD)) {
 		int ret = 0;
 		char *ptr = (char*)&default_environment[0];

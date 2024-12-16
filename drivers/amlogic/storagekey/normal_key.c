@@ -4,7 +4,6 @@
  */
 
 #include <linux/types.h>
-#include <linux/list.h>
 #include <u-boot/sha256.h>
 #include <malloc.h>
 #include "normal_key.h"

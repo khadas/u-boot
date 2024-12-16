@@ -89,10 +89,13 @@ obj-$(CONFIG_$(XPL_)GZIP) += gunzip.o
 obj-$(CONFIG_$(XPL_)LZO) += lzo/
 obj-$(CONFIG_$(XPL_)LZMA) += lzma/
 obj-$(CONFIG_$(XPL_)LZ4) += lz4_wrapper.o
+obj-$(CONFIG_$(SPL_)LZ4) += lz4_android.o
 
 obj-$(CONFIG_$(XPL_)LIB_RATIONAL) += rational.o
 
 obj-$(CONFIG_LIBAVB) += libavb/
+
+obj-$(CONFIG_XBC) += libxbc/
 
 obj-$(CONFIG_$(PHASE_)OF_LIBFDT) += libfdt/
 obj-$(CONFIG_$(PHASE_)OF_REAL) += fdtdec_common.o fdtdec.o

@@ -415,15 +415,22 @@ static int select_ramdisk(struct bootm_headers *images, const char *select, u8 a
 					ramdisk_img = map_sysmem(boot_img, 0);
 				else
 					ramdisk_img = map_sysmem(init_boot_img, 0);
-
+#ifdef CONFIG_AMLOGIC_MODIFY
+				ret = android_image_get_ramdisk(ramdisk_img, rd_datap, rd_lenp);
+#else
 				ret = android_image_get_ramdisk(ramdisk_img, vendor_boot_img,
 								rd_datap, rd_lenp);
+#endif
 				unmap_sysmem(vendor_boot_img);
 				unmap_sysmem(ramdisk_img);
 			} else {
 				void *ptr = map_sysmem(images->os.start, 0);
 
+#ifdef CONFIG_AMLOGIC_MODIFY
+				ret = android_image_get_ramdisk(ptr, rd_datap, rd_lenp);
+#else
 				ret = android_image_get_ramdisk(ptr, NULL, rd_datap, rd_lenp);
+#endif
 				unmap_sysmem(ptr);
 			}
 
