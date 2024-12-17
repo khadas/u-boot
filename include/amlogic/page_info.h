@@ -12,10 +12,10 @@
 #include <amlogic/aml_rsv.h>
 #include <spi_flash.h>
 #include <spi.h>
-#include "common.h"
 #include "string.h"
 #include <amlogic/blxx2bl33_param.h>
 #include <asm/amlogic/arch/cpu_config.h>
+#include <asm/amlogic/arch/storage.h>
 #include <amlogic/cpu_id.h>
 #include <amlogic/nfc.h>
 

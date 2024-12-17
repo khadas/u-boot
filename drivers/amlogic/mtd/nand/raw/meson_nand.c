@@ -8,6 +8,7 @@
 #include <asm/io.h>
 #include <malloc.h>
 #include <linux/err.h>
+#include <linux/bug.h>
 #include <asm/cache.h>
 //#include <asm/arch/secure_apb.h>
 #include <linux/mtd/mtd.h>

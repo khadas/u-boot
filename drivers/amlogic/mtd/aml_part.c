@@ -5,7 +5,6 @@
 
 #define pr_fmt(fmt)	"aml_part: " fmt
 
-#include <common.h>
 #include <errno.h>
 #include <linux/err.h>
 #include <linux/compat.h>
@@ -15,6 +14,7 @@
 #include <amlogic/aml_mtd.h>
 #include <amlogic/storage.h>
 #include <amlogic/aml_rsv.h>
+#include <amlogic/meson_nand.h>
 
 static void mtd_get_logic_part_info(struct mtd_info *mtd,
 				    struct mtd_partition *part)

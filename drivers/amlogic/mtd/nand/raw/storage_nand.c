@@ -3,7 +3,6 @@
  * Copyright (c) 2019 Amlogic, Inc. All rights reserved.
  */
 
-#include <common.h>
 #include <dm.h>
 #include <nand.h>
 #include <linux/mtd/mtd.h>

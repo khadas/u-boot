@@ -6,6 +6,7 @@
 #include <malloc.h>
 #include <linux/errno.h>
 #include <linux/io.h>
+#include <linux/bug.h>
 #include <linux/mtd/mtd.h>
 #include <amlogic/aml_rsv.h>
 #include <amlogic/aml_mtd.h>

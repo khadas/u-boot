@@ -7,6 +7,7 @@
 #include <asm/io.h>
 #include <malloc.h>
 #include <linux/err.h>
+#include <linux/delay.h>
 #include <asm/cache.h>
 #include <amlogic/storage.h>
 #include <linux/log2.h>

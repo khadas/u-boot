@@ -6,7 +6,6 @@
 #ifndef _NFC_H_
 #define _NFC_H_
 
-#include <common.h>
 #include <asm/cache.h>
 #include <asm/io.h>
 #include <asm/amlogic/arch/cpu_sdio.h>
