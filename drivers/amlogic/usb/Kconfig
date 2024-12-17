@@ -33,6 +33,7 @@ config USB_DEVICE_V2
 
 config USB_GADGET_CRG
 	bool "fastboot corgine usb driver support"
+	select USB_GADGET_DUALSPEED
 	help
 	  Say Y if the controller of the usb device is crg.
 	  Say N if the controller of the usb device is dwc_otg.
