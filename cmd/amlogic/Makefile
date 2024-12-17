@@ -47,7 +47,7 @@ else
 obj-y += cmd_bootctl_avb.o
 endif
 else
-#obj-y += cmd_bootctl.o
+obj-y += cmd_bootctl.o
 endif
 endif
 endif

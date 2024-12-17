@@ -53,8 +53,8 @@
    That is used for recovery and the bootloader to talk to each other
 */
 #ifndef CONFIG_PXP_DDR
-//#define CONFIG_BOOTLOADER_CONTROL_BLOCK
-//#define CONFIG_CMD_BOOTCTOL_AVB  1
+#define CONFIG_BOOTLOADER_CONTROL_BLOCK
+#define CONFIG_CMD_BOOTCTOL_AVB  1
 #endif// #ifndef CONFIG_PXP_DDR
 
 /* args/envs */

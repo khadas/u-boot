@@ -19,6 +19,7 @@
 #include <amlogic/storage.h>
 #include <fastboot.h>
 #include <u-boot/sha1.h>
+#include <amlogic/android_vab.h>
 #include <asm/amlogic/arch/efuse.h>
 #include <amlogic/emmc_partitions.h>
 #if (IS_ENABLED(CONFIG_UNIFY_BOOTLOADER))
@@ -517,7 +518,7 @@ static int is_BootSame(int srcindex, int dstindex)
 		printf("Fail read bootloader %d\n", srcindex);
 		goto exit;
 	}
-	sha1_csum(buffer_src, capacity_boot, gensum0);
+	sha1_csum_wd(buffer_src, capacity_boot, gensum0, 512);
 
 	buffer_dest = buffer_src;
 	memset(buffer_dest, 0, capacity_boot);
@@ -526,7 +527,7 @@ static int is_BootSame(int srcindex, int dstindex)
 		printf("Fail read bootloader %d\n", dstindex);
 		goto exit;
 	}
-	sha1_csum(buffer_dest, capacity_boot, gensum1);
+	sha1_csum_wd(buffer_dest, capacity_boot, gensum1, 512);
 
 	ret = memcmp(gensum0, gensum1, SHA1SUMLEN);
 	printf("bootloader %d & %d %s same\n", srcindex, dstindex, ret ? "NOT" : "DO");
