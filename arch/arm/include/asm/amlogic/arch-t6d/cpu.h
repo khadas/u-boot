@@ -80,5 +80,6 @@
 #define CFG_SYS_NAND_BASE_LIST   {0}
 
 #define SBOOT_KEYSLOT_BASE		32
+#define CONFIG_SYS_NONCACHED_MEMORY     (1 << 20)       /* 1 MiB */
 
 #endif /* _CPU_H */

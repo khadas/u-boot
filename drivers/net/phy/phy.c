@@ -835,9 +835,13 @@ struct phy_device *phy_find_by_mask(struct mii_dev *bus, uint phy_mask)
 
 	return get_phy_device_by_mask(bus, phy_mask);
 }
-
+#if defined(CONFIG_AMLOGIC_ETH)
+void phy_connect_dev(struct phy_device *phydev, struct udevice *dev,
+			    phy_interface_t interface)
+#else
 static void phy_connect_dev(struct phy_device *phydev, struct udevice *dev,
 			    phy_interface_t interface)
+#endif
 {
 	/* Soft Reset the PHY */
 	phy_reset(phydev);
