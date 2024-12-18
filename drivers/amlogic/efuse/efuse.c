@@ -4,7 +4,6 @@
  */
 
 #include <config.h>
-#include <common.h>
 #include <command.h>
 #include <asm/amlogic/arch/io.h>
 #include <asm/amlogic/arch/efuse.h>

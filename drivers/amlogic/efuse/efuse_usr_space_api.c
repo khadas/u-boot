@@ -4,11 +4,11 @@
  */
 
 #include <config.h>
-#include <common.h>
 #include <command.h>
 #include <malloc.h>
 #include <linux/ctype.h>
 #include <asm/amlogic/arch/efuse.h>
+#include <vsprintf.h>
 
 #define EFUSE_DBG(fmt...)   //printf("[EFUSE_DBG]"fmt)
 #define EFUSE_MSG(fmt...)   pr_info("[EFUSE_MSG]" fmt)

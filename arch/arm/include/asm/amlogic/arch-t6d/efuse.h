@@ -66,7 +66,7 @@ typedef struct efuse_cali {
 #define EFUSE_HAL_API_READ_CALI 4
 #define EFUSE_HAL_API_READ_CALI_ITEM 5
 #define EFUSE_HAL_API_CHECKPATTERN_ITEM  6
-#define CONFIG_EFUSE_OBJ_API 0
+#define CONFIG_EFUSE_OBJ_API 1
 
 #define EFUSE_USER_MASK            (0x1 << 16)
 #define EFUSE_THERMAL_MASK         (0x1 << 17)

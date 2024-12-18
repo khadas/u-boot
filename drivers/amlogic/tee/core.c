@@ -6,6 +6,7 @@
 #include <tee.h>
 #include <amlogic/tee_aml.h>
 #include <linux/errno.h>
+#include <string.h>
 
 #define TEE_PARAM_NUM                  (4)
 

@@ -3,12 +3,6 @@
  * Copyright (c) 2019 Amlogic, Inc. All rights reserved.
  */
 
-/*
- *
- * Copyright (C) 2018 Amlogic, Inc. All rights reserved.
-*/
-
-#include <common.h>
 #include <asm/amlogic/arch/io.h>
 #include <amlogic/aml_efuse.h>
 #include <asm/amlogic/arch/secure_apb.h>

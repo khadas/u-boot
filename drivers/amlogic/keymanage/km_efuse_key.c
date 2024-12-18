@@ -8,7 +8,7 @@
 #include <asm/io.h>
 #include <env.h>
 #include <command.h>
-
+#include <vsprintf.h>
 #include <amlogic/aml_efuse.h>
 
 #define SECURE_BOOT_KEY_NAME    "secure_boot_set"
