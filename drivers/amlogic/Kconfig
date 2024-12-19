@@ -55,4 +55,7 @@ source "drivers/amlogic/wifi/Kconfig"
 
 source "drivers/amlogic/efuse/Kconfig"
 
+source "drivers/amlogic/v2_burning/Kconfig"
+source "drivers/amlogic/v3_burning/Kconfig"
+
 endmenu

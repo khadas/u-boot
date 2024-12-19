@@ -8,6 +8,8 @@
 #include <amlogic/storage.h>
 int check_valid_dts(unsigned char *buffer);
 
+void sha1_csum(const unsigned char *input, unsigned int ilen, unsigned char *output);
+
 //logic write/read, if not MTD, same as store_write
 int store_logic_write(const char *name, loff_t off, size_t size, void *buf);
 

@@ -54,3 +54,7 @@ obj-$(CONFIG_AMLOGIC_AMFC) += amfc/
 obj-$(CONFIG_CPU_PM) += pm/
 
 obj-$(CONFIG_CMD_SND) += sound/
+
+obj-$(CONFIG_AML_V2_FACTORY_BURN) += v2_burning/
+obj-$(CONFIG_AML_V3_FACTORY_BURN) += v3_burning/
+

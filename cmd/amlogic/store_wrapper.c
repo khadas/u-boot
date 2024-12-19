@@ -8,6 +8,7 @@
 #include <asm/amlogic/arch/cpu_config.h>
 #include <amlogic/store_wrapper.h>
 #include <u-boot/sha256.h>
+#include <u-boot/sha1.h>
 
 #define debugP(fmt...) //printf("Dbg[WRP]L%d:", __LINE__),printf(fmt)
 #define errorP(fmt...) printf("Err[WRP]L%d:", __LINE__),printf(fmt)
@@ -242,4 +243,19 @@ int bootloader_read(u8 *pBuf, unsigned off, unsigned binSz)
 	return _bootloader_read(pBuf, off, binSz, "bootloader");
 }
 #endif// #ifndef CONFIG_AML_V3_FACTORY_BURN//storage wrapper
+
+#ifdef CONFIG_SHA1
+/*
+ * Output = SHA-1( input buffer )
+ */
+void sha1_csum(const unsigned char *input, unsigned int ilen,
+	       unsigned char *output)
+{
+	sha1_context ctx;
+
+	sha1_starts (&ctx);
+	sha1_update (&ctx, input, ilen);
+	sha1_finish (&ctx, output);
+}
+#endif//#ifdef CONFIG_SHA1
 
