@@ -73,6 +73,9 @@ struct andr_vnd_boot_img_hdr {
 	u32 vendor_ramdisk_table_entry_num; /* number of entries in the vendor ramdisk table */
 	u32 vendor_ramdisk_table_entry_size; /* size in bytes for a vendor ramdisk table entry */
 	u32 bootconfig_size; /* size in bytes for the bootconfig section */
+#ifdef CONFIG_AMLOGIC_MODIFY
+	unsigned char szReserved[ANDR_GKI_PAGE_SIZE - 2128];
+#endif
 };
 
 /* The bootloader expects the structure of andr_boot_img_hdr_v0 with header
