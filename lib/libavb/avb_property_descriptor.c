@@ -58,9 +58,8 @@ static bool property_lookup_desc_foreach(const AvbDescriptor* header,
   }
 
   if (!avb_property_descriptor_validate_and_byteswap(
-          (const AvbPropertyDescriptor*)header, &prop_desc)) {
+			(const AvbPropertyDescriptor*)header, &prop_desc))
     goto out;
-  }
 
   p = (const uint8_t*)header;
   if (p[sizeof(AvbPropertyDescriptor) + prop_desc.key_num_bytes] != 0) {

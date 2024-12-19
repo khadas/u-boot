@@ -35,7 +35,8 @@ size_t avb_strlen(const char* str) {
 }
 
 void avb_abort(void) {
-  hang();
+    panic ("avb abort\n");
+    //abort();
 }
 
 void avb_print(const char* message) {
@@ -47,9 +48,9 @@ void avb_printv(const char* message, ...) {
   const char* m;
 
   va_start(ap, message);
-  for (m = message; m != NULL; m = va_arg(ap, const char*)) {
+    for (m = message; m != NULL; m = va_arg(ap, const char*))
     printf("%s", m);
-  }
+
   va_end(ap);
 }
 
