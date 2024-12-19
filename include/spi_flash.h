@@ -40,6 +40,7 @@ struct dm_spi_flash_ops {
 #define sf_get_ops(dev) ((struct dm_spi_flash_ops *)(dev)->driver->ops)
 
 #if CONFIG_IS_ENABLED(DM_SPI_FLASH)
+
 /**
  * spi_flash_read_dm() - Read data from SPI flash
  *

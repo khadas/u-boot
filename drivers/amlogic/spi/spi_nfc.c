@@ -3,7 +3,6 @@
  * Copyright (c) 2019 Amlogic, Inc. All rights reserved.
  */
 
-#include <common.h>
 #include <dm.h>
 #include <errno.h>
 #include <clk.h>
@@ -62,7 +61,7 @@ static void spi_nfc_select_ecc(u8 mfr_id, u8 dev_id, struct udevice *dev)
 	struct dm_spi_slave_plat *plat;
 
 	plat = dev_get_parent_plat(dev);
-	if (!plat->cs)
+	if (!plat->cs[0])
 		return;
 
 	for (u8 i = 0; i < (sizeof(host_ecc_list) / sizeof(struct spi_nand_id)); i++)
@@ -219,7 +218,7 @@ static void spi_nfc_xfer_prepare(struct udevice *dev)
 	struct mtd_info *mtd;
 
 	plat = dev_get_parent_plat(dev);
-	if (!plat->cs) {
+	if (!plat->cs[0]) {
 		disable_host_ecc = 1;
 		return;
 	}

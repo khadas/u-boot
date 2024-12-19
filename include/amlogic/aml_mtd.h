@@ -1,11 +1,4 @@
-/*
- * @Author: error: error: git config user.name & please set dead value or install git && error: git config user.email & please set dead value or install git & please set dead value or install git
- * @Date: 2024-01-03 10:39:59
- * @LastEditors: error: error: git config user.name & please set dead value or install git && error: git config user.email & please set dead value or install git & please set dead value or install git
- * @LastEditTime: 2024-01-03 10:55:31
- * @FilePath: \v2023\include\amlogic\aml_mtd.h
- * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
- */
+
 /* SPDX-License-Identifier: (GPL-2.0+ OR MIT) */
 /*
  * Copyright (c) 2019 Amlogic, Inc. All rights reserved.
@@ -39,6 +32,9 @@ int mtd_raw_nand_add_normal_partitions(struct mtd_info *mtd,
 				       const struct mtd_partition *parts,
 				       int nbparts);
 int mtd_spi_nand_add_partitions(struct mtd_info *mtd,
+				const struct mtd_partition *parts,
+				int nbparts);
+int mtd_spi_nor_add_partitions(struct mtd_info *mtd,
 				const struct mtd_partition *parts,
 				int nbparts);
 #endif/* __AMLMTD_H_ */

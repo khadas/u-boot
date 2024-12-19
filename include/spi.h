@@ -157,14 +157,23 @@ struct spi_slave {
 	unsigned int max_write_size;
 	void *memory_map;
 
-	u8 flags;
+	u32 flags;
 #define SPI_XFER_BEGIN		BIT(0)	/* Assert CS before transfer */
 #define SPI_XFER_END		BIT(1)	/* Deassert CS after transfer */
 #define SPI_XFER_ONCE		(SPI_XFER_BEGIN | SPI_XFER_END)
 #define SPI_XFER_U_PAGE		BIT(4)
 #define SPI_XFER_STACKED	BIT(5)
 #define SPI_XFER_LOWER		BIT(6)
-
+#ifdef CONFIG_AMLOGIC_MODIFY
+/* spi nfc needed */
+#define SPI_XFER_OOB		BIT(7)
+#define SPI_XFER_RAW		BIT(8)
+#define SPI_XFER_AUTO_OOB	BIT(9)
+#define SPI_XFER_OOB_ONLY       BIT(10)
+#define SPI_XFER_NFC_MASK_FLAG			\
+	(SPI_XFER_OOB | SPI_XFER_RAW |		\
+	 SPI_XFER_AUTO_OOB | SPI_XFER_OOB_ONLY)
+#endif
 	/*
 	 * Flag indicating that the spi-controller has multi chip select
 	 * capability and can assert/de-assert more than one chip select

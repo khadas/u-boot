@@ -7,9 +7,17 @@
 #include <linux/errno.h>
 #include <linux/mtd/mtd.h>
 #include <spi_flash.h>
+#if CONFIG_IS_ENABLED(AMLOGIC_MODIFY)
+#include <linux/log2.h>
+#include <amlogic/aml_mtd.h>
+#include <amlogic/aml_pageinfo.h>
+#include <amlogic/cpu_id.h>
+#include <asm/amlogic/arch/storage.h>
+#endif
 
 #if CONFIG_IS_ENABLED(DM_SPI_FLASH)
 
+#if !CONFIG_IS_ENABLED(AMLOGIC_MODIFY)
 int spi_flash_mtd_register(struct spi_flash *flash)
 {
 	return add_mtd_device(&flash->mtd);
@@ -19,7 +27,81 @@ void spi_flash_mtd_unregister(struct spi_flash *flash)
 {
 	del_mtd_device(&flash->mtd);
 }
+#else
+static struct mtd_info sf_mtd_info;
+static bool sf_mtd_registered;
 
+#ifdef CONFIG_AML_MTDPART
+extern int spinor_add_partitions(struct mtd_info *mtd);
+extern int spinor_del_partitions(struct mtd_info *mtd);
+#endif
+
+#ifdef CONFIG_AML_STORAGE
+struct mtd_info *spi_flash_get_mtd(void)
+{
+	return &sf_mtd_info;
+}
+#endif
+
+int spi_flash_mtd_register(struct spi_flash *flash)
+{
+	int ret = 0;
+
+	if (sf_mtd_registered) {
+#ifdef CONFIG_AML_MTDPART
+		ret = spinor_del_partitions(&sf_mtd_info);
+#endif
+		if (ret)
+			return ret;
+
+		sf_mtd_registered = false;
+	}
+	sf_mtd_registered = false;
+	memset(&sf_mtd_info, 0, sizeof(sf_mtd_info));
+	sf_mtd_info = flash->mtd;
+	/* Only uniform flash devices for now */
+	sf_mtd_info.numeraseregions = 0;
+	sf_mtd_info.index = 0;
+
+#ifdef CONFIG_AML_MTDPART
+	/*
+	 * add_mtd_device must be before spinor_add_partitions
+	 * because add_mtd_device will init mtd->partitions
+	 */
+	if (is_power_of_2(sf_mtd_info.erasesize))
+		sf_mtd_info.erasesize_shift = ffs(sf_mtd_info.erasesize) - 1;
+	ret = spinor_add_partitions(&sf_mtd_info);
+	if (!ret)
+		sf_mtd_registered = true;
+#endif /* CONFIG_AML_MTDPART */
+	return ret;
+}
+
+void spi_flash_mtd_unregister(struct spi_flash *flash)
+{
+	int ret;
+
+	if (!sf_mtd_registered)
+		return;
+
+	ret = spinor_del_partitions(&sf_mtd_info);
+	if (ret) {
+		/*
+		* Setting mtd->priv to NULL is the best we can do. Thanks to that,
+		* the MTD layer can still call mtd hooks without risking a
+		* use-after-free bug. Still, things should be fixed to prevent the
+		* spi_flash object from being destroyed when del_mtd_device() fails.
+		*/
+		sf_mtd_info.priv = NULL;
+		printf("Failed to unregister MTD %s and the spi_flash object is going away: you're in deep trouble!",
+			sf_mtd_info.name);
+		return;
+	}
+
+	memset(&sf_mtd_info, 0, sizeof(sf_mtd_info));
+	sf_mtd_registered = false;
+}
+#endif
 #else /* !CONFIG_IS_ENABLED(DM_SPI_FLASH) */
 
 static struct mtd_info sf_mtd_info;
