@@ -35,8 +35,7 @@ size_t avb_strlen(const char* str) {
 }
 
 void avb_abort(void) {
-    panic ("avb abort\n");
-    //abort();
+   hang();
 }
 
 void avb_print(const char* message) {

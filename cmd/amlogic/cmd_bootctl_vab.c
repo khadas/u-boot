@@ -3,7 +3,8 @@
  * Copyright (c) 2019 Amlogic, Inc. All rights reserved.
  */
 
-#include <common.h>
+#include <stdio.h>
+#include <vsprintf.h>
 #include <command.h>
 #include <env.h>
 #include <malloc.h>
