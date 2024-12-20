@@ -3,7 +3,8 @@
  * Copyright (c) 2022 Amlogic, Inc. All rights reserved.
  */
 
-#include <common.h>
+#include <vsprintf.h>
+#include <command.h>
 #include <mapmem.h>
 #include <tee.h>
 
