@@ -327,7 +327,7 @@ U_BOOT_CMD(
 
 int do_systemoff(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 {
-	aml_system_off();
+	pm_poweroff();
 	return 0;
 }
 
@@ -340,7 +340,7 @@ U_BOOT_CMD(
 
 int do_systemsuspend(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 {
-	//pm_suspend();
+	pm_suspend();
 	return 0;
 }
 
