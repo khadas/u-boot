@@ -518,7 +518,7 @@ union lcd_ctrl_config_u {
  * power control define
  * ********************************** */
 enum lcd_power_type_e {
-	LCD_POWER_TYPE_CPU = 0,
+	LCD_POWER_TYPE_GPIO = 0,
 	LCD_POWER_TYPE_PMU,                 /* 1 */
 	LCD_POWER_TYPE_SIGNAL,              /* 2 */
 	LCD_POWER_TYPE_EXTERN,              /* 3 */

@@ -21,15 +21,15 @@ static char lcd0_bl_gpio[BL_GPIO_NUM_MAX][LCD_CPU_GPIO_NAME_MAX] = {
 };
 
 static struct lcd_power_step_s lcd0_power_on_step[] = {
-	{LCD_POWER_TYPE_CPU,    0, 1, 50,}, /* panel vcc */
+	{LCD_POWER_TYPE_GPIO,   0, 1, 50,}, /* panel vcc */
 	{LCD_POWER_TYPE_SIGNAL, 0, 0, 0,},
 	{LCD_POWER_TYPE_MAX,   0, 0, 0,},  /* ending flag */
 };
 
 static struct lcd_power_step_s lcd0_power_off_step[] = {
 	{LCD_POWER_TYPE_SIGNAL, 0, 0, 0,},
-	{LCD_POWER_TYPE_CPU,   0, 0, 500,}, /* panel vcc */
-	{LCD_POWER_TYPE_MAX,   0, 0, 0,},   /* ending flag */
+	{LCD_POWER_TYPE_GPIO,   0, 0, 500,}, /* panel vcc */
+	{LCD_POWER_TYPE_MAX,    0, 0, 0,},   /* ending flag */
 };
 
 struct ext_lcd_config_s ext_lcd0_config[LCD_NUM_MAX] = {

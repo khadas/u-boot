@@ -175,7 +175,7 @@ static void lcd_power_ctrl(struct aml_lcd_drv_s *pdrv, int status)
 			      power_step->value, power_step->delay);
 		}
 		switch (power_step->type) {
-		case LCD_POWER_TYPE_CPU:
+		case LCD_POWER_TYPE_GPIO:
 			if (power_step->index < LCD_CPU_GPIO_NUM_MAX) {
 				str = lcd_power->cpu_gpio[power_step->index];
 				gpio = lcd_gpio_name_map_num(str);

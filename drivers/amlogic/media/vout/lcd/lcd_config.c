@@ -2124,7 +2124,7 @@ static int lcd_panel_parse_interface(struct json_parse_s *jsp, struct aml_lcd_dr
 }
 
 struct num_str_s power_type[] = {
-	{LCD_POWER_TYPE_CPU,                "gpio"},
+	{LCD_POWER_TYPE_GPIO,               "gpio"},
 	{LCD_POWER_TYPE_PMU,                "pmu"},
 	{LCD_POWER_TYPE_SIGNAL,             "interface"},
 	{LCD_POWER_TYPE_EXTERN,             "extern"},
@@ -2178,7 +2178,7 @@ static int lcd_panel_parse_power(struct json_parse_s *jsp, struct aml_lcd_drv_s 
 					    LCD_POWER_TYPE_MAX);
 
 		switch (step->type) {
-		case LCD_POWER_TYPE_CPU:
+		case LCD_POWER_TYPE_GPIO:
 			str = json_get_arr_str(jsp, child, 1, NULL);
 			step->index = lcd_gpio_name_to_index(pdrv, str);
 			break;
@@ -2231,7 +2231,7 @@ static int lcd_panel_parse_power(struct json_parse_s *jsp, struct aml_lcd_drv_s 
 					    LCD_POWER_TYPE_MAX);
 
 		switch (step->type) {
-		case LCD_POWER_TYPE_CPU:
+		case LCD_POWER_TYPE_GPIO:
 		case LCD_POWER_TYPE_WAIT_GPIO:
 			str = json_get_arr_str(jsp, child, 1, NULL);
 			step->index = lcd_gpio_name_to_index(pdrv, str);
@@ -2391,6 +2391,8 @@ static int lcd_power_load_from_ini(struct aml_lcd_drv_s *pdrv, void *inip, void 
 #ifdef CONFIG_AML_LCD_EXTERN
 				lcd_extern_dev_index_add(pdrv->index, pstep[i].index);
 #endif
+			} else if (pstep[i].type == LCD_POWER_TYPE_MUTE) {
+				pdrv->status |= LCD_STATUS_PRE_MUTE;
 			}
 		}
 	}
@@ -2756,7 +2758,7 @@ static inline int lcd_config_load_from_ini(struct aml_lcd_drv_s *pdrv)
 static int lcd_dt_valid(char *dt_addr, int index)
 {
 	int parent_offset;
-	char str[10];
+	char str[16];
 	char *propdata;
 
 	if (index == 0)
@@ -2830,6 +2832,8 @@ lcd_panel_config_load_detect_done:
 		LCDERR("[%d]: %s: ERROR, dt_status:%d\n", index, func_name, dt_sta);
 	else if (load == LCD_CONFIG_NONE)
 		LCDPR("[%d]: %s: NONE, dt_status:%d\n", index, func_name, dt_sta);
+	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
+		LCDPR("[%d]: %s: %d, dt_status:%d\n", index, func_name, load, dt_sta);
 	return load;
 }
 

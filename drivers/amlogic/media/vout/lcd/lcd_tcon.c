@@ -944,7 +944,7 @@ static int lcd_panel_parse_tcon_from_ini(struct aml_lcd_drv_s *pdrv)
 			str = lcd_ini_get_str(inip, psec, path, NULL);
 			if (!str)
 				break;
-			strlcpy(p1 + 4, path, TCON_BIN_PATH_LEN - 4);
+			strlcpy(p1 + 4, str, TCON_BIN_PATH_LEN - 4);
 			tcon_bin_cnt_rsvd++;
 			p1 += TCON_BIN_PATH_LEN;
 		}

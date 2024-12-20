@@ -1271,7 +1271,7 @@ static int lcd_extern_dt_valid(char *dt_addr, int index)
 {
 #ifdef CONFIG_OF_LIBFDT
 	int parent_offset;
-	char str[10];
+	char str[16];
 	char *propdata;
 
 	if (index == 0)
@@ -1307,15 +1307,14 @@ static int lcd_ext_check_config_load(struct lcd_extern_driver_s *edrv)
 static int lcd_extern_dev_probe(struct lcd_extern_driver_s *edrv, int n, int dev_index)
 {
 	struct lcd_extern_dev_s *edev;
-	char skey[15], snode[15];
-	int ret = -1;
 	unsigned char file_type = PANEL_FILE_INVILD;
+	char skey[15], snode[15];
+	int ret = 0;
 
 	if (!edrv->dev[n]) {
 		edrv->dev[n] = (struct lcd_extern_dev_s *)malloc(sizeof(struct lcd_extern_dev_s));
 		if (!edrv->dev[n]) {
-			EXTERR("[%d]: %s: Not enough memory\n",
-			       edrv->index, __func__);
+			EXTERR("[%d]: %s: Not enough memory\n", edrv->index, __func__);
 			return -1;
 		}
 	}
@@ -1338,6 +1337,8 @@ static int lcd_extern_dev_probe(struct lcd_extern_driver_s *edrv, int n, int dev
 			ret = lcd_extern_get_config_json(edrv, edev);
 		else if (file_type == PANEL_FILE_INI)
 			ret = lcd_extern_get_config_ini(edrv, edev);
+		else
+			ret = -1;
 		break;
 	case LCD_CONFIG_DTS:
 		ret = lcd_extern_get_config_dts(lcd_get_dt_addr(), snode, edrv, edev);
