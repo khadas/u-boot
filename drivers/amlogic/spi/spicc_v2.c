@@ -3,10 +3,10 @@
  * Copyright (c) 2019 Amlogic, Inc. All rights reserved.
  */
 
-#include <common.h>
 #include <dm.h>
 #include <errno.h>
 #include <clk.h>
+#include <linux/delay.h>
 #include <linux/bitfield.h>
 #include <asm/io.h>
 #include <asm/amlogic/arch/secure_apb.h>
