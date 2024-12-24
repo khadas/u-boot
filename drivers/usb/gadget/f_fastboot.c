@@ -213,15 +213,6 @@ static void fastboot_complete(struct usb_ep *ep, struct usb_request *req)
 {
 	int status = req->status;
 
-#ifdef CONFIG_AMLOGIC_MODIFY
-	if ( (busy_flag == 1) && fastboot_func) {
-		struct usb_ep* out_ep = fastboot_func->out_ep;
-		struct usb_request* out_req = fastboot_func->out_req;
-		rx_handler_command(out_ep, out_req);
-		return;
-	}
-#endif
-
 	if (!status)
 		return;
 	printf("status: %d ep '%s' trans: %d\n", status, ep->name, req->actual);
@@ -822,15 +813,8 @@ static void rx_handler_command(struct usb_ep *ep, struct usb_request *req)
 		}
 	}
 
-#ifdef CONFIG_AMLOGIC_MODIFY
-	if (busy_flag == 0) {
-#else
 	fastboot_tx_write_str(response);
-#endif
-		*cmdbuf = '\0';
-		req->actual = 0;
-		usb_ep_queue(ep, req, 0);
-#ifdef CONFIG_AMLOGIC_MODIFY
-	}
-#endif
+	*cmdbuf = '\0';
+	req->actual = 0;
+	usb_ep_queue(ep, req, 0);
 }

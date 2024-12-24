@@ -47,10 +47,6 @@ static u32 fastboot_bytes_received;
  */
 static u32 fastboot_bytes_expected;
 
-#ifdef CONFIG_AMLOGIC_MODIFY
-int busy_flag;
-#endif
-
 static void okay(char *, char *);
 static void getvar(char *, char *);
 
@@ -64,6 +60,7 @@ static void reboot_fastbootd(char *, char *);
 static void reboot_recovery(char *, char *);
 #ifdef CONFIG_FASTBOOT_WRITING_CMD
 #ifdef CONFIG_AMLOGIC_MODIFY
+static void fetch(char *, char *);
 #if !CONFIG_IS_ENABLED(NO_FASTBOOT_FLASHING)
 static void flashing(char *, char *);
 #endif
@@ -101,6 +98,10 @@ static const struct {
 		.dispatch = flashing
 	},
 #endif
+	[FASTBOOT_COMMAND_FETCH] =  {
+		.command = "fetch",
+		.dispatch = fetch
+	},
 #endif
 	[FASTBOOT_COMMAND_FLASH] =  {
 		.command = "flash",
@@ -119,10 +120,6 @@ static const struct {
 		.command = "continue",
 		.dispatch = okay
 	},
-	[FASTBOOT_COMMAND_REBOOT] =  {
-		.command = "reboot",
-		.dispatch = okay
-	},
 	[FASTBOOT_COMMAND_REBOOT_BOOTLOADER] =  {
 		.command = "reboot-bootloader",
 		.dispatch = reboot_bootloader
@@ -134,6 +131,10 @@ static const struct {
 	[FASTBOOT_COMMAND_REBOOT_RECOVERY] =  {
 		.command = "reboot-recovery",
 		.dispatch = reboot_recovery
+	},
+	[FASTBOOT_COMMAND_REBOOT] =  {
+		.command = "reboot",
+		.dispatch = okay
 	},
 #ifdef CONFIG_FASTBOOT_WRITING_CMD
 	[FASTBOOT_COMMAND_SET_ACTIVE] =  {
@@ -584,10 +585,10 @@ static void __maybe_unused flash(char *cmd_parameter, char *response)
 			if (erase_flag == 1) {
 				printf("partition changes, erase emmc\n");
 				//run_command("store erase.chip 0;", 0);
-				/*if (usb_burn_erase_data(0x3)) {
+				if (usb_burn_erase_data(0x3)) {
 					printf("partition erase failed!\n");
 					return;
-				}*/
+				}
 			}
 
 			if (write_mbr_and_gpt_partitions(dev_desc, fastboot_buf_addr + 0x3DFE00)) {
@@ -612,10 +613,10 @@ static void __maybe_unused flash(char *cmd_parameter, char *response)
 			if (mem_addr && erase_flag == 1) {
 				printf("partition changes, erase emmc\n");
 				//run_command("store erase.chip 0;", 0);
-				/*if (usb_burn_erase_data(0x3)) {
+				if (usb_burn_erase_data(0x3)) {
 					printf("partition erase failed!\n");
 					return;
-				}*/
+				}
 				printf("write _aml_dtb\n");
 				addr = (void *)simple_strtoul(mem_addr, NULL, 16);
 				ret = dtb_write(addr);
@@ -918,6 +919,123 @@ static void __maybe_unused erase(char *cmd_parameter, char *response)
 }
 
 #ifdef CONFIG_AMLOGIC_MODIFY
+static u64 my_ato11(const char *str)
+{
+	u64 result = 0;
+	int len, i;
+
+	len = strlen(str);
+	for (i = 0; i < len; i++) {
+		if (*str >= '0' && *str <= '9')
+			result = result * 16 + (*str - '0');
+		else if (*str >= 'A' && *str <= 'F')
+			result = result * 16 + (*str - 'A') + 10;
+		else if (*str >= 'a' && *str <= 'f')
+			result = result * 16 + (*str - 'a') + 10;
+		str++;
+	}
+
+	return result;
+}
+
+static void fetch(char *cmd_parameter, char *response)
+{
+	int len;
+	int i = 0;
+	char *cmd;
+	char name[32] = {0};
+	u64 offset = 0;
+	u64 read_size = 0;
+	size_t size = 0;
+
+	if (check_lock() == 1) {
+		printf("device is locked, can not run this cmd\n");
+		fastboot_fail("locked device", response);
+		return;
+	}
+
+	cmd = cmd_parameter;
+	len = strlen(cmd_parameter);
+	while (strsep(&cmd, ":"))
+		i++;
+
+	for (cmd = cmd_parameter, i = 0; cmd < (cmd_parameter + len); i++) {
+		/* Skip to next assignment */
+		if (i == 0) {
+			strncpy(name, cmd, 31);
+			strcat(name, "\0");
+		} else if (i == 1) {
+			offset = my_ato11(cmd);
+		} else if (i == 2) {
+			read_size = my_ato11(cmd);
+		}
+
+		for (cmd += strlen(cmd); cmd < (cmd_parameter + len) && !*cmd;)
+			cmd++;
+	}
+
+	printf("name: %s\n", name);
+	if (strncmp("vendor_boot", name, strlen("vendor_boot")) != 0) {
+		printf("We can only %s vendor_boot\n", __func__);
+		fastboot_fail("Fetch is only allowed on vendor_boot", response);
+		return;
+	}
+
+#if CONFIG_IS_ENABLED(FASTBOOT_FLASH_MMC)
+	struct blk_desc *dev_desc;
+	struct disk_partition part_info;
+	int r;
+
+	r = fastboot_mmc_get_part_info(name, &dev_desc, &part_info,
+				       response);
+	if (r >= 0)
+		size = part_info.size * 512;
+#endif
+#if CONFIG_IS_ENABLED(FASTBOOT_FLASH_NAND)
+	struct part_info *part_info;
+	int r;
+
+	r = fastboot_nand_get_part_info(name, &part_info, response);
+	if (r >= 0)
+		size = part_info->size * 512;
+#endif
+
+	if (offset > size) {
+		printf("Invalid offset: 0x%llx, partition size is 0x%lx\n",
+			offset, size);
+		fastboot_fail("Invalid offset", response);
+		return;
+	}
+
+	if (read_size == 0 || read_size > size - offset ||
+			read_size > kMaxFetchSizeDefault) {
+		printf("Invalid read size: 0x%llx, partition size is 0x%lx\n",
+			offset, size);
+		fastboot_fail("Invalid read size", response);
+		return;
+	}
+
+	printf("Start read %s partition datas!\n", name);
+	void *buffer;
+	char str[128] = {0};
+
+	buffer = (void *)CONFIG_FASTBOOT_BUF_ADDR;
+	sprintf(str, "DATA%12llx", read_size);
+	printf("str: %s, len: %ld\n", str, strlen(str));
+	memcpy(buffer, str, strlen(str));
+
+	if (store_read((const char *)name, offset, read_size,
+		(unsigned char *)buffer + strlen(str)) < 0) {
+		printf("failed to store read %s.\n", name);
+		fastboot_fail("read partition data error", response);
+		return;
+	}
+
+	fastboot_readInfo.transferredBytes = 0;
+	fastboot_readInfo.totalBytes = read_size + strlen(str);
+	fastboot_response("DATA", response, "%12llx", read_size);
+}
+
 static void set_active_cmd(char *cmd_parameter, char *response)
 {
 	char *cmd;
@@ -1084,20 +1202,7 @@ static void flashing(char *cmd_parameter, char *response)
 		info.lock_critical_state = 1;
 		fastboot_okay(NULL, response);
 	} else if (!strcmp_l1("get_unlock_ability", cmd)) {
-		char str[32];
-		static bool is_unlock_ability_sent = false;
-		if (is_unlock_ability_sent) {
-			is_unlock_ability_sent = false;
-			fastboot_okay(NULL, response);
-			busy_flag = 0;
-		} else {
-			sprintf(str, "get_unlock_ability: %d",
-				info.unlock_ability);
-			fastboot_response("INFO", response, "%s", str);
-			is_unlock_ability_sent = true;
-			busy_flag = 1;
-		}
-		return;
+		fastboot_okay(NULL, response);
 	} else if (!strcmp_l1("get_unlock_bootloader_nonce", cmd)) {
 		char str_num[8];
 		sprintf(str_num, "%d", info.lock_critical_state);

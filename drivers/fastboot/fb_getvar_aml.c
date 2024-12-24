@@ -117,7 +117,7 @@ static const struct {
 	}, {
 		.variable = "is-logical",
 		.dispatch = getvar_is_logical,
-		.list = true,
+		.list = false,
 	}, {
 		.variable = "super-partition-name",
 		.dispatch = getvar_super_partition_name,
@@ -187,10 +187,7 @@ static const struct {
 
 static void getvar_version(char *var_parameter, char *response)
 {
-	if (busy_flag == 1)
-		fastboot_response("INFOversion: ", response, "%s", FASTBOOT_VERSION);
-	else
-		fastboot_okay(FASTBOOT_VERSION, response);
+	fastboot_okay(FASTBOOT_VERSION, response);
 }
 
 static void getvar_bootloader_version(char *var_parameter, char *response)
@@ -199,120 +196,71 @@ static void getvar_bootloader_version(char *var_parameter, char *response)
 	strcpy(s_version, "01.01.\0");
 	strcat(s_version, U_BOOT_DATE_TIME);
 	printf("s_version: %s\n", s_version);
-	if (busy_flag == 1) {
-		fastboot_response("INFOversion-bootloader: ", response, "%s", s_version);
-	} else
-		fastboot_okay(s_version, response);
+	fastboot_okay(s_version, response);
 }
 
 static void getvar_hw_revision(char *var_parameter, char *response)
 {
-	if (busy_flag == 1)
-		fastboot_busy("hw-revision: 0", response);
-	else
-		fastboot_okay("0", response);
+	fastboot_okay("0", response);
 }
 
 static void getvar_off_mode_charge(char *var_parameter, char *response)
 {
-	if (busy_flag == 1)
-		fastboot_busy("off-mode-charge: 0", response);
-	else
-		fastboot_okay("0", response);
+	fastboot_okay("0", response);
 }
 
 static void getvar_variant(char *var_parameter, char *response)
 {
 	const char *tmp = env_get("board");
 
-	if (busy_flag == 1) {
-		if (tmp)
-			fastboot_response("variant: ", response, "%s", tmp);
-		else
-			fastboot_busy("variant: Value not set", response);
-	} else {
-		if (tmp)
-			fastboot_okay(tmp, response);
-		else
-			fastboot_fail("Value not set", response);
-	}
+	if (tmp)
+		fastboot_okay(tmp, response);
+	else
+		fastboot_fail("Value not set", response);
 }
 
 static void getvar_battery_soc_ok(char *var_parameter, char *response)
 {
-	if (busy_flag == 1)
-		fastboot_busy("battery-soc-ok: yes", response);
-	else
-		fastboot_okay("yes", response);
+	fastboot_okay("yes", response);
 }
 
 static void getvar_battery_voltage(char *var_parameter, char *response)
 {
-	if (busy_flag == 1)
-		fastboot_busy("battery-voltage: 4", response);
-	else
-		fastboot_okay("4", response);
+	fastboot_okay("4", response);
 }
 
 static void getvar_block_size(char *var_parameter, char *response)
 {
-	if (busy_flag == 1)
-		fastboot_busy("block-size: 2000", response);
-	else
-		fastboot_okay("2000", response);
+	fastboot_okay("2000", response);
 }
 
 static void getvar_secure(char *var_parameter, char *response)
 {
-	if (check_lock()) {
-		if (busy_flag == 1)
-			fastboot_busy("secure: yes", response);
-		else
-			fastboot_okay("yes", response);
-	} else {
-		if (busy_flag == 1)
-			fastboot_busy("secure: no", response);
-		else
-			fastboot_okay("no", response);
-	}
+	if (check_lock())
+		fastboot_okay("yes", response);
+	else
+		fastboot_okay("no", response);
 }
 
 static void getvar_unlocked(char *var_parameter, char *response)
 {
-	if (check_lock()) {
-		if (busy_flag == 1)
-			fastboot_busy("unlocked: no", response);
-		else
-			fastboot_okay("no", response);
-	} else {
-		if (busy_flag == 1)
-			fastboot_busy("unlocked: yes", response);
-		else
-			fastboot_okay("yes", response);
-	}
+	if (check_lock())
+		fastboot_okay("no", response);
+	else
+		fastboot_okay("yes", response);
 }
 
 static void getvar_is_userspace(char *var_parameter, char *response)
 {
-	if (dynamic_partition) {
-		if (busy_flag == 1)
-			fastboot_busy("is-userspace: no", response);
-		else
-			fastboot_okay("no", response);
-	} else {
-		if (busy_flag == 1)
-			fastboot_busy("is-userspace: do not use dynamic", response);
-		else
-			fastboot_fail("do not use dynamic", response);
-	}
+	if (dynamic_partition)
+		fastboot_okay("no", response);
+	else
+		fastboot_fail("do not use dynamic", response);
 }
 
 static void getvar_super_partition_name(char *var_parameter, char *response)
 {
-	if (busy_flag == 1)
-		fastboot_busy("super-partition-name: super", response);
-	else
-		fastboot_okay("super", response);
+	fastboot_okay("super", response);
 }
 
 static void getvar_is_logical(char *var_parameter, char *response)
@@ -347,136 +295,77 @@ static void getvar_is_logical(char *var_parameter, char *response)
 	printf("partition name is %s\n", name);
 
 	if (!dynamic_partition) {
-		if (busy_flag == 1)
-			fastboot_response("INFOis_logical:", response, "%s: no", var_parameter);
-		else
-			fastboot_okay("no", response);
+		fastboot_okay("no", response);
 	} else {
-		if (busy_flag == 1) {
 #ifdef CONFIG_BOOTLOADER_CONTROL_BLOCK
-			if (is_partition_logical(name) == 0) {
-				printf("%s is logic partition\n", name);
-				fastboot_response("INFOis_logical:", response, "%s: yes", name);
-			} else {
-				fastboot_response("INFOis_logical:", response, "%s: no", name);
-			}
-#else
-			fastboot_response("INFOis_logical:", response, "%s: no", name);
-#endif
+		if (is_partition_logical(name) == 0) {
+			printf("%s is logic partition\n", name);
+			fastboot_okay("yes", response);
 		} else {
-/*#ifdef CONFIG_BOOTLOADER_CONTROL_BLOCK
-				printf("***** getvar_is_logical 4\n");
-				if (is_partition_logical(name) == 0) {
-					printf("%s is logic partition\n", name);
-					fastboot_okay("yes", response);
-				} else {
-					fastboot_okay("no", response);
-				}
-#else*/
-				fastboot_okay("no", response);
-//#endif
+			fastboot_okay("no", response);
 		}
+#else
+		fastboot_okay("no", response);
+#endif
 	}
 }
 
 static void getvar_slot_count(char *var_parameter, char *response)
 {
-	if (has_boot_slot == 1) {
-		if (busy_flag == 1)
-			fastboot_busy("slot-count: 2", response);
-		else
-			fastboot_okay("2", response);
-	}
-	else {
-		if (busy_flag == 1)
-			fastboot_busy("slot-count: 0", response);
-		else
-			fastboot_okay("0", response);
-	}
+	if (has_boot_slot == 1)
+		fastboot_okay("2", response);
+	else
+		fastboot_okay("0", response);
 }
 
 static void getvar_downloadsize(char *var_parameter, char *response)
 {
-	if (busy_flag == 1)
-		fastboot_response("INFOdownloadsize: ", response, "0x%08x", fastboot_buf_size);
-	else
-		fastboot_response("OKAY", response, "0x%08x", fastboot_buf_size);
+	fastboot_response("OKAY", response, "0x%08x", fastboot_buf_size);
 }
 
 static void getvar_maxdownloadsize(char *var_parameter, char *response)
 {
-	if (busy_flag == 1)
-		fastboot_response("INFOdownloadsize: ", response,
-			"0x%08x", kMaxDownloadSizeDefault);
-	else
-		fastboot_response("OKAY", response, "0x%08x", kMaxDownloadSizeDefault);
+	fastboot_response("OKAY", response, "0x%08x", kMaxDownloadSizeDefault);
 }
 
 static void getvar_maxfetchsize(char *var_parameter, char *response)
 {
-	if (busy_flag == 1)
-		fastboot_response("INFOdownloadsize: ", response, "0x%08x", kMaxFetchSizeDefault);
-	else
-		fastboot_response("OKAY", response, "0x%08x", kMaxFetchSizeDefault);
+	fastboot_response("OKAY", response, "0x%08x", kMaxFetchSizeDefault);
 }
 
 static void getvar_serialno(char *var_parameter, char *response)
 {
 	const char *tmp = env_get("serial#");
 
-	if (busy_flag == 1) {
-		if (tmp)
-			fastboot_response("INFOserialno: ", response, "%s", tmp);
-		else
-			fastboot_busy("serialno: Value not set", response);
-	} else {
-		if (tmp)
-			fastboot_okay(tmp, response);
-		else
-			fastboot_fail("Value not set", response);
-	}
+	if (tmp)
+		fastboot_okay(tmp, response);
+	else
+		fastboot_fail("Value not set", response);
 }
 
 static void getvar_version_baseband(char *var_parameter, char *response)
 {
-	if (busy_flag == 1)
-		fastboot_busy("version-baseband: N/A", response);
-	else
-		fastboot_okay("N/A", response);
+	fastboot_okay("N/A", response);
 }
 
 static void getvar_product(char *var_parameter, char *response)
 {
 	const char *board = env_get("board");
 
-	if (busy_flag == 1) {
-		if (board)
-			fastboot_response("INFO product: ", response, "%s", board);
-		else
-			fastboot_busy("product: Board not set", response);
-	} else {
-		if (board)
-			fastboot_okay(board, response);
-		else
-			fastboot_fail("Board not set", response);
-	}
+	if (board)
+		fastboot_okay(board, response);
+	else
+		fastboot_fail("Board not set", response);
 }
 
 static void getvar_platform(char *var_parameter, char *response)
 {
 	const char *p = env_get("platform");
 
-	if (busy_flag == 1) {
-		if (p)
-			fastboot_response("INFOplatform: ", response, "%s", p);
-		else
-			fastboot_busy("platform not set", response);
-	} else {
-		if (p)
-			fastboot_okay(p, response);
-		else
-			fastboot_fail("platform not set", response);
-	}
+	if (p)
+		fastboot_okay(p, response);
+	else
+		fastboot_fail("platform not set", response);
 }
 
 static void getvar_current_slot(char *var_parameter, char *response)
@@ -484,45 +373,26 @@ static void getvar_current_slot(char *var_parameter, char *response)
 	char *slot;
 	slot = env_get("slot-suffixes");
 	/* A/B not implemented, for now always return _a */
-	if (busy_flag == 1) {
-		if (strcmp(slot, "0") == 0)
-			fastboot_busy("current-slot: a", response);
-		else if (strcmp(slot, "1") == 0)
-			fastboot_busy("current-slot: b", response);
-	}
-	else {
-		if (strcmp(slot, "0") == 0)
-			fastboot_okay("a", response);
-		else if (strcmp(slot, "1") == 0)
-			fastboot_okay("b", response);
-	}
+	if (strcmp(slot, "0") == 0)
+		fastboot_okay("a", response);
+	else if (strcmp(slot, "1") == 0)
+		fastboot_okay("b", response);
 }
 static void getvar_slot_suffixes(char *var_parameter, char *response)
 {
 	char *s;
 	s = env_get("slot-suffixes");
 	printf("slot-suffixes: %s\n", s);
-	if (busy_flag == 1) {
-		if (!strcmp(s, "-1") == 0)
-			fastboot_response("INFOslot-suffixes:", response, "%s", s);
-		else
-			fastboot_busy("slot-suffixes: 0", response);
-	}
-	else {
-		if (!strcmp(s, "-1") == 0)
-			fastboot_okay(s, response);
-		else
-			fastboot_okay("0", response);
-	}
+	if (!strcmp(s, "-1") == 0)
+		fastboot_okay(s, response);
+	else
+		fastboot_okay("0", response);
 }
 
 static void getvar_has_slot(char *part_name, char *response)
 {
 	if (has_boot_slot == 0) {
-		if (busy_flag == 1)
-			fastboot_response("INFOhas-slot:", response, "%s: no", part_name);
-		else
-			fastboot_okay("no", response);
+		fastboot_okay("no", response);
 	} else {
 		if ((strcmp(part_name, "system") == 0) ||
 			(strcmp(part_name, "vendor") == 0) ||
@@ -538,15 +408,9 @@ static void getvar_has_slot(char *part_name, char *response)
 			(strcmp(part_name, "freertos") == 0) ||
 			(strcmp(part_name, "init_boot") == 0) ||
 			(strcmp(part_name, "odm_ext") == 0) || (strcmp(part_name, "oem") == 0)) {
-			if (busy_flag == 1)
-				fastboot_response("INFOhas-slot:", response, "%s: yes", part_name);
-			else
-				fastboot_okay("yes", response);
+			fastboot_okay("yes", response);
 		} else {
-			if (busy_flag == 1)
-				fastboot_response("INFOhas-slot:", response, "%s: no", part_name);
-			else
-				fastboot_okay("no", response);
+			fastboot_okay("no", response);
 		}
 	}
 }
@@ -564,17 +428,11 @@ static void partition_type_reply(char *part_name, char *response, char *part_typ
 	u64 rc = 0;
 	if (strcmp_l1(part_name, "env") != 0)
 		rc = store_part_size(part_name);
-	if (busy_flag == 1) {
-		if (rc == -1)
-			fastboot_response("FAILpartition-type:", response, "%s: partition not found", part_name);
-		else
-			fastboot_response("INFO partition-type:", response, "%s: %s", part_name, part_type);
-	} else {
-		if (rc == -1)
-			fastboot_fail("partition not found", response);
-		else
-			fastboot_okay(part_type, response);
-	}
+
+	if (rc == -1)
+		fastboot_fail("partition not found", response);
+	else
+		fastboot_okay(part_type, response);
 }
 
 /*
@@ -619,18 +477,10 @@ static void getvar_partition_type(char *part_name, char *response)
 			printf("no partition data or userdata found\n");
 		} else if (is_f2fs_by_name("data") == 0 || is_f2fs_by_name("userdata") == 0) {
 			printf("data is ext4\n");
-			if (busy_flag == 1)
-				fastboot_response("INFO partition-type:", response,
-							"%s: ext4", part_name);
-			else
-				fastboot_okay("ext4", response);
+			fastboot_okay("ext4", response);
 		} else {
 			printf("data is f2fs\n");
-			if (busy_flag == 1)
-				fastboot_response("INFO partition-type:", response,
-						"%s: f2fs", part_name);
-			else
-				fastboot_okay("f2fs", response);
+			fastboot_okay("f2fs", response);
 		}
 	} else if (strcmp(part_name, "metadata") == 0) {
 		if (is_f2fs_by_name("metadata") == -1) {
@@ -643,17 +493,10 @@ static void getvar_partition_type(char *part_name, char *response)
 			partition_type_reply(part_name, response, "f2fs");
 		}
 	} else if (strcmp(part_name, "cache") == 0) {
-		if (has_boot_slot == 0) {
-			if (busy_flag == 1)
-				fastboot_response("INFO partition-type:", response, "%s: ext4", part_name);
-			else
-				fastboot_okay("ext4", response);
-		} else {
-			if (busy_flag == 1)
-				fastboot_response("FAILpartition-type:", response, "%s: partition not found", part_name);
-			else
-				fastboot_fail("partition not found", response);
-		}
+		if (has_boot_slot == 0)
+			fastboot_okay("ext4", response);
+		else
+			fastboot_fail("partition not found", response);
 	} else if ((strcmp_l1(part_name, "avb_custom_key") == 0) ||
 				(strcmp(part_name, "gpt") == 0)) {
 		fastboot_okay("raw", response);
@@ -681,8 +524,8 @@ static void getvar_partition_size(char *part_name, char *response)
 	strcat(name, "\0");
 
 #if CONFIG_IS_ENABLED(FASTBOOT_FLASH_MMC)
-	//struct blk_desc *dev_desc;
-	//disk_partition_t part_info;
+	struct blk_desc *dev_desc;
+	struct disk_partition part_info;
 
 	if (!strncmp("bootloader", part_name, strlen("bootloader"))) {
 		int capacity_boot = 0;
@@ -702,9 +545,9 @@ static void getvar_partition_size(char *part_name, char *response)
 		printf("capacity_boot: %x\n", capacity_boot);
 		printf("size: 0x%016zx\n", size);
 	} else {
-		//r = fastboot_mmc_get_part_info(name, &dev_desc, &part_info, response);
-		//if (r >= 0)
-		//	size = part_info.size * 512;
+		r = fastboot_mmc_get_part_info(name, &dev_desc, &part_info, response);
+		if (r >= 0)
+			size = part_info.size * 512;
 	}
 #endif
 /*#if CONFIG_IS_ENABLED(FASTBOOT_FLASH_NAND)
@@ -715,17 +558,10 @@ static void getvar_partition_size(char *part_name, char *response)
 		size = part_info->size * 512;
 #endif*/
 
-	if (r >= 0) {
-		if (busy_flag == 1) {
-			char all_name[64];
-			strcpy(all_name, "INFO partition-size:\0");
-			strcat(all_name, name);
-			strcat(all_name, ": ");
-			fastboot_response(all_name, response, "0x%016zx", size);
-		}
-		else
-			fastboot_response("OKAY", response, "0x%016zx", size);
-	}
+	if (r >= 0)
+		fastboot_response("OKAY", response, "0x%016zx", size);
+	else
+		fastboot_fail("get partition size error", response);
 }
 #endif
 
