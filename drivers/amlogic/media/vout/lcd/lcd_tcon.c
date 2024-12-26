@@ -1749,7 +1749,7 @@ static struct lcd_tcon_axi_mem_cfg_s axi_mem_cfg_tbl_t3x[] = {
 };
 
 static struct lcd_tcon_axi_mem_cfg_s axi_mem_cfg_tbl_t6d[] = {
-	{ TCON_AXI_MEM_TYPE_OD,     0x00400000, 0x261, 0 },  /* 4M */
+	{ TCON_AXI_MEM_TYPE_OD,     0x00200000, 0x261, 0 },  /* 2M */
 	{ TCON_AXI_MEM_TYPE_DEMURA, 0x00100000, 0x19b, 0 },  /* 1M */
 };
 
@@ -1827,8 +1827,8 @@ static struct lcd_tcon_config_s tcon_data_t6d = {
 
 	.axi_bank = 2,
 
-	.rsv_mem_size    = 0x00502840,
-	.axi_size        = 0x00500000, /* 5M*/
+	.rsv_mem_size    = 0x00302840,
+	.axi_size        = 0x00300000, /* 3M*/
 	.bin_path_size   = 0x00002800, /* 10K */
 	.secure_cfg_size = 0x00000040, /* 64byte */
 	.vac_size        = 0,
