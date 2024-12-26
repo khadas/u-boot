@@ -81,7 +81,6 @@
 	"colorattribute=444,8bit\0"\
 	"vout_projector_mux=disable\0" \
 	"cvbs_drv=0\0"\
-	"lock=10100000\0"\
 	"display_width=1920\0"\
 	"display_height=1080\0"\
 	"display_bpp=16\0"\
