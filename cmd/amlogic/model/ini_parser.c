@@ -181,7 +181,7 @@ int ini_set_line_exist_key_val(struct ini_s *ini_buf, struct ini_section_s *psec
 	unsigned char *pre_mem, *tmp_mem;
 	int pre_len, new_len, offset;
 	int tmp_size, new_pos;
-	int ret = 0;
+	int ret = 0, err_no = 0;
 
 	if (!ini_buf || !psec || !pline || !new_value)
 		return -1;
@@ -209,15 +209,17 @@ int ini_set_line_exist_key_val(struct ini_s *ini_buf, struct ini_section_s *psec
 	offset = section_to_pos(ini_buf, psec);
 	tmp_psec = pos_to_section(tmp_inip, offset);
 	if (!tmp_psec) {
-		ALOGE("%s: tmp_psec error\n", __func__);
-		return -1;
+		err_no = __LINE__;
+		ret = -1;
+		goto ini_set_line_exist_key_val_end;
 	}
 
 	//save front sections & lines
 	new_pos = line_to_pos(ini_buf, pline);
 	if (new_pos == 0) {
-		ALOGE("%s: new_pos 0 error\n", __func__);
-		return -1;
+		err_no = __LINE__;
+		ret = -1;
+		goto ini_set_line_exist_key_val_end;
 	}
 	memcpy(tmp_inip->mem, ini_buf->mem, new_pos);
 	tmp_inip->mem_cur_pos = new_pos;
@@ -225,16 +227,26 @@ int ini_set_line_exist_key_val(struct ini_s *ini_buf, struct ini_section_s *psec
 	if (set_mode == INI_SET_KEY_VAL_MODE_OVERWRITE) { //overwrite new_value
 		tmp_size = pline->local_size - pre_len; //line size without value_str
 		if ((new_pos + tmp_size + new_len) > tmp_inip->mem_size) {
-			ALOGE("%s: ini mem error!\n", __func__);
+			err_no = __LINE__;
 			ret = -1;
 			goto ini_set_line_exist_key_val_end;
 		}
 		//save line struct & name_str
 		tmp_pline = pos_to_line(tmp_inip, new_pos);
+		if (!tmp_pline) {
+			err_no = __LINE__;
+			ret = -1;
+			goto ini_set_line_exist_key_val_end;
+		}
 		memcpy(tmp_pline, pline, tmp_size);
 		new_pos += tmp_size;
 		//save new value_str
 		tmp_value = pos_to_str(tmp_inip, tmp_pline->value_pos);
+		if (!tmp_value) {
+			err_no = __LINE__;
+			ret = -1;
+			goto ini_set_line_exist_key_val_end;
+		}
 		strlcpy(tmp_value, new_value, new_len);
 		//update line attr
 		tmp_pline->local_size = tmp_size + new_len;
@@ -249,15 +261,25 @@ int ini_set_line_exist_key_val(struct ini_s *ini_buf, struct ini_section_s *psec
 	} else { //append new_value
 		tmp_size = pline->local_size;
 		if ((new_pos + tmp_size) > tmp_inip->mem_size) {
-			ALOGE("%s: ini mem error!\n", __func__);
+			err_no = __LINE__;
 			ret = -1;
 			goto ini_set_line_exist_key_val_end;
 		}
 		//save line struct & name_str & pre_value_str
 		tmp_pline = pos_to_line(tmp_inip, new_pos);
+		if (!tmp_pline) {
+			err_no = __LINE__;
+			ret = -1;
+			goto ini_set_line_exist_key_val_end;
+		}
 		memcpy(tmp_pline, pline, pline->local_size);
 		//save new value_str
 		tmp_value = pos_to_str(tmp_inip, tmp_pline->value_pos);
+		if (!tmp_value) {
+			err_no = __LINE__;
+			ret = -1;
+			goto ini_set_line_exist_key_val_end;
+		}
 		strlcpy((tmp_value + pre_len - 1), new_value, new_len);
 		//update line attr
 		tmp_pline->local_size = tmp_size - 1 + new_len; //remove pre_value '\0'
@@ -277,13 +299,13 @@ int ini_set_line_exist_key_val(struct ini_s *ini_buf, struct ini_section_s *psec
 		tmp_pline->next = new_pos;
 		tmp_pline = pos_to_line(tmp_inip, new_pos);
 		if (!tmp_pline) {
-			ALOGE("%s: ini mem error!\n", __func__);
+			err_no = __LINE__;
 			ret = -1;
 			goto ini_set_line_exist_key_val_end;
 		}
 		tmp_size = pre_pline->local_size;
 		if ((new_pos + tmp_size) > tmp_inip->mem_size) {
-			ALOGE("%s: ini mem error!\n", __func__);
+			err_no = __LINE__;
 			ret = -1;
 			goto ini_set_line_exist_key_val_end;
 		}
@@ -304,13 +326,13 @@ int ini_set_line_exist_key_val(struct ini_s *ini_buf, struct ini_section_s *psec
 		tmp_psec->next = new_pos;
 		tmp_psec = pos_to_section(tmp_inip, new_pos);
 		if (!tmp_psec) {
-			ALOGE("%s: ini mem error!\n", __func__);
+			err_no = __LINE__;
 			ret = -1;
 			goto ini_set_line_exist_key_val_end;
 		}
 		tmp_size = pre_psec->local_size;
 		if ((new_pos + tmp_size) > tmp_inip->mem_size) {
-			ALOGE("%s: ini mem error!\n", __func__);
+			err_no = __LINE__;
 			ret = -1;
 			goto ini_set_line_exist_key_val_end;
 		}
@@ -329,13 +351,13 @@ int ini_set_line_exist_key_val(struct ini_s *ini_buf, struct ini_section_s *psec
 				tmp_pline->next = new_pos;
 			tmp_pline = pos_to_line(tmp_inip, new_pos);
 			if (!tmp_pline) {
-				ALOGE("%s: ini mem error!\n", __func__);
+				err_no = __LINE__;
 				ret = -1;
 				goto ini_set_line_exist_key_val_end;
 			}
 			tmp_size = pre_pline->local_size;
 			if ((new_pos + tmp_size) > tmp_inip->mem_size) {
-				ALOGE("%s: ini mem error!\n", __func__);
+				err_no = __LINE__;
 				ret = -1;
 				goto ini_set_line_exist_key_val_end;
 			}
@@ -359,6 +381,8 @@ int ini_set_line_exist_key_val(struct ini_s *ini_buf, struct ini_section_s *psec
 ini_set_line_exist_key_val_end:
 	memset(tmp_mem, 0, ini_buf->total_size);
 	free(tmp_mem);
+	if (ret)
+		ALOGE("%s: %d\n", __func__, err_no);
 
 	return ret;
 }
@@ -373,7 +397,7 @@ int ini_set_line_exist_keys(struct ini_s *ini_buf, struct ini_section_s *psec,
 	const char *pre_name, *pre_value, *token_line, *token_value;
 	unsigned char *tmp_mem;
 	int offset, tmp_size, new_pos;
-	int i, j, ret = 0;
+	int i, j, ret = 0, err_no = 0;
 
 	if (!ini_buf || !psec || !new_line || !new_value)
 		return -1;
@@ -395,8 +419,9 @@ int ini_set_line_exist_keys(struct ini_s *ini_buf, struct ini_section_s *psec,
 	new_pos = section_to_pos(ini_buf, psec);
 	tmp_psec = pos_to_section(tmp_inip, new_pos);
 	if (!tmp_psec) {
-		ALOGE("%s: tmp_psec error\n", __func__);
-		return -1;
+		err_no = __LINE__;
+		ret = -1;
+		goto ini_set_line_exist_keys_end;
 	}
 
 	//save front sections
@@ -406,7 +431,7 @@ int ini_set_line_exist_keys(struct ini_s *ini_buf, struct ini_section_s *psec,
 	//overwrite current section with new lines value
 	tmp_size = psec->local_size;
 	if ((new_pos + tmp_size) > tmp_inip->mem_size) {
-		ALOGE("%s: ini mem error!\n", __func__);
+		err_no = __LINE__;
 		ret = -1;
 		goto ini_set_line_exist_keys_end;
 	}
@@ -424,18 +449,28 @@ int ini_set_line_exist_keys(struct ini_s *ini_buf, struct ini_section_s *psec,
 			tmp_pline->next = new_pos;
 		tmp_pline = pos_to_line(tmp_inip, new_pos);
 		if (!tmp_pline) {
-			ALOGE("%s: ini mem error!\n", __func__);
+			err_no = __LINE__;
 			ret = -1;
 			goto ini_set_line_exist_keys_end;
 		}
 		pre_name = pos_to_str(ini_buf, pre_pline->name_pos);
+		if (!pre_name) {
+			err_no = __LINE__;
+			ret = -1;
+			goto ini_set_line_exist_keys_end;
+		}
 		token_line = new_line;
 		for (i = 0; i < line_cnt; i++) {
 			if (strcmp(pre_name, token_line) == 0) { //target line, overwrite value
 				pre_value = pos_to_str(ini_buf, pre_pline->value_pos);
+				if (!pre_value) {
+					err_no = __LINE__;
+					ret = -1;
+					goto ini_set_line_exist_keys_end;
+				}
 				tmp_size = (unsigned char *)pre_value - (unsigned char *)pre_pline;
 				if ((new_pos + tmp_size) > tmp_inip->mem_size) {
-					ALOGE("%s: ini mem error!\n", __func__);
+					err_no = __LINE__;
 					ret = -1;
 					goto ini_set_line_exist_keys_end;
 				}
@@ -445,12 +480,17 @@ int ini_set_line_exist_keys(struct ini_s *ini_buf, struct ini_section_s *psec,
 				new_pos += tmp_size;
 
 				tmp_value = pos_to_str(tmp_inip, tmp_pline->value_pos);
+				if (!tmp_value) {
+					err_no = __LINE__;
+					ret = -1;
+					goto ini_set_line_exist_keys_end;
+				}
 				token_value = new_value;
 				for (j = 0; j < i; j++)
 					token_value += strlen(token_value) + 2; //next value_str
 				tmp_size = strlen(token_value) + 1; //include '\0'
 				if ((new_pos + tmp_size) > tmp_inip->mem_size) {
-					ALOGE("%s: ini mem error!\n", __func__);
+					err_no = __LINE__;
 					ret = -1;
 					goto ini_set_line_exist_keys_end;
 				}
@@ -469,7 +509,7 @@ int ini_set_line_exist_keys(struct ini_s *ini_buf, struct ini_section_s *psec,
 		//not target line, just copy
 		tmp_size = pre_pline->local_size;
 		if ((new_pos + tmp_size) > tmp_inip->mem_size) {
-			ALOGE("%s: ini mem error!\n", __func__);
+			err_no = __LINE__;
 			ret = -1;
 			goto ini_set_line_exist_keys_end;
 		}
@@ -489,14 +529,14 @@ ini_set_line_exist_keys_cur_psec_next_line:
 		tmp_psec->next = new_pos;
 		tmp_psec = pos_to_section(tmp_inip, tmp_psec->next);
 		if (!tmp_psec) {
-			ALOGE("%s: ini mem error!\n", __func__);
+			err_no = __LINE__;
 			ret = -1;
 			goto ini_set_line_exist_keys_end;
 		}
 
 		tmp_size = pre_psec->local_size;
 		if ((new_pos + tmp_size) > tmp_inip->mem_size) {
-			ALOGE("%s: ini mem error!\n", __func__);
+			err_no = __LINE__;
 			ret = -1;
 			goto ini_set_line_exist_keys_end;
 		}
@@ -515,14 +555,14 @@ ini_set_line_exist_keys_cur_psec_next_line:
 				tmp_pline->next = new_pos;
 			tmp_pline = pos_to_line(tmp_inip, new_pos);
 			if (!tmp_pline) {
-				ALOGE("%s: ini mem error!\n", __func__);
+				err_no = __LINE__;
 				ret = -1;
 				goto ini_set_line_exist_keys_end;
 			}
 
 			tmp_size = pre_pline->local_size;
 			if ((new_pos + tmp_size) > tmp_inip->mem_size) {
-				ALOGE("%s: ini mem error!\n", __func__);
+				err_no = __LINE__;
 				ret = -1;
 				goto ini_set_line_exist_keys_end;
 			}
@@ -546,6 +586,8 @@ ini_set_line_exist_keys_cur_psec_next_line:
 ini_set_line_exist_keys_end:
 	memset(tmp_mem, 0, ini_buf->total_size);
 	free(tmp_mem);
+	if (ret)
+		ALOGE("%s: %d\n", __func__, err_no);
 
 	return ret;
 }
@@ -565,6 +607,10 @@ static struct ini_line_s *ini_new_line(struct ini_s *ini_buf, struct ini_section
 		return NULL;
 	}
 	pline = pos_to_line(ini_buf, start_pos);
+	if (!pline) {
+		ALOGE("%s: %s: start_pos error\n", __func__, name);
+		return NULL;
+	}
 	pline->next = 0;
 	tmp_pos = start_pos + tmp_size;
 
@@ -576,6 +622,10 @@ static struct ini_line_s *ini_new_line(struct ini_s *ini_buf, struct ini_section
 	}
 	pline->name_pos = tmp_pos;
 	str = pos_to_str(ini_buf, pline->name_pos);
+	if (!str) {
+		ALOGE("%s: %s: name_pos error\n", __func__, name);
+		return NULL;
+	}
 	strlcpy(str, name, str_size);
 	tmp_pos += str_size;
 
@@ -587,6 +637,10 @@ static struct ini_line_s *ini_new_line(struct ini_s *ini_buf, struct ini_section
 	}
 	pline->value_pos = tmp_pos;
 	str = pos_to_str(ini_buf, pline->value_pos);
+	if (!str) {
+		ALOGE("%s: %s: value_pos error\n", __func__, name);
+		return NULL;
+	}
 	strlcpy(str, value, str_size);
 	tmp_pos += str_size;
 
@@ -611,6 +665,10 @@ static struct ini_section_s *ini_new_section(struct ini_s *ini_buf, const char *
 		return NULL;
 	}
 	psec = pos_to_section(ini_buf, start_pos);
+	if (!psec) {
+		ALOGE("%s: [%s]: start_pos error\n", __func__, section);
+		return NULL;
+	}
 	psec->next = 0;
 	tmp_pos = start_pos + tmp_size;
 
@@ -622,6 +680,10 @@ static struct ini_section_s *ini_new_section(struct ini_s *ini_buf, const char *
 	}
 	psec->name_pos = tmp_pos;
 	str = pos_to_str(ini_buf, psec->name_pos);
+	if (!str) {
+		ALOGE("%s: [%s]: name_pos error\n", __func__, section);
+		return NULL;
+	}
 	strlcpy(str, section, str_size);
 	tmp_pos += str_size;
 
@@ -683,8 +745,8 @@ static void trim_all(char *str)
 int ini_set_key_value(struct ini_s *ini_buf,
 		const char *section, const char *key, const char *value, unsigned int set_mode)
 {
-	struct ini_line_s *pline = NULL;
-	struct ini_section_s *psec = NULL;
+	struct ini_line_s *pline = NULL, *cur_line;
+	struct ini_section_s *psec = NULL, *cur_sec;
 	unsigned int pos;
 	int ret;
 
@@ -719,14 +781,16 @@ int ini_set_key_value(struct ini_s *ini_buf,
 			pline = ini_new_line(ini_buf, psec, key, value);
 			if (!pline)
 				goto ini_set_key_value_end;
+			cur_sec = pos_to_section(ini_buf, ini_buf->cur_section);
+			if (!cur_sec)
+				goto ini_set_key_value_end;
 
 			pos = line_to_pos(ini_buf, pline);
 			psec->first_line = pos;
 			psec->cur_line = pos;
 
 			pos = section_to_pos(ini_buf, psec);
-			psec = pos_to_section(ini_buf, ini_buf->cur_section);
-			psec->next = pos;
+			cur_sec->next = pos;
 			ini_buf->cur_section = pos;
 		} else {
 			pline = ini_get_key_line_at_sec(ini_buf, psec, key);
@@ -734,10 +798,12 @@ int ini_set_key_value(struct ini_s *ini_buf,
 				pline = ini_new_line(ini_buf, psec, key, value);
 				if (!pline)
 					goto ini_set_key_value_end;
+				cur_line = pos_to_line(ini_buf, psec->cur_line);
+				if (!cur_line)
+					goto ini_set_key_value_end;
 
 				pos = line_to_pos(ini_buf, pline);
-				pline = pos_to_line(ini_buf, psec->cur_line);
-				pline->next = pos;
+				cur_line->next = pos;
 				psec->cur_line = pos;
 			} else {
 				ret = ini_set_line_exist_key_val(ini_buf, psec, pline,

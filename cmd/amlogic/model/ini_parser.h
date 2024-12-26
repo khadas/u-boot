@@ -41,7 +41,7 @@ struct ini_section_s {
 };
 
 #define INI_MEM_DATA_OFFSET             16
-//magic num: 0x55555555, 0xaaaaaaaa, 0x00000000, 0xffffffff
+#define INI_IDENTIFIER_STR              "ini parse mem"
 
 struct ini_s {
 	unsigned int crc32;

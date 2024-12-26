@@ -322,6 +322,7 @@ static int lcd_cus_ctrl_attr_parse_extend_tmg_ini(struct aml_lcd_drv_s *pdrv,
 {
 	struct lcd_detail_timing_s *ptiming, tmg_temp;
 	struct lcd_timing_s *tims = &pdrv->config.timing;
+	unsigned int val;
 	char str[30];
 	int i;
 
@@ -358,9 +359,10 @@ static int lcd_cus_ctrl_attr_parse_extend_tmg_ini(struct aml_lcd_drv_s *pdrv,
 		if (tmg_temp.hsync_bp == 0)
 			break;
 		sprintf(str, "extend_tmg_%d_hs_pol", i);
-		tmg_temp.hsync_pol = lcd_ini_get_val(inip, psec, str, 0xffff);
-		if (tmg_temp.hsync_pol == 0xffff)
+		val = lcd_ini_get_val(inip, psec, str, 0xffff);
+		if (val == 0xffff)
 			break;
+		tmg_temp.hsync_pol = val;
 		sprintf(str, "extend_tmg_%d_vpw", i);
 		tmg_temp.vsync_width = lcd_ini_get_val(inip, psec, str, 0);
 		if (tmg_temp.vsync_width == 0)
@@ -370,17 +372,20 @@ static int lcd_cus_ctrl_attr_parse_extend_tmg_ini(struct aml_lcd_drv_s *pdrv,
 		if (tmg_temp.vsync_bp == 0)
 			break;
 		sprintf(str, "extend_tmg_%d_vs_pol", i);
-		tmg_temp.vsync_pol = lcd_ini_get_val(inip, psec, str, 0xffff);
-		if (tmg_temp.vsync_pol == 0xffff)
+		val = lcd_ini_get_val(inip, psec, str, 0xffff);
+		if (val == 0xffff)
 			break;
+		tmg_temp.vsync_pol = val;
 		sprintf(str, "extend_tmg_%d_fr_adj_type", i);
-		tmg_temp.fr_adjust_type = lcd_ini_get_val(inip, psec, str, 0xffff);
-		if (tmg_temp.fr_adjust_type == 0xffff)
+		val = lcd_ini_get_val(inip, psec, str, 0xffff);
+		if (val == 0xffff)
 			break;
+		tmg_temp.fr_adjust_type = val;
 		sprintf(str, "extend_tmg_%d_pixel_clk", i);
-		tmg_temp.pixel_clk = lcd_ini_get_val(inip, psec, str, 0xffffffff);
-		if (tmg_temp.pixel_clk == 0xffffffff)
+		val = lcd_ini_get_val(inip, psec, str, 0xffffffff);
+		if (val == 0xffffffff)
 			break;
+		tmg_temp.pixel_clk = val;
 
 		sprintf(str, "extend_tmg_%d_htotal_min", i);
 		tmg_temp.h_period_min = lcd_ini_get_val(inip, psec, str, 0);
@@ -520,47 +525,26 @@ static int lcd_cus_ctrl_attr_parse_tuning_attr_ini(struct aml_lcd_drv_s *pdrv,
 			break;
 		}
 
-		sprintf(key_str, "phy_clk");
-		tmp_phy.phy_clk = lcd_ini_get_val(inip, tuning_sec, key_str, 0xffffffff);
-		if (tmp_phy.phy_clk == 0xffffffff)
-			goto lcd_cus_parse_phy_err;
+		tmp_phy.phy_clk = lcd_ini_get_val(inip, tuning_sec, "phy_clk", 0);
+		tmp_phy.phy_clk = temp;
 		//tmp_phy.phy_clk_min  //reversed
 		//tmp_phy.phy_clk_max  //reversed
 
-		sprintf(key_str, "ss_level");
-		tmp_phy.ss.level = lcd_ini_get_val(inip, tuning_sec, key_str, 0xffff);
-		if (tmp_phy.ss.level == 0xffff)
-			goto lcd_cus_parse_phy_err;
-
-		tmp_phy.ss.freq = lcd_ini_get_val(inip, tuning_sec, "ss_frequency", 0);
-		tmp_phy.ss.mode = lcd_ini_get_val(inip, tuning_sec, "ss_mode", 0);
+		tmp_phy.ss.level = lcd_ini_get_val(inip, tuning_sec, "ss_level", tmp_phy.ss.level);
+		tmp_phy.ss.freq =
+			lcd_ini_get_val(inip, tuning_sec, "ss_frequency", tmp_phy.ss.freq);
+		tmp_phy.ss.mode = lcd_ini_get_val(inip, tuning_sec, "ss_mode", tmp_phy.ss.mode);
 
 		if (pdrv->config.basic.lcd_type == LCD_MLVDS) {
-			sprintf(key_str, "mlvds_clk_phase");
-			tmp_phy.clk_phase = lcd_ini_get_val(inip, tuning_sec, key_str, 0xffffffff);
-			if (tmp_phy.clk_phase == 0xffffffff)
-				goto lcd_cus_parse_phy_err;
+			tmp_phy.clk_phase = lcd_ini_get_val(inip, tuning_sec,
+						"mlvds_clk_phase", tmp_phy.clk_phase);
 		}
 
-		sprintf(key_str, "vswing");
-		tmp_phy.vswing = lcd_ini_get_val(inip, tuning_sec, key_str, 0xffffffff);
-		if (tmp_phy.vswing == 0xffffffff)
-			goto lcd_cus_parse_phy_err;
-		sprintf(key_str, "vcm");
-		tmp_phy.vcm = lcd_ini_get_val(inip, tuning_sec, key_str, 0xffffffff);
-		if (tmp_phy.vcm == 0xffffffff)
-			goto lcd_cus_parse_phy_err;
-		sprintf(key_str, "ref_bias");
-		tmp_phy.ref_bias = lcd_ini_get_val(inip, tuning_sec, key_str, 0xffffffff);
-		sprintf(key_str, "odt");
-		tmp_phy.odt = lcd_ini_get_val(inip, tuning_sec, key_str, 0xffffffff);
-		if (tmp_phy.odt == 0xffffffff)
-			goto lcd_cus_parse_phy_err;
-		sprintf(key_str, "cv_mode");
-		tmp_phy.cv_mode = lcd_ini_get_val(inip, tuning_sec, key_str, 0xffffffff);
-		if (tmp_phy.cv_mode == 0xffffffff)
-			goto lcd_cus_parse_phy_err;
-
+		tmp_phy.vswing = lcd_ini_get_val(inip, tuning_sec, "vswing", tmp_phy.vswing);
+		tmp_phy.vcm = lcd_ini_get_val(inip, tuning_sec, "vcm", tmp_phy.vcm);
+		tmp_phy.ref_bias = lcd_ini_get_val(inip, tuning_sec, "ref_bias", tmp_phy.ref_bias);
+		tmp_phy.odt = lcd_ini_get_val(inip, tuning_sec, "odt", tmp_phy.odt);
+		tmp_phy.cv_mode = lcd_ini_get_val(inip, tuning_sec, "cv_mode", tmp_phy.cv_mode);
 		if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
 			LCDPR("%s: vswing=0x%x, vcm=0x%x, bias=0x%x, odt=0x%x, cv_mode=%d\n",
 				TUNING_ATTR_PARSE, tmp_phy.vswing, tmp_phy.vcm,
@@ -570,15 +554,11 @@ static int lcd_cus_ctrl_attr_parse_tuning_attr_ini(struct aml_lcd_drv_s *pdrv,
 
 		for (j = 0; j < lane_cnt; j++) {
 			sprintf(key_str, "ch%u_amp", i);
-			tmp_phy.lane[j].amp = lcd_ini_get_val(inip, tuning_sec,
-							key_str, 0xffffffff);
-			if (tmp_phy.lane[j].amp == 0xffff)
-				goto lcd_cus_parse_phy_err;
+			tmp_phy.lane[j].amp =
+				lcd_ini_get_val(inip, tuning_sec, key_str, tmp_phy.lane[j].amp);
 			sprintf(key_str, "ch%u_preem", i);
-			tmp_phy.lane[j].preem = lcd_ini_get_val(inip, tuning_sec,
-							key_str, 0xffffffff);
-			if (tmp_phy.lane[j].preem == 0xffff)
-				goto lcd_cus_parse_phy_err;
+			tmp_phy.lane[j].preem =
+				lcd_ini_get_val(inip, tuning_sec, key_str, tmp_phy.lane[j].preem);
 			if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
 				LCDPR("%s: lane[%d]: preem=0x%x, amp=0x%x\n",
 					TUNING_ATTR_PARSE, i,

@@ -16,14 +16,14 @@
 int handle_ini_mem_check(void *inip)
 {
 	struct ini_s *ini_buf;
+	char *identifier;
 	unsigned char *p;
-	unsigned int *magic_mem, crc32;
+	unsigned int crc32;
 
-	//check magic num to confirm the mem type is ini or not
-	p = (void *)inip;
-	magic_mem = (unsigned int *)(p + sizeof(struct ini_s));
-	if (magic_mem[0] != 0x55555555 || magic_mem[1] != 0xaaaaaaaa ||
-	    magic_mem[2] != 0x00000000 || magic_mem[3] != 0xffffffff) {
+	//check identifier
+	p = (unsigned char *)inip;
+	identifier = (char *)(p + sizeof(struct ini_s));
+	if (strcmp(identifier, INI_IDENTIFIER_STR)) {
 		//not ini mem
 		return -1;
 	}
@@ -66,8 +66,8 @@ void handle_ini_parser_uninit(void *inip)
 static unsigned char *handle_ini_parser_init(int mem_size)
 {
 	unsigned char *local_ini_mem;
-	unsigned int *magic_mem;
 	struct ini_s *ini_buf;
+	char *identifier;
 	int total_size;
 
 	if (mem_size)
@@ -90,12 +90,9 @@ static unsigned char *handle_ini_parser_init(int mem_size)
 	//init mem pointer
 	ini_buf->mem = local_ini_mem + ini_buf->mem_start_pos;
 
-	//init magic num:
-	magic_mem = (unsigned int *)ini_buf->mem;
-	magic_mem[0] = 0x55555555;
-	magic_mem[1] = 0xaaaaaaaa;
-	magic_mem[2] = 0x00000000;
-	magic_mem[3] = 0xffffffff;
+	//init identifier:
+	identifier = (char *)ini_buf->mem;
+	strlcpy(identifier, INI_IDENTIFIER_STR, INI_MEM_DATA_OFFSET);
 
 	//init parser data offset
 	ini_buf->mem_cur_pos = INI_MEM_DATA_OFFSET;

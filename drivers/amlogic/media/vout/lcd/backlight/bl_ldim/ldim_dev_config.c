@@ -545,7 +545,7 @@ ldim_dev_get_config_from_dts_end:
 	return ret;
 }
 
-#if defined(CONFIG_CMD_INI) || defined(CONFIG_CMD_AML_MODEL)
+#if defined(CONFIG_AML_LCD_JSON) || defined(CONFIG_CMD_AML_MODEL)
 static struct num_str_s ldim_dev_type_match[] = {
 	{LDIM_DEV_TYPE_NORMAL, "NORMAL"},
 	{LDIM_DEV_TYPE_SPI,    "SPI"},
@@ -755,8 +755,10 @@ int ldim_dev_get_config_from_json(struct ldim_dev_driver_s *dev_drv)
 							  LCD_EXT_CMD_SIZE_DYNAMIC,
 							  nums, cnt_max, LDIM_INIT_ON_MAX,
 							  &data_cnt);
-			if (!table)
+			if (!table) {
+				free(nums);
 				goto ldim_dev_get_config_from_json_end;
+			}
 			dev_drv->init_on = table;
 			dev_drv->init_on_cnt = data_cnt;
 			memset(nums, 0, nums_size);
@@ -779,8 +781,10 @@ parse_ldim_init_off:
 							  LCD_EXT_CMD_SIZE_DYNAMIC,
 							  nums, cnt_max, LDIM_INIT_OFF_MAX,
 							  &data_cnt);
-			if (!table)
+			if (!table) {
+				free(nums);
 				goto ldim_dev_get_config_from_json_end;
+			}
 			dev_drv->init_off = table;
 			dev_drv->init_off_cnt = data_cnt;
 			free(nums);

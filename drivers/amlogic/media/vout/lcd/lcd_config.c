@@ -81,13 +81,29 @@ static void lcd_config_load_print(struct aml_lcd_drv_s *pdrv)
 	struct phy_config_s *phy_cfg = &pdrv->config.phy_cfg;
 	struct lcd_config_s *pconf = &pdrv->config;
 	union lcd_ctrl_config_u *pctrl;
+	char pr_buf[128];
 	int i = 0;
 
-	if ((lcd_debug_print_flag & LCD_DBG_PR_NORMAL) == 0)
-		return;
+	if ((lcd_debug_print_flag & LCD_DBG_PR_NORMAL) == 0) {
+		i = snprintf(pr_buf + i, 128 - i, "ppc:%d, clk_mode:%d, ",
+				pconf->timing.ppc, pconf->timing.clk_mode);
+		if (pconf->timing.pre_de_h || pconf->timing.pre_de_v) {
+			i += snprintf(pr_buf + i, 128 - i, "pre_de:%d,%d, ",
+					pconf->timing.pre_de_h, pconf->timing.pre_de_v);
+		}
+		snprintf(pr_buf + i, 128 - i, "cfg_chk:0x%x, cus_pinmux:%d",
+			pconf->basic.config_check, pconf->custom_pinmux);
 
-	LCDPR("[%d]: %s, %s\n",
-	      pdrv->index, pconf->basic.model_name,
+		LCDPR("[%d]: load %s config: %s, %s, %dbit, %dx%d, %s\n",
+			pdrv->index, get_lcd_config_load(pdrv->config_load),
+			pconf->basic.model_name, lcd_type_type_to_str(pconf->basic.lcd_type),
+			ptiming->lcd_bits, ptiming->h_active, ptiming->v_active,
+			pr_buf);
+		return;
+	}
+
+	LCDPR("[%d]: load %s config: %s, %s\n",
+	      pdrv->index, get_lcd_config_load(pdrv->config_load), pconf->basic.model_name,
 	      lcd_type_type_to_str(pconf->basic.lcd_type));
 
 	for (i = 0; i < pdrv->config.timing.num_timings; i++) {
@@ -96,6 +112,7 @@ static void lcd_config_load_print(struct aml_lcd_drv_s *pdrv)
 		lcd_detail_timing_print(pdrv, ptiming);
 	}
 
+	ptiming = pdrv->config.timing.dft_timing;
 	LCDPR("pll_flag = %d\n", pconf->timing.pll_flag);
 	LCDPR("clk_mode = %d\n", pconf->timing.clk_mode);
 	LCDPR("pixel_clk = %d\n", ptiming->pixel_clk);
@@ -752,8 +769,7 @@ static int lcd_config_load_from_dts(char *dt_addr, struct aml_lcd_drv_s *pdrv)
 	int child_offset;
 	char type_str[20];
 	char *propdata;
-	char str_info[128];
-	int i, str_info_len = 0, len;
+	int i, len;
 	unsigned int temp, lcd_bits = 24;
 
 	if (pdrv->index == 0)
@@ -916,23 +932,6 @@ static int lcd_config_load_from_dts(char *dt_addr, struct aml_lcd_drv_s *pdrv)
 	lcd_clk_frame_rate_init(ptiming);
 	lcd_config_timing_check(pdrv, ptiming);
 	lcd_default_to_basic_timing_init_config(pdrv);
-
-	str_info_len += sprintf(str_info + str_info_len, "ppc:%d, ",
-			pconf->timing.ppc);
-	str_info_len += sprintf(str_info + str_info_len, "clk_mode:%d, ",
-			pconf->timing.clk_mode);
-	if (pconf->timing.pre_de_h || pconf->timing.pre_de_h) {
-		str_info_len += sprintf(str_info + str_info_len, "pre_de:%d,%d, ",
-				pconf->timing.pre_de_h, pconf->timing.pre_de_h);
-	}
-	str_info_len += sprintf(str_info + str_info_len, "cfg_chk:0x%x, ",
-			pconf->basic.config_check);
-	sprintf(str_info + str_info_len, "cus_pinmux:%d", pconf->custom_pinmux);
-	LCDPR("[%d]: load dts config: %s, %s, %dbit, %dx%d, %s\n",
-	      pdrv->index, pconf->basic.model_name,
-	      lcd_type_type_to_str(pconf->basic.lcd_type),
-	      lcd_bits, ptiming->h_active, ptiming->v_active,
-	      str_info);
 
 	switch (pconf->basic.lcd_type) {
 	case LCD_LVDS:
@@ -1334,8 +1333,7 @@ static int lcd_config_load_from_bsp(struct aml_lcd_drv_s *pdrv)
 	struct lcd_power_step_s *power_step;
 	char *panel_type, str[15];
 	unsigned int i, done;
-	unsigned int temp, str_info_len = 0;
-	char str_info[128];
+	unsigned int temp;
 
 	if (pdrv->index >= LCD_MAX_DRV) {
 		LCDERR("[%d]: invalid drv index %d\n", pdrv->index, pdrv->index);
@@ -1459,23 +1457,6 @@ static int lcd_config_load_from_bsp(struct aml_lcd_drv_s *pdrv)
 	lcd_clk_frame_rate_init(ptiming);
 	lcd_config_timing_check(pdrv, ptiming);
 	lcd_default_to_basic_timing_init_config(pdrv);
-
-	str_info_len += sprintf(str_info + str_info_len, "ppc:%d, ",
-			pconf->timing.ppc);
-	str_info_len += sprintf(str_info + str_info_len, "clk_mode:%d, ",
-			pconf->timing.clk_mode);
-	if (pconf->timing.pre_de_h || pconf->timing.pre_de_h) {
-		str_info_len += sprintf(str_info + str_info_len, "pre_de:%d,%d, ",
-				pconf->timing.pre_de_h, pconf->timing.pre_de_h);
-	}
-	str_info_len += sprintf(str_info + str_info_len, "cfg_chk:0x%x, ",
-			pconf->basic.config_check);
-	sprintf(str_info + str_info_len, "cus_pinmux:%d", pconf->custom_pinmux);
-	LCDPR("[%d]: load bsp config: %s, %s, %dbit, %dx%d, %s\n",
-	      pdrv->index, pconf->basic.model_name,
-	      lcd_type_type_to_str(pconf->basic.lcd_type),
-	      ptiming->lcd_bits, ptiming->h_active, ptiming->v_active,
-	      str_info);
 
 	switch (pconf->basic.lcd_type) {
 	case LCD_LVDS:
@@ -1997,7 +1978,8 @@ static int lcd_panel_parse_interface(struct json_parse_s *jsp, struct aml_lcd_dr
 	union lcd_ctrl_config_u *cfg;
 	int type, lcd_bits = pdrv->config.timing.base_timing->lcd_bits;
 	const char *str;
-	unsigned int *nums = NULL, nums_size = 0, cnt = 0, cnt_max, i = 0;
+	unsigned int *nums = NULL, nums_size = 0;
+	int cnt = 0, cnt_max, i = 0;
 
 	parent = json_get_object_child(jsp, jsp->root, "interface");
 	if (!parent) {
@@ -2063,6 +2045,10 @@ static int lcd_panel_parse_interface(struct json_parse_s *jsp, struct aml_lcd_dr
 			return -1;
 		}
 		cnt_max = lcd_get_str_array_cnt(str);
+		if (cnt_max <= 0) {
+			LCDERR("mipi init_on error\n");
+			return -1;
+		}
 		nums_size = cnt_max * sizeof(unsigned int);
 		nums = (unsigned int *)malloc(nums_size);
 		if (!nums) {
@@ -2072,6 +2058,11 @@ static int lcd_panel_parse_interface(struct json_parse_s *jsp, struct aml_lcd_dr
 
 		memset(nums, 0, nums_size);
 		cnt = lcd_trans_str_array(str, nums, cnt_max);
+		if (cnt <= 0) {
+			LCDERR("mipi init_off error\n");
+			free(nums);
+			return -1;
+		}
 		mipi->dsi_init_on = (unsigned char *)malloc(cnt * sizeof(unsigned char));
 		if (!mipi->dsi_init_on) {
 			LCDERR("no memory to save init_on data\n");
@@ -2087,12 +2078,15 @@ static int lcd_panel_parse_interface(struct json_parse_s *jsp, struct aml_lcd_dr
 		str = json_get_obj_str(jsp, parent, "init_off", NULL);
 		if (!str) {
 			LCDERR("not find mipi init_off\n");
-			free(nums);
 			free(mipi->dsi_init_on);
 			mipi->dsi_init_on = NULL;
 			return -1;
 		}
 		cnt_max = lcd_get_str_array_cnt(str);
+		if (cnt_max <= 0) {
+			LCDERR("mipi init_on error\n");
+			return -1;
+		}
 		nums_size = cnt_max * sizeof(unsigned int);
 		nums = (unsigned int *)malloc(nums_size);
 		if (!nums) {
@@ -2102,6 +2096,11 @@ static int lcd_panel_parse_interface(struct json_parse_s *jsp, struct aml_lcd_dr
 
 		memset(nums, 0, nums_size);
 		cnt = lcd_trans_str_array(str, nums, cnt_max);
+		if (cnt <= 0) {
+			LCDERR("mipi init_off error\n");
+			free(nums);
+			return -1;
+		}
 		mipi->dsi_init_off = (unsigned char *)malloc(cnt * sizeof(unsigned char));
 		if (!mipi->dsi_init_off) {
 			LCDERR("no memory to save init_off data\n");
@@ -2451,15 +2450,15 @@ static int lcd_config_load_from_ini_v2(struct aml_lcd_drv_s *pdrv, void *inip, v
 		LCDPR("%s: ctrl_flag=0x%x\n", __func__, phy_cfg->flag);
 
 	if (phy_cfg->flag & PHY_BIT_VSWING)
-		phy->vswing = lcd_ini_get_val(inip, psec, "phy_attr_0", 0);
+		phy->vswing = lcd_ini_get_val(inip, psec, "phy_attr_0", phy->vswing);
 	if (phy_cfg->flag & PHY_BIT_VCM)
-		phy->vcm = lcd_ini_get_val(inip, psec, "phy_attr_1", 0);
+		phy->vcm = lcd_ini_get_val(inip, psec, "phy_attr_1", phy->vcm);
 	if (phy_cfg->flag & PHY_BIT_REF_BIAS)
-		phy->ref_bias = lcd_ini_get_val(inip, psec, "phy_attr_2", 0);
+		phy->ref_bias = lcd_ini_get_val(inip, psec, "phy_attr_2", phy->ref_bias);
 	if (phy_cfg->flag & PHY_BIT_ODT)
-		phy->odt = lcd_ini_get_val(inip, psec, "phy_attr_3", 0);
+		phy->odt = lcd_ini_get_val(inip, psec, "phy_attr_3", phy->odt);
 	if (phy_cfg->flag & PHY_BIT_CV_MODE)
-		phy->cv_mode = lcd_ini_get_val(inip, psec, "phy_attr_4", 0);
+		phy->cv_mode = lcd_ini_get_val(inip, psec, "phy_attr_4", phy->cv_mode);
 	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
 		LCDPR("[%d]:%s: vswing=0x%x, vcm=0x%x, ref_bias=0x%x, odt=0x%x, cv_mode=%d\n",
 		      pdrv->index, __func__, phy->vswing, phy->vcm, phy->ref_bias,
@@ -2719,9 +2718,9 @@ static int lcd_config_load_from_ini(struct aml_lcd_drv_s *pdrv)
 	phy_cfg->act_phy = phy_cfg->phys[0];
 	lcd_phy_param_preset(pdrv);
 	lcd_lane_map_preset(pdrv);
-	phy->ss.freq = 255;
-	phy->ss.level = 255;
-	phy->ss.mode = 255;
+	phy->ss.freq = ptiming->ss_freq;
+	phy->ss.level = ptiming->ss_level;
+	phy->ss.mode = ptiming->ss_mode;
 
 	/* step 3: check power sequence */
 	ret = lcd_power_load_from_ini(pdrv, inip, psec);

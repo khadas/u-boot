@@ -55,6 +55,21 @@ struct panel_param_mem_s {
 
 static struct panel_param_mem_s panel_param_mem = {0, NULL, NULL, NULL, NULL};
 
+static char *panel_config_load_strs[] = {
+	[LCD_CONFIG_NONE] = "none",
+	[LCD_CONFIG_DTS] = "dts",
+	[LCD_CONFIG_UKEY] = "ukey",
+	[LCD_CONFIG_FILE] = "file"
+};
+
+const char *get_lcd_config_load(unsigned char type)
+{
+	if (type > LCD_CONFIG_FILE)
+		return panel_config_load_strs[LCD_CONFIG_NONE];
+
+	return panel_config_load_strs[type];
+}
+
 int lcd_get_str_array_cnt(const char *data_str)
 {
 	const char *p;

@@ -9,7 +9,9 @@
 #ifdef CONFIG_SECURE_POWER_CONTROL
 #include <asm/amlogic/arch/pwr_ctrl.h>
 #endif
-#include <amlogic/keyunify.h>
+#ifdef CONFIG_CPU_PM
+#include <amlogic/pm.h>
+#endif
 #include <amlogic/media/vout/aml_vout.h>
 #include <amlogic/media/vout/lcd/aml_lcd.h>
 #include <amlogic/media/vout/lcd/lcd_memory.h>
@@ -18,7 +20,6 @@
 #endif
 #include "lcd_reg.h"
 #include "lcd_common.h"
-// #include <amlogic/pm.h>
 #include "env.h"
 #include "command.h"
 
@@ -37,9 +38,11 @@ char *lcd_pm_name[LCD_MAX_DRV] = {"lcd_drv0_pm", "lcd_drv1_pm", "lcd_drv2_pm"};
 
 unsigned int lcd_prbs_freq = 0, lcd_prbs_performed = 0, lcd_prbs_err = 0;
 
-//static int aml_lcd_driver_suspend(void *pm_ops);
-//static int aml_lcd_driver_resume(void *pm_ops);
-//static int aml_lcd_driver_poweroff(void *pm_ops);
+#ifdef CONFIG_CPU_PM
+static int aml_lcd_driver_suspend(void *pm_ops);
+static int aml_lcd_driver_resume(void *pm_ops);
+static int aml_lcd_driver_poweroff(void *pm_ops);
+#endif
 
 static void lcd_update_ctrl_bootargs(struct aml_lcd_drv_s *pdrv);
 
@@ -529,7 +532,7 @@ static unsigned int lcd_get_drv_cnt_flag_from_bsp(void)
 static struct aml_lcd_drv_s *lcd_driver_add(int index)
 {
 	struct aml_lcd_drv_s *pdrv;
-#if 0
+#ifdef CONFIG_CPU_PM
 	struct dev_pm_ops *pm_ops = NULL;
 	char *ddr_resume = NULL;
 #endif
@@ -549,14 +552,14 @@ static struct aml_lcd_drv_s *lcd_driver_add(int index)
 			LCDERR("%s: Not enough memory\n", __func__);
 			return NULL;
 		}
-#if 0
+#ifdef CONFIG_CPU_PM
 		pm_ops = dev_register_pm(lcd_pm_name[index],
 					 &aml_lcd_driver_suspend,
 					 &aml_lcd_driver_resume,
 					 &aml_lcd_driver_poweroff);
 #endif
 	} else {
-#if 0
+#ifdef CONFIG_CPU_PM
 		pm_ops = lcd_driver[index]->dev_pm_ops;
 #endif
 	}
@@ -565,7 +568,7 @@ static struct aml_lcd_drv_s *lcd_driver_add(int index)
 	memset(pdrv, 0, sizeof(struct aml_lcd_drv_s));
 	pdrv->index = index;
 
-#if 0
+#ifdef CONFIG_CPU_PM
 	pdrv->dev_pm_ops = pm_ops;
 	ddr_resume = env_get("ddr_resume");
 	if (ddr_resume && ddr_resume[0] == '1')
@@ -598,7 +601,7 @@ static int lcd_driver_remove(int index)
 	if (!lcd_driver[index])
 		return 0;
 
-#if 0
+#ifdef CONFIG_CPU_PM
 	if (lcd_driver[index]->dev_pm_ops)
 		dev_unregister_pm(lcd_driver[index]->dev_pm_ops);
 #endif
@@ -874,7 +877,7 @@ int lcd_remove(void)
 
 	for (i = 0; i < LCD_MAX_DRV; i++) {
 		if (lcd_driver[i]) {
-#if 0
+#ifdef CONFIG_CPU_PM
 			if (lcd_driver[i]->dev_pm_ops)
 				dev_unregister_pm(lcd_driver[i]->dev_pm_ops);
 #endif
@@ -1397,9 +1400,9 @@ void aml_lcd_param_mem_dump(void)
 	panel_param_mem_dump();
 }
 
-int aml_lcd_driver_suspend(void *pm_ops)
+static int aml_lcd_driver_suspend(void *pm_ops)
 {
-#if 0
+#ifdef CONFIG_CPU_PM
 	int i = 0;
 	struct dev_pm_ops *pm = (struct dev_pm_ops *)pm_ops;
 	struct aml_lcd_drv_s *pdrv;
@@ -1421,9 +1424,9 @@ int aml_lcd_driver_suspend(void *pm_ops)
 	return 0;
 }
 
-int aml_lcd_driver_resume(void *pm_ops)
+static int aml_lcd_driver_resume(void *pm_ops)
 {
-#if 0
+#ifdef CONFIG_CPU_PM
 	int i = 0;
 	struct dev_pm_ops *pm = (struct dev_pm_ops *)pm_ops;
 	struct aml_lcd_drv_s *pdrv;
@@ -1445,7 +1448,7 @@ int aml_lcd_driver_resume(void *pm_ops)
 	return 0;
 }
 
-int aml_lcd_driver_poweroff(void *pm_ops)
+static int aml_lcd_driver_poweroff(void *pm_ops)
 {
 	aml_lcd_driver_suspend(pm_ops);
 

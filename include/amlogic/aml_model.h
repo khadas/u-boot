@@ -104,16 +104,6 @@ int handle_ini_set_exist_keys(void *inip, void *psec,
 void handle_ini_list_key_value(void *inip);
 void handle_ini_list_section(void *inip);
 
-#ifdef CONFIG_AML_LCD
-int set_panel_file_path(int index, const char *str);
-const char *get_panel_file_path(int index);
-void rm_panel_file_path(int index);
-void set_lcd_panel_file_type(int index, unsigned char type);
-unsigned char get_lcd_panel_file_type(int index);
-
-void aml_lcd_panel_dump(int index, const char *path);
-#endif
-
 #else
 static inline int model_set_panel_misc(struct panel_misc_s *misc_attr)
 {
@@ -206,6 +196,16 @@ void handle_ini_list_section(void *inip)
 {
 }
 
+#endif
+
+#ifdef CONFIG_AML_LCD
+int set_panel_file_path(int index, const char *str);
+const char *get_panel_file_path(int index);
+void rm_panel_file_path(int index);
+void set_lcd_panel_file_type(int index, unsigned char type);
+unsigned char get_lcd_panel_file_type(int index);
+
+void aml_lcd_panel_dump(int index, const char *path);
 #endif
 
 #endif /*_AML_MODEL_H*/
