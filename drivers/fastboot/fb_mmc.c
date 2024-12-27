@@ -582,6 +582,7 @@ void fastboot_mmc_flash_write(const char *cmd, void *download_buffer,
 {
 	struct blk_desc *dev_desc;
 	struct disk_partition info = {0};
+	int ret = 0;
 
 #ifdef CONFIG_FASTBOOT_MMC_BOOT_SUPPORT
 	if (strcmp(cmd, CONFIG_FASTBOOT_MMC_BOOT1_NAME) == 0) {
@@ -608,18 +609,15 @@ void fastboot_mmc_flash_write(const char *cmd, void *download_buffer,
 
 		printf("%s: updating MBR, Primary and Backup GPT(s)\n",
 		       __func__);
-		if (is_valid_gpt_buf(dev_desc, download_buffer)) {
-			printf("%s: invalid GPT - refusing to write to flash\n",
-			       __func__);
-			fastboot_fail("invalid GPT partition", response);
-			return;
-		}
-		if (write_mbr_and_gpt_partitions(dev_desc, download_buffer)) {
+		check_gpt_part(dev_desc, download_buffer);
+		ret = write_mbr_and_gpt_partitions(dev_desc, (u_char *)download_buffer);
+		if (ret) {
 			printf("%s: writing GPT partitions failed\n", __func__);
 			fastboot_fail("writing GPT partitions failed",
 				      response);
 			return;
 		}
+
 		part_init(dev_desc);
 		printf("........ success\n");
 		fastboot_okay(NULL, response);

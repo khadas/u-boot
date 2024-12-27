@@ -61,6 +61,7 @@ static void reboot_recovery(char *, char *);
 #ifdef CONFIG_FASTBOOT_WRITING_CMD
 #ifdef CONFIG_AMLOGIC_MODIFY
 static void fetch(char *, char *);
+static void oem_cmd(char *, char *);
 #if !CONFIG_IS_ENABLED(NO_FASTBOOT_FLASHING)
 static void flashing(char *, char *);
 #endif
@@ -101,6 +102,10 @@ static const struct {
 	[FASTBOOT_COMMAND_FETCH] =  {
 		.command = "fetch",
 		.dispatch = fetch
+	},
+	[FASTBOOT_COMMAND_OEM] = {
+		.command = "oem",
+		.dispatch = oem_cmd,
 	},
 #endif
 	[FASTBOOT_COMMAND_FLASH] =  {
@@ -537,6 +542,7 @@ static void __maybe_unused flash(char *cmd_parameter, char *response)
 		char *slot_name = NULL;
 		char partname[32] = {0};
 		int gpt_flag = -1;
+		gpt_header *gpt_h;
 
 		/*ret = update_boot_hdr_4_s7d_reva(fastboot_buf_addr, image_size, 0);
 		if (ret) {
@@ -574,56 +580,63 @@ static void __maybe_unused flash(char *cmd_parameter, char *response)
 			return;
 		}
 
-		if (is_valid_gpt_buf(dev_desc, fastboot_buf_addr + 0x3DFE00)) {
+		gpt_h = fastboot_buf_addr + 0x3DFE00 + (GPT_PRIMARY_PARTITION_TABLE_LBA *
+		       dev_desc->blksz);
+		if (le64_to_cpu(gpt_h->signature) != GPT_HEADER_SIGNATURE_UBOOT) {
 			printf("printf normal bootloader.img, no gpt partition table\n");
 		} else {
-			printf("find gpt partition table, update it\n"
-				"and write bootloader to boot0/boot1\n");
+			check_gpt_part(dev_desc, fastboot_buf_addr + 0x3DFE00);
+			if (is_valid_gpt_buf(dev_desc, fastboot_buf_addr + 0x3DFE00)) {
+				printf("invalid gpt\n");
+			} else {
+				printf("find gpt partition table, update it\n"
+					"and write bootloader to boot0/boot1\n");
 
-			erase_flag = check_gpt_part(dev_desc, fastboot_buf_addr + 0x3DFE00);
+				erase_flag = check_gpt_change(dev_desc, fastboot_buf_addr + 0x3DFE00);
 
-			if (erase_flag == 1) {
-				printf("partition changes, erase emmc\n");
-				//run_command("store erase.chip 0;", 0);
-				if (usb_burn_erase_data(0x3)) {
-					printf("partition erase failed!\n");
+				if (erase_flag != 0) {
+					printf("partition changes, erase emmc\n");
+					//run_command("store erase.chip 0;", 0);
+					if (usb_burn_erase_data(0x3)) {
+						printf("partition erase failed!\n");
+						return;
+					}
+				}
+
+				if (write_mbr_and_gpt_partitions(dev_desc, fastboot_buf_addr + 0x3DFE00)) {
+					printf("%s: writing GPT partitions failed\n", __func__);
+					fastboot_fail("writing GPT partitions failed", response);
 					return;
 				}
-			}
 
-			if (write_mbr_and_gpt_partitions(dev_desc, fastboot_buf_addr + 0x3DFE00)) {
-				printf("%s: writing GPT partitions failed\n", __func__);
-				fastboot_fail("writing GPT partitions failed", response);
-				return;
-			}
-
-			if (mmc_device_init(mmc) != 0) {
-				printf(" update gpt partition table fail\n");
-				fastboot_fail("fastboot update gpt partition fail", response);
-				return;
-			}
-			printf("%s: writing GPT partitions ok\n", __func__);
-
-			char *mem_addr;
-			void *addr = NULL;
-			int ret;
-
-			mem_addr = env_get("dtb_mem_addr");
-
-			if (mem_addr && erase_flag == 1) {
-				printf("partition changes, erase emmc\n");
-				//run_command("store erase.chip 0;", 0);
-				if (usb_burn_erase_data(0x3)) {
-					printf("partition erase failed!\n");
+				if (mmc_device_init(mmc) != 0) {
+					printf(" update gpt partition table fail\n");
+					fastboot_fail("fastboot update gpt partition fail", response);
 					return;
 				}
-				printf("write _aml_dtb\n");
-				addr = (void *)simple_strtoul(mem_addr, NULL, 16);
-				ret = dtb_write(addr);
-				if (ret)
-					printf("write _aml_dtb error\n");
-				else
-					printf("write _aml_dtb ok\n");
+				printf("%s: writing GPT partitions ok\n", __func__);
+
+				char *mem_addr;
+				void *addr = NULL;
+				int ret;
+
+				mem_addr = env_get("dtb_mem_addr");
+
+				if (mem_addr && erase_flag == 1) {
+					printf("partition changes, erase emmc\n");
+					//run_command("store erase.chip 0;", 0);
+					if (usb_burn_erase_data(0x3)) {
+						printf("partition erase failed!\n");
+						return;
+					}
+					printf("write _aml_dtb\n");
+					addr = (void *)simple_strtoul(mem_addr, NULL, 16);
+					ret = dtb_write(addr);
+					if (ret)
+						printf("write _aml_dtb error\n");
+					else
+						printf("write _aml_dtb ok\n");
+				}
 			}
 		}
 
@@ -1034,6 +1047,43 @@ static void fetch(char *cmd_parameter, char *response)
 	fastboot_readInfo.transferredBytes = 0;
 	fastboot_readInfo.totalBytes = read_size + strlen(str);
 	fastboot_response("DATA", response, "%12llx", read_size);
+}
+
+static void oem_cmd(char *cmd_parameter, char *response)
+{
+	char *cmd;
+	int i = 0, len = 0, j = 0;
+	char cmd_str[FASTBOOT_RESPONSE_LEN];
+
+	printf("oem cmd_parameter: %s\n", cmd_parameter);
+
+	if (IS_FEAT_BOOT_VERIFY()) {
+		printf("device is secure mode, can not run this cmd.\n");
+		fastboot_fail("secure boot device", response);
+		return;
+	}
+
+	if (check_lock() == 1) {
+		printf("device is locked, can not run this cmd.Please flashing unlock & flashing unlock_critical\n");
+		fastboot_fail("locked device", response);
+		return;
+	}
+
+	cmd = cmd_parameter;
+	strsep(&cmd, " ");
+	printf("To run cmd[%s]\n", cmd);
+
+	len = strlen(cmd);
+	for (i = 0; i < len; i++) {
+		if (cmd[i] != '\'')
+			cmd_str[j++] = cmd[i];
+	}
+	cmd_str[j] = '\0';
+	printf("cmd_str2: %s\n", cmd_str);
+
+	run_command(cmd_str, 0);
+
+	fastboot_okay(NULL, response);
 }
 
 static void set_active_cmd(char *cmd_parameter, char *response)

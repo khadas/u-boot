@@ -482,6 +482,7 @@ static int update_gpt(int flag)
 	int iRet = 0;
 	struct mmc *mmc = NULL;
 	struct blk_desc *dev_desc;
+	gpt_header *gpt_h;
 
 	if (store_get_type() == BOOT_EMMC)
 		mmc = find_mmc_device(1);
@@ -534,53 +535,62 @@ static int update_gpt(int flag)
 			goto exit;
 		}
 
-		if (is_valid_gpt_buf(dev_desc, buffer + 0x3DFE00)) {
+		gpt_h = (void *)buffer + 0x3DFE00 + (GPT_PRIMARY_PARTITION_TABLE_LBA *
+		       dev_desc->blksz);
+		if (le64_to_cpu(gpt_h->signature) != GPT_HEADER_SIGNATURE_UBOOT) {
 			printf("printf normal bootloader.img, no gpt partition table\n");
 			ret = -1;
 			goto exit;
 		} else {
-			erase_flag = check_gpt_change(dev_desc, buffer + 0x3DFE00);
-
-			if (erase_flag == 4 && has_boot_slot == 0) {
-				printf("null ab critical partition change, refused to upgrade\n");
+			check_gpt_part(dev_desc, buffer + 0x3DFE00);
+			if (is_valid_gpt_buf(dev_desc, buffer + 0x3DFE00)) {
+				printf("invalid gpt\n");
 				ret = -1;
 				goto exit;
-			} else if (has_boot_slot == 1 && (erase_flag == 3 || erase_flag == 4)) {
-				printf("Important partition changes, refused to upgrade\n");
-				ret = 1;
-				goto exit;
-			} else if (erase_flag == 0) {
-				printf("partition doesn't change, needn't update\n");
-				ret = -1;
-				goto exit;
-			}
+			} else {
+				erase_flag = check_gpt_change(dev_desc, buffer + 0x3DFE00);
 
-			if (flag == 1 || flag == 2) {
-				printf("update from dts to gpt, erase first\n");
-				erase_gpt_part_table(dev_desc);
-			}
+				if (erase_flag == 4 && has_boot_slot == 0) {
+					printf("null ab critical partition change, refused to upgrade\n");
+					ret = -1;
+					goto exit;
+				} else if (has_boot_slot == 1 && (erase_flag == 3 || erase_flag == 4)) {
+					printf("Important partition changes, refused to upgrade\n");
+					ret = 1;
+					goto exit;
+				} else if (erase_flag == 0) {
+					printf("partition doesn't change, needn't update\n");
+					ret = -1;
+					goto exit;
+				}
 
-			if (flag == 2) {
+				if (flag == 1 || flag == 2) {
+					printf("update from dts to gpt, erase first\n");
+					erase_gpt_part_table(dev_desc);
+				}
+
+				if (flag == 2) {
 #if CONFIG_IS_ENABLED(AML_UPDATE_ENV)
-				env_set("dts_to_gpt", "1");
-				run_command("update_env_part -p dts_to_gpt;", 0);
+					env_set("dts_to_gpt", "1");
+					run_command("update_env_part -p dts_to_gpt;", 0);
 #else
-				run_command("defenv_reserve;setenv dts_to_gpt 1;saveenv;", 0);
+					run_command("defenv_reserve;setenv dts_to_gpt 1;saveenv;", 0);
 #endif
-			}
+				}
 
-			if (write_mbr_and_gpt_partitions(dev_desc, buffer + 0x3DFE00)) {
-				printf("%s: writing GPT partitions failed\n", __func__);
-				ret = 1;
-				goto exit;
-			}
+				if (write_mbr_and_gpt_partitions(dev_desc, buffer + 0x3DFE00)) {
+					printf("%s: writing GPT partitions failed\n", __func__);
+					ret = 1;
+					goto exit;
+				}
 
-			if (mmc_device_init(mmc) != 0) {
-				printf(" update gpt partition table fail\n");
-				ret = 2;
-				goto exit;
+				if (mmc_device_init(mmc) != 0) {
+					printf(" update gpt partition table fail\n");
+					ret = 2;
+					goto exit;
+				}
+				printf("%s: writing GPT partitions ok\n", __func__);
 			}
-			printf("%s: writing GPT partitions ok\n", __func__);
 		}
 	}
 
