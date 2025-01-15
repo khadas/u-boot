@@ -35,10 +35,15 @@ int do_reset(struct cmd_tbl *cmdtp, int flag, int argc, char *const argv[])
 	puts ("resetting ...\n");
 	flush();
 
+#if	defined(CONFIG_AMLOGIC_MODIFY) && defined(CONFIG_AML_REBOOT)
+	run_command("reboot", 0);
+#else
+
 	disable_interrupts();
 
 	reset_misc();
 	reset_cpu();
+#endif
 
 	/*NOTREACHED*/
 	return 0;
