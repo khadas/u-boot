@@ -17,6 +17,7 @@
 #include <amlogic/partition_table.h>
 #include <amlogic/storage.h>
 #include <amlogic/emmc_partitions.h>
+#include <amlogic/aml_efuse.h>
 
 u32 kMaxDownloadSizeDefault = 0x8000000;
 u32 kMaxFetchSizeDefault = 0x8000000;
@@ -236,7 +237,7 @@ static void getvar_block_size(char *var_parameter, char *response)
 
 static void getvar_secure(char *var_parameter, char *response)
 {
-	if (check_lock())
+	if (IS_FEAT_BOOT_VERIFY())
 		fastboot_okay("yes", response);
 	else
 		fastboot_okay("no", response);
