@@ -3,9 +3,9 @@
  * Copyright (c) 2019 Amlogic, Inc. All rights reserved.
  */
 
-#include <common.h>
 #include <command.h>
 #include <amlogic/media/vpp/vpp.h>
+#include <vsprintf.h>
 
 static int do_vpp_pq(cmd_tbl_t *cmdtp, int flag, int argc, char *const argv[])
 {

@@ -4905,7 +4905,8 @@ void osd_init_hw_viux(u32 index)
 		osd_reg_write(hw_osd_reg_array[index].osd_ctrl_stat2, data32);
 
 		if (osd_get_chip_type() == MESON_CPU_MAJOR_ID_T3 ||
-			osd_get_chip_type() == MESON_CPU_MAJOR_ID_T5M)
+			osd_get_chip_type() == MESON_CPU_MAJOR_ID_T5M ||
+			osd_get_chip_type() == MESON_CPU_MAJOR_ID_T6W)
 			osd_hw.path_ctrl_independ = 1;
 
 		if (is_vpp1(index)) {
@@ -5022,12 +5023,7 @@ void osd_init_hw_viux(u32 index)
 	osd_hw.rotation_pandata[index].x_start = 0;
 	osd_hw.rotation_pandata[index].y_start = 0;
 
-	if (osd_get_chip_type() == MESON_CPU_MAJOR_ID_T7 ||
-	    osd_get_chip_type() == MESON_CPU_MAJOR_ID_T3 ||
-	    osd_get_chip_type() == MESON_CPU_MAJOR_ID_S5 ||
-	    osd_get_chip_type() == MESON_CPU_MAJOR_ID_T5M ||
-	    osd_get_chip_type() == MESON_CPU_MAJOR_ID_T3X ||
-	    osd_get_chip_type() == MESON_CPU_MAJOR_ID_S6)
+	if (osd_get_chip_type() == MESON_CPU_MAJOR_ID_T6W)
 		osd_hw.mif_linear = 1;
 }
 #else
@@ -5344,7 +5340,8 @@ void osd_init_hw(u32 index)
 		if (osd_hw.osd_ver == OSD_HIGH_ONE) {
 			data32 &= ~((0xfff << 20) | 0x3fff);
 			if (osd_get_chip_type() == MESON_CPU_MAJOR_ID_S1A ||
-				osd_get_chip_type() == MESON_CPU_MAJOR_ID_T6D) {
+				osd_get_chip_type() == MESON_CPU_MAJOR_ID_T6D ||
+				osd_get_chip_type() == MESON_CPU_MAJOR_ID_T6W) {
 				/*s1a vpp_fifo: 0x7ff*/
 				data32 |= (0x7ff << 20);
 				data32 |= (0x7ff + 1);
@@ -5527,17 +5524,8 @@ void osd_init_hw(u32 index)
 		osd_hw.shift_line = 1;
 	else
 		osd_hw.shift_line = 0;
-	if (osd_get_chip_type() == MESON_CPU_MAJOR_ID_T7 ||
-	    osd_get_chip_type() == MESON_CPU_MAJOR_ID_T3 ||
-	    osd_get_chip_type() == MESON_CPU_MAJOR_ID_S5 ||
-	    osd_get_chip_type() == MESON_CPU_MAJOR_ID_T5W ||
-	    osd_get_chip_type() == MESON_CPU_MAJOR_ID_T5M ||
-	    osd_get_chip_type() == MESON_CPU_MAJOR_ID_T3X ||
-	    osd_get_chip_type() == MESON_CPU_MAJOR_ID_C3 ||
-	    osd_get_chip_type() == MESON_CPU_MAJOR_ID_S7 ||
-	    osd_get_chip_type() == MESON_CPU_MAJOR_ID_S7D ||
-	    osd_get_chip_type() == MESON_CPU_MAJOR_ID_S6 ||
-	    osd_get_chip_type() == MESON_CPU_MAJOR_ID_T6D)
+	if (osd_get_chip_type() == MESON_CPU_MAJOR_ID_T6D ||
+	    osd_get_chip_type() == MESON_CPU_MAJOR_ID_T6W)
 		osd_hw.mif_linear = 1;
 
 	return;
