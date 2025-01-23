@@ -367,6 +367,8 @@ void lcd_lane_map_preset(struct aml_lcd_drv_s *pdrv)
 			lane_map0 = 0xfff43210;
 			lane_map1 = 0xffffffff;
 		}
+		if (pdrv->config.control.mipi_cfg.multi_port_cfg & BIT(0))
+			lane_map1 = lane_map0;
 		break;
 	case LCD_EDP:
 		lane_map0 = 0xfff43210;
@@ -446,6 +448,17 @@ static void lcd_lane_map_set(struct aml_lcd_drv_s *pdrv)
 		      pdrv->index, __func__, pdrv->config.phy_cfg.ch_swap0,
 		      pdrv->config.phy_cfg.ch_swap1);
 		break;
+	//case LCD_CHIP_T7: //when MIPI-DSI using dual-port, swap B to venc1
+	//	offset = pdrv->data->offset_venc_if[pdrv->index];
+	//	lcd_vcbus_write(P2P_CH_SWAP0 + offset, pdrv->config.phy_cfg.ch_swap0);
+	//	lcd_vcbus_write(P2P_CH_SWAP1 + offset, pdrv->config.phy_cfg.ch_swap1);
+	//	if (pdrv->config.basic.lcd_type == LCD_MIPI &&
+	//	    pdrv->config.control.mipi_cfg.multi_port_cfg & BIT(0)) {
+	//		offset = pdrv->data->offset_venc_if[1];
+	//		lcd_vcbus_write(P2P_CH_SWAP0 + offset, pdrv->config.phy_cfg.ch_swap0);
+	//		lcd_vcbus_write(P2P_CH_SWAP1 + offset, pdrv->config.phy_cfg.ch_swap1);
+	//	}
+	//	break;
 	default:
 		lcd_vcbus_write(P2P_CH_SWAP0 + offset, pdrv->config.phy_cfg.ch_swap0);
 		lcd_vcbus_write(P2P_CH_SWAP1 + offset, pdrv->config.phy_cfg.ch_swap1);
@@ -455,24 +468,33 @@ static void lcd_lane_map_set(struct aml_lcd_drv_s *pdrv)
 
 void lcd_mipi_dphy_set(struct aml_lcd_drv_s *pdrv, unsigned char on_off)
 {
-	unsigned int bit_lane_sel;
-
 	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
 		LCDPR("[%d]: %s\n", pdrv->index, __func__);
 
 	switch (pdrv->data->chip_type) {
+	//case LCD_CHIP_T7:
+	//	if (on_off == 0)
+	//		break;
+	//
+	//	if (pdrv->index == 0) {
+	//		if (pdrv->config.control.mipi_cfg.multi_port_cfg & BIT(0)) {
+	//			//Bit 5: reg_phy1_pll_sel
+	//			lcd_combo_dphy_setb(COMBO_DPHY_CNTL0, 0x1, 5, 1);
+	//			lcd_combo_dphy_setb(COMBO_DPHY_CNTL1, 0x0, 16, 10);
+	//		}
+	//
+	//		lcd_combo_dphy_setb(COMBO_DPHY_CNTL1, 0x0, 0, 10);
+	//	} else if (pdrv->index == 1) {
+	//		lcd_combo_dphy_setb(COMBO_DPHY_CNTL1, 0x0, 16, 10);
+	//	} else {
+	//		LCDERR("[%d]: %s: invalid drv_index\n", pdrv->index, __func__);
+	//		return;
+	//	}
+	//	lcd_lane_map_set(pdrv);
+	//	break;
 	case LCD_CHIP_TXHD2:
-		if (pdrv->index == 0) {
-			bit_lane_sel = 0;
-		} else if (pdrv->index == 1) {
-			bit_lane_sel = 16;
-		} else {
-			LCDERR("[%d]: %s: invalid drv_index\n", pdrv->index, __func__);
-			return;
-		}
 		if (on_off) {
-			// sel dphy lane
-			lcd_combo_dphy_setb(COMBO_DPHY_CNTL1, 0x0, bit_lane_sel, 10);
+			lcd_combo_dphy_setb(COMBO_DPHY_CNTL1, 0x0, 0, 10);
 			lcd_lane_map_set(pdrv);
 		}
 		break;
