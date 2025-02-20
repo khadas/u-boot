@@ -192,7 +192,9 @@ static int strcmp_l1(const char *s1, const char *s2)
 {
 	if (!s1 || !s2)
 		return -1;
-	return strncmp(s1, s2, min(strlen(s1), strlen(s2)));
+	if (strlen(s2) < strlen(s1))
+		return -2;
+	return strncmp(s1, s2, strlen(s1));
 }
 
 void dump_lock_info(LockData_t info)
