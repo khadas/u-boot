@@ -860,7 +860,7 @@ int mmc_gpt_read(void *source)
 	if (ret != size)
 		return -1;
 
-	if (is_valid_gpt_buf(dev_desc, (u_char *)source)) {
+	if (aml_is_valid_gpt_buf(dev_desc, (u_char *)source)) {
 		printf("%s: invalid GPT\n", __func__);
 		return 1;
 	}

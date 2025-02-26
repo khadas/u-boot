@@ -263,7 +263,6 @@ int fill_ept_by_gpt(struct mmc *mmc)
 	size_t efiname_len, dosname_len;
 	struct _iptbl *ept = NULL;
 	struct partitions *partitions = NULL;
-	int ret = 0;
 
 	if (!p_iptbl_ept)
 		return 1;
@@ -276,18 +275,16 @@ int fill_ept_by_gpt(struct mmc *mmc)
 		return 1;
 	}
 
+	if (resize_gpt(mmc))
+		printf("resize gpt failed\n");
+
 	ALLOC_CACHE_ALIGN_BUFFER_PAD(gpt_header, gpt_head, 1, dev_desc->blksz);
 
-	if (gpt_verify_headers(dev_desc, gpt_head, &gpt_pte) != 1) {
-		ret = gpt_repair_headers(dev_desc);
-		printf("Repaired Backup GPT %s\n", ret ? "failed" : "success");
-		if (ret)
-			return ret;
-	}
-
-	if (resize_gpt(mmc)) {
-		ret = 1;
-		goto _out;
+	if (gpt_verify_headers(dev_desc, gpt_head, &gpt_pte)) {
+		if (gpt_repair_headers(dev_desc))
+			printf("Repaired GPT failed\n");
+		if (gpt_verify_headers(dev_desc, gpt_head, &gpt_pte))
+			return 1;
 	}
 
 	for (i = 0; i < le32_to_cpu(gpt_head->num_partition_entries); i++) {
@@ -331,9 +328,8 @@ int fill_ept_by_gpt(struct mmc *mmc)
 		}
 	}
 	ept->count = i;
-_out:
 	free(gpt_pte);
-	return ret;
+	return 0;
 }
 
 /*
@@ -1499,6 +1495,99 @@ void __attribute__((unused)) _update_part_tbl(struct partitions *p, int count)
 		}
 		i++;
 	}
+}
+
+static int aml_validate_gpt_header(gpt_header *gpt_h, lbaint_t lba, lbaint_t lastlba)
+{
+	u32 crc32_backup = 0;
+	u32 calc_crc32;
+
+	/* Check the GPT header signature */
+	if (le64_to_cpu(gpt_h->signature) != GPT_HEADER_SIGNATURE_UBOOT) {
+		log_debug("%s signature is wrong: %#llX != %#llX\n",
+			  "GUID Partition Table Header",
+			  le64_to_cpu(gpt_h->signature),
+			  GPT_HEADER_SIGNATURE_UBOOT);
+		return -1;
+	}
+
+	/* Check the GUID Partition Table CRC */
+	memcpy(&crc32_backup, &gpt_h->header_crc32, sizeof(crc32_backup));
+	memset(&gpt_h->header_crc32, 0, sizeof(gpt_h->header_crc32));
+
+	calc_crc32 = crc32(0, (const unsigned char *)gpt_h, le32_to_cpu(gpt_h->header_size));
+
+	memcpy(&gpt_h->header_crc32, &crc32_backup, sizeof(crc32_backup));
+
+	if (calc_crc32 != le32_to_cpu(crc32_backup)) {
+		log_debug("%s: CRC is wrong: %#x != %#x\n",
+			  "GUID Partition Table Header",
+			  le32_to_cpu(crc32_backup), calc_crc32);
+		return -1;
+	}
+
+	/*
+	 * Check that the my_lba entry points to the LBA that contains the GPT
+	 */
+	if (le64_to_cpu(gpt_h->my_lba) != lba) {
+		log_debug("GPT: my_lba incorrect: %llX != " LBAF "\n",
+			  le64_to_cpu(gpt_h->my_lba), lba);
+		return -1;
+	}
+
+	/*
+	 * Check that the first_usable_lba and that the last_usable_lba are
+	 * within the disk.
+	 */
+	if (le64_to_cpu(gpt_h->first_usable_lba) > lastlba) {
+		log_debug("GPT: first_usable_lba incorrect: %llX > " LBAF "\n",
+			  le64_to_cpu(gpt_h->first_usable_lba), lastlba);
+		return -1;
+	}
+
+	debug("GPT: first_usable_lba: %llX last_usable_lba: %llX last lba: "
+	      LBAF "\n", le64_to_cpu(gpt_h->first_usable_lba),
+	      le64_to_cpu(gpt_h->last_usable_lba), lastlba);
+
+	return 0;
+}
+
+static int aml_validate_gpt_entries(gpt_header *gpt_h, gpt_entry *gpt_e)
+{
+	u32 calc_crc32;
+
+	/* Check the GUID Partition Table Entry Array CRC */
+	calc_crc32 = crc32(0, (const unsigned char *)gpt_e,
+			   le32_to_cpu(gpt_h->num_partition_entries) *
+			   le32_to_cpu(gpt_h->sizeof_partition_entry));
+
+	if (calc_crc32 != le32_to_cpu(gpt_h->partition_entry_array_crc32)) {
+		log_debug("%s: %#x != %#x\n",
+			  "GUID Partition Table Entry Array CRC is wrong",
+			  le32_to_cpu(gpt_h->partition_entry_array_crc32),
+			  calc_crc32);
+		return -1;
+	}
+
+	return 0;
+}
+
+int aml_is_valid_gpt_buf(struct blk_desc *desc, void *buf)
+{
+	gpt_header *gpt_h;
+	gpt_entry *gpt_e;
+
+	/* determine start of GPT Header in the buffer */
+	gpt_h = buf + (GPT_PRIMARY_PARTITION_TABLE_LBA * desc->blksz);
+	if (aml_validate_gpt_header(gpt_h, GPT_PRIMARY_PARTITION_TABLE_LBA, desc->lba))
+		return -1;
+
+	/* determine start of GPT Entries in the buffer */
+	gpt_e = buf + (le64_to_cpu(gpt_h->partition_entry_lba) * desc->blksz);
+	if (aml_validate_gpt_entries(gpt_h, gpt_e))
+		return -1;
+
+	return 0;
 }
 
 int resize_gpt(struct mmc *mmc)
