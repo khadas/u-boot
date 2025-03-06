@@ -816,7 +816,7 @@ static bool _read_in_bootconfig(struct andr_vnd_boot_img_hdr *boot_info, uint32_
 static ulong android_image_get_comp_v3(const boot_img_hdr_v3_t *os_hdr)
 {
 	int i;
-	unsigned char *src = (unsigned char *)os_hdr + sizeof(boot_img_hdr_v3_t);
+	unsigned char *src = (unsigned char *)os_hdr + BOOT_IMG_V3_HDR_SIZE;
 
 	for (i = 0;i< ARRAY_SIZE(arrComp);++i)
 	{
