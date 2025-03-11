@@ -236,9 +236,6 @@ static void lcd_venc_set_tcon(struct aml_lcd_drv_s *pdrv)
 		 *	  (1 << LCD_TCON_HS_SEL))));
 		 */
 		break;
-	case LCD_EDP:
-		lcd_vcbus_setb(reg_pol_ctrl, 1, 0, 1);
-		break;
 	default:
 		break;
 	}

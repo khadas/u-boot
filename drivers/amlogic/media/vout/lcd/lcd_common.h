@@ -153,7 +153,6 @@ void lcd_vbyone_bit_rate_config(struct aml_lcd_drv_s *pdrv);
 void lcd_mlvds_bit_rate_config(struct aml_lcd_drv_s *pdrv);
 void lcd_p2p_bit_rate_config(struct aml_lcd_drv_s *pdrv);
 void lcd_mipi_dsi_bit_rate_config(struct aml_lcd_drv_s *pdrv);
-void lcd_edp_bit_rate_config(struct aml_lcd_drv_s *pdrv);
 struct lcd_detail_timing_s *lcd_timing_alloc(struct aml_lcd_drv_s *pdrv);
 void lcd_timing_free_last(struct aml_lcd_drv_s *pdrv);
 struct phy_attr_s *lcd_phy_alloc(struct aml_lcd_drv_s *pdrv);
@@ -246,7 +245,6 @@ void lcd_lane_map_preset(struct aml_lcd_drv_s *pdrv);
 void lcd_lane_map_update(struct aml_lcd_drv_s *pdrv);
 int lcd_lane_sel_get(struct aml_lcd_drv_s *pdrv, struct phy_config_s *phy_cfg);
 void lcd_mipi_dphy_set(struct aml_lcd_drv_s *pdrv, unsigned char on_off);
-void lcd_edp_dphy_set(struct aml_lcd_drv_s *pdrv, unsigned char on_off);
 void lcd_lvds_dphy_set(struct aml_lcd_drv_s *pdrv, unsigned char on_off);
 void lcd_vbyone_dphy_set(struct aml_lcd_drv_s *pdrv, unsigned char on_off);
 #ifdef CONFIG_AML_LCD_TCON
@@ -255,31 +253,9 @@ void lcd_p2p_dphy_set(struct aml_lcd_drv_s *pdrv, unsigned char on_off);
 #endif
 void lcd_dphy_reg_print(struct aml_lcd_drv_s *pdrv);
 
-/* lcd lvds*/
-void lcd_lvds_enable(struct aml_lcd_drv_s *pdrv);
-void lcd_lvds_disable(struct aml_lcd_drv_s *pdrv);
-
-/* lcd vbyone*/
-void lcd_vbyone_enable(struct aml_lcd_drv_s *pdrv);
-void lcd_vbyone_disable(struct aml_lcd_drv_s *pdrv);
-void lcd_vbyone_sw_reset(struct aml_lcd_drv_s *pdrv);
-void lcd_vbyone_wait_timing_stable(struct aml_lcd_drv_s *pdrv);
-void lcd_vbyone_cdr_training_hold(struct aml_lcd_drv_s *pdrv, int flag);
-void lcd_vbyone_wait_hpd(struct aml_lcd_drv_s *pdrv);
-void lcd_vbyone_wait_stable(struct aml_lcd_drv_s *pdrv);
-void lcd_vbyone_hw_filter(struct aml_lcd_drv_s *pdrv, int flag);
-
-/* lcd tcon */
-#ifdef CONFIG_AML_LCD_TCON
-void lcd_tcon_info_print(struct aml_lcd_drv_s *pdrv);
-int lcd_tcon_top_init(struct aml_lcd_drv_s *pdrv);
-int lcd_tcon_enable(struct aml_lcd_drv_s *pdrv);
-void lcd_tcon_disable(struct aml_lcd_drv_s *pdrv);
-void lcd_tcon_global_reset(struct aml_lcd_drv_s *pdrv);
-void lcd_tcon_dbg_check(struct aml_lcd_drv_s *pdrv, struct lcd_detail_timing_s *ptiming);
-int lcd_tcon_probe(char *dt_addr, struct aml_lcd_drv_s *pdrv, int load_id);
-int lcd_tcon_is_dccd_flow(void);
-#endif
+void lcd_connector_driver_init_pre(struct aml_lcd_drv_s *pdrv);
+void lcd_connector_driver_init(struct aml_lcd_drv_s *pdrv);
+void lcd_connector_driver_disable(struct aml_lcd_drv_s *pdrv);
 
 /* lcd gpio */
 int lcd_gpio_name_map_num(const char *name);
@@ -290,41 +266,14 @@ unsigned int lcd_gpio_input_get(int gpio);
 int lcd_debug_info_len(int num);
 void lcd_info_print(struct aml_lcd_drv_s *pdrv);
 void lcd_reg_print(struct aml_lcd_drv_s *pdrv);
-void lcd_vbyone_rst(struct aml_lcd_drv_s *pdrv);
-int lcd_vbyone_cdr(struct aml_lcd_drv_s *pdrv);
-int lcd_vbyone_lock(struct aml_lcd_drv_s *pdrv);
 void lcd_debug_probe(struct aml_lcd_drv_s *pdrv);
 
 char *get_current_env_connector(unsigned char cnt_idx);
 void sprintf_lcd_connector(char *buf, unsigned char lcd_idx, unsigned char lcd_type);
 
 /* lcd driver */
-#ifdef CONFIG_AML_LCD_TV
 int lcd_mode_tv_init(struct aml_lcd_drv_s *pdrv);
-#endif
-
-#ifdef CONFIG_AML_LCD_TABLET
 int lcd_mode_tablet_init(struct aml_lcd_drv_s *pdrv);
-/* @dsi_common.c */
-void lcd_dsi_init_table_load_dts(char *dtaddr, int offset, struct dsi_config_s *dconf);
-void lcd_dsi_init_table_load_bsp(struct dsi_config_s *dconf);
-void lcd_dsi_tx_ctrl(struct aml_lcd_drv_s *pdrv, unsigned char en);
-unsigned long long lcd_dsi_get_min_bitrate(struct aml_lcd_drv_s *pdrv);
-/* @dsi_debug.c */
-void lcd_dsi_info_print(struct lcd_config_s *pconf);
-void lcd_dsi_set_operation_mode(struct aml_lcd_drv_s *pdrv, unsigned char op_mode);
-void lcd_dsi_dphy_test(struct aml_lcd_drv_s *pdrv, unsigned char test_item);
-void lcd_dsi_write_cmd(struct aml_lcd_drv_s *pdrv, unsigned char *payload);
-unsigned char lcd_dsi_read(struct aml_lcd_drv_s *pdrv,
-			unsigned char *payload, unsigned char *rd_data, unsigned char rd_byte_len);
-/* @dsi_addons/dsi_check_panel.c */
-int mipi_dsi_check_state(struct aml_lcd_drv_s *pdrv, unsigned char reg, unsigned char cnt);
-
-/* @lcd_eDP.c */
-void dptx_DPCD_dump(struct aml_lcd_drv_s *pdrv);
-int eDP_debug_test(struct aml_lcd_drv_s *pdrv, char *str, int num);
-void edp_tx_ctrl(struct aml_lcd_drv_s *pdrv, int flag);
-#endif
 
 void lcd_wait_vsync(struct aml_lcd_drv_s *pdrv);
 

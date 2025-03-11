@@ -11,6 +11,7 @@
 #include "lcd_clk_ctrl.h"
 #include "lcd_clk_utils.h"
 #include <asm/amlogic/arch/timer.h>
+#include "../connectors/lcd_connector.h"
 
 #if defined(CONFIG_MESON_T6D) || defined(CONFIG_MESON_T6W)
 static unsigned int tcon_div[][3] = {

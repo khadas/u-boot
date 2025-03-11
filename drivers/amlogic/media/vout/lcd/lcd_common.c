@@ -599,11 +599,6 @@ void lcd_mipi_dsi_bit_rate_config(struct aml_lcd_drv_s *pdrv)
 	// none
 }
 
-void lcd_edp_bit_rate_config(struct aml_lcd_drv_s *pdrv)
-{
-	//todo
-}
-
 struct lcd_detail_timing_s *lcd_timing_alloc(struct aml_lcd_drv_s *pdrv)
 {
 	int n;

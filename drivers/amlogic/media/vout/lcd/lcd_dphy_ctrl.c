@@ -503,52 +503,6 @@ void lcd_mipi_dphy_set(struct aml_lcd_drv_s *pdrv, unsigned char on_off)
 	}
 }
 
-void lcd_edp_dphy_set(struct aml_lcd_drv_s *pdrv, unsigned char on_off)
-{
-	unsigned int reg_dphy_tx_ctrl0, reg_dphy_tx_ctrl1;
-	unsigned int bit_data_in_lvds, bit_data_in_edp, bit_lane_sel;
-
-	if (pdrv->index == 0) {
-		reg_dphy_tx_ctrl0 = COMBO_DPHY_EDP_LVDS_TX_PHY0_CNTL0;
-		reg_dphy_tx_ctrl1 = COMBO_DPHY_EDP_LVDS_TX_PHY0_CNTL1;
-		bit_data_in_lvds = 0;
-		bit_data_in_edp = 1;
-		bit_lane_sel = 0;
-	} else if (pdrv->index == 1) {
-		reg_dphy_tx_ctrl0 = COMBO_DPHY_EDP_LVDS_TX_PHY1_CNTL0;
-		reg_dphy_tx_ctrl1 = COMBO_DPHY_EDP_LVDS_TX_PHY1_CNTL1;
-		bit_data_in_lvds = 2;
-		bit_data_in_edp = 3;
-		bit_lane_sel = 16;
-	} else {
-		LCDERR("[%d]: %s: invalid drv_index\n", pdrv->index, __func__);
-		return;
-	}
-
-	if (on_off) {
-		// sel dphy data_in
-		lcd_combo_dphy_setb(COMBO_DPHY_CNTL0, 0, bit_data_in_lvds, 1);
-		lcd_combo_dphy_setb(COMBO_DPHY_CNTL0, 1, bit_data_in_edp, 1);
-		// sel dphy lane
-		lcd_combo_dphy_setb(COMBO_DPHY_CNTL1, 0x155, bit_lane_sel, 10);
-		// sel edp fifo clkdiv 20, enable lane
-		lcd_combo_dphy_write(reg_dphy_tx_ctrl0, ((0x4 << 5) | (0x1f << 16)));
-		// fifo enable
-		lcd_combo_dphy_setb(reg_dphy_tx_ctrl1, 1, 6, 10);
-		// fifo wr enable
-		lcd_combo_dphy_setb(reg_dphy_tx_ctrl1, 1, 7, 10);
-
-		lcd_lane_map_set(pdrv);
-	} else {
-		// fifo wr disable
-		lcd_combo_dphy_setb(reg_dphy_tx_ctrl1, 0, 7, 10);
-		// fifo disable
-		lcd_combo_dphy_setb(reg_dphy_tx_ctrl1, 0, 6, 10);
-		// lane disable
-		lcd_combo_dphy_setb(reg_dphy_tx_ctrl0, 0, 16, 8);
-	}
-}
-
 void lcd_lvds_dphy_set(struct aml_lcd_drv_s *pdrv, unsigned char on_off)
 {
 	unsigned int reg_dphy_tx_ctrl0, reg_dphy_tx_ctrl1;

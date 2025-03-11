@@ -77,8 +77,6 @@ void lcd_clk_frac_generate(struct aml_lcd_drv_s *pdrv)
 	case LCD_MIPI:
 		lcd_mipi_dsi_bit_rate_config(pdrv);
 		break;
-	case LCD_EDP:
-		lcd_edp_bit_rate_config(pdrv);
 	default:
 		break;
 	}
@@ -168,8 +166,6 @@ void lcd_clk_generate_parameter(struct aml_lcd_drv_s *pdrv)
 	case LCD_MIPI:
 		lcd_mipi_dsi_bit_rate_config(pdrv);
 		break;
-	case LCD_EDP:
-		lcd_edp_bit_rate_config(pdrv);
 	default:
 		break;
 	}
@@ -383,12 +379,12 @@ static int lcd_clk_config_chip_init(struct aml_lcd_drv_s *pdrv, struct lcd_clk_c
 		lcd_clk_config_chip_init_s6(pdrv, cconf);
 		break;
 #endif
-#if (IS_ENABLED(CONFIG_MESON_T6D))
+#ifdef CONFIG_MESON_T6D
 	case LCD_CHIP_T6D:
 		lcd_clk_config_chip_init_t6d(pdrv, cconf);
 		break;
 #endif
-#if (IS_ENABLED(CONFIG_MESON_T6W))
+#ifdef CONFIG_MESON_T6W
 	case LCD_CHIP_T6W:
 		lcd_clk_config_chip_init_t6d(pdrv, cconf);
 		break;

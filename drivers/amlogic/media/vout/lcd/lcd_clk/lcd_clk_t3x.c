@@ -10,6 +10,7 @@
 #include "lcd_clk_config.h"
 #include "lcd_clk_ctrl.h"
 #include "lcd_clk_utils.h"
+#include "../connectors/lcd_connector.h"
 
 #ifdef CONFIG_MESON_T3X
 static void lcd_pll_ss_enable(struct aml_lcd_drv_s *pdrv, int status)
