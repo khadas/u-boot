@@ -1716,7 +1716,7 @@ static int lcd_panel_parse_timing(struct json_parse_s *jsp, struct aml_lcd_drv_s
 		return -1;
 	}
 	tims->ppc      = json_get_obj_u32(jsp, parent, "ppc_mode", 1);
-	tims->clk_mode = json_get_obj_u32(jsp, parent, "clk_mode", LCD_CLK_MODE_DEPENDENCE);
+	tims->clk_mode = json_get_obj_u32(jsp, parent, "clk_mode", LCD_BIT_RATE_FIXED);
 	tims->pll_flag = json_get_obj_u32(jsp, parent, "pll_flag", 1);
 
 	parent         = json_get_object_child(jsp, parent, "pre_de");
