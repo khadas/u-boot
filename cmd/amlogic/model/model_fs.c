@@ -188,24 +188,25 @@ int model_read_file(const char *file_path, unsigned char *data_buf, int buf_size
 unsigned char *model_read_file_to_buffer(const char *file_path, int *buf_size)
 {
 	unsigned char *tmp_buf = NULL;
-	int rd_size = 0, file_size = 0;
+	int rd_size = 0, file_size = 0, new_size = 0;
 
 	file_size = model_get_file_size(file_path);
 	if (file_size <= 0)
 		return NULL;
 
-	tmp_buf = (unsigned char *)malloc(file_size);
+	new_size = file_size + 8; //avoid last char not '\0' issue
+	tmp_buf = (unsigned char *)malloc(new_size);
 	if (!tmp_buf)
 		return NULL;
-	memset(tmp_buf, 0, file_size);
+	memset(tmp_buf, 0, new_size);
 
 	rd_size = model_read_file(file_path, tmp_buf, file_size);
 	if (rd_size <= 0 || rd_size > file_size) {
-		memset(tmp_buf, 0, file_size);
+		memset(tmp_buf, 0, new_size);
 		free(tmp_buf);
 		return NULL;
 	}
 
-	*buf_size = file_size;
+	*buf_size = new_size;
 	return tmp_buf;
 }
