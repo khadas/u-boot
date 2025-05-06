@@ -50,7 +50,7 @@ uint64_t bl31_storage_ops3(uint64_t function_id, uint64_t arg1, uint32_t arg2)
 static uint64_t bl31_storage_write(uint8_t *keyname, uint8_t *keybuf,
 				uint32_t keylen, uint32_t keyattr)
 {
-	uint32_t *input = (uint32_t *)storage_share_in_base;
+	uint32_t *input = (uint32_t *)(uintptr_t)storage_share_in_base;
 	uint8_t *data;
 	uint32_t namelen;
 #if CONFIG_AML_FLUSH_CACHE
@@ -77,8 +77,8 @@ static uint64_t bl31_storage_write(uint8_t *keyname, uint8_t *keybuf,
 static uint64_t bl31_storage_read(uint8_t *keyname, uint8_t *keybuf,
 				uint32_t keylen, uint32_t *readlen)
 {
-	uint32_t *input = (uint32_t *)storage_share_in_base;
-	uint32_t *output = (uint32_t *)storage_share_out_base;
+	uint32_t *input = (uint32_t *)(uintptr_t)storage_share_in_base;
+	uint32_t *output = (uint32_t *)(uintptr_t)storage_share_out_base;
 	uint32_t namelen;
 	uint8_t *name, *buf;
 	uint64_t ret;
@@ -106,8 +106,8 @@ static uint64_t bl31_storage_read(uint8_t *keyname, uint8_t *keybuf,
 
 static uint64_t bl31_storage_query(uint8_t *keyname, uint32_t *retval)
 {
-	uint32_t *input = (uint32_t *)storage_share_in_base;
-	uint32_t *output = (uint32_t *)storage_share_out_base;
+	uint32_t *input = (uint32_t *)(uintptr_t)storage_share_in_base;
+	uint32_t *output = (uint32_t *)(uintptr_t)storage_share_out_base;
 	uint32_t namelen;
 	uint8_t *name;
 	uint64_t ret;
@@ -131,8 +131,8 @@ static uint64_t bl31_storage_query(uint8_t *keyname, uint32_t *retval)
 
 static uint64_t bl31_storage_status(uint8_t *keyname, uint32_t *retval)
 {
-	uint32_t *input = (uint32_t *)storage_share_in_base;
-	uint32_t *output = (uint32_t *)storage_share_out_base;
+	uint32_t *input = (uint32_t *)(uintptr_t)storage_share_in_base;
+	uint32_t *output = (uint32_t *)(uintptr_t)storage_share_out_base;
 	uint32_t namelen;
 	uint8_t *name;
 	uint64_t ret;
@@ -155,8 +155,8 @@ static uint64_t bl31_storage_status(uint8_t *keyname, uint32_t *retval)
 }
 static uint64_t bl31_storage_tell(uint8_t *keyname, uint32_t *retval)
 {
-	uint32_t *input = (uint32_t *)storage_share_in_base;
-	uint32_t *output = (uint32_t *)storage_share_out_base;
+	uint32_t *input = (uint32_t *)(uintptr_t)storage_share_in_base;
+	uint32_t *output = (uint32_t *)(uintptr_t)storage_share_out_base;
 	uint32_t namelen;
 	uint8_t *name;
 	uint64_t ret;
@@ -180,8 +180,8 @@ static uint64_t bl31_storage_tell(uint8_t *keyname, uint32_t *retval)
 
 static uint64_t bl31_storage_verify(uint8_t *keyname, uint8_t *hashbuf)
 {
-	uint32_t *input = (uint32_t *)storage_share_in_base;
-	uint32_t *output = (uint32_t *)storage_share_out_base;
+	uint32_t *input = (uint32_t *)(uintptr_t)storage_share_in_base;
+	uint32_t *output = (uint32_t *)(uintptr_t)storage_share_out_base;
 	uint32_t namelen;
 	uint8_t *name;
 	uint64_t ret;
@@ -207,7 +207,7 @@ static uint64_t bl31_storage_verify(uint8_t *keyname, uint8_t *hashbuf)
 static uint64_t bl31_storage_list(uint8_t *listbuf,
 	uint32_t outlen, uint32_t *readlen)
 {
-	uint32_t *output = (uint32_t *)storage_share_out_base;
+	uint32_t *output = (uint32_t *)(uintptr_t)storage_share_out_base;
 	uint64_t ret;
 
 	ret = bl31_storage_ops(SECURITY_KEY_LIST);
@@ -223,7 +223,7 @@ static uint64_t bl31_storage_list(uint8_t *listbuf,
 
 static uint64_t bl31_storage_remove(uint8_t *keyname)
 {
-	uint32_t *input = (uint32_t *)storage_share_in_base;
+	uint32_t *input = (uint32_t *)(uintptr_t)storage_share_in_base;
 	uint32_t namelen;
 	uint8_t *name;
 #if CONFIG_AML_FLUSH_CACHE
@@ -278,7 +278,7 @@ void *secure_storage_getbuffer(uint32_t *size)
 			storage_share_block_size =
 				bl31_storage_ops(GET_SHARE_STORAGE_BLOCK_SIZE);
 		*size = (uint32_t)storage_share_block_size;
-		return (void *)storage_share_block_base;
+		return (void *)(uintptr_t)storage_share_block_base;
 	}
 	else {
 		*size = 0;

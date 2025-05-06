@@ -360,9 +360,9 @@ int key_unify_read(const char *keyname, void* keydata, const unsigned bufLen)
         return __LINE__;
     }
 
-    const ssize_t keySz = theDevOps->pGetSize(keyname);
+    const u32 keySz = theDevOps->pGetSize(keyname);
     if (keySz > bufLen && bufLen) {
-        KM_ERR("keySz[%lu] > bufLen[%d]\n", keySz, bufLen);
+        KM_ERR("keySz[%u] > bufLen[%d]\n", keySz, bufLen);
         return __LINE__;
     }
 

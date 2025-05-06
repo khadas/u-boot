@@ -7,7 +7,7 @@
 #ifndef _ZIRCON_ABR_H_
 #define _ZIRCON_ABR_H_
 
-#include <common.h>
+//#include <common.h>
 #include <amlogic/image_check.h>
 #include <libabr/libabr.h>
 #include <zircon/image.h>

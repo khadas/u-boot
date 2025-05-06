@@ -3,7 +3,7 @@
  * Copyright (c) 2019 Amlogic, Inc. All rights reserved.
  */
 
-#include <common.h>
+//#include <common.h>
 #include <asm/io.h>
 #include <asm/byteorder.h>
 #include <amlogic/media/vout/aml_vout.h>

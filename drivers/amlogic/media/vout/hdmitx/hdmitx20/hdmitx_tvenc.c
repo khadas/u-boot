@@ -3,7 +3,7 @@
  * Copyright (c) 2019 Amlogic, Inc. All rights reserved.
  */
 
-#include <common.h>
+//#include <common.h>
 #include <amlogic/media/vout/hdmitx/hdmitx.h>
 #include "hdmitx_drv.h"
 

@@ -641,7 +641,7 @@ static int do_fdt_overlay(void)
 
 	/* android_dt_print_contents(dtbo_mem_addr); */
 	dtbo_num = fdt32_to_cpu((
-		(const struct dt_table_header *)dtbo_mem_addr)->dt_entry_count);
+		(const struct dt_table_header *)(uintptr_t)dtbo_mem_addr)->dt_entry_count);
 	pr_info("find %d dtbos\n", dtbo_num);
 
 	dtbo_idx = env_get("androidboot.dtbo_idx");
@@ -673,7 +673,7 @@ static int do_fdt_overlay(void)
 		}
 	}
 
-	free((void *)dtbo_mem_addr);
+	free((void *)(uintptr_t)dtbo_mem_addr);
 	return 0;
 }
 #endif
@@ -1229,7 +1229,6 @@ int bootm_run_states(struct bootm_info *bmi, int states)
 		else if (ret == BOOTM_ERR_OVERLAP)
 			ret = 0;
 	}
-
 	/* Check reserved memory region */
 #ifdef CONFIG_CMD_RSVMEM
 	ret = run_command("rsvmem check", 0);
@@ -1238,7 +1237,6 @@ int bootm_run_states(struct bootm_info *bmi, int states)
 		return ret;
 	}
 #endif
-
 	/* memtag region protect */
 #ifdef CONFIG_CMD_MEMTAG
 	run_command("memtag check", 0);

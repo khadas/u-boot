@@ -78,7 +78,9 @@ ifndef CONFIG_$(PHASE_)SYSRESET
 obj-y	+= reset.o
 endif
 
+ifdef CONFIG_ARM64
 obj-$(CONFIG_KALLSYMS) += stacktrace_64.o
+endif
 
 obj-y	+= cache.o
 obj-$(CONFIG_SYS_ARM_CACHE_CP15)	+= cache-cp15.o

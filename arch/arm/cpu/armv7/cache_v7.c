@@ -202,6 +202,14 @@ void invalidate_icache_all(void)
 }
 #endif
 
+#if CONFIG_IS_ENABLED(AMLOGIC_MODIFY)
+void __weak enable_caches(void)
+{
+	icache_enable();
+	dcache_enable();
+}
+#endif
+
 /*  Stub implementations for outer cache operations */
 __weak void v7_outer_cache_enable(void) {}
 __weak void v7_outer_cache_disable(void) {}

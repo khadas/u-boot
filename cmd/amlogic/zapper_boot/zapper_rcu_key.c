@@ -1,6 +1,6 @@
 //#include <stdio.h>
 #include <asm/io.h>
-#include <common.h>
+//#include <common.h>
 #include <command.h>
 #include <vsprintf.h>
 #include <amlogic/zapper_boot.h>

@@ -5,7 +5,7 @@
 
 #ifndef __USB_BOOT_H__
 #define __USB_BOOT_H__
-#include <common.h>
+//#include <common.h>
 
 /* ISO C Standard Definitions */
 typedef unsigned   char    u8_t;

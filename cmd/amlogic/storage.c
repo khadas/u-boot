@@ -631,7 +631,7 @@ static int do_store_erase(cmd_tbl_t *cmdtp,
 {
 	struct storage_t *store = store_get_current();
 	unsigned long offset;
-	size_t size = 0;
+	u32 size = 0;
 	char *name = NULL;
 	char *s;
 	int erase_flag = 0, ret;
@@ -677,7 +677,7 @@ static int do_store_erase(cmd_tbl_t *cmdtp,
 		if (unlikely(argc != 5))
 			return CMD_RET_USAGE;
 
-		size = (size_t)simple_strtoul(argv[argc - 1], NULL, 16);
+		size = (u32)simple_strtoul(argv[argc - 1], NULL, 16);
 		offset = simple_strtoul(argv[argc - 2], NULL, 16);
 		name = argv[2];
 #ifdef CONFIG_AML_MTD
@@ -694,7 +694,7 @@ static int do_store_erase(cmd_tbl_t *cmdtp,
 	time = get_timer(time);
 
 	if (size != 0)
-		printf("%lu bytes ", size);
+		printf("%u bytes ", size);
 
 	printf("erased in %lu ms", time);
 	if ((time > 0) && (size != 0)) {
@@ -711,8 +711,8 @@ static int do_store_read(cmd_tbl_t *cmdtp,
 			 int flag, int argc, char * const argv[])
 {
 	struct storage_t *store = store_get_current();
-	unsigned long offset, addr, time;
-	size_t size;
+	unsigned int offset, addr, time;
+	u32 size;
 	char *name = NULL;
 	int ret;
 
@@ -726,7 +726,7 @@ static int do_store_read(cmd_tbl_t *cmdtp,
 		return CMD_RET_USAGE;
 
 	addr = simple_strtoul(argv[2], NULL, 16);
-	size = (size_t)simple_strtoul(argv[argc - 1], NULL, 16);
+	size = (u32)simple_strtoul(argv[argc - 1], NULL, 16);
 	offset = simple_strtoul(argv[argc - 2], NULL, 16);
 	if (argc == 6)
 		name = argv[3];
@@ -738,13 +738,13 @@ static int do_store_read(cmd_tbl_t *cmdtp,
 		}
 #endif
 	time = get_timer(0);
-	ret = store->read(name, offset, size, (u_char *)addr);
+	ret = store->read(name, offset, size, (u_char *)(uintptr_t)addr);
 	time = get_timer(time);
 
 	if (size != 0)
-		printf("%lu %s ", size, (argc == 6) ? "bytes" : "blocks");
+		printf("%u %s ", size, (argc == 6) ? "bytes" : "blocks");
 
-	printf("read in %lu ms", time);
+	printf("read in %u ms", time);
 	if ((time > 0) && (size != 0)) {
 		puts(" (");
 		print_size(div_u64(size, time) * 1000, "/s");
@@ -759,8 +759,8 @@ static int do_store_write(cmd_tbl_t *cmdtp,
 			  int flag, int argc, char * const argv[])
 {
 	struct storage_t *store = store_get_current();
-	unsigned long offset, addr, time;
-	size_t size;
+	unsigned int offset, addr, time;
+	u32 size;
 	char *name = NULL;
 	int ret;
 
@@ -786,13 +786,13 @@ static int do_store_write(cmd_tbl_t *cmdtp,
 		}
 #endif
 	time = get_timer(0);
-	ret = store->write(name, offset, size, (u_char *)addr);
+	ret = store->write(name, offset, size, (u_char *)(uintptr_t)addr);
 	time = get_timer(time);
 
 	if (size != 0)
-		printf("%lu %s ", size, (argc == 6) ? "bytes" : "blocks");
+		printf("%u %s ", size, (argc == 6) ? "bytes" : "blocks");
 
-	printf("write in %lu ms", time);
+	printf("write in %u ms", time);
 	if ((time > 0) && (size != 0)) {
 		puts(" (");
 		print_size(div_u64(size, time) * 1000, "/s");

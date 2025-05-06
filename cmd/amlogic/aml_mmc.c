@@ -3139,7 +3139,7 @@ static u32 _calc_dtb_checksum(struct aml_dtb_rsv * dtb)
 	u32 * buffer;
 	u32 checksum = 0;
 
-	if ((u64)dtb % 4 != 0) {
+	if ((uintptr_t)dtb % 4 != 0) {
 		BUG();
 	}
 

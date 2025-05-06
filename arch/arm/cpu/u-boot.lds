@@ -166,6 +166,9 @@ SECTIONS
 		__rel_dyn_end = .;
 	}
 
+#ifdef CONFIG_FULL_RAMDUMP
+	. = ALIGN(4096);
+#endif
 	_end = .;
 	_image_binary_end = .;
 
@@ -183,7 +186,7 @@ SECTIONS
  * not overlap: U-Boot initializes .bss only after applying dynamic
  * relocations and therefore after it doesn't need .rel.dyn any more.
  */
-	.bss ADDR(.rel.dyn) (OVERLAY): {
+	.bss ALIGN(4): {
 		__bss_start = .;
 		*(.bss*)
 		. = ALIGN(4);
@@ -191,7 +194,6 @@ SECTIONS
 	}
 
 	.dynsym _image_binary_end : { *(.dynsym) }
-	.dynbss : { *(.dynbss) }
 	.dynstr : { *(.dynstr*) }
 	.dynamic : { *(.dynamic*) }
 	.plt : { *(.plt*) }

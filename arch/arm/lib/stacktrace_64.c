@@ -49,8 +49,8 @@ static int unwind_frame(struct stackframe *frame)
 
 int dump_backtrace(struct pt_regs *regs)
 {
-	struct stackframe frame;
 	unsigned long offset;
+	struct stackframe frame;
 	/*
 	 * this current_sp use asm ("sp") it is register vary, it has value,
 	 * don't be init again, ignor coverity report

@@ -4,7 +4,7 @@
  */
 
 /* System Headers */
-#include <common.h>
+//#include <common.h>
 #include <asm/amlogic/arch/io.h>
 #include <asm/amlogic/arch/secure_apb.h>
 

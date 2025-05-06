@@ -3,7 +3,7 @@
  * Copyright (c) 2023 Amlogic, Inc. All rights reserved.
  */
 
-#include <common.h>
+//#include <common.h>
 #include <command.h>
 #include <tee.h>
 

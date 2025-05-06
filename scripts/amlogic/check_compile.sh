@@ -113,7 +113,10 @@ then
       # skip !filter configs
       continue
     fi
-    LOOP_NUM=$LOOP_NUM+1
+	if [[ $cfg =~ ^c4_ ]]; then
+		export CONFIG_AML_AARCH32=1
+	fi
+	LOOP_NUM=$LOOP_NUM+1
     RESULT=$RESULT' '
     # print '0' characters for alignment
     BAR_LOOP=3-`expr length $LOOP_NUM`
@@ -167,7 +170,7 @@ then
   RESULT=$RESULT"############## Customer Boards #############\n"
   for cfg in ${ARRAY_CFG_C[@]}
   do
-    LOOP_NUM=$LOOP_NUM+1
+  	LOOP_NUM=$LOOP_NUM+1
     RESULT=$RESULT' '
     BAR_LOOP=3-`expr length $LOOP_NUM`
     if [ "$BAR_LOOP" -gt "0" ]
@@ -197,7 +200,7 @@ then
 fi
 
 # check bl33z for kernel ramdump
-if [ -d "./bl33z" ]; then
+if [ -d "./bl33z" ] && [ $cfg != "c4" ]; then
   cd ./bl33z
   ./check.sh $cfg
   cd -

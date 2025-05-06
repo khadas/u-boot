@@ -2,13 +2,17 @@
 /*
  *  crt0 - C-runtime startup Code for ARM U-Boot
  *
- *  Copyright (c) 2012  Albert ARIBAUD <albert.u.boot@aribaud.net>
+ * (C) Copyright 2013
+ * David Feng <fenghua@phytium.com.cn>
+ *
+ * (C) Copyright 2012
+ * Albert ARIBAUD <albert.u.boot@aribaud.net>
  */
 
 #include <config.h>
 #include <asm-offsets.h>
+#include <asm/macro.h>
 #include <linux/linkage.h>
-#include <asm/assembler.h>
 #include <system-constants.h>
 
 /*
@@ -105,7 +109,15 @@ ENTRY(_main)
 #elif defined(CONFIG_XPL_BUILD) && defined(CONFIG_SPL_STACK)
 	ldr	r0, =(CONFIG_SPL_STACK)
 #else
+#ifdef CONFIG_AMLOGIC_MODIFY
+	ldr r0, =(CONFIG_TEXT_BASE)
+	ldr r1, =_bss_end_ofs
+	add r0, r0, r1
+	add r0, r0, #GD_SIZE
+	add r0, r0, #0x100000
+#else
 	ldr	r0, =(SYS_INIT_SP_ADDR)
+#endif
 #endif
 	bic	r0, r0, #7	/* 8-byte alignment for ABI compliance */
 	mov	sp, r0
@@ -170,7 +182,7 @@ here:
 /* Set up final (full) environment */
 
 	bl	c_runtime_cpu_setup	/* we still call old routine here */
-#endif
+#endif // !CONFIG_XPL_BUILD
 #if !defined(CONFIG_XPL_BUILD) || CONFIG_IS_ENABLED(FRAMEWORK)
 
 #if !defined(CONFIG_XPL_BUILD) || !defined(CONFIG_SPL_EARLY_BSS)
@@ -185,7 +197,7 @@ here:
 	movne	r9, r0
 # endif
 
-#if ! defined(CONFIG_XPL_BUILD)
+#if defined(CONFIG_XPL_BUILD)
 	bl coloured_LED_init
 	bl red_led_on
 #endif

@@ -96,6 +96,10 @@ unexport GREP_OPTIONS
 ifeq ("$(origin V)", "command line")
   KBUILD_VERBOSE = $(V)
 endif
+ifeq ("$(origin A)", "command line")
+CONFIG_AML_AARCH32 = 1
+endif
+
 ifndef KBUILD_VERBOSE
   KBUILD_VERBOSE = 0
 endif
@@ -281,11 +285,17 @@ ifeq ($(HOSTARCH),$(ARCH))
 CROSS_COMPILE ?=
 endif
 
+ifeq ($(CONFIG_AML_AARCH32),1)
+DEFINES += -DCONFIG_AML_AARCH32=1
+CROSS_COMPILE =/opt/arm-gnu-toolchain-13.3.rel1-x86_64-arm-none-linux-gnueabihf/bin/arm-none-linux-gnueabihf-
+#CROSS_COMPILE =/opt/gcc-arm-none-eabi-6-2017-q2-update/bin/arm-none-eabi-
+else
 DIR_EXIST := $(shell [ -d $(prebuild_gcc)/arm-gnu-toolchain-13.3.rel1-x86_64-aarch64-none-elf ] && echo "1" || echo "0" )
 ifeq ($(DIR_EXIST),1)
 CROSS_COMPILE := $(prebuild_gcc)/arm-gnu-toolchain-13.3.rel1-x86_64-aarch64-none-elf/bin/aarch64-none-elf-
 else
 CROSS_COMPILE ?= /opt/arm-gnu-toolchain-13.3.rel1-x86_64-aarch64-none-elf/bin/aarch64-none-elf-
+endif
 endif
 export CROSS_COMPILE
 
@@ -446,7 +456,7 @@ KBUILD_CPPFLAGS := -D__KERNEL__ -D__UBOOT__
 
 KBUILD_CFLAGS   := -Wall -Wstrict-prototypes -Werror \
 		   -Wno-format-security \
-		   -fno-builtin -ffreestanding $(CSTD_FLAG)
+		   -fno-builtin -ffreestanding $(CSTD_FLAG) $(DEFINES)
 KBUILD_CFLAGS	+= -fshort-wchar -fno-strict-aliasing
 KBUILD_AFLAGS   := -D__ASSEMBLY__
 KBUILD_LDFLAGS  :=

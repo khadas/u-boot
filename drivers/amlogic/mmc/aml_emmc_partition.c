@@ -2197,7 +2197,7 @@ static u64 _calc_key_checksum(void *addr, int size)
 	u32 *buffer;
 	u64 checksum = 0;
 
-	if ((u64)addr % 4 != 0)
+	if ((uintptr_t)addr % 4 != 0)
 		BUG();
 
 	buffer = (u32 *)addr;

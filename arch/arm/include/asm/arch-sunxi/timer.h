@@ -14,6 +14,7 @@
 
 #include <linux/types.h>
 #include <asm/arch/watchdog.h>
+extern void _udelay(unsigned int us);
 
 /* General purpose timer */
 struct sunxi_timer {

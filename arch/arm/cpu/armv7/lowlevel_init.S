@@ -29,7 +29,15 @@ WEAK(lowlevel_init)
 #if defined(CONFIG_XPL_BUILD) && defined(CONFIG_SPL_STACK)
 	ldr	sp, =CONFIG_SPL_STACK
 #else
-	ldr	sp, =SYS_INIT_SP_ADDR
+#ifdef CONFIG_AMLOGIC_MODIFY
+	ldr r0, =(CONFIG_TEXT_BASE)
+	ldr r1, =_bss_end_ofs
+	add r0, r0, r1
+	add r0, r0, #GD_SIZE
+	add r0, r0, #0x100000
+#else
+	ldr r0, =(SYS_INIT_SP_ADDR)
+#endif
 #endif
 	bic	sp, sp, #7 /* 8-byte alignment for ABI compliance */
 #ifdef CONFIG_SPL_DM

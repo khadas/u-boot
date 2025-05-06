@@ -4,7 +4,7 @@
  */
 
 #include <linux/kernel.h>
-#include <common.h>
+//#include <common.h>
 #include <command.h>
 #include <env.h>
 #include "dv_func.h"

@@ -1,6 +1,6 @@
 #include "fd650.h"
 #include <asm-generic/gpio.h>
-#include <common.h>
+//#include <common.h>
 #include <errno.h>
 #include <dm.h>
 

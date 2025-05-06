@@ -7,7 +7,7 @@
 #include <linux/types.h>
 #include <linux/kernel.h>
 #include <malloc.h>
-#include <common.h>
+//#include <common.h>
 #include <asm/arch/io.h>
 
 static struct metadata_pkt *md_pkts;

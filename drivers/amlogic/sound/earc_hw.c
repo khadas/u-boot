@@ -6,7 +6,7 @@
 #include <asm/amlogic/arch/register.h>
 #include <amlogic/auge_sound.h>
 #include <asm/io.h>
-#include <common.h>
+//#include <common.h>
 
 void update_bits(unsigned int reg, unsigned int mask, unsigned int val)
 {

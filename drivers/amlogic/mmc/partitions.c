@@ -24,6 +24,8 @@
 
 #define GPT_SPACE 0X2000
 
+extern void flush_cache(unsigned long addr, unsigned long size);
+
 struct partitions_data{
 	int nr;
 	struct partitions *parts;
@@ -318,7 +320,7 @@ int get_partition_from_dts(unsigned char *buffer)
 		/* fill partition table */
 		if (uname != NULL)
 			memcpy(part_table[index].name, uname, strlen(uname));
-		part_table[index].size = ((unsigned long)be32_to_cpup((u32*)usize) << 32) | (unsigned long)be32_to_cpup((((u32*)usize)+1));
+		part_table[index].size = ((uint64_t)be32_to_cpup((u32*)(uintptr_t)usize) << 32) | (uint64_t)be32_to_cpup((((u32*)(uintptr_t)usize)+1));
 		part_table[index].mask_flags = be32_to_cpup((u32*)umask);
 		printf("%02d:%10s\t%016llx %01x\n", index, uname, part_table[index].size, part_table[index].mask_flags);
 

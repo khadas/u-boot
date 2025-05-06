@@ -5,6 +5,7 @@
 
 #include <asm/io.h>
 #include <command.h>
+#include <asm/amlogic/arch/secure_apb.h>
 #include <asm/amlogic/arch/mailbox.h>
 #include <asm/amlogic/arch/tsensor.h>
 #include <asm/amlogic/arch/bl31_apis.h>

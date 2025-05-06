@@ -3,7 +3,7 @@
  * Copyright (c) 2019 Amlogic, Inc. All rights reserved.
  */
 
-#include <common.h>
+//#include <common.h>
 #include <i2c.h>
 #include <asm/arch/pmic_bd71837.h>
 

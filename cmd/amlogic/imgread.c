@@ -30,6 +30,7 @@
 #include <amlogic/aml_profile.h>
 #include <amlogic/keyunify.h>
 
+extern void flush_cache(unsigned long addr, unsigned long size);
 #ifndef IS_FEAT_BOOT_VERIFY
 //#define IS_FEAT_BOOT_VERIFY() 0 //always undefined as IS_FEAT_BOOT_VERIFY is function not marco
 #endif// #ifndef IS_FEAT_BOOT_VERIFY
@@ -700,7 +701,7 @@ static int do_image_read_part(cmd_tbl_t *cmdtp, int flag, int argc, char * const
 	printf("read %s with %llu bytes at offset %llu to addr %#llx\n",
 			name, sz, offset, addr);
 
-	rc = store_logic_read(name, offset, sz, (void*)addr);
+	rc = store_logic_read(name, offset, sz, (void*)(uintptr_t)addr);
 	if (rc) {
 		printf("Failed to read %s with %llu bytes at offset %llu\n",
 				name, sz, offset);

@@ -45,6 +45,15 @@
  */
 
 .globl _start
+#ifdef  CONFIG_AMLOGIC_MODIFY
+.globl __scs_bl33_devkey
+.globl __scs_krnl_devkey
+#endif
+.globl  _TEXT_BASE
+.globl  _end_ofs
+.globl  _bss_start_ofs
+.globl  _bss_end_ofs
+
 
 /*
  *************************************************************************
@@ -122,6 +131,30 @@ _fiq:			.word fiq
 
 	.balignl 16,0xdeadbeef
 #endif
+
+#ifdef  CONFIG_AMLOGIC_MODIFY
+       .align 5
+__scs_bl33_devkey:
+       .space  2048
+__scs_krnl_devkey:
+       .space  2048
+#endif
+       .align 2
+
+_TEXT_BASE:
+    .word   CONFIG_TEXT_BASE
+
+/*
++ * These are defined in the linker script.
++ */
+_end_ofs:
+    .word  _end - _start
+
+_bss_start_ofs:
+	.word    __bss_start - _start
+
+_bss_end_ofs:
+	.word   __bss_end - _start
 
 /*
  *************************************************************************

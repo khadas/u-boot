@@ -3,7 +3,7 @@
  * Copyright (c) 2019 Amlogic, Inc. All rights reserved.
  */
 
-#include <common.h>
+//#include <common.h>
 //#include <asm/arch/secure_apb.h>
 
 

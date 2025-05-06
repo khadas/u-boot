@@ -37,12 +37,14 @@
 #endif
 
 reset:
-	/* Allow the board to save important registers */
+/* Allow the board to save important registers */
 	b	save_boot_params
+
 save_boot_params_ret:
+
 #ifdef CONFIG_POSITION_INDEPENDENT
 	/*
-	 * Fix .rela.dyn relocations. This allows U-Boot to loaded to and
+	 * Fix .rel.dyn relocations. This allows U-Boot to loaded to and
 	 * executed at a different address than it was linked at.
 	 */
 pie_fixup:
@@ -282,7 +284,16 @@ ENTRY(cpu_init_cp15)
 #if defined(CONFIG_XPL_BUILD) && defined(CONFIG_SPL_STACK)
 	ldr	r0, =(CONFIG_SPL_STACK)
 #else
-	ldr	r0, =(SYS_INIT_SP_ADDR)
+#ifdef CONFIG_AMLOGIC_MODIFY
+    ldr r0, =(CONFIG_TEXT_BASE)
+    ldr r1, =_bss_end_ofs
+	ldr r1, [r1]
+    add r0, r0, r1
+    add r0, r0, #GD_SIZE
+    add r0, r0, #0x100000
+#else
+    ldr r0, =(SYS_INIT_SP_ADDR)
+#endif
 #endif
 	bic	r0, r0, #7	/* 8-byte alignment for ABI compliance */
 	mov	sp, r0

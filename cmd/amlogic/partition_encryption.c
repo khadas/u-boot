@@ -4,7 +4,7 @@
  */
 
 #include <config.h>
-#include <common.h>
+//#include <common.h>
 #include <command.h>
 #include <fdt_support.h>
 #include <amlogic/aml_crypto.h>

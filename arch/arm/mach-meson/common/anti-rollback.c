@@ -3,7 +3,7 @@
  * Copyright (c) 2019 Amlogic, Inc. All rights reserved.
  */
 
-#include <common.h>
+//#include <common.h>
 #include <asm/arch/bl31_apis.h>
 #include "amlogic/anti-rollback.h"
 #include <linux/arm-smccc.h>

@@ -191,7 +191,7 @@ static int meson_i2c_xfer_msg(struct meson_i2c *i2c, struct i2c_msg *msg,
 				debug("meson i2c: timeout\n");
 				return -ETIMEDOUT;
 			}
-			udelay(1);
+			_udelay(1);
 		}
 		meson_i2c_reset_tokens(i2c);
 		clrbits_le32(&i2c->regs->ctrl, REG_CTRL_START);

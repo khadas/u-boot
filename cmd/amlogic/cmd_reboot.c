@@ -15,10 +15,12 @@
 #include <amlogic/pm.h>
 #include <vsprintf.h>
 
+
+extern void dcache_disable(void);
+
 /*
 run get_rebootmode  //set reboot_mode env with current mode
 */
-
 int do_get_rebootmode (cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 {
 	uint32_t reboot_mode_val;

@@ -277,7 +277,7 @@ Part4: G12A usage
 	480MHz:	    plltest usbphy 0x8000fff 0x34 0x78000 0 0x09400414 0x927E0000 0xac5f69e5 0xfe18
 	all:		plltest usbphy
 
-	NOTICE:usbphy pll does not connect clk_msr£¬so here only judge whether is locked
+	NOTICE:usbphy pll does not connect clk_msrï¿½ï¿½so here only judge whether is locked
 
 
 
@@ -322,7 +322,7 @@ Part5: A1 usage
 	480MHz:	    plltest usbphy 0x09400414 0x927e0000 0xac5f69e5
 	all:		plltest usbphy
 
-	NOTICE:usbphy pll does not connect clk_msr£¬so here only judge whether is locked
+	NOTICE:usbphy pll does not connect clk_msrï¿½ï¿½so here only judge whether is locked
 
 Part6: C1 usage
 
@@ -392,7 +392,7 @@ Part6: C1 usage
 	480MHz:	    plltest usbphy 0x09400414 0x927e0000 0xac5f69e5
 	all:		plltest usbphy
 
-	NOTICE:usbphy pll does not connect clk_msr£¬so here only judge whether is locked
+	NOTICE:usbphy pll does not connect clk_msrï¿½ï¿½so here only judge whether is locked
 
 6. ethphy pll
 
@@ -406,7 +406,7 @@ Part6: C1 usage
 
 */
 
-#include <common.h>
+//#include <common.h>
 #include <command.h>
 #include <asm/arch/pll.h>
 

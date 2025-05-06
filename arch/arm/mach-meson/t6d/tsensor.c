@@ -10,7 +10,6 @@
 #include <asm/amlogic/arch/bl31_apis.h>
 #include <linux/arm-smccc.h>
 #include <linux/delay.h>
-#include <linux/arm-smccc.h>
 
 int ts_a = 8526, ts_b = 2757, ts_m = 396, ts_n = 296;
 unsigned int ts_cfg_reg1[2] = {TS_CPU_CFG_REG1, TS_TOP_CFG_REG1};

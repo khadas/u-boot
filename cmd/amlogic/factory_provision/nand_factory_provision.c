@@ -4,7 +4,7 @@
  */
 
 #include <stdlib.h>
-#include <common.h>
+//#include <common.h>
 #include <command.h>
 #include <fs.h>
 #include <mapmem.h>

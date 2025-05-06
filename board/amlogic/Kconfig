@@ -452,6 +452,44 @@ config TARGET_X1_BV409
 	depends on X1_BV409
 endif
 
+if MESON_C4
+
+config SYS_SOC
+	default "c4"
+
+config DDRFW_TYPE
+	string "c4 DDR FW Type"
+	default "ddr4"
+
+config CHIPSET_NAME
+	string "C4 CHIPSET NAME"
+	default ""
+
+config CHIPSET_VARIANT
+	string "C4 CHIPSET VARIANT"
+	default ""
+
+config AMLOGIC_KEY_TYPE
+	string "C4 AMLOGIC KEY TYPE"
+	default ""
+
+choice
+	prompt "C4 Board"
+
+config C4_SKT
+	bool "C4_SKT"
+	select TARGET_C4_SKT
+	help
+		Select C4 SKT(XXXX) config
+
+endchoice
+
+config TARGET_C4_SKT
+	bool "C4 SKT board"
+	depends on C4_SKT
+endif
+
+
 # Amlogic boards
 
 source "board/amlogic/t6d_br301/Kconfig"
@@ -463,3 +501,5 @@ source "board/amlogic/s7_bh201/Kconfig"
 source "board/amlogic/x1_skt/Kconfig"
 
 source "board/amlogic/x1_bv409/Kconfig"
+
+source "board/amlogic/c4_skt/Kconfig"

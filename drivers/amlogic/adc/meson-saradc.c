@@ -205,7 +205,7 @@ static inline int meson_saradc_get_race_flag(struct meson_saradc *priv)
 	 */
 	if (priv->data->has_bl30_integration) {
 		do {
-			udelay(1);
+			_udelay(1);
 			val = readl(priv->base + SARADC_DELAY);
 		} while ((val & SARADC_DELAY_BL30_BUSY) && timeout--);
 
@@ -216,7 +216,7 @@ static inline int meson_saradc_get_race_flag(struct meson_saradc *priv)
 		clrsetbits_le32(priv->base + SARADC_DELAY,
 				SARADC_DELAY_KERNEL_BUSY,
 				SARADC_DELAY_KERNEL_BUSY);
-		udelay(1);
+		_udelay(1);
 
 		val = readl(priv->base + SARADC_DELAY);
 		if (val & SARADC_DELAY_BL30_BUSY) {
@@ -448,7 +448,7 @@ static int meson_saradc_read_data(struct udevice *dev, int channel,
 		ret = meson_saradc_channel_data(dev, channel, data);
 		if (!ret || ret != -EBUSY)
 			break;
-		udelay(1);
+		_udelay(1);
 	} while (timeout_us--);
 
 	return ret;
@@ -472,7 +472,7 @@ static int meson_saradc_auto_calibration_init(struct udevice *dev)
 	ret = meson_saradc_select_input_voltage(dev, channel, 0);
 	if (ret)
 		return ret;
-	udelay(10);
+	_udelay(10);
 	ret = meson_saradc_start_channel(dev, channel);
 	if (ret)
 		return ret;
@@ -484,7 +484,7 @@ static int meson_saradc_auto_calibration_init(struct udevice *dev)
 	ret = meson_saradc_select_input_voltage(dev, channel, 4);
 	if (ret)
 		return ret;
-	udelay(10);
+	_udelay(10);
 	ret = meson_saradc_start_channel(dev, channel);
 	if (ret)
 		return ret;

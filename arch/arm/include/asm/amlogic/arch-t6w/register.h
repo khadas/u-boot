@@ -45783,8 +45783,8 @@
 //Bit  0           reg_dehalo_rpl_phs_en     // unsigned ,    RW, default = 1  enable for replace phs mv
 #define FRC_VP_GEN_TYPE_RPL_PHS_MV_2               ((0xaf4f  << 2) + 0xff850000)
 //Bit 31:24        reserved
-//Bit 23:16        reg_dehalo_cover_ex_s_th  // unsigned ,    RW, default = 4  minmum threshold to diff_phs_avgCPr4PBr/4 for cover_ex_bg_th
-//Bit 15: 8        reg_dehalo_uncov_ex_s_th  // unsigned ,    RW, default = 4  minmum threshold to diff_phs_avgPCr4CNr/4 for uncov_ex_bg_th
+//Bit 23:16        reg_dehalo_cover_ex_s_th  // unsigned ,    RW, default = 4  minimum threshold to diff_phs_avgCPr4PBr/4 for cover_ex_bg_th
+//Bit 15: 8        reg_dehalo_uncov_ex_s_th  // unsigned ,    RW, default = 4  minimum threshold to diff_phs_avgPCr4CNr/4 for uncov_ex_bg_th
 //Bit  7: 0        reg_dehalo_pre_nex_bg_s_th // unsigned ,    RW, default = 4  threshold to diff_avgCPr4PBr_avgPCr4CNr for type_replace_phs_mv
 #define FRC_VP_DEHALO_FHRI                         ((0xaf50  << 2) + 0xff850000)
 //Bit 31:20        reserved

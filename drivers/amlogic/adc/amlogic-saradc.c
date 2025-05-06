@@ -6,7 +6,7 @@
  * Amlogic SARADC driver for U-Boot
  */
 
-#include <common.h>
+//#include <common.h>
 #include <dm.h>
 #include <dm/device_compat.h>
 #include <errno.h>

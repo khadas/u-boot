@@ -3,7 +3,7 @@
  * Copyright (c) 2019 Amlogic, Inc. All rights reserved.
  */
 
-#include <common.h>
+//#include <common.h>
 #include <command.h>
 #include <asm/amlogic/arch/register.h>
 #include <asm/amlogic/arch/bl31_apis.h>

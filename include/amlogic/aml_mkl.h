@@ -6,7 +6,7 @@
 #ifndef _AML_MKL_H_
 #define _AML_MKL_H_
 
-#include <common.h>
+//#include <common.h>
 /**
  * Key-Ladder parameters
  */

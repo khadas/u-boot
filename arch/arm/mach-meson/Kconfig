@@ -93,6 +93,14 @@ config MESON_X1
 	help
 		Support Amlogic Meson X1
 
+config MESON_C4
+	bool "T6W"
+	select CPU_V7A
+	select DM
+	select DM_SERIAL
+	help
+		Support Amlogic Meson C4
+
 endchoice
 
 source "board/amlogic/Kconfig"

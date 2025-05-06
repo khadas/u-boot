@@ -1,6 +1,6 @@
 #include	"../drivers/amlogic/leds/fd650.h"
 #include  <string.h>
-#include <common.h>
+//#include <common.h>
 #include <command.h>
 #include <dm.h>
 #include <led.h>
