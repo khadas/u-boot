@@ -100,47 +100,6 @@ init_table_dynamic_print_i2c_spi_next:
 			i += (size + 2);
 		}
 		break;
-	case LCD_EXTERN_MIPI:
-		while ((i + 1) < max_len) {
-			type = table[i];
-			size = table[i + 1];
-			if (type == LCD_EXT_CMD_TYPE_END) {
-				if (size == 0xff) {
-					printf("0x%02x,0x%02x,\n", type, size);
-					break;
-				}
-				if (size == 0) {
-					printf("0x%02x,%d,\n", type, size);
-					break;
-				}
-				size = 0;
-			}
-
-			printf("0x%02x,%d,", type, table[i + 1]);
-			if (size == 0)
-				goto init_table_dynamic_print_mipi_next;
-			if (i + 2 + size > max_len) {
-				printf("size out of support\n");
-				break;
-			}
-
-			if (type == LCD_EXT_CMD_TYPE_GPIO ||
-			    type == LCD_EXT_CMD_TYPE_DELAY) {
-				for (j = 0; j < size; j++)
-					printf("%d,", table[i + 2 + j]);
-			} else if ((type & 0xf) == 0x0) {
-				printf("  init_%s wrong data_type: 0x%02x\n",
-				       flag ? "on" : "off", type);
-				break;
-			} else {
-				for (j = 0; j < size; j++)
-					printf("0x%02x,", table[i + 2 + j]);
-			}
-init_table_dynamic_print_mipi_next:
-			printf("\n");
-			i += (size + 2);
-		}
-		break;
 	default:
 		break;
 	}
@@ -277,20 +236,6 @@ static void lcd_extern_dev_info_print(struct lcd_extern_dev_s *edev)
 			lcd_extern_init_table_fixed_print(&edev->config, 1);
 			lcd_extern_init_table_fixed_print(&edev->config, 0);
 		}
-		break;
-	case LCD_EXTERN_MIPI:
-		if (edev->config.cmd_size != LCD_EXT_CMD_SIZE_DYNAMIC)
-			break;
-		printf("init_loaded           = %d\n"
-			"cmd_size              = %d\n"
-			"table_init_on_cnt:    = %d\n"
-			"table_init_off_cnt:   = %d\n",
-			edev->config.table_init_loaded,
-			edev->config.cmd_size,
-			edev->config.table_init_on_cnt,
-			edev->config.table_init_off_cnt);
-		lcd_extern_init_table_dynamic_print(&edev->config, 1);
-		lcd_extern_init_table_dynamic_print(&edev->config, 0);
 		break;
 	case LCD_EXTERN_SIMPLE:
 		if (edev->config.cmd_size == 0)
@@ -522,12 +467,7 @@ static int lcd_extern_add_dev(struct lcd_extern_driver_s *edrv, struct lcd_exter
 	}
 
 	if (strcmp(edev->config.name, "ext_default") == 0) {
-		if (edev->config.type == LCD_EXTERN_MIPI)
-			ret = lcd_extern_mipi_default_probe(edrv, edev);
-		else
-			ret = lcd_extern_default_probe(edrv, edev);
-	} else if (strcmp(edev->config.name, "mipi_default") == 0) {
-		ret = lcd_extern_mipi_default_probe(edrv, edev);
+		ret = lcd_extern_default_probe(edrv, edev);
 #ifdef CONFIG_AML_LCD_EXTERN_I2C_RT6947
 	} else if (strcmp(edev->config.name, "i2c_RT6947") == 0) {
 		ret = lcd_extern_i2c_RT6947_probe(edrv, edev);
