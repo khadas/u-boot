@@ -115,6 +115,7 @@ extern void usb_power_init(void);
 int board_init(void)
 {
 	printf("board init\n");
+	pinctrl_devices_active(PIN_CONTROLLER_NUM);
 
 
 #if !defined(CONFIG_PXP_EMULATOR)	//bypass below operations for pxp
@@ -129,7 +130,6 @@ int board_init(void)
 	}
 #endif //#if defined(CONFIG_AML_V3_FACTORY_BURN) && defined(CONFIG_AML_V3_USB_TOOl)
 
-	pinctrl_devices_active(PIN_CONTROLLER_NUM);
 #endif // #if !defined(CONFIG_PXP_EMULATOR) //bypass below operations for pxp
 	return 0;
 }
