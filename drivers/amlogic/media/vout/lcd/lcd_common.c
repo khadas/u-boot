@@ -177,7 +177,7 @@ void lcd_detail_timing_print(struct aml_lcd_drv_s *pdrv, struct lcd_detail_timin
 	       "vt:%4d(%4d ~ %4d), vact:%4d, vbp:%d%s, vsw:%2d, vfp:%3d%s, vpol:%d\n"
 	       "lcd_bits:%d, cfmt:%d, fr_adj_type:%d, switch_type:0x%x\n"
 	       "ss_level:%d, ss_mode:%d, ss_freq:%d, ss_force:%d\n"
-	       "pclk:%d(%d ~ %d), clk_mode:%d\n"
+	       "pclk:%d(%d ~ %d), clk_mode:%d, asf_mode=%d, ufr_mode:%d\n"
 	       "frame_rate:%d (%d ~ %d)\n"
 	       "vrr_range:[%d ~ %d]\n\n",
 	       dt->h_period, dt->h_period_min, dt->h_period_max, dt->h_active,
@@ -187,6 +187,7 @@ void lcd_detail_timing_print(struct aml_lcd_drv_s *pdrv, struct lcd_detail_timin
 	       dt->lcd_bits, dt->cfmt, dt->fr_adjust_type, dt->switch_type,
 	       dt->ss_level, dt->ss_mode, dt->ss_freq, dt->ss_force,
 	       dt->pixel_clk, dt->pclk_min, dt->pclk_max, dt->clk_mode,
+	       dt->asf_mode, dt->ufr_mode,
 	       dt->frame_rate, dt->frame_rate_min, dt->frame_rate_max,
 	       dt->vfreq_vrr_min, dt->vfreq_vrr_max);
 }
