@@ -251,6 +251,9 @@ int amfc_decompress(void *src, void *dst, ssize_t src_size, ssize_t dst_size)
 	}
 	cmd_time = get_time() - cmd_time;
 
+	invalidate_dcache_range((unsigned long)dst, inv_end);
+	invalidate_dcache_range((unsigned long)&acl, (unsigned long)&acl + sizeof(acl));
+
 	if (src_table)
 		free(src_table);
 	if (dst_table)
@@ -368,10 +371,14 @@ int amfc_compress(void *src, void *dst, ssize_t src_size, ssize_t dst_size)
 	}
 	cmd_time = get_time() - cmd_time;
 
+	invalidate_dcache_range((unsigned long)dst, (unsigned long)dst + dst_size);
+	invalidate_dcache_range((unsigned long)&acl, (unsigned long)&acl + sizeof(acl));
+
 	if (src_table)
 		free(src_table);
 	if (dst_table)
 		free(dst_table);
+
 	status = readl(AMFC_GL_CMD0_STATUS);
 	if (!(status & AMFC_ERROR_MASK)) {
 	#ifdef CONFIG_AMFC_TEST
