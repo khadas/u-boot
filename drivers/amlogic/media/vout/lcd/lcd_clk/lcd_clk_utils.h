@@ -26,7 +26,8 @@ int lcd_pll_wait_lock(int id, unsigned int reg, unsigned int lock_bit);
  */
 #define PLL_FVCO_ERR_MAX    2000 /* Hz */
 unsigned long long clk_vid_pll_div_calc(unsigned long long clk, unsigned int div_sel, int dir);
-int lcd_pll_get_frac(struct lcd_clk_config_s *cconf, unsigned long long pll_fvco);
+int lcd_pll_get_frac(struct lcd_clk_config_s *cconf, int pll_sel, unsigned long long pll_fvco);
+
 
 /* ****************************************************
  * lcd clk chip default func
