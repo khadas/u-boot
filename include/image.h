@@ -1846,6 +1846,7 @@ int is_android_v3_header_image(void *img_addr);
 int vendor_boot_image_check_header(const struct andr_vnd_boot_img_hdr * hdr);
 int android_image_get_kernel(const struct andr_boot_img_hdr_v0 *hdr, int verify,
 				ulong *os_data, ulong *os_len);
+int android_image_need_move(ulong *img_addr, const struct andr_boot_img_hdr_v0 *hdr);
 #else
 int android_image_get_kernel(const void *hdr,
 			     const void *vendor_boot_img, int verify,

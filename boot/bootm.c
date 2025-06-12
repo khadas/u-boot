@@ -222,6 +222,12 @@ static int boot_get_kernel(const char *addr_fit, struct bootm_headers *images,
 		}
 		printf("## Booting Android Image at 0x%08lx ...\n", img_addr);
 #ifdef CONFIG_AMLOGIC_MODIFY
+		ret = android_image_need_move(&img_addr, buf);
+		if (!ret)
+			buf = map_sysmem(img_addr, 0);
+		else
+			return ret;
+
 		ret = android_image_get_kernel(buf, images->verify,
 				os_data, os_len);
 #else
@@ -868,7 +874,6 @@ static int bootm_load_os(struct bootm_headers *images, int boot_progress)
 		      blob_start, blob_end);
 		debug("images.os.load = 0x%lx, load_end = 0x%lx\n", load,
 		      load_end);
-#ifndef CONFIG_AMLOGIC_MODIFY
 		/* Check what type of image this is. */
 		if (images->legacy_hdr_valid) {
 			if (image_get_type(&images->legacy_hdr_os_copy)
@@ -880,7 +885,6 @@ static int bootm_load_os(struct bootm_headers *images, int boot_progress)
 			bootstage_error(BOOTSTAGE_ID_OVERWRITTEN);
 			return BOOTM_ERR_RESET;
 		}
-#endif
 	}
 
 	if (IS_ENABLED(CONFIG_CMD_BOOTI) && images->os.arch == IH_ARCH_ARM64 &&

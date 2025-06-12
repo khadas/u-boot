@@ -826,4 +826,65 @@ static ulong android_image_get_comp_v3(const boot_img_hdr_v3_t *os_hdr)
 
 	return IH_COMP_NONE;
 }
+static int android_image_need_move_v3(ulong *img_addr, const boot_img_hdr_v3_t *hdr)
+{
+	/*
+	 * Compress format boot.img need relocate to high address, If not relocate
+	 * decompree boot.img would overlap origin data, margin space is 32M.
+	 */
+	ulong kernel_load_addr = android_image_get_kload_v3(hdr);
+	ulong img_start = *img_addr;
+	ulong val = 0;
+	if (kernel_load_addr > img_start)
+		val = kernel_load_addr - img_start;
+	else
+		val = img_start - kernel_load_addr;
 
+	if (android_image_get_comp_v3(hdr) == IH_COMP_NONE)
+		return 0;
+
+	if (val < 32*1024*1024) {
+		ulong total_size = android_image_get_end_v3(hdr)-(ulong)hdr;
+		void *reloc_addr = malloc(total_size);
+		if (!reloc_addr) {
+			puts("Error: malloc in  android_image_need_move failed!\n");
+			return -ENOMEM;
+		}
+		printf("reloc_addr =%lx\n", (ulong)reloc_addr);
+		memset(reloc_addr, 0, total_size);
+		memmove(reloc_addr, hdr, total_size);
+		*img_addr = (ulong)reloc_addr;
+		printf("Copy done\n");
+	}
+	return 0;
+}
+
+int android_image_need_move(ulong *img_addr, const struct andr_boot_img_hdr_v0 *hdr)
+{
+	if (is_android_v3_header_image((void*)hdr))
+		return android_image_need_move_v3(img_addr,(void*)hdr);
+
+	ulong kernel_load_addr = android_image_get_kload(hdr);
+	ulong img_start = *img_addr;
+	ulong val = 0;
+	if (kernel_load_addr > img_start)
+		val = kernel_load_addr - img_start;
+	else
+		val = img_start - kernel_load_addr;
+	if (android_image_get_comp(hdr) == IH_COMP_NONE)
+		return 0;
+	if (val < 32*1024*1024) {
+		ulong total_size = android_image_get_end(hdr)-(ulong)hdr;
+		void *reloc_addr = malloc(total_size);
+		if (!reloc_addr) {
+			puts("Error: malloc in  android_image_need_move failed!\n");
+			return -ENOMEM;
+		}
+		printf("reloc_addr =%lx\n", (ulong)reloc_addr);
+		memset(reloc_addr, 0, total_size);
+		memmove(reloc_addr, hdr, total_size);
+		*img_addr = (ulong)reloc_addr;
+		printf("copy done\n");
+	}
+	return 0;
+}
