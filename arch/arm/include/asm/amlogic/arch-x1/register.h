@@ -3868,10 +3868,6 @@
 #define IRCTRL_IR_BLASTER_ADDR1                    ((0x0044  << 2) + 0xfe084000)
 #define IRCTRL_IR_BLASTER_ADDR2                    ((0x0045  << 2) + 0xfe084000)
 #define IRCTRL_IR_BLASTER_ADDR3                    ((0x0046  << 2) + 0xfe084000)
-//========================================================================
-//  I2C Master A
-//========================================================================
-// -----------------------------------------------
 // REG_BASE:  REGISTER_BASE_ADDR = 0xfe404000
 // -----------------------------------------------
 #define I2C_A_CFG_READY                            ((0x0000  << 2) + 0xfe404000)
@@ -18939,8 +18935,8 @@
 //                               2'b0x: whole line is left or right;
 //                               2'b10: d2p_lar=1(D2P_PARAM_1), rlrlrlrl inteleave in one line,
 //                                      d2p_lar=0(D2P_PARAM_1), lrlrlrlr inteleave in one line,
-//                               2'b11: d2p_lar=1(D2P_PARAM_1), rrrrr­lllll, half line is right, another half is left,
-//                                      d2p_lar=0(D2P_PARAM_1), lllll­rrrrr, half line is left, another half is right,
+//                               2'b11: d2p_lar=1(D2P_PARAM_1), rrrrrï¿½lllll, half line is right, another half is left,
+//                                      d2p_lar=0(D2P_PARAM_1), lllllï¿½rrrrr, half line is left, another half is right,
 #define D2D3_DBR_DDD_CTRL                          ((0x2b2c  << 2) + 0xff000000)
 // Bit 31:0  RW, ddd_dbg_ctrl,   no use
 #define D2D3_DBR_DDD_DBG                           ((0x2b2d  << 2) + 0xff000000)
