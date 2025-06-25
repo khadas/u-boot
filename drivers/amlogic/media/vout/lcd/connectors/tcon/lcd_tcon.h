@@ -159,7 +159,6 @@ void tcon_lut_dma_mif_set(struct aml_lcd_drv_s *pdrv, phys_addr_t paddr, unsigne
 void tcon_lut_dma_init_t6d(struct aml_lcd_drv_s *pdrv, struct lcd_tcon_dma_ops_s *ops);
 void tcon_lut_dma_init_t3x(struct aml_lcd_drv_s *pdrv, struct lcd_tcon_dma_ops_s *ops);
 void tcon_lut_dma_deinit(struct aml_lcd_drv_s *pdrv, struct lcd_tcon_dma_ops_s *ops);
-void lcd_tcon_lut_dma_update(struct aml_lcd_drv_s *pdrv, struct lcd_tcon_dma_ops_s *ops);
 void lcd_tcon_dma_data_init_trans(struct aml_lcd_drv_s *pdrv, struct lcd_tcon_dma_ops_s *ops);
 
 void lcd_tcon_init_data_version_update(char *data_buf);
@@ -174,15 +173,17 @@ struct tcon_rmem_s *get_lcd_tcon_rmem(void);
 struct tcon_mem_map_table_s *get_lcd_tcon_mm_table(void);
 struct lcd_tcon_local_cfg_s *get_lcd_tcon_local_cfg(void);
 
-void lcd_tcon_init_table_pre_proc(unsigned char *table);
+void lcd_tcon_init_table_pre_proc_uhd(unsigned char *table);
+void lcd_tcon_init_table_pre_proc_fhd(unsigned char *table);
 void lcd_tcon_global_reset_t6d(struct aml_lcd_drv_s *pdrv);
 void lcd_tcon_global_reset_t3x(struct aml_lcd_drv_s *pdrv);
 int lcd_tcon_top_set_t3x(struct aml_lcd_drv_s *pdrv);
 int lcd_tcon_top_set_t6d(struct aml_lcd_drv_s *pdrv);
 int lcd_tcon_enable_dft(struct aml_lcd_drv_s *pdrv);
-int lcd_tcon_disable_dft(struct aml_lcd_drv_s *pdrv);
+int lcd_tcon_disable_uhd(struct aml_lcd_drv_s *pdrv);
+int lcd_tcon_disable_fhd(struct aml_lcd_drv_s *pdrv);
 
-int lcd_tcon_forbidden_check_4k(void);
+int lcd_tcon_forbidden_check_uhd(void);
 int lcd_tcon_forbidden_check_fhd(void);
 
 int lcd_tcon_init_setting_check(struct aml_lcd_drv_s *pdrv, struct lcd_detail_timing_s *ptiming,

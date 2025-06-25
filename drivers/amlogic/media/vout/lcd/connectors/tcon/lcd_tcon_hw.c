@@ -176,7 +176,7 @@ void lcd_tcon_dma_data_init_trans(struct aml_lcd_drv_s *pdrv, struct lcd_tcon_dm
 	}
 }
 
-void lcd_tcon_init_table_pre_proc(unsigned char *table)
+void lcd_tcon_init_table_pre_proc_uhd(unsigned char *table)
 {
 	struct tcon_rmem_s *tcon_rmem = get_lcd_tcon_rmem();
 	unsigned int reg = 0, paddr, i;
@@ -193,6 +193,40 @@ void lcd_tcon_init_table_pre_proc(unsigned char *table)
 	table32[0x263] &= ~(1 << 31);
 	//demura ddrif disable
 	table32[0x1a3] &= ~(1 << 31);
+
+	//update axi paddr
+	if (tcon_rmem->flag == 0 || !tcon_rmem->axi_rmem || !tcon_rmem->axi_reg) {
+		LCDPR("%s: invalid axi_rmem\n", __func__);
+	} else {
+		for (i = 0; i < tcon_rmem->axi_bank; i++) {
+			reg = tcon_rmem->axi_reg[i];
+			paddr = tcon_rmem->axi_rmem[i].mem_paddr;
+			table32[reg] = paddr;
+			if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
+				LCDPR("%s: axi[%d] reg: 0x%08x, paddr: 0x%08x\n",
+					__func__, i, reg, paddr);
+			}
+		}
+	}
+}
+
+void lcd_tcon_init_table_pre_proc_fhd(unsigned char *table)
+{
+	struct tcon_rmem_s *tcon_rmem = get_lcd_tcon_rmem();
+	unsigned int reg = 0, paddr, i;
+	unsigned int *table32;
+
+	if (!table || !tcon_rmem)
+		return;
+	table32 = (unsigned int *)table;
+
+	//pre_proc_clk disable
+	table32[0x207] &= ~(1 << 4);
+
+	//od ddrif disable
+	table32[0x263] &= ~(1 << 31);
+	//demura ddrif disable
+	table32[0x198] &= ~(1 << 31);
 
 	//update axi paddr
 	if (tcon_rmem->flag == 0 || !tcon_rmem->axi_rmem || !tcon_rmem->axi_reg) {
@@ -944,19 +978,22 @@ int lcd_tcon_enable_dft(struct aml_lcd_drv_s *pdrv)
 	return 0;
 }
 
-int lcd_tcon_disable_dft(struct aml_lcd_drv_s *pdrv)
+int lcd_tcon_disable_uhd(struct aml_lcd_drv_s *pdrv)
 {
 	struct lcd_tcon_config_s *tcon_conf = get_lcd_tcon_config();
+
 	/* disable unit(reg_func_enable) timing signal */
 	lcd_tcon_write(0x30e, 0);
+
+	if (tcon_conf && tcon_conf->lut_dma_ops && tcon_conf->lut_dma_ops->deinit)
+		tcon_conf->lut_dma_ops->deinit(pdrv, tcon_conf->lut_dma_ops);
 
 	/* disable od ddr_if */
 	lcd_tcon_setb(0x263, 0, 31, 1);
 	/* disable demura ddr_if */
 	lcd_tcon_setb(0x1a3, 0, 31, 1);
 	mdelay(100);
-	if (tcon_conf && tcon_conf->lut_dma_ops && tcon_conf->lut_dma_ops->deinit)
-		tcon_conf->lut_dma_ops->deinit(pdrv, tcon_conf->lut_dma_ops);
+
 	/* top reset */
 	lcd_tcon_write(TCON_RST_CTRL, 0x003f);
 
@@ -966,7 +1003,32 @@ int lcd_tcon_disable_dft(struct aml_lcd_drv_s *pdrv)
 	return 0;
 }
 
-int lcd_tcon_forbidden_check_4k(void)
+int lcd_tcon_disable_fhd(struct aml_lcd_drv_s *pdrv)
+{
+	struct lcd_tcon_config_s *tcon_conf = get_lcd_tcon_config();
+
+	/* disable unit(reg_func_enable) timing signal */
+	lcd_tcon_write(0x30e, 0);
+
+	if (tcon_conf && tcon_conf->lut_dma_ops && tcon_conf->lut_dma_ops->deinit)
+		tcon_conf->lut_dma_ops->deinit(pdrv, tcon_conf->lut_dma_ops);
+
+	/* disable od ddr_if */
+	lcd_tcon_setb(0x263, 0, 31, 1);
+	/* disable demura ddr_if */
+	lcd_tcon_setb(0x198, 0, 31, 1);
+	mdelay(100);
+
+	/* top reset */
+	lcd_tcon_write(TCON_RST_CTRL, 0x003f);
+
+	//move to tcon_disable api for common flow
+	//lcd_tcon_global_reset_t5(pdrv);
+
+	return 0;
+}
+
+int lcd_tcon_forbidden_check_uhd(void)
 {
 	unsigned int val_tcon, val_tcon_UHD;
 

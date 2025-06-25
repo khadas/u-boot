@@ -1813,12 +1813,12 @@ static struct lcd_tcon_config_s tcon_data_t3x = {
 	.axi_mem_cfg_tbl = (axi_mem_cfg_tbl_t3x),
 	.lut_dma_ops = &lcd_tcon_dma_ops_t3x,
 
-	.tcon_init_table_pre_proc = lcd_tcon_init_table_pre_proc,
+	.tcon_init_table_pre_proc = lcd_tcon_init_table_pre_proc_uhd,
 	.tcon_global_reset = lcd_tcon_global_reset_t3x,
 	.tcon_top_init = lcd_tcon_top_set_t3x,
 	.tcon_enable = lcd_tcon_enable_dft,
-	.tcon_disable = lcd_tcon_disable_dft,
-	.tcon_forbidden_check = lcd_tcon_forbidden_check_4k,
+	.tcon_disable = lcd_tcon_disable_uhd,
+	.tcon_forbidden_check = lcd_tcon_forbidden_check_uhd,
 	.tcon_check = lcd_tcon_setting_check_uhd,
 };
 
@@ -1849,11 +1849,11 @@ static struct lcd_tcon_config_s tcon_data_t6d = {
 	.axi_mem_cfg_tbl = axi_mem_cfg_tbl_t6d,
 	.lut_dma_ops = &lcd_tcon_dma_ops_t6d,
 
-	.tcon_init_table_pre_proc = lcd_tcon_init_table_pre_proc,
+	.tcon_init_table_pre_proc = lcd_tcon_init_table_pre_proc_fhd,
 	.tcon_global_reset = lcd_tcon_global_reset_t6d,
 	.tcon_top_init = lcd_tcon_top_set_t6d,
 	.tcon_enable = lcd_tcon_enable_dft,
-	.tcon_disable = lcd_tcon_disable_dft,
+	.tcon_disable = lcd_tcon_disable_fhd,
 	.tcon_forbidden_check = lcd_tcon_forbidden_check_fhd,
 	.tcon_check = lcd_tcon_setting_check_fhd,
 };
