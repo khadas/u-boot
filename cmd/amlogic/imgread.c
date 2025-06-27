@@ -451,26 +451,6 @@ static int do_image_read_dtb(cmd_tbl_t *cmdtp, int flag, int argc, char * const 
     return iRet;
 }
 
-uint32_t get_rsv_mem_size(void)
-{
-	uint32_t rsv_start = 0, reg_size = 0, rsv_size = 0;
-#if defined(P_AO_SEC_GP_CFG3)
-	rsv_start = *((volatile uint32_t *)((uintptr_t)(P_AO_SEC_GP_CFG5)));
-	reg_size = *((volatile uint32_t *)((uintptr_t)(P_AO_SEC_GP_CFG3)));
-#elif defined(SYSCTRL_SEC_STATUS_REG15)
-	rsv_start = *((volatile uint32_t *)((uintptr_t)(SYSCTRL_SEC_STATUS_REG17)));
-	reg_size = *((volatile uint32_t *)((uintptr_t)(SYSCTRL_SEC_STATUS_REG15)));
-#endif
-	if ((reg_size >> 16) & 0xff)
-		rsv_size = (((reg_size & 0xffff0000) >> 16) << 16) +
-			((reg_size & 0x0000ffff) << 16);
-	else
-		rsv_size = (((reg_size & 0xffff0000) >> 16) << 10) +
-			((reg_size & 0x0000ffff) << 10);
-
-	return (rsv_start + rsv_size);
-}
-
 static int do_image_read_part(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 {
 	const char *name = NULL;
@@ -524,7 +504,6 @@ static int do_image_read_kernel(cmd_tbl_t *cmdtp, int flag, int argc, char * con
 	ulong kernelEndAddr = 0;
 	ulong kernelLoadAddr = 0;
 	ulong dtbLoadAddr = 0;
-	ulong secMemSize = get_rsv_mem_size();
 	char strAddr[128] = {0};
 #ifdef CONFIG_AVB2
 	u64 original_size = 0;
@@ -649,11 +628,14 @@ static int do_image_read_kernel(cmd_tbl_t *cmdtp, int flag, int argc, char * con
 				env_get_ulong("loadaddr", 16, KERNEL_DEFAULT_LOAD_ADDR);
 			kernelEndAddr = kernelLoadAddr + actualbootimgsz;
 			dtbLoadAddr = env_get_ulong("dtb_mem_addr", 16, DTB_LOAD_ADDR);
-			if (kernelEndAddr > IOTRACE_LOAD_ADDR && kernelLoadAddr < secMemSize) {
-				kernelLoadAddr = kernelLoadAddr -
-				ALIGN((kernelEndAddr - IOTRACE_LOAD_ADDR), LOAD_ADDR_ALIGN_LENGTH);
-				if (kernelLoadAddr <= dtbLoadAddr)
+
+			if (kernelEndAddr > IOTRACE_LOAD_ADDR) {
+				if (ALIGN(actualbootimgsz, LOAD_ADDR_ALIGN_LENGTH) >=
+					(IOTRACE_LOAD_ADDR - dtbLoadAddr - ALIGN(dtbsz, LOAD_ADDR_ALIGN_LENGTH)))
 					kernelLoadAddr = KERNEL_LOAD_HIGH_ADDR;
+				else
+					kernelLoadAddr = dtbLoadAddr + ALIGN(dtbsz, LOAD_ADDR_ALIGN_LENGTH);
+
 				sprintf(strAddr, "%lx", kernelLoadAddr);
 				memmove((void *)kernelLoadAddr, (void *)loadaddr, IMG_PRELOAD_SZ);
 				env_set("loadaddr", strAddr);
@@ -663,6 +645,7 @@ static int do_image_read_kernel(cmd_tbl_t *cmdtp, int flag, int argc, char * con
 				printf("kernel overlap iotrace, reset kernelLoadAddr = 0x%lx\n",
 						kernelLoadAddr);
 			}
+
 			debugP("Left sz 0x%x\n", leftsz);
 			rc = store_logic_read(partname, flashreadoff,
 				leftsz, loadaddr + IMG_PRELOAD_SZ);
@@ -767,11 +750,14 @@ static int do_image_read_kernel(cmd_tbl_t *cmdtp, int flag, int argc, char * con
 				env_get_ulong("loadaddr", 16, KERNEL_DEFAULT_LOAD_ADDR);
 			kernelEndAddr = kernelLoadAddr + actualbootimgsz;
 			dtbLoadAddr = env_get_ulong("dtb_mem_addr", 16, DTB_LOAD_ADDR);
-			if (kernelEndAddr > IOTRACE_LOAD_ADDR && kernelLoadAddr < secMemSize) {
-				kernelLoadAddr = kernelLoadAddr -
-				ALIGN((kernelEndAddr - IOTRACE_LOAD_ADDR), LOAD_ADDR_ALIGN_LENGTH);
-				if (kernelLoadAddr <= dtbLoadAddr)
+
+			if (kernelEndAddr > IOTRACE_LOAD_ADDR) {
+				if (ALIGN(actualbootimgsz, LOAD_ADDR_ALIGN_LENGTH) >=
+					(IOTRACE_LOAD_ADDR - dtbLoadAddr - ALIGN(dtbsz, LOAD_ADDR_ALIGN_LENGTH)))
 					kernelLoadAddr = KERNEL_LOAD_HIGH_ADDR;
+				else
+					kernelLoadAddr = dtbLoadAddr + ALIGN(dtbsz, LOAD_ADDR_ALIGN_LENGTH);
+
 				sprintf(strAddr, "%lx", kernelLoadAddr);
 				memmove((void *)kernelLoadAddr, (void *)loadaddr, IMG_PRELOAD_SZ);
 				env_set("loadaddr", strAddr);

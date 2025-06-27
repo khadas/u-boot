@@ -373,7 +373,7 @@ struct andr_image_data {
 #define KERNEL_LOAD_HIGH_ADDR       0xD000000
 #define KERNEL_DEFAULT_LOAD_ADDR    0x3000000
 #define DTB_LOAD_ADDR           0x1000000
-#define LOAD_ADDR_ALIGN_LENGTH      0x100000
+#define LOAD_ADDR_ALIGN_LENGTH      0x200000
 
 #define BOOT_IMG_HDR_SIZE         (0x800)
 #define BOOT_IMG_V3_HDR_SIZE      (0x1000)
