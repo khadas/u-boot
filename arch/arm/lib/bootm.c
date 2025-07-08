@@ -601,6 +601,13 @@ static void boot_jump_linux(struct bootm_headers *images, int flag)
 		PUSH_TIME_TE(__func__, BL33_BOOT_KERNEL_s);
 		extern uint32_t get_time(void);
 		printf("uboot time: %u us\n", get_time());
+
+#ifdef CONFIG_MAX_BOOT_TIME
+		if (get_time() > CONFIG_MAX_BOOT_TIME)
+			printf("WARNING: boot time over maximum limit! limit time: %u us\n",
+					CONFIG_MAX_BOOT_TIME);
+#endif
+
 		DUMP_TE();
 		if (images->os.arch == IH_ARCH_ARM) {
 			printf("boot 32bit kernel\n");
