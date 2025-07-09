@@ -9,6 +9,13 @@
 
 #define REG_LCD_TCON_MAX    0xffff
 
+struct lcd_tcon_init_setting_s {
+	unsigned int reg;
+	unsigned int val;
+	unsigned int bit;
+	unsigned int len;
+};
+
 struct lcd_tcon_axi_mem_cfg_s {
 	unsigned int mem_type;
 	unsigned int mem_size;
@@ -37,26 +44,21 @@ struct lcd_tcon_config_s {
 	unsigned int reg_table_len;
 	unsigned int core_reg_start;
 
-	unsigned int reg_core_od;
-	unsigned int bit_od_en;
-
 	unsigned int axi_bank;
 
 	unsigned int rsv_mem_size;
 	unsigned int axi_size;
 	unsigned int bin_path_size;
 	unsigned int secure_cfg_size;
-	unsigned int vac_size;
-	unsigned int demura_set_size;
-	unsigned int demura_lut_size;
-	unsigned int acc_lut_size;
 
+	struct lcd_tcon_init_setting_s *init_pre_setting;
 	unsigned int axi_tbl_len;
 	struct lcd_tcon_axi_mem_cfg_s *axi_mem_cfg_tbl;
 	struct lcd_tcon_dma_ops_s *lut_dma_ops;
 
 	void (*tcon_axi_mem_config)(void);
 	void (*tcon_init_table_pre_proc)(unsigned char *table);
+	void (*tcon_lut_post_proc)(struct aml_lcd_drv_s *pdrv, unsigned int lut_type);
 	void (*tcon_global_reset)(struct aml_lcd_drv_s *pdrv);
 	int (*tcon_top_init)(struct aml_lcd_drv_s *pdrv);
 	int (*tcon_enable)(struct aml_lcd_drv_s *pdrv);
@@ -173,8 +175,7 @@ struct tcon_rmem_s *get_lcd_tcon_rmem(void);
 struct tcon_mem_map_table_s *get_lcd_tcon_mm_table(void);
 struct lcd_tcon_local_cfg_s *get_lcd_tcon_local_cfg(void);
 
-void lcd_tcon_init_table_pre_proc_uhd(unsigned char *table);
-void lcd_tcon_init_table_pre_proc_fhd(unsigned char *table);
+void lcd_tcon_lut_post_proc(struct aml_lcd_drv_s *pdrv, unsigned int lut_type);
 void lcd_tcon_global_reset_t6d(struct aml_lcd_drv_s *pdrv);
 void lcd_tcon_global_reset_t3x(struct aml_lcd_drv_s *pdrv);
 int lcd_tcon_top_set_t3x(struct aml_lcd_drv_s *pdrv);
