@@ -317,6 +317,7 @@ static void fix_bootargs(void)
 		"dolby_status=",
 		"dolby_vision_on=",
 		"hdr_policy=",
+		"osd_reverse=",
 		"disable_ir=",
 		"lcd_debug=",
 		"video_reverse=",
