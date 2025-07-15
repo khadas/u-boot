@@ -36,6 +36,12 @@ config PXP_SCS
 		fast PXP bring up. This config should be closed if SCS feature
 		is ready.
 
+config AML_KASLR_SEED
+	bool "Amlogic random kaslr seed"
+	default y
+	help
+		set up random kalsr seed for kernel boot.
+
 config BYPASS_AOCPU
     bool "Amlogic bypass aocpu flag"
     help
