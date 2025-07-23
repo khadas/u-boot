@@ -250,6 +250,7 @@ void lcd_vbyone_dphy_set(struct aml_lcd_drv_s *pdrv, unsigned char on_off);
 void lcd_mlvds_dphy_set(struct aml_lcd_drv_s *pdrv, unsigned char on_off);
 void lcd_p2p_dphy_set(struct aml_lcd_drv_s *pdrv, unsigned char on_off);
 #endif
+void lcd_dphy_set_data(struct aml_lcd_drv_s *pdrv, int data);
 void lcd_dphy_reg_print(struct aml_lcd_drv_s *pdrv);
 
 void lcd_connector_driver_init_pre(struct aml_lcd_drv_s *pdrv);
