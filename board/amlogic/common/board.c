@@ -423,6 +423,7 @@ const char * const _aml_env_reserv_array[] = {
 	"reboot_status",
 	"expect_index",
 	"recovery_check_part",
+	"rollback_reason",
 	"defenv_para",	//set in board_late_init
 	NULL//Keep NULL be last to tell END
 };
