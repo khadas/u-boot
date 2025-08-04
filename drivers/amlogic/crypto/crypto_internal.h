@@ -94,6 +94,36 @@ struct dma_dsc {
 #endif
 } __packed;
 
+struct dma_dsc_v2 {
+	union {
+		uint32_t d32;
+		struct {
+		    unsigned skip_block_count:4;
+		    unsigned crypt_block_count:4;
+		    unsigned resv1:9;
+		    unsigned irq:1;
+		    unsigned eoc:1;
+		    unsigned loop:1;
+		    unsigned mode:4;
+		    unsigned begin:1;
+		    unsigned end:1;
+		    unsigned op_mode:2;
+		    unsigned enc_sha_only:1;
+		    unsigned resv2:1;
+		    unsigned error:1;
+		    unsigned owner:1;
+		} b;
+	} dsc_cfg;
+	uint32_t length;
+#ifdef CONFIG_AML_CRYPTO_64
+	uint64_t src_addr;
+	uint64_t tgt_addr;
+#else
+	uint32_t src_addr;
+	uint32_t tgt_addr;
+#endif
+} __packed;
+
 /*
  * aes_cipher - aes cipher
  *

@@ -6,6 +6,16 @@ config AML_CRYPTO_64
 	  Support Amlogic Crypto driver 64 bits mode
 
 	  64 bits Crypto driver for Amlogic DMA device
+
+config AML_CRYPTO_V2
+	tristate "Crypto DMA descriptor V2"
+	default n
+	depends on AML_CRYPTO
+	help
+	  Supporting descriptor V2
+
+	  V2 descriptor for Amlogic DMA device
+
 config AML_CRYPTO
 	tristate "Amlogic Crypto driver"
 	default n
