@@ -93,7 +93,6 @@ static int meson_serial_probe(struct udevice *dev)
 	struct meson_uart *const uart = plat->reg;
 	struct clk per_clk;
 	int ret = clk_get_by_name(dev, "baud", &per_clk);
-
 	if (ret)
 		return ret;
 #ifndef CONFIG_AMLOGIC_MODIFY

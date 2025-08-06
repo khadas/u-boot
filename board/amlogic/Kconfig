@@ -185,8 +185,8 @@ config SYS_VENDOR
 	  Based on this option board/<CONFIG_SYS_VENDOR>/<CONFIG_SYS_BOARD> will
 	  be used.
 
-config NEED_BL32
-	bool "Enable bl32"
+config BYPASS_BL32
+	bool "BYPASS_BL32"
 	default n
 	help
 		"Support bl32 function"
@@ -565,6 +565,42 @@ config TARGET_C4_BZ409
 	depends on C4_BZ409
 endif
 
+if MESON_A9
+
+config SYS_SOC
+	default "a9"
+
+config DDRFW_TYPE
+	string "a9 DDR FW Type"
+	default "ddr4"
+
+config CHIPSET_NAME
+	string "a9 CHIPSET NAME"
+	default ""
+
+config CHIPSET_VARIANT
+	string "a9 CHIPSET VARIANT"
+	default ""
+
+config AMLOGIC_KEY_TYPE
+	string "a9 AMLOGIC KEY TYPE"
+	default ""
+
+choice
+	prompt "A9 Board"
+
+config A9_SKT
+	bool "A9_SKT"
+	select TARGET_A9_SKT
+	help
+		Select A9 SKT(XXXX) config
+endchoice
+
+config TARGET_A9_SKT
+	bool "A9 SKT board"
+	depends on A9_SKT
+endif
+
 
 # Amlogic boards
 
@@ -587,3 +623,5 @@ source "board/amlogic/c4_bz401/Kconfig"
 source "board/amlogic/c4_bz404/Kconfig"
 
 source "board/amlogic/c4_bz409/Kconfig"
+
+source "board/amlogic/a9_skt/Kconfig"

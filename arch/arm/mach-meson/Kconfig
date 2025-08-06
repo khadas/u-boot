@@ -101,6 +101,14 @@ config MESON_C4
 	help
 		Support Amlogic Meson C4
 
+config MESON_A9
+	bool "A9"
+	select ARM64
+	select DM
+	select DM_SERIAL
+	help
+		Support Amlogic Meson A9
+
 endchoice
 
 source "board/amlogic/Kconfig"

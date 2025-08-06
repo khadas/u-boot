@@ -3,7 +3,7 @@ source "drivers/net/pfe_eth/Kconfig"
 source "drivers/net/fsl-mc/Kconfig"
 
 config ETH
-	def_bool y
+	def_bool n
 
 config DM_ETH
 	bool

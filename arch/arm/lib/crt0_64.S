@@ -65,7 +65,7 @@
  */
 
 ENTRY(_main)
-
+ 
 /*
  * Set up initial C runtime environment and call board_init_f(0).
  */
@@ -92,6 +92,7 @@ ENTRY(_main)
 	ldr	x0, =(SYS_INIT_SP_ADDR)
 #endif
 #endif
+
 	bic	sp, x0, #0xf	/* 16-byte alignment for ABI compliance */
 	mov	x0, sp
 	bl	board_init_f_alloc_reserve

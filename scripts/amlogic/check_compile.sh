@@ -161,7 +161,6 @@ then
     fi
     # print result
     echo -e $RESULT
-    #echo $cfg
   done
 fi
 
@@ -201,6 +200,7 @@ then
   done
 fi
 
+# check customer configs
 # check bl33z for kernel ramdump
 if [ -d "./bl33z" ]; then
   cd ./bl33z

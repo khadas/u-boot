@@ -144,6 +144,7 @@ export quiet Q KBUILD_VERBOSE
 
 # KBUILD_SRC is set on invocation of make in OBJ directory
 # KBUILD_SRC is not intended to be used by the regular user (for now)
+
 ifeq ($(KBUILD_SRC),)
 
 # OK, Make called in directory where kernel src resides
