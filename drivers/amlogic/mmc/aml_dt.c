@@ -16,6 +16,7 @@
 #include <bzlib.h>
 #endif
 #include <gzip.h>
+#include <amlogic/amfc.h>
 
 //#define AML_DT_DEBUG
 #ifdef AML_DT_DEBUG
@@ -29,16 +30,17 @@
 
 #ifdef AML_MULTI_DTB_API_NEW
 
-/*for multi-dtb gzip buffer*/
-#define GUNZIP_BUF_SIZE         BIT(22)     /*4MB  is enough?*/
-#define BZIP2_BUF_SIZE          BIT(23)     /*8MB  is enough?*/
+/*for multi-dtb decompress buffer*/
+#define DEC_BUF_SIZE          BIT(23)     /*8MB  is enough?*/
 
 /*magic for multi-dtb*/
 #define MAGIC_GZIP_MASK         (0x0000FFFF)
 #define MAGIC_GZIP_ID           (0x00008B1F)
 #define MAGIC_BZIP2_ID          (0x00005a42)
+#define MAGIC_ZSTD_ID			(0x4454535a)
 #define IS_GZIP_PACKED(nMagic)  (MAGIC_GZIP_ID == (MAGIC_GZIP_MASK & nMagic))
 #define IS_BZIP2_PACKED(nMagic) (MAGIC_BZIP2_ID == (MAGIC_BZIP2_ID & (nMagic)))
+#define IS_ZSTD_PACKED(nMagic) (MAGIC_ZSTD_ID == (MAGIC_ZSTD_ID & (nMagic)))
 #define MAGIC_DTB_SGL_ID        (0xedfe0dd0)
 #define MAGIC_DTB_MLT_ID        (0x5f4c4d41)
 
@@ -52,6 +54,12 @@
 
 #define MAX_DTB_SIZE		SZ_1M
 #define MAX_DTB_COUNT		16
+
+struct amfc_hdr {
+	char magic[4]; //magic[] = "ZSTD"
+	unsigned total_sz;
+	unsigned comp_sz;
+} __attribute__((__packed__));
 
 typedef struct{
 	unsigned int nMagic;
@@ -260,79 +268,89 @@ exit:
 unsigned long __attribute__((unused))	get_multi_dt_entry(unsigned long fdt_addr)
 {
 	unsigned long lReturn = 0; //return buffer for valid DTB;
-	void * gzip_buf = NULL;
+	void *dec_buf = NULL;
 	unsigned long pInputFDT  = fdt_addr;
 	p_st_dtb_hdr_t pDTBHdr   = (p_st_dtb_hdr_t)pInputFDT;
-	unsigned long unzip_size = GUNZIP_BUF_SIZE;
-	unsigned int src_len = BZIP2_BUF_SIZE;
-	unsigned int dest_len = BZIP2_BUF_SIZE;
+	unsigned long unzip_size = DEC_BUF_SIZE;
+	unsigned int src_len = DEC_BUF_SIZE;
+	unsigned int dest_len = DEC_BUF_SIZE;
+	int ret = ~0;
 
 	printf("      Amlogic Multi-DTB tool\n");
 
+	dec_buf = malloc(DEC_BUF_SIZE);
+
+	if (!dec_buf) {
+		printf("      ERROR! fail to allocate memory for decompress...\n");
+		goto exit;
+	}
+
+	memset(dec_buf, 0, DEC_BUF_SIZE);
+
 	/* first check the blob header, support GZIP format */
-	if ( IS_GZIP_PACKED(pDTBHdr->nMagic))
-	{
+	if (IS_GZIP_PACKED(pDTBHdr->nMagic)) {
 		printf("      GZIP format, decompress...\n");
-		gzip_buf = malloc(GUNZIP_BUF_SIZE);
-		if (!gzip_buf)
-		{
-			printf("      ERROR! fail to allocate memory for GUNZIP...\n");
-			goto exit;
-		}
-		memset(gzip_buf, 0, GUNZIP_BUF_SIZE);
-		if (gunzip(gzip_buf, GUNZIP_BUF_SIZE, (void *)pInputFDT, &unzip_size) < 0)
-		{
+
+		if (gunzip(dec_buf, DEC_BUF_SIZE, (void *)pInputFDT, &unzip_size) < 0) {
 			printf("      ERROR! GUNZIP process fail...\n");
 			goto exit;
 		}
-		if (unzip_size > GUNZIP_BUF_SIZE)
-		{
+		if (unzip_size > DEC_BUF_SIZE) {
 			printf("      ERROR! GUNZIP overflow...\n");
 			goto exit;
 		}
-		//memcpy((void*)fdt_addr,gzip_buf,unzip_size);
-		pInputFDT = (unsigned long)gzip_buf;
+		pInputFDT = (unsigned long)dec_buf;
 		pDTBHdr   = (p_st_dtb_hdr_t)pInputFDT;
 	} else if (IS_BZIP2_PACKED(pDTBHdr->nMagic)) {
 		printf("      BZIP2 format, decompress...\n");
-		/*
-		 * If we've got less than 4 MB of malloc() space,
-		 * use slower decompression algorithm which requires
-		 * at most 2300 KB of memory.
-		 */
-		gzip_buf = malloc(BZIP2_BUF_SIZE);
-		if (!gzip_buf) {
-			printf("      ERROR! fail to allocate memory for GUNZIP...\n");
-			goto exit;
-		}
-		memset(gzip_buf, 0, BZIP2_BUF_SIZE);
-		int ret = BZ2_bzBuffToBuffDecompress(gzip_buf, &dest_len,
+
+		int ret = BZ2_bzBuffToBuffDecompress(dec_buf, &dest_len,
 				(void *)pInputFDT, src_len,
 				1, 2);
 		if (ret != BZ_OK) {
 			printf("BZIP2: uncompress or overwrite error %d must RESET board\n", ret);
 			goto exit;
 		} else {
-			pInputFDT = (unsigned long)gzip_buf;
+			pInputFDT = (unsigned long)dec_buf;
 			pDTBHdr   = (p_st_dtb_hdr_t)pInputFDT;
 			unzip_size = dest_len;
 		}
+
+	} else if (IS_ZSTD_PACKED(pDTBHdr->nMagic)) {
+		printf("      ZSTD format, decompress...\n");
+#ifdef CONFIG_AMLOGIC_AMFC
+		struct amfc_hdr *dtb_hdr = (struct amfc_hdr *)pInputFDT;
+
+		ret = amfc_decompress((void *)(pInputFDT + sizeof(*dtb_hdr)), dec_buf,
+				dtb_hdr->comp_sz, dtb_hdr->total_sz, 0);
+		if (ret >= 0) {
+			pInputFDT = (unsigned long)dec_buf;
+			pDTBHdr   = (p_st_dtb_hdr_t)pInputFDT;
+			unzip_size = ret;
+			ret = 0;
+		} else {
+			printf("zstd: uncompress error\n");
+			goto exit;
+		}
+#else
+		if (ret) {
+			printf("Does not support amfc decompress\n");
+			goto exit;
+		}
+#endif /* ! CONFIG_AMLOGIC_AMFC */
 	}
 
-	switch (pDTBHdr->nMagic)
-	{
+	switch (pDTBHdr->nMagic) {
 	case MAGIC_DTB_SGL_ID:
-	{
 		printf("      Single DTB detected\n");
 
 		if (fdt_addr != (unsigned long)pInputFDT) //in case of GZIP single DTB
-			memcpy((void*)fdt_addr,(void*)pInputFDT,unzip_size);
+			memcpy((void *)fdt_addr, (void *)pInputFDT, unzip_size);
 
 		lReturn = fdt_addr;
 
-	}break;
+		break;
 	case MAGIC_DTB_MLT_ID:
-	{
 		printf("      Multi DTB detected.\n");
 		printf("      Multi DTB tool version: v%d.\n", pDTBHdr->nVersion);
 		printf("      Found %d DTBS.\n", pDTBHdr->nDTBCount);
@@ -344,7 +362,7 @@ unsigned long __attribute__((unused))	get_multi_dt_entry(unsigned long fdt_addr)
 
 		/* update 2016.07.27, checkhw and setenv everytime,
 		or else aml_dt will set only once if it is reserved */
-		extern int checkhw(char * name);
+		extern int checkhw(char *name);
 #if 1
 		if (checkhw(aml_dt_buf) < 0 || strlen(aml_dt_buf) <= 0)
 		{
@@ -364,18 +382,15 @@ unsigned long __attribute__((unused))	get_multi_dt_entry(unsigned long fdt_addr)
 		int dtb_match_num = get_dtb_index(aml_dt_buf,(unsigned long)pInputFDT);
 
 		/*check valid dtb index*/
-		if (dtb_match_num < 0 || dtb_match_num >= pDTBHdr->nDTBCount)
-		{
+		if (dtb_match_num < 0 || dtb_match_num >= pDTBHdr->nDTBCount) {
 			printf("      NOT found matched DTB for \"%s\"\n",aml_dt_buf);
 			goto exit;
 		}
 
 		printf("      Matched DTB for \"%s\"\n",aml_dt_buf);
 
-		switch (pDTBHdr->nVersion)
-		{
-		case AML_MUL_DTB_VER_1:
-		{
+		switch (pDTBHdr->nVersion) {
+		case AML_MUL_DTB_VER_1: {
 			p_st_dtb_v1_t pDTB_V1 = (p_st_dtb_v1_t)pInputFDT;
 
 			if (pDTB_V1->hdr.nDTBCount > MAX_DTB_COUNT) {
@@ -394,15 +409,11 @@ unsigned long __attribute__((unused))	get_multi_dt_entry(unsigned long fdt_addr)
 
 			lReturn = pDTB_V1->dtb[dtb_match_num].nDTBOffset + pInputFDT;
 
-			//if (pInputFDT != fdt_addr)
-			{
-				memcpy((void*)fdt_addr, (void*)lReturn,pDTB_V1->dtb[dtb_match_num].nDTBIMGSize);
-				lReturn = fdt_addr;
-			}
-
-		}break;
-		case AML_MUL_DTB_VER_2:
-		{
+			memcpy((void *)fdt_addr, (void *)lReturn, pDTB_V1->dtb[dtb_match_num].nDTBIMGSize);
+			lReturn = fdt_addr;
+		}
+			break;
+		case AML_MUL_DTB_VER_2: {
 			p_st_dtb_v2_t pDTB_V2 = (p_st_dtb_v2_t)pInputFDT;
 
 			if (pDTB_V2->hdr.nDTBCount > MAX_DTB_COUNT) {
@@ -421,31 +432,27 @@ unsigned long __attribute__((unused))	get_multi_dt_entry(unsigned long fdt_addr)
 
 			lReturn = pDTB_V2->dtb[dtb_match_num].nDTBOffset + pInputFDT;
 
-			//if (pInputFDT != fdt_addr)
-			{
-				memcpy((void*)fdt_addr, (void*)lReturn,pDTB_V2->dtb[dtb_match_num].nDTBIMGSize);
-				lReturn = fdt_addr;
-			}
-
-		}break;
-		default:
-		{
+			memcpy((void *)fdt_addr, (void *)lReturn, pDTB_V2->dtb[dtb_match_num].nDTBIMGSize);
+			lReturn = fdt_addr;
+		}
+			break;
+		default: {
 			printf("      Invalid Multi-DTB Version [%d]!\n",
 				pDTBHdr->nVersion);
 			goto exit;
-		}break;
+		}
+			break;
 		}
 
-	}break;
+		break;
 	default: goto exit; break;
 	}
 
 exit:
 
-	if (gzip_buf)
-	{
-		free(gzip_buf);
-		gzip_buf = 0;
+	if (dec_buf) {
+		free(dec_buf);
+		dec_buf = 0;
 	}
 
 	return lReturn;
