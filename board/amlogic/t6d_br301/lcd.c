@@ -98,17 +98,74 @@ static struct lcd_pinmux_ctrl_s lcd0_bl_pinmux_ctrl[BL_PINMUX_MAX] = {
 	},
 };
 
+#ifdef CONFIG_AML_LCD_EXTERN
+static char lcd_ext_gpio[LCD_EXTERN_GPIO_NUM_MAX][LCD_CPU_GPIO_NAME_MAX] = {
+	"invalid", /* ending flag */
+};
+
+static struct lcd_pinmux_ctrl_s lcd_ext_pinmux_ctrl[LCD_PINMUX_NUM] = {
+	{
+		.name = "invalid",
+	},
+};
+
+static unsigned char init_on_table[LCD_EXTERN_INIT_ON_MAX] = {
+	0xff, 0, /* ending */
+};
+
+static unsigned char init_off_table[LCD_EXTERN_INIT_OFF_MAX] = {
+	0xff, 0,  /* ending */
+};
+
+static struct lcd_extern_common_s ext_common_dft = {
+	.ext_num = 1,
+	.ext_gpio = lcd_ext_gpio,
+
+	.i2c_bus = LCD_EXT_I2C_BUS_2,
+	.i2c_sck_gpio = 0xff,
+	.i2c_sck_gpio_off = 0,
+	.i2c_sda_gpio = 0xff,
+	.i2c_sda_gpio_off = 0,
+	.ext_pinmux = lcd_ext_pinmux_ctrl,
+};
+
+static struct lcd_extern_config_s ext_config_dtf[LCD_EXTERN_DEV_MAX] = {
+	{
+		.index = 0,
+		.name = "invalid",
+		/* LCD_EXTERN_I2C, LCD_EXTERN_SPI, LCD_EXTERN_MAX */
+		.type = LCD_EXTERN_MAX,
+		.status = 0, /* 0=disable, 1=enable */
+		.i2c_addr = 0x20, /* 7bit i2c address */
+		.i2c_addr2 = 0x74, /* 7bit i2c address, 0xff for none */
+		.i2c_addr3 = 0xff,
+		.i2c_addr4 = 0xff,
+
+		.cmd_size = 0xff,
+		.table_init_on = init_on_table,
+		.table_init_off = init_off_table,
+	},
+	{
+		.index = LCD_EXTERN_INDEX_INVALID,
+	},
+};
+#endif
+
 /*********************************************
  * lcd default config
  ***************************************************/
 static struct lcd_dft_config_s lcd_dft_conf[] = {
 	{//index 0
 		.lcd_gpio = lcd0_cpu_gpio,
-		.key_valid = 0,
 		.clk_path = 0,
 		.mode = LCD_MODE_TV,
 		.ext_lcd = ext_lcd0_config,
 		.lcd_pinmux = lcd0_pinmux_ctrl,
+
+#ifdef CONFIG_AML_LCD_EXTERN
+		.ext_common = &ext_common_dft,
+		.ext_conf = ext_config_dtf,
+#endif
 
 		.bl_gpio = lcd0_bl_gpio,
 		.bl_pinmux = lcd0_bl_pinmux_ctrl,

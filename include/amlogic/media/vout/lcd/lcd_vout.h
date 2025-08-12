@@ -703,7 +703,6 @@ struct lcd_debug_ctrl_s {
 struct lcd_dft_config_s {
 	char (*lcd_gpio)[LCD_CPU_GPIO_NAME_MAX];
 
-	unsigned char key_valid;
 	unsigned char clk_path; /* 0=default, 1=gp0_pll */
 	unsigned int mode;
 	struct ext_lcd_config_s *ext_lcd;
@@ -762,7 +761,6 @@ struct aml_lcd_drv_s {
 	unsigned int index;
 	unsigned int status;
 	unsigned char mode;
-	unsigned char key_valid;
 	unsigned char config_load;
 	unsigned char probe_done;
 	unsigned char clk_path; /* 0=hpll, 1=gp0_pll */

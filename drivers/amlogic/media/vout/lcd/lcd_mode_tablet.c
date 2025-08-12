@@ -414,8 +414,7 @@ static void lcd_config_init(struct aml_lcd_drv_s *pdrv)
 	lcd_clk_generate_parameter(pdrv);
 	pdrv->config.timing.clk_change = 0; /* clear clk_change flag */
 	lcd_tablet_add_all_vmode(pdrv);
-	if (pdrv->key_valid == 0)
-		lcd_update_outputmode(pdrv);
+	lcd_update_outputmode(pdrv);
 }
 
 int lcd_mode_tablet_init(struct aml_lcd_drv_s *pdrv)

@@ -220,7 +220,7 @@ int lcd_base_config_load_from_dts(char *dt_addr, struct aml_lcd_drv_s *pdrv)
 		return -1;
 	}
 
-	/* check lcd_mode & lcd_key_valid */
+	/* check lcd_mode */
 	propdata = (char *)fdt_getprop(dt_addr, parent_offset, "mode", NULL);
 	if (!propdata) {
 		LCDERR("[%d]: failed to get mode\n", pdrv->index);

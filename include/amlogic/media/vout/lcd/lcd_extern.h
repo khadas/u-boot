@@ -28,7 +28,6 @@ struct lcd_extern_driver_s;
 
 /* for bsp lcd.c default config without dts */
 struct lcd_extern_common_s {
-	unsigned char key_valid;
 	unsigned int ext_num;
 	char (*ext_gpio)[LCD_CPU_GPIO_NAME_MAX];
 

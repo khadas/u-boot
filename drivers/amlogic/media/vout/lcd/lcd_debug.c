@@ -490,7 +490,6 @@ void lcd_info_print(struct aml_lcd_drv_s *pdrv)
 	LCDPR("[%d]: lcd driver version: %s\n", pdrv->index, LCD_DRV_VERSION);
 	LCDPR("config_check_glb: %d, config_check_para: 0x%x, config_check_en: %d\n",
 		pdrv->config_check_glb, pconf->basic.config_check, pdrv->config_check_en);
-	LCDPR("key_valid: %d\n", pdrv->key_valid);
 	LCDPR("custom_pinmux: %d\n", pconf->custom_pinmux);
 	LCDPR("mode: %s, status: %d\n",
 	      lcd_mode_mode_to_str(pdrv->mode), pdrv->status);
