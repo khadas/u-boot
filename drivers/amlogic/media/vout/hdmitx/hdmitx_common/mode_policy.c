@@ -29,17 +29,15 @@ static bool is_support_420_mode(const char *mode) {
     }
 
     if (!strcmp(mode, MODE_4K2K60HZ) ||
+        !strcmp(mode, MODE_4K2K59HZ) ||
         !strcmp(mode, MODE_4K2K50HZ) ||
         !strcmp(mode, MODE_4K2KSMPTE60HZ) ||
+        !strcmp(mode, MODE_4K2KSMPTE59HZ) ||
         !strcmp(mode, MODE_4K2KSMPTE50HZ) ||
         !strcmp(mode, MODE_4K2K100HZ) ||
+        !strcmp(mode, MODE_4K2K119HZ) ||
         !strcmp(mode, MODE_4K2K120HZ) ||
-        !strcmp(mode, MODE_8K4K60HZ) ||
-        !strcmp(mode, MODE_8K4K50HZ) ||
-        !strcmp(mode, MODE_8K4K48HZ) ||
-        !strcmp(mode, MODE_8K4K30HZ) ||
-        !strcmp(mode, MODE_8K4K25HZ) ||
-        !strcmp(mode, MODE_8K4K24HZ))
+        strstr(mode, MODE_8K4K))
         return true;
     return false;
 }
@@ -265,6 +263,28 @@ static int32_t find_resolution_index(const char *mode, int flag) {
     return -1;
 }
 
+static const char* find_frac_preferred_mode(bool preferred_frac, char *mode) {
+    if (!preferred_frac)
+        return mode;
+
+    for (int i = 0; i < ARRAY_SIZE(FRAC_MODE_LIST_MAP); i++) {
+        if (!strcmp(FRAC_MODE_LIST_MAP[i].non_frac_mode, mode)) {
+            return FRAC_MODE_LIST_MAP[i].frac_mode;
+        }
+    }
+
+    return mode;
+}
+
+const char* find_non_frac_preferred_mode(const char *mode) {
+    for (int i = 0; i < ARRAY_SIZE(FRAC_MODE_LIST_MAP); i++) {
+        if (!strcmp(FRAC_MODE_LIST_MAP[i].frac_mode, mode)) {
+            return FRAC_MODE_LIST_MAP[i].non_frac_mode;
+        }
+    }
+    return mode;
+}
+
 static bool is_dv_support_mode(struct meson_policy_in *input, const char *mode) {
     bool validMode = false;
 
@@ -299,9 +319,14 @@ static bool is_dv_support_mode(struct meson_policy_in *input, const char *mode) 
     /*
      * need to check the flag of Parity for high frame rate
      */
-    if (!strcmp(mode, MODE_1080P100HZ) ||
+    if (!strcmp(mode, MODE_4K2K100HZ) ||
+        !strcmp(mode, MODE_4K2K119HZ) ||
+        !strcmp(mode, MODE_4K2K120HZ) ||
+        !strcmp(mode, MODE_1080P100HZ) ||
+        !strcmp(mode, MODE_1080P119HZ) ||
         !strcmp(mode, MODE_1080P120HZ) ||
         !strcmp(mode, MODE_720P100HZ) ||
+        !strcmp(mode, MODE_720P119HZ) ||
         !strcmp(mode, MODE_720P120HZ)) {
         if (support_DV_VSVDB_PARITY(&input->hdr_info)) {
             validMode = true;
@@ -328,6 +353,7 @@ static int32_t amdv_update_mode(struct meson_policy_in *input,
                     enum meson_mode_policy policy) {
     char dv_displaymode[MESON_MODE_LEN] = {0};
     int32_t ret = 0;
+    bool is_preferred_50hz = false;
 
     /*
      * check input param
@@ -336,6 +362,8 @@ static int32_t amdv_update_mode(struct meson_policy_in *input,
         SYS_LOGE("%s input or cur_outputmode or final_displaymode is null\n", __FUNCTION__);
         return ret;
     }
+
+    is_preferred_50hz = input->con_info.is_preferred_50hz;
 
     /*
      * 1. update tv support amdolby vision resolution
@@ -357,6 +385,7 @@ static int32_t amdv_update_mode(struct meson_policy_in *input,
         policy = MESON_POLICY_BEST;
     }
 
+    bool preferred_frac = input->con_info.is_preferred_frac_mode;
     if (policy == MESON_POLICY_BEST
         || policy == MESON_POLICY_RESOLUTION
         || policy == MESON_POLICY_FRAMERATE) {
@@ -365,10 +394,18 @@ static int32_t amdv_update_mode(struct meson_policy_in *input,
             /* TV support amdolby vision 2160p60hz case */
             if (amdv_type == DOLBY_VISION_LL_RGB) {
                 /* amdolby vision LL RGB(rgb 10/12bit) only support 1080p60hz */
-                strcpy(final_displaymode, MODE_1080P);
+                if (is_preferred_50hz && is_support_hdmimode(input, MODE_1080P50HZ)) {
+                    strcpy(final_displaymode, MODE_1080P50HZ);
+                } else {
+                    strcpy(final_displaymode, preferred_frac ? MODE_1080P59HZ : MODE_1080P);
+                }
             } else {
                 /* other amdolby visin mode,use 2160p60hz */
-                strcpy(final_displaymode, MODE_4K2K60HZ);
+                if (is_preferred_50hz && is_support_hdmimode(input, MODE_4K2K50HZ)) {
+                    strcpy(final_displaymode, MODE_4K2K50HZ);
+                } else {
+                    strcpy(final_displaymode, preferred_frac ? MODE_4K2K59HZ : MODE_4K2K60HZ);
+                }
             }
         } else {
             /* TV support amdolby vision non 2160p60hz case */
@@ -379,13 +416,31 @@ static int32_t amdv_update_mode(struct meson_policy_in *input,
                  * TV support amdolby vision support 2160p30hz or 2160p25hz or 2160p24hz
                  * 1080p60hz prefer to 2160p30hz 2160p25hz 2160p24hz
                  */
-                strcpy(final_displaymode, MODE_1080P);
+                if (is_preferred_50hz && is_support_hdmimode(input, MODE_1080P50HZ)) {
+                    strcpy(final_displaymode, MODE_1080P50HZ);
+                } else {
+                    strcpy(final_displaymode, preferred_frac ? MODE_1080P59HZ : MODE_1080P);
+                }
             } else {
                 /*
                  * TV support amdolby vision non 2160p30hz 2160p25hz 2160p24hz
                  * use tv support amdolby vision resolution
                  */
-                strcpy(final_displaymode, dv_displaymode);
+                if (is_preferred_50hz) {
+                    if (!strcmp(dv_displaymode, MODE_1080P)  && is_support_hdmimode(input, MODE_1080P50HZ)) {
+                        strcpy(final_displaymode, MODE_1080P50HZ);
+                    } else if ((!strcmp(dv_displaymode, MODE_720P) || !strcmp(dv_displaymode, MODE_1080P24HZ) ||
+                                !strcmp(dv_displaymode, MODE_1080P25HZ) || !strcmp(dv_displaymode, MODE_1080P30HZ))
+                                && is_support_hdmimode(input, MODE_720P50HZ)) {
+                        strcpy(final_displaymode, MODE_720P50HZ);
+                    } else {
+                        const char * mode_result = find_frac_preferred_mode(preferred_frac, dv_displaymode);
+                        strcpy(final_displaymode, mode_result);
+                    }
+                } else {
+                        const char * mode_result = find_frac_preferred_mode(preferred_frac, dv_displaymode);
+                        strcpy(final_displaymode, mode_result);
+                }
             }
         }
     } else {
@@ -478,19 +533,26 @@ static bool is_support_4kHDR(struct meson_policy_in *input,
     color_list_length = ARRAY_SIZE(HDR_4K_COLOR_ATTRIBUTE_LIST);
 
     /*
+     * use 4k hdr resolution table
+     */
+    const char **resolution_list = NULL;
+    int resolution_list_length   = 0;
+
+    if (input->con_info.is_preferred_50hz) {
+        resolution_list = MODE_4K_LIST_50HZ;
+        resolution_list_length = ARRAY_SIZE(MODE_4K_LIST_50HZ);
+    } else {
+        resolution_list = MODE_4K_LIST;
+        resolution_list_length = ARRAY_SIZE(MODE_4K_LIST);
+    }
+
+    /*
      * choose prefer color format and resolution for 4k hdr
      * modes_ptr:the list of TV support resolution from connector
      * dc_cap:the list of TV support color format from driver parse edid
      */
     for (int i = 0; i < color_list_length; i++) {
         if (is_support_color_format(input, color_list[i])) {
-            const char **resolution_list = NULL;
-            int resolution_list_length   = 0;
-            /*
-             * use 4k hdr resolution table
-             */
-            resolution_list = MODE_4K_LIST;
-            resolution_list_length = ARRAY_SIZE(MODE_4K_LIST);
             for (int j = 0; j < resolution_list_length; j++) {
                 if (is_support_hdmimode(input, resolution_list[j])) {
                     if (mode_support_check(resolution_list[j], color_list[i], input)) {
@@ -531,19 +593,26 @@ static bool is_support_non4kHDR(struct meson_policy_in *input,
     color_list_length = ARRAY_SIZE(HDR_NON4K_COLOR_ATTRIBUTE_LIST);
 
     /*
+     * use non 4k hdr resolution table
+     */
+    const char **resolution_list = NULL;
+    int resolution_list_length = 0;
+
+   if (input->con_info.is_preferred_50hz) {
+       resolution_list = MODE_NON4K_LIST_50HZ;
+       resolution_list_length = ARRAY_SIZE(MODE_NON4K_LIST_50HZ);
+   } else {
+       resolution_list = MODE_NON4K_LIST;
+       resolution_list_length = ARRAY_SIZE(MODE_NON4K_LIST);
+   }
+
+    /*
      * choose prefer color format and resolution for non 4k hdr
      * modes_ptr:the list of TV support resolution from connector
      * dc_cap:the list of TV support color format from driver parse edid
      */
     for (int i = 0; i < color_list_length; i++) {
         if (is_support_color_format(input, color_list[i])) {
-            const char **resolution_list = NULL;
-            int resolution_list_length = 0;
-            /*
-             * use non 4k hdr resolution table
-             */
-            resolution_list = MODE_NON4K_LIST;
-            resolution_list_length = ARRAY_SIZE(MODE_NON4K_LIST);
             for (int j = 0; j < resolution_list_length; j++) {
                 if (is_support_hdmimode(input, resolution_list[j])) {
                     if (mode_support_check(resolution_list[j], color_list[i], input)) {
@@ -721,7 +790,10 @@ static bool hdr_scene_process(struct meson_policy_in *input,
         SYS_LOGI("Do not output 8bit hdr. Change to auto color space");
     }
 
-    SYS_LOGI("policy:%d is_bestcolorspace:%d state:%d\n", policy, input->con_info.is_bestcolorspace, input->state);
+    bool preferred_frac = input->con_info.is_preferred_frac_mode;
+    bool need_frac_check = true;
+    SYS_LOGI("policy:%d is_bestcolorspace:%d state:%d preferred_frac:%d\n",
+            policy, input->con_info.is_bestcolorspace, input->state, preferred_frac);
 
     /*
      * boot/hdmiplug/suspend/resume case
@@ -760,8 +832,13 @@ static bool hdr_scene_process(struct meson_policy_in *input,
             int resolution_list_length   = 0;
             bool first = false;
 
-            resolution_list        = MODE_RESOLUTION_FIRST;
-            resolution_list_length = ARRAY_SIZE(MODE_RESOLUTION_FIRST);
+            if (input->con_info.is_preferred_50hz) {
+                resolution_list        = MODE_RESOLUTION_FIRST_50HZ;
+                resolution_list_length = ARRAY_SIZE(MODE_RESOLUTION_FIRST_50HZ);
+            } else {
+                resolution_list        = MODE_RESOLUTION_FIRST;
+                resolution_list_length = ARRAY_SIZE(MODE_RESOLUTION_FIRST);
+            }
 
             for (int j = resolution_list_length - 1; j >= 0 ; j--) {
                 char color_attribute[MESON_MODE_LEN] = { 0 };
@@ -795,12 +872,22 @@ static bool hdr_scene_process(struct meson_policy_in *input,
             /*
              * choose base table
              */
-            if (policy == MESON_POLICY_FRAMERATE) {
-                resolution_list        = MODE_FRAMERATE_FIRST;
-                resolution_list_length = ARRAY_SIZE(MODE_FRAMERATE_FIRST);
-            } else if (policy == MESON_POLICY_RESOLUTION) {
-                resolution_list        = MODE_RESOLUTION_FIRST;
-                resolution_list_length = ARRAY_SIZE(MODE_RESOLUTION_FIRST);
+            if (input->con_info.is_preferred_50hz) {
+                if (policy == MESON_POLICY_FRAMERATE) {
+                    resolution_list        = MODE_FRAMERATE_FIRST_50HZ;
+                    resolution_list_length = ARRAY_SIZE(MODE_FRAMERATE_FIRST_50HZ);
+                } else if (policy == MESON_POLICY_RESOLUTION) {
+                    resolution_list        = MODE_RESOLUTION_FIRST_50HZ;
+                    resolution_list_length = ARRAY_SIZE(MODE_RESOLUTION_FIRST_50HZ);
+                }
+            } else {
+                if (policy == MESON_POLICY_FRAMERATE) {
+                    resolution_list        = MODE_FRAMERATE_FIRST;
+                    resolution_list_length = ARRAY_SIZE(MODE_FRAMERATE_FIRST);
+                } else if (policy == MESON_POLICY_RESOLUTION) {
+                    resolution_list        = MODE_RESOLUTION_FIRST;
+                    resolution_list_length = ARRAY_SIZE(MODE_RESOLUTION_FIRST);
+                }
             }
 
             /*
@@ -865,6 +952,7 @@ static bool hdr_scene_process(struct meson_policy_in *input,
                     }
                 }
             }
+            need_frac_check = !find;
         } else {
             /*
              * best resolution policy disable and best color space disable case
@@ -889,6 +977,7 @@ static bool hdr_scene_process(struct meson_policy_in *input,
                 strlcpy(output->displaymode, input->cur_displaymode, sizeof(output->displaymode));
                 find = true;
             }
+            need_frac_check = !find;
         }
 
         /*
@@ -912,6 +1001,7 @@ static bool hdr_scene_process(struct meson_policy_in *input,
             strlcpy(output->deepcolor, input->con_info.ubootenv_colorattr, sizeof(output->deepcolor));
             strlcpy(output->displaymode, input->cur_displaymode, sizeof(output->displaymode));
             find = true;
+            need_frac_check = false;
         } else if (is_support_hdmimode(input, input->cur_displaymode)) {
             /*
              * 2.check cur_displaymode support or not
@@ -922,12 +1012,18 @@ static bool hdr_scene_process(struct meson_policy_in *input,
             strlcpy(output->deepcolor, color_attribute, sizeof(output->deepcolor));
             strlcpy(output->displaymode, input->cur_displaymode, sizeof(output->displaymode));
             find = true;
+            need_frac_check = false;
         } else {
             /*
              * 3.find best hdr prefer mode
              */
             find = find_hdr_prefer_mode(input, output);
         }
+    }
+
+    if (need_frac_check) {
+        const char * mode_result = find_frac_preferred_mode(preferred_frac, output->displaymode);
+        strlcpy(output->displaymode, mode_result, sizeof(output->displaymode));
     }
 
     return find;
@@ -939,6 +1035,12 @@ static void get_highest_mode_by_policy(struct meson_policy_in *input,
     const char **resolution_list = NULL;
     int resolution_list_length   = 0;
 
+    const char **tmp_framerate_list = MODE_FRAMERATE_FIRST;
+    int tmp_framerate_list_length   = ARRAY_SIZE(MODE_FRAMERATE_FIRST);
+
+    const char **tmp_resolution_list = MODE_RESOLUTION_FIRST;
+    int tmp_resolution_list_length   = ARRAY_SIZE(MODE_RESOLUTION_FIRST);
+
     /*
      * check input param
      */
@@ -948,25 +1050,35 @@ static void get_highest_mode_by_policy(struct meson_policy_in *input,
     }
 
     /*
+     * check prefer 50hz
+     */
+    if (input->con_info.is_preferred_50hz) {
+        tmp_framerate_list = MODE_FRAMERATE_FIRST_50HZ;
+        tmp_framerate_list_length = ARRAY_SIZE(MODE_FRAMERATE_FIRST_50HZ);
+        tmp_resolution_list = MODE_RESOLUTION_FIRST_50HZ;
+        tmp_resolution_list_length = ARRAY_SIZE(MODE_RESOLUTION_FIRST_50HZ);
+    }
+
+    /*
      * choose base table
      */
     if (policy == MESON_POLICY_BEST) {
         if (input->con_info.isframeratepriority) {
-            resolution_list        = MODE_FRAMERATE_FIRST;
-            resolution_list_length = ARRAY_SIZE(MODE_FRAMERATE_FIRST);
+            resolution_list        = tmp_framerate_list;
+            resolution_list_length = tmp_framerate_list_length;
         } else {
-            resolution_list        = MODE_RESOLUTION_FIRST;
-            resolution_list_length = ARRAY_SIZE(MODE_RESOLUTION_FIRST);
+            resolution_list        = tmp_resolution_list;
+            resolution_list_length = tmp_resolution_list_length;
         }
     } else  if (policy == MESON_POLICY_FRAMERATE) {
-        resolution_list        = MODE_FRAMERATE_FIRST;
-        resolution_list_length = ARRAY_SIZE(MODE_FRAMERATE_FIRST);
+        resolution_list        = tmp_framerate_list;
+        resolution_list_length = tmp_framerate_list_length;
     } else if (policy == MESON_POLICY_RESOLUTION) {
-        resolution_list        = MODE_RESOLUTION_FIRST;
-        resolution_list_length = ARRAY_SIZE(MODE_RESOLUTION_FIRST);
+        resolution_list        = tmp_resolution_list;
+        resolution_list_length = tmp_resolution_list_length;
     } else {
-        resolution_list        = MODE_FRAMERATE_FIRST;
-        resolution_list_length = ARRAY_SIZE(MODE_FRAMERATE_FIRST);
+        resolution_list        = tmp_framerate_list;
+        resolution_list_length = tmp_framerate_list_length;
     }
 
     /*
@@ -1000,21 +1112,29 @@ static void get_hdmi_outputmode(struct meson_policy_in *input,
         return;
     }
 
+    bool preferred_frac = input->con_info.is_preferred_frac_mode;
+    bool need_frac_check = true;
     if (policy == MESON_POLICY_INVALID) {
         /*
          * if current mode support, use current mode
          */
-        if (is_support_hdmimode(input, input->cur_displaymode))
+        if (is_support_hdmimode(input, input->cur_displaymode)) {
             strcpy(mode, input->cur_displaymode);
-        else
+            need_frac_check = false;
+        } else {
         /*
          * if current mode not support, find best prefer resolution base driver edid
          */
             get_highest_mode_by_policy(input, mode, MESON_POLICY_BEST);
+        }
     } else {
         get_highest_mode_by_policy(input, mode, policy);
     }
 
+    if (need_frac_check) {
+        const char * mode_result = find_frac_preferred_mode(preferred_frac, mode);
+        strcpy(mode, mode_result);
+    }
     SYS_LOGI("%s mode:%s\n", __FUNCTION__, mode);
 }
 

@@ -3,9 +3,9 @@
  * Copyright (c) 2019 Amlogic, Inc. All rights reserved.
  */
 
-#include <common.h>
 #include <amlogic/media/vout/hdmitx21/hdmitx.h>
 #include "hdmitx_drv.h"
+#include <linux/delay.h>
 
 static void tpi_info_send(u8 sel, u8 *data, bool no_chksum_flag)
 {

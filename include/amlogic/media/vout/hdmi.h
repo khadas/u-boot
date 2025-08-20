@@ -24,6 +24,8 @@
 #ifndef __LINUX_HDMI_H_
 #define __LINUX_HDMI_H_
 
+#include <linux/types.h>
+
 enum hdmi_packet_type {
 	HDMI_PACKET_TYPE_NULL = 0x00,
 	HDMI_PACKET_TYPE_AUDIO_CLOCK_REGEN = 0x01,

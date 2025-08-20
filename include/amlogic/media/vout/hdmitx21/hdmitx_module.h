@@ -17,6 +17,13 @@
 
 #define HZ 100000000 // TODO
 
+enum i2c_rate {
+	DDC_I2C_25K,
+	DDC_I2C_38K,
+	DDC_I2C_50K,
+	DDC_I2C_75K,
+};
+
 struct tx_cap {
 	/* configure in dts file */
 	u8 tx_max_frl_rate;
@@ -86,12 +93,12 @@ struct hdmitx_dev {
 	struct rx_cap RXCap;
 	struct hdmi_format_para *para;
 	enum hdmi_vic vic; /* qms: tfr_vic  normal: vic */
-	/* for s7,s7d default 0
+	/* for s7,s7d,s6 default 1
 	 * 1: new clk config, encp/pixel clk is directly configured by the pll simulation part.
 	 * through [ 49]hdmi_vx1_pix_clk to encp/pixel clk
 	 * CLKCTRL_VID_CLK0_CTRL clk source should select vid_pix_clk.
 	 */
-	u8 s7_clk_config;
+	u8 clk_analog_path;
 	enum frl_rate_enum manual_frl_rate; /* for manual setting */
 	u8 tx_max_frl_rate; /* configure in dts file */
 	bool flt_train_st; /* 0 means FLT train failed */
@@ -107,6 +114,8 @@ struct hdmitx_dev {
 	/* Add dongle_mode, clock, phy may be different from mbox */
 	unsigned int dongle_mode;
 	unsigned char enc_idx;
+	char *vend_name;
+	char *prod_desc;
 	int dv_en;
 	int qms_en; /* qms function enable */
 	enum hdmi_vic brr_vic; /* qms BRR vic */
@@ -127,9 +136,6 @@ enum frl_rate_enum get_dsc_frl_rate(enum dsc_encode_mode dsc_mode);
 #endif
 
 bool hdmitx_frl_training_main(enum frl_rate_enum frl_rate);
-int hdmitx21_read_edid(u8 *_rx_edid);
-void scdc21_rd_sink(u8 adr, u8 *val);
-void scdc21_wr_sink(u8 adr, u8 val);
 struct hdmi_format_para *hdmitx21_get_fmt_paras(enum hdmi_vic vic);
 const struct hdmi_timing *hdmitx21_get_timing_para0(void);
 int hdmitx21_timing_size(void);
@@ -226,8 +232,15 @@ int hdmitx_common_build_format_para(struct hdmitx_common *tx_comm, struct hdmi_f
 int hdmitx_hw_validate_mode(struct hdmitx_hw_common *tx_hw, u32 vic, u32 max_refreshrate);
 
 /* DDC */
+void hdmitx_config_i2c_rate(int rate);
+int hdmitx21_read_edid(u8 *_rx_edid);
+void scdc21_rd_sink(u8 adr, u8 *val);
+void scdc21_wr_sink(u8 adr, u8 val, u16 len);
 bool hdmitx_ddcm_write(u8 seg_index, u8 slave_addr, u8 reg_addr, u8 *data, u16 len);
 void hdmitx21_send_ake_init(void);
+
+/* if vic is an aspect ratio of 64:27, return true */
+bool hdmitx_mode_aspect_ratio_is_64_27_vic(enum hdmi_vic vic);
 
 #ifdef CONFIG_AML_DSC_ENC
 bool edid_check_dsc_support(struct tx_cap *hdmi_tx_cap,

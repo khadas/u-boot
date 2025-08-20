@@ -9,7 +9,6 @@
 #include <linux/types.h>
 #include "hdmi.h"
 #include <linux/printk.h>
-//#include <common.h>
 #include <asm/io.h>
 
 #define RC_BUF_THRESH_NUM		14

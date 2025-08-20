@@ -6,10 +6,10 @@
 //#include <asm/arch/io.h>
 #include <linux/io.h>
 #include <asm/amlogic/arch/register.h>
-#include <common.h>
 #include <amlogic/auge_sound.h>
 #include <asm/amlogic/arch/cpu.h>
 #include <amlogic/cpu_id.h>
+#include <string.h>
 
 struct aiu_958_channel_status {
 	unsigned short chstat0_l;

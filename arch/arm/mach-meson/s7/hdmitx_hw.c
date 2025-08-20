@@ -3,7 +3,6 @@
  * Copyright (c) 2019 Amlogic, Inc. All rights reserved.
  */
 
-#include <common.h>
 #include <asm/io.h>
 #include <amlogic/media/vout/hdmitx21/hdmitx_module.h>
 #include <amlogic/media/vout/hdmitx21/hdmitx_reg.h>

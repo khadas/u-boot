@@ -5,7 +5,18 @@
 #ifndef __HDMITX_EDID_H_
 #define __HDMITX_EDID_H_
 
-#include "hdmitx_edid_header.h"
+#ifdef __UBOOT__
+#include <linux/types.h>
+#include <amlogic/media/vout/aml_vinfo.h>
+#include <amlogic/media/vout/hdmitx21/hdmitx_ext.h>
+#include <amlogic/media/vout/hdmitx21/hdmi_common.h>
+#elif __KERNEL__
+#include <linux/types.h>
+#include <linux/amlogic/media/vout/vinfo.h>
+#include <linux/amlogic/media/vout/hdmitx_common/hdmitx_mode.h>
+#include <linux/amlogic/media/vout/hdmitx_common/hdmitx_format_para.h>
+#include <linux/amlogic/media/vout/hdmitx_common/hdmitx_hw_common.h>
+#endif
 
 struct hdmitx_common;
 
@@ -17,8 +28,29 @@ struct hdmitx_common;
 #define VESA_MAX_TIMING		64
 #define AUD_MAX_NUM			60
 #define MAX_RAW_LEN			64
+#define MAX_DTD_COUNT		16
 
 #define Y420CMDB_MAX	32
+
+/* From CTA-861-I Table 60 */
+enum video_capability {
+	CE_VIDEO_FORMAT_NOT_SUPPORT = 0x0,
+	CE_VIDEO_FORMAT_ALWAYS_OVERSCAN = 0x1,
+	CE_VIDEO_FORMAT_ALWAYS_UNDERSCANSCAN = 0x2,
+	CE_VIDEO_FORMAT_BOTH_OVER_UNDERSCAN = 0x3,
+	IT_VIDEO_FORMAT_NOT_SUPPORT = 0x0,
+	IT_VIDEO_FORMAT_ALWAYS_OVERSCAN = 0x4,
+	IT_VIDEO_FORMAT_ALWAYS_UNDERSCANSCAN = 0x8,
+	IT_VIDEO_FORMAT_BOTH_OVER_UNDERSCAN = 0xC,
+	PT_VIDEO_FORMAT_NO_DATA = 0x0,
+	PT_VIDEO_FORMAT_ALWAYS_OVERSCAN = 0x10,
+	PT_VIDEO_FORMAT_ALWAYS_UNDERSCANSCAN = 0x20,
+	PT_VIDEO_FORMAT_BOTH_OVER_UNDERSCAN = 0x30,
+	QS_NO_DATA = 0x0,
+	QS_SELECTABLE = 0x40,
+	QY_NO_DATA = 0x0,
+	QY_SELECTABLE = 0x80,
+};
 
 enum flt_tx_states {
 	FLT_TX_LTS_L,	/* legacy mode */
@@ -93,18 +125,29 @@ struct dolby_vsadb_cap {
 };
 
 struct rx_cap {
+	/*
+	 * If the display does not provide a VCDB then the Source should assume that
+	 * CE Video Formats are overscanned by the display and that IT Video Format
+	 * behavior is indicated by CEA Extension byte 3 bit 7 (underscan).
+	 * If underscan=1 then the Source should assume that IT Video Formats are
+	 * underscanned and if underscan=0, that IT Video Formats are overscanned
+	 */
+	u8 underscan;
 	u32 native_Mode;
 	/*video*/
 	u32 VIC[VIC_MAX_NUM];
-	u32 SVD_VIC[SVD_VIC_MAX_NUM]; /* used to store SVD in VDB */
+	/* used to store SVD in VDB */
+	u32 SVD_VIC[SVD_VIC_MAX_NUM];
 	u32 y420_vic[Y420_VIC_MAX_NUM];
 	u32 VIC_count;
 	u32 SVD_VIC_count;
 	u32 native_vic;
-	u32 native_vic2; /* some Rx has two native mode, normally only one */
+	/* some Rx has two native mode, normally only one */
+	u32 native_vic2;
 
 	/*hdmi_vic have different define for tx20&tx21,use u32 instead here.*/
-	u32 vesa_timing[VESA_MAX_TIMING]; /* Max 64 */
+	/* Max 64 */
+	u32 vesa_timing[VESA_MAX_TIMING];
 
 	/*audio*/
 	struct rx_audiocap RxAudioCap[AUD_MAX_NUM];
@@ -113,15 +156,20 @@ struct rx_cap {
 	struct dolby_vsadb_cap dolby_vsadb_cap;
 	/*vendor*/
 	u32 ieeeoui;
-	u8 Max_TMDS_Clock1; /* HDMI1.4b TMDS_CLK */
-	u16 physical_addr; /* CEC physical address */
-	u32 hf_ieeeoui;	/* For HDMI Forum */
-	u32 Max_TMDS_Clock2; /* HDMI2.0 TMDS_CLK */
+	/* HDMI1.4b TMDS_CLK */
+	u8 Max_TMDS_Clock1;
+	/* For HDMI Forum */
+	u32 hf_ieeeoui;
+	/* HDMI2.0 TMDS_CLK */
+	u32 Max_TMDS_Clock2;
+	/* CTA-861-I, Table 85 Video Capability Data Block */
+	u8 video_capability_data;
 	/* CEA861-F, Table 56, Colorimetry Data Block */
 	u32 colorimetry_data;
 	u32 colorimetry_data2;
 	u32 scdc_present:1;
-	u32 scdc_rr_capable:1; /* SCDC read request */
+	/* SCDC read request */
+	u32 scdc_rr_capable:1;
 	u32 lte_340mcsc_scramble:1;
 	u32 dc_y444:1;
 	u32 dc_30bit:1;
@@ -202,7 +250,7 @@ struct rx_cap {
 	//enum hdmi_vic preferred_mode;
 	u32 preferred_mode;
 
-	struct dtd dtd[16];
+	struct dtd dtd[MAX_DTD_COUNT];
 	u8 dtd_idx;
 	u8 flag_vfpdb;
 	u8 number_of_dtd;
@@ -289,5 +337,9 @@ void hdmitx_edid_print(u8 *edid_buf);
 void hdmitx_edid_buffer_clear(u8 *edid_buf, int size);
 void hdmitx_edid_rxcap_clear(struct rx_cap *prxcap);
 bool is_support_y422(struct rx_cap *prxcap);
+void hdmitx_cec_phy_addr_parse(struct rx_cap *prxcap, u8 *edid_buf);
+int hdmitx_audio_parse(struct rx_cap *prxcap, u8 *block_buf);
+enum hdmi_scan_mode hdmitx_check_scan_info(struct rx_cap *prxcap,
+		enum hdmi_scan_mode val, enum hdmi_vic vic);
 
 #endif

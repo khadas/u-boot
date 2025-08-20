@@ -6,6 +6,7 @@
 #include <amlogic/media/vout/hdmitx21/hdmitx.h>
 #include "hdmitx_clk.h"
 #include "hdmitx_misc.h"
+#include <linux/delay.h>
 
 #define MIN_HTXPLL_VCO 3000000 /* Min 3GHz */
 #define MAX_HTXPLL_VCO 6000000 /* Max 6GHz */
@@ -100,7 +101,7 @@ void set21_s7_htxpll_clk_out(const u32 clk, u32 div)
 		pr_info("%s[%d] %d out of htxpll range(3~6G]\n", __func__, __LINE__, clk);
 		return;
 	}
-	set_s7_htxpll_clk_other(clk, hdev->frl_rate ? 1 : 0);
+	set_s7_htxpll_clk_other(clk, hdev->para->frl_rate ? 1 : 0);
 
 	if ((div % 8) == 0) {
 		pll_od10 = 3; //div8
@@ -159,7 +160,7 @@ void set21_s7_htxpll_clk_out(const u32 clk, u32 div)
 	pr_info("use new pll setting for hdmitx clk\n");
 	pr_info("pll_od1 = %d, pll_od2 = %d, pll_od3 = %d\n",
 		pll_od1, pll_od2, pll_od3);
-	if (hdev->s7_clk_config)
+	if (hdev->clk_analog_path)
 		hd21_set_reg_bits(ANACTRL_HDMIPLL_CTRL0, pll_od3, 9, 2);
 	hd21_set_reg_bits(ANACTRL_HDMIPLL_CTRL2, pll_od2, 15, 4);
 	hd21_set_reg_bits(ANACTRL_HDMIPLL_CTRL2, pll_od1, 19, 4);
@@ -469,7 +470,7 @@ static void set_hdmitx_htx_pll(struct hdmitx_dev *hdev)
 		return;
 
 	set_hdmitx_s7_htx_pll(hdev);
-	if (hdev->s7_clk_config) {
+	if (hdev->clk_analog_path) {
 		pr_info("select vid_pix_clk source for encp/pixel_clk\n");
 		return;
 	}
@@ -494,22 +495,6 @@ static int likely_frac_rate_mode(char *m)
 		return 1;
 	else
 		return 0;
-}
-
-static void hdmitx_check_frac_rate(struct hdmitx_dev *hdev)
-{
-	struct hdmi_format_para *para = hdev->para;
-	char *frac_rate_str = NULL;
-
-	frac_rate = hdev->frac_rate_policy;
-	frac_rate_str = env_get("frac_rate_policy");
-	if (frac_rate_str && (frac_rate_str[0] == '0'))
-		frac_rate = 0;
-	else if (para && para->timing.name && likely_frac_rate_mode(para->timing.name))
-		frac_rate = 1;
-
-	hdev->frac_rate_policy = frac_rate;
-	pr_info("%s: frac_rate:%d\n", __func__, frac_rate);
 }
 
 void hdmitx21_set_clk(struct hdmitx_dev *hdev)

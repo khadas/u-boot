@@ -3,10 +3,10 @@
  * Copyright (c) 2019 Amlogic, Inc. All rights reserved.
  */
 
-#include <common.h>
 #include <amlogic/media/vout/hdmitx21/hdmitx.h>
 #include "hdmitx_clk.h"
 #include "hdmitx_misc.h"
+#include <linux/delay.h>
 
 #define MIN_HTXPLL_VCO 3000000 /* Min 3GHz */
 #define MAX_HTXPLL_VCO 6000000 /* Max 6GHz */

@@ -31,8 +31,8 @@
 #define CSC_UPDATE_AVI_CS 0x10
 
 /* TODO */
-const static char *vend_name = "Amlogic"; /* Max 8 bytes */
-const static char *prod_desc = "MBox Meson Ref"; /* Max 16 bytes */
+static const char *vend_name = "CUS_NAME"; /* Max 8 bytes */
+static const char *prod_desc = "PRODUCT_NAME"; /* Max 16 bytes */
 
 static struct hdmitx_dev hdmitx_device;
 
@@ -776,22 +776,6 @@ static void hdmitx_load_dts_config(struct hdmitx_dev *hdev)
 void hdmitx_init(void)
 {
 	struct hdmitx_dev *hdev = hdmitx_get_hdev();
-	char *dongle_mode = env_get("dongle_mode");
-	char *edid_check = env_get("edid_check");
-
-	if (dongle_mode && (dongle_mode[0] == '1'))
-		hdev->dongle_mode = 1;
-
-	if (edid_check && edid_check[0] != '\0') {
-		u8 tmp = edid_check[0] - '0';
-
-		if (tmp <= 3)
-			hdev->RXCap.edid_check = tmp;
-		else
-			hdev->RXCap.edid_check = 0;
-	} else {
-		hdev->RXCap.edid_check = 0;
-	}
 
 	hdev->hwop.get_hpd_state = hdmitx_get_hpd_state;
 	hdev->hwop.read_edid = hdmitx_read_edid;
@@ -825,9 +809,6 @@ int hdmi_tx_set(struct hdmitx_dev *hdev)
 	memcpy(checksum, hdev->RXCap.checksum, 10);
 	checksum[10] = '\0';
 	env_set("hdmichecksum", (const char*)checksum);
-	printf("hdmi_tx_set: save mode: %s, attr: %s, hdmichecksum: %s\n",
-		env_get("outputmode"), env_get("colorattribute"), env_get("hdmichecksum"));
-	run_command("saveenv", 0);
 	return ret;
 
 #if 0

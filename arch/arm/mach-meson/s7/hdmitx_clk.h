@@ -6,7 +6,6 @@
 #ifndef __HDMITX_COMMON_H__
 #define __HDMITX_COMMON_H__
 
-#include <common.h>
 #include <amlogic/media/vout/hdmitx/hdmitx.h>
 
 #define VID_PLL_DIV_1      0

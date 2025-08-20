@@ -3,11 +3,11 @@
  * Copyright (c) 2019 Amlogic, Inc. All rights reserved.
  */
 
-#include <common.h>
 #include <asm/io.h>
 #include <linux/delay.h>
 #include <amlogic/media/vout/aml_vout.h>
 #include <amlogic/media/vout/hdmitx21/hdmitx.h>
+#include <amlogic/media/vout/hdmitx_common.h>
 #include <amlogic/auge_sound.h>
 #include <linux/arm-smccc.h>
 #include "hdmitx_drv.h"
@@ -20,11 +20,15 @@
 /* #include <asm/amlogic/arch/io.h> */
 /* #include <asm/amlogic/arch/secure_apb.h> */
 #include <asm/global_data.h>
+#include <amlogic/pm.h>
+#include <errno.h>
+#include <stdio.h>
 
 #ifdef CONFIG_AML_VOUT
 #include <amlogic/media/vout/aml_vout.h>
 #endif
 #include <amlogic/media/vout/dsc.h>
+#define usleep_range(a, b) udelay(a)
 
 static struct hdmitx_dev hdmitx_device;
 
@@ -36,6 +40,7 @@ static enum frl_rate_enum get_current_frl_rate(void);
 static void get_hdmi_efuse(struct hdmitx_dev *hdev);
 #endif
 static void hdmitx_set_frlrate_none(struct hdmitx_dev *hdev);
+//static void hdmitx_power_init(void);
 
 struct hdmitx_dev *get_hdmitx21_device(void)
 {
@@ -135,6 +140,9 @@ static void hdmi_hwp_init(void)
 	hdmitx21_set_reg_bits(PCLK2TMDS_MISC0_IVCTX, 0, 0, 2);
 	/* Control signals for repeat count */
 	hdmitx21_set_reg_bits(HBLANK_REKEY_CONTROL_IVCTX, 1, 6, 1);
+
+	/* for 480/576 ddp case, Internal circuit detected Hsync polarity: Use legacy Tx logic */
+	hdmitx21_set_reg_bits(HDPLL_FIX0_IVCTX, 0, 0, 1);
 	hdmitx21_set_reg_bits(GCP_CNTL_IVCTX, 1, 0, 1);
 	/* clear avmute */
 	hdmitx21_set_reg_bits(GCP_AUTO_GEN_IVCTX, 2, 2, 2);
@@ -266,37 +274,6 @@ static void hdmitx21_output_blank(unsigned int blank)
 	/* TODO */
 }
 
-static int hdmitx_get_connector(void)
-{
-	int i = 0;
-	int j = 0;
-	static const char * const hdmi_types[] = {
-		"HDMI-A-A", /* venc0 */
-		"HDMI-A-B", /* venc1 */
-		"HDMI-A-C", /* venc2 */
-	};
-	static const char * const conn_types[] = {
-		"connector0_type",
-		"connector1_type",
-		"connector2_type",
-	};
-	char *type;
-
-	for (j = 0; j < ARRAY_SIZE(conn_types); j++) {
-		type = env_get(conn_types[j]);
-		if (!type)
-			continue;
-		for (i = 0; i < ARRAY_SIZE(hdmi_types); i++) {
-			if (strncmp(type, hdmi_types[i], strlen(hdmi_types[i])) == 0)
-				return i;
-		}
-	}
-	if (i < ARRAY_SIZE(hdmi_types))
-		return i;
-
-	return 0;
-}
-
 static void hdmitx_load_dts_config(struct hdmitx_dev *hdev)
 {
 	const void *dt_blob;
@@ -311,7 +288,8 @@ static void hdmitx_load_dts_config(struct hdmitx_dev *hdev)
 
 	hdev->tx_common.res_1080p = 0;
 	hdev->enc_idx = 0;
-	hdev->tx_common.max_refreshrate = 60; /* default */
+	/* default */
+	hdev->tx_common.max_refreshrate = 60;
 	dt_blob = gd->fdt_blob;
 	if (!dt_blob) {
 		printf("ERR: hdmitx: dt_blob is null\n");
@@ -338,6 +316,28 @@ static void hdmitx_load_dts_config(struct hdmitx_dev *hdev)
 	printf("res_1080p: %d\n", hdev->tx_common.res_1080p);
 
 	/*
+	 * bq201-s905d5 viu2 only has 250M
+	 * Maximum supported resolution: 1080p60hz
+	 */
+	if (env_get("connector1_type") && is_valid_hdmi(env_get("connector1_type"))) {
+		/*
+		 * 1080p_limit
+		 * 1: limit to 1080p60hz
+		 * 0: unlimited
+		 */
+		propdata = (char *)fdt_getprop(dt_blob, node, "1080p_limit", NULL);
+		if (propdata) {
+			if (be32_to_cpup((u32 *)propdata) == 1)
+				/*
+				 * If 1080p_limit is equal to 1, it means 4k
+				 * is not supported, and res_1080p needs to be written as 1
+				 */
+				hdev->tx_common.res_1080p = 1;
+		}
+		printf("1080p_limit: %d\n", hdev->tx_common.res_1080p);
+	}
+
+	/*
 	 * the max tmds cap is 600Mhz by default,
 	 * if soc limit to 1080p maximum, then the
 	 * max tmds cap is 225Mhz
@@ -352,8 +352,11 @@ static void hdmitx_load_dts_config(struct hdmitx_dev *hdev)
 	else
 		txcap->dsc_capable = false;
 
-	/* add new connector0/1/2_type as "HDMI-A-A/B/C" for environment */
-	hdev->enc_idx = hdmitx_get_connector();
+	propdata = (char *)fdt_getprop(dt_blob, node, "enc_idx", NULL);
+	if (propdata) {
+		if (be32_to_cpup((u32 *)propdata) == 2)
+			hdev->enc_idx = 2;
+	}
 	printf("hdmitx enc_idx: %d\n", hdev->enc_idx);
 
 	hdev->tx_max_frl_rate = FRL_NONE; /* default */
@@ -377,6 +380,9 @@ static void hdmitx_load_dts_config(struct hdmitx_dev *hdev)
 			hdev->tx_common.max_refreshrate = max_refreshrate;
 	}
 	printf("max_refreshrate: %d\n", hdev->tx_common.max_refreshrate);
+
+	hdev->vend_name = (char *)fdt_getprop(dt_blob, node, "vendor_name", NULL);
+	hdev->prod_desc = (char *)fdt_getprop(dt_blob, node, "product_desc", NULL);
 }
 
 static void amhdmitx_infoframe_init(struct hdmitx_dev *hdev)
@@ -387,12 +393,9 @@ static void amhdmitx_infoframe_init(struct hdmitx_dev *hdev)
 	if (ret)
 		pr_info("%s[%d] init vendor infoframe failed %d\n", __func__, __LINE__, ret);
 	hdmi_avi_infoframe_init(&hdev->infoframes.avi.avi);
-	/*
-	 * TODO, panic
-	 * hdmi_spd_infoframe_init(&hdev->infoframes.spd.spd,
-	 *      hdev->config_data.vend_data->vendor_name,
-	 *      hdev->config_data.vend_data->product_desc);
-	 */
+	if (hdev->vend_name && hdev->prod_desc)
+		hdmi_spd_infoframe_init(&hdev->infoframes.spd.spd, hdev->vend_name,
+					hdev->prod_desc);
 	hdmi_audio_infoframe_init(&hdev->infoframes.aud.audio);
 	hdmi_drm_infoframe_init(&hdev->infoframes.drm.drm);
 }
@@ -400,42 +403,8 @@ static void amhdmitx_infoframe_init(struct hdmitx_dev *hdev)
 void hdmitx21_init(void)
 {
 	struct hdmitx_dev *hdev = get_hdmitx21_device();
-	char *dongle_mode = env_get("dongle_mode");
-	char *dsc_policy = env_get("dsc_policy");
-	char *edid_check = env_get("edid_check");
 	static struct hdmi_format_para para;
-
 	hdev->tx_common.tx_hw = &hdev->tx_hw.base;
-	struct tx_cap *txcap = &hdev->tx_common.tx_hw->hdmi_tx_cap;
-
-	if (dongle_mode && (dongle_mode[0] == '1'))
-		hdev->dongle_mode = 1;
-	if (!dsc_policy) {
-		txcap->dsc_policy = 0;
-	} else {
-		if (strcmp(dsc_policy, "0") == 0)
-			txcap->dsc_policy = 0;
-		else if (strcmp(dsc_policy, "1") == 0)
-			txcap->dsc_policy = 1;
-		else if (strcmp(dsc_policy, "2") == 0)
-			txcap->dsc_policy = 2;
-		else if (strcmp(dsc_policy, "3") == 0)
-			txcap->dsc_policy = 3;
-		else if (strcmp(dsc_policy, "4") == 0)
-			txcap->dsc_policy = 4;
-		else
-			txcap->dsc_policy = 0;
-	}
-	if (edid_check && edid_check[0] != '\0') {
-		u8 tmp = edid_check[0] - '0';
-
-		if (tmp <= 3)
-			hdev->RXCap.edid_check = tmp;
-		else
-			hdev->RXCap.edid_check = 0;
-	} else {
-		hdev->RXCap.edid_check = 0;
-	}
 
 	hdev->hwop.get_hpd_state = hdmitx_get_hpd_state;
 	hdev->hwop.read_edid = hdmitx21_read_edid;
@@ -454,10 +423,17 @@ void hdmitx21_init(void)
 #endif
 	hdev->para = &para;
 	hdev->dfm_type = -1;
-
-	/* enable analog frequency division by default on S6 */
-	if (hdev->chip_type == MESON_CPU_ID_S6)
-		hdev->s7_clk_config = 1;
+	/* enable analog frequency division by default on S7 & S7D & S6 */
+	if (hdev->chip_type == MESON_CPU_ID_S7 ||
+		hdev->chip_type == MESON_CPU_ID_S7D ||
+		hdev->chip_type == MESON_CPU_ID_S6)
+		hdev->clk_analog_path = 1;
+	/*
+	 * After the S7 chip, uboot introduced a standby solution,
+	 * and power consumption was reduced after standby.
+	 */
+	//if (hdev->chip_type >= MESON_CPU_ID_S7)
+	//	hdmitx_power_init();
 }
 
 /*
@@ -474,10 +450,11 @@ static void set_vid_clk_div(u32 div)
 	hd21_set_reg_bits(CLKCTRL_VID_CLK0_CTRL, 0, 16, 3);
 	hd21_set_reg_bits(CLKCTRL_VID_CLK0_DIV, div - 1, 0, 8);
 	hd21_set_reg_bits(CLKCTRL_VID_CLK0_CTRL, 7, 0, 3);
-	if (hdev->chip_type == MESON_CPU_ID_S7) {
+	if (hdev->chip_type == MESON_CPU_ID_S7||
+		hdev->chip_type == MESON_CPU_ID_S7D) {
 		/* bit[18:16]:sel clk source.3'h0:vid_pll_clk, 3'h3:vid_pix_clk */
 		/* [49]hdmi_vx1_pix_clk */
-		if (hdev->s7_clk_config)
+		if (hdev->clk_analog_path)
 			hd21_set_reg_bits(CLKCTRL_VID_CLK0_CTRL, 3, 16, 3);
 	}
 }
@@ -736,7 +713,8 @@ void enable_crt_video_encp2(u32 enable, u32 in_sel)
 static void hdmitx_mux_vid_pll_clk(struct hdmitx_dev *hdev)
 {
 	/* RA bit[18:16] vid_pll_clk source: 0 vid_pll0_clk, 4 vid_pll1_clk */
-	hd21_set_reg_bits(CLKCTRL_VID_CLK0_CTRL, hdev->para->frl_rate ? 4 : 0, 16, 3);
+	if (hdev->chip_type == MESON_CPU_ID_S5)
+		hd21_set_reg_bits(CLKCTRL_VID_CLK0_CTRL, hdev->para->frl_rate ? 4 : 0, 16, 3);
 }
 
 /*
@@ -854,13 +832,13 @@ static void construct_avi_packet(struct hdmitx_dev *hdev)
 {
 	struct hdmi_avi_infoframe *info = &hdev->infoframes.avi.avi;
 	struct hdmi_format_para *para = hdev->para;
+	struct rx_cap *prxcap = &hdev->RXCap;
+	enum hdmi_scan_mode scan_mode = HDMI_SCAN_MODE_UNDERSCAN;
 
 	hdmi_avi_infoframe_init(info);
 
 	info->version = 2;
 	info->colorspace = para->cs;
-	/* underscan */
-	info->scan_mode = HDMI_SCAN_MODE_UNDERSCAN;
 	if (para->timing.v_active <= 576)
 		info->colorimetry = HDMI_COLORIMETRY_ITU_601;
 	else
@@ -895,7 +873,18 @@ static void construct_avi_packet(struct hdmitx_dev *hdev)
 	info->bottom_bar = 0;
 	info->left_bar = 0;
 	info->right_bar = 0;
+	/* underscan */
+	info->scan_mode = hdmitx_check_scan_info(prxcap, scan_mode, para->timing.vic);
+
 	hdmi_avi_infoframe_set(info);
+}
+
+static void construct_spd_packet(struct hdmitx_dev *hdev)
+{
+	struct hdmi_spd_infoframe *info = &hdev->infoframes.spd.spd;
+
+	if (hdev->vend_name && hdev->prod_desc)
+		hdmi_spd_infoframe_set(info);
 }
 
 static void construct_audio_packet(struct hdmitx_dev *hdev)
@@ -1025,15 +1014,21 @@ static void vpu_hdmi_set_matrix_ycbcr2rgb(void)
 	hd21_set_reg_bits(VPU_HDMI_FMT_CTRL, 3, 0, 2);
 }
 
+/* need enable phy to digital and keep tmds clk */
 static void hdmitx_set_phy_todig(struct hdmitx_dev *hdev)
 {
 	switch (hdev->chip_type) {
 	case MESON_CPU_ID_S7:
+	case MESON_CPU_ID_S7D:
+	case MESON_CPU_ID_S6:
+		hd21_set_reg_bits(ANACTRL_HDMIPHY_CTRL3, 0, 1, 1);
+		hd21_set_reg_bits(ANACTRL_HDMIPHY_CTRL3, 0, 3, 1);
+		usleep_range(100, 110);
 		hd21_set_reg_bits(ANACTRL_HDMIPHY_CTRL3, 3, 0, 2);
 		hd21_set_reg_bits(ANACTRL_HDMIPHY_CTRL3, 1, 3, 1);
 		break;
 	default:
-		//pr_info("not match chip type to enable phy to dig\n");
+		/* pr_info("not match chip type to enable phy to dig\n"); */
 		return;
 	}
 	pr_info("enable phy to dig\n");
@@ -1043,7 +1038,7 @@ static void hdmitx_set_clkdiv(struct hdmitx_dev *hdev)
 {
 }
 
-static void hdmitx21_reset_reg_bit(u32 addr, u32 bit_nr)
+static void hdmitx21_set_reset_reg_bit(u32 addr, u32 bit_nr)
 {
 	if (bit_nr > 31)
 		return;
@@ -1068,27 +1063,29 @@ void hdmitx_soft_reset(u32 bits_nr)
 	pr_info("%s[%d]\n", __func__, __LINE__);
 	if (bits_nr & BIT(0)) {
 		/* 18or10to20 fifos Software reset */
-		hdmitx21_reset_reg_bit(PWD_SRST_IVCTX, 2);
+		hdmitx21_set_reset_reg_bit(PWD_SRST_IVCTX, 2);
 	}
 	if (bits_nr & BIT(1)) {
 		/* Software Reset. Reset all internal logic */
-		hdmitx21_reset_reg_bit(PWD_SRST_IVCTX, 0);
+		hdmitx21_set_reset_reg_bit(PWD_SRST_IVCTX, 0);
 	}
 	if (bits_nr & BIT(2)) {
 		/* reset for the cipher engine */
-		hdmitx21_reset_reg_bit(HDCP_CTRL_IVCTX, 2);
+		hdmitx21_set_reset_reg_bit(HDCP_CTRL_IVCTX, 2);
 	}
 	if (bits_nr & BIT(3)) {
 		/* HW TPI State Machine Reset */
-		hdmitx21_reset_reg_bit(AON_CYP_CTL_IVCTX, 3);
+		hdmitx21_set_reset_reg_bit(AON_CYP_CTL_IVCTX, 3);
 	}
 	if (bits_nr & BIT(4)) {
 		/* Software Reset for hdcp2x logic only */
-		hdmitx21_reset_reg_bit(HDCP2X_TX_SRST_IVCTX, 5);
+		hdmitx21_set_reset_reg_bit(HDCP2X_TX_SRST_IVCTX, 5);
 	}
 	if (bits_nr & BIT(5)) {
 		/* PCLK to TCLK Video FIFO Software reset */
-		hdmitx21_reset_reg_bit(PWD_SRST_IVCTX, 1);
+		hdmitx21_set_reset_reg_bit(PWD_SRST_IVCTX, 1);
+		/* clear pfifo intr */
+		hdmitx21_set_reg_bits(INTR2_SW_TPI_IVCTX, 1, 1, 1);
 	}
 }
 
@@ -1360,7 +1357,8 @@ void hdmitx21_set(struct hdmitx_dev *hdev)
 	data32 |= (1920 << 0);  /* [13: 0] cntl_hdcp22_min_size_h */
 	hdmitx21_wr_reg(HDMITX_TOP_HDCP22_MIN_SIZE, data32);
 
-	hdmitx_soft_reset(BIT(1) | BIT(2) | BIT(3) | BIT(4));
+	hdmitx_soft_reset(RESET_SOFTWARE_LOGIC | RESET_CIPHER_ENGINE |
+		RESET_HW_TPI | RESET_HDCP2X_LOGIC);
 
 	if (para->dsc_en)
 		hdmitx21_set_reg_bits(PCLK2TMDS_MISC1_IVCTX, 1, 4, 1);
@@ -1389,6 +1387,7 @@ void hdmitx21_set(struct hdmitx_dev *hdev)
 	/* else */
 		/* hdmitx21_venc_en(1, 1); */
 	construct_avi_packet(hdev);
+	construct_spd_packet(hdev);
 
 	videocode = para->timing.vic;
 	if (videocode == HDMI_95_3840x2160p30_16x9 ||
@@ -1571,8 +1570,7 @@ void hdmitx21_set(struct hdmitx_dev *hdev)
 
 	hdmitx_set_phy_todig(hdev);
 	/*
-	 * when in deep color, htotal is fractional value
-	 * here need check the phase is stable or not
+	 * when GCP phase is a fix value, here need check the phase is stable or not
 	 * otherwise it may cause display flash and abnormal issue
 	 */
 	{
@@ -1582,6 +1580,7 @@ void hdmitx21_set(struct hdmitx_dev *hdev)
 		bool h_unstable = 0;
 		int loop = 20;
 
+		/*check the GCP phase is a fix value*/
 		h_unstable = is_deep_htotal_frac(0, h_total, cs, cd);
 		pr_info("%s[%d] frl_rate %d htotal %d cs %d cd %d h_unstable %d\n",
 			__func__, __LINE__, get_current_frl_rate(), h_total, cs, cd, h_unstable);
@@ -1590,13 +1589,15 @@ void hdmitx21_set(struct hdmitx_dev *hdev)
 				hdmitx21_poll_reg(SYS_STAT_IVCTX, 1 << 0, ~(1 << 0), HZ / 100);
 				if (is_deep_phase_unstable(cs, cd)) {
 					/* reset pfifo */
-					hdmitx21_set_reg_bits(PWD_SRST_IVCTX, 1, 1, 1);
-					hdmitx21_set_reg_bits(PWD_SRST_IVCTX, 0, 1, 1);
+					hdmitx_soft_reset(RESET_PFIFO);
 					continue;
 				} else {
 					break;
 				}
 			}
+			if (loop < 0)
+				pr_err("%s[%d] phase is still unstable\n", __func__,
+				__LINE__);
 		}
 	}
 
@@ -1654,7 +1655,7 @@ void hdmitx21_set(struct hdmitx_dev *hdev)
 		 * reset pfifo before training
 		 */
 		if (para->dsc_en) {
-			hdmitx_soft_reset(BIT(5));
+			hdmitx_soft_reset(RESET_PFIFO);
 			/* clear pfifo intr */
 			hdmitx21_set_reg_bits(INTR2_SW_TPI_IVCTX, 0, 1, 1);
 		}
@@ -1671,9 +1672,6 @@ void hdmitx21_set(struct hdmitx_dev *hdev)
 	memcpy(checksum, hdev->RXCap.hdmichecksum, 10);
 	checksum[10] = '\0';
 	env_set("hdmichecksum", (const char *)checksum);
-	printf("hdmi_tx_set: mode: %s, attr: %s, save hdmichecksum: %s\n",
-	       env_get("outputmode"), env_get("colorattribute"), env_get("hdmichecksum"));
-	run_command("saveenv", 0);
 }
 
 static void hdmitx_set_frlrate_none(struct hdmitx_dev *hdev)
@@ -1701,18 +1699,39 @@ static void hdmi_phy_suspend(void)
 	u32 phy_cntl5 = ANACTRL_HDMIPHY_CTRL5;
 	struct hdmitx_dev *hdev = get_hdmitx21_device();
 
-	if (hdev->chip_type == MESON_CPU_ID_T7)
-		phy_cntl5 = ANACTRL_HDMIPHY_CTRL5;
-	else
+	if (hdev->chip_type == MESON_CPU_ID_S5)
 		phy_cntl5 = ANACTRL_HDMIPHY_CTRL6;
+	else
+		phy_cntl5 = ANACTRL_HDMIPHY_CTRL5;
 
 	hd21_write_reg(phy_cntl0, 0x0);
-	/*
-	 * keep PHY_CNTL3 bit[1:0] as 0b11,
+	/* keep PHY_CNTL3 bit[1:0] as 0b11,
 	 * otherwise may cause HDCP22 boot failed
 	 */
-	hd21_write_reg(phy_cntl3, 0x3);
-	hd21_write_reg(phy_cntl5, 0x800);
+	/* for s7 need keep PHY_CNTL3 bit[3:0] as 1011(B)
+	 * keep tmds_clk, because hdcp14 certification requires tmds_clk,
+	 * otherwise it may poll fail lead to crash.
+	 */
+	switch (hdev->chip_type) {
+	case MESON_CPU_ID_S7:
+	case MESON_CPU_ID_S7D:
+		hd21_write_reg(phy_cntl3, 0xC1B);
+		hd21_write_reg(phy_cntl5, 0x0);
+		break;
+	case MESON_CPU_ID_S6:
+		/*
+		 * s6 needed to optimize power consumption at early suspend,
+		 * writing 0 to PHY_CNTL3 can optimize power consumption,
+		 * and disable tmds_clk
+		 */
+		hd21_write_reg(phy_cntl3, 0x0);
+		hd21_write_reg(phy_cntl5, 0x0);
+		break;
+	default:
+		hd21_write_reg(phy_cntl3, 0x3);
+		hd21_write_reg(phy_cntl5, 0x800);
+		break;
+	}
 }
 
 #ifdef CONFIG_AML_DSC_ENC
@@ -1816,25 +1835,49 @@ bool is_hdmi_mode(char *mode)
 	return ret;
 }
 
+static void set_aud_acr_pkt(struct hdmitx_dev *hdev)
+{
+	u32 aud_n_para = 0;
+	u32 char_rate = 0;
+	struct hdmi_format_para *para = NULL;
+	int cd = 4;
+
+	if (!hdev)
+		return;
+	para = hdev->para;
+	if (!para)
+		return;
+
+	/* if current mode is 59.94hz not 60hz, char_rate will shift down 0.1% */
+	char_rate = para->timing.pixel_freq;
+	if (hdmitx_check_frac_rate(hdev) == 1)
+		char_rate = char_rate - char_rate / 1001;
+	if (para->cs == HDMI_COLORSPACE_YUV422)
+		cd = 4;
+	else
+		cd = para->cd;
+	if (para->cs == HDMI_COLORSPACE_YUV420)
+		char_rate = char_rate / 2;
+	aud_n_para = hdmitx_hw_get_audio_n_paras(FS_48K,
+						 cd, char_rate);
+
+	if (hdev->para->frl_rate)
+		aud_n_para = hdmi21_get_frl_aud_n_paras(FS_48K, hdev->para->frl_rate);
+	hdmitx21_set_reg_bits(ACR_CTS_CLK_DIV_IVCTX, hdev->para->frl_rate ? 1 : 0, 4, 1);
+
+	pr_info("audio: aud_n_para = %d\n", aud_n_para);
+	hdmitx21_wr_reg(N_SVAL1_IVCTX, (aud_n_para >> 0) & 0xff); //N_SVAL1
+	hdmitx21_wr_reg(N_SVAL2_IVCTX, (aud_n_para >> 8) & 0xff); //N_SVAL2
+	hdmitx21_wr_reg(N_SVAL3_IVCTX, (aud_n_para >> 16) & 0xff); //N_SVAL3
+}
+
+/* in uboot, the audio is fixed as 48k, 2ch, PCM */
 static int hdmitx_set_audmode(struct hdmitx_dev *hdev)
 {
 	u32 data32;
-	struct hdmi_format_para *para = hdev->para;
-	u32 aud_n = 6144; // ACR N
-	static const u32 frl_aud_n[] = {0, 5760, 6048, 6048, 6048, 5184, 4752};
-	/* 0=I2S 2-channel; 1=I2S 4 x 2-channel; 2=channel 0/1, 4/5 valid. */
-	/* 2=audio sample packet; 7=one bit audio; 8=DST audio packet; 9=HBR audio packet. */
-	u8 audio_packet_type = 2;
-	u8 vic = 16; // Video format identification code
 
-	vic = para->timing.vic;
-	if (vic)
-		audio_packet_type = 2;
-	else
-		audio_packet_type = 9;
 	hdmitx21_set_reg_bits(AIP_RST_IVCTX, 1, 0, 1);
 	hdmitx21_set_audioclk(1);
-	/* me common register config,why config this value ?? TODO*/
 	hdmitx21_wr_reg(AIP_HDMI2MHL_IVCTX, 0x00); //AIP
 	hdmitx21_wr_reg(PKT_FILTER_0_IVCTX, 0x02); //PKT FILTER
 	hdmitx21_wr_reg(ASRC_IVCTX, 0x00); //ASRC
@@ -1845,13 +1888,8 @@ static int hdmitx_set_audmode(struct hdmitx_dev *hdev)
 	hdmitx21_wr_reg(AUDP_TXCTRL_IVCTX, data32 & 0xff);
 	/* R_CTRL  bit[3]:reg_no_mclk_ctsgen_sel_pclk. bit[0]: make hw_cts_hw_sw_sel = 0 */
 	hdmitx21_wr_reg(ACR_CTRL_IVCTX, 0x02);
-	hdmitx21_set_reg_bits(ACR_CTS_CLK_DIV_IVCTX, para->frl_rate ? 1 : 0, 4, 1);
-	/* in uboot, the audio is fixed as 48k, 2ch, PCM */
-	if (para->frl_rate && para->frl_rate < FRL_RATE_MAX)
-		aud_n = frl_aud_n[para->frl_rate];
-	hdmitx21_wr_reg(N_SVAL1_IVCTX, (aud_n >> 0) & 0xff); //N_SVAL1
-	hdmitx21_wr_reg(N_SVAL2_IVCTX, (aud_n >> 8) & 0xff); //N_SVAL2
-	hdmitx21_wr_reg(N_SVAL3_IVCTX, (aud_n >> 16) & 0xff); //N_SVAL3
+
+	set_aud_acr_pkt(hdev);
 
 	/* FREQ 00:mclk=128*Fs;01:mclk=256*Fs;10:mclk=384*Fs;11:mclk=512*Fs;...*/
 	hdmitx21_wr_reg(FREQ_SVAL_IVCTX, 0);
@@ -1888,7 +1926,7 @@ static int hdmitx_set_audmode(struct hdmitx_dev *hdev)
 	data32 = 0;
 	data32 |= (0 << 4);
 	data32 |= (0 << 3);
-	data32 |= ((audio_packet_type == HDMI_AUDIO_PACKET_HBR) << 2);
+	data32 |= (0 << 2);
 	data32 |= (0 << 1);
 	data32 |= (0 << 0);
 	hdmitx21_wr_reg(AUD_MODE_IVCTX, 0x2);  /* AUD_MOD */
@@ -1898,27 +1936,30 @@ static int hdmitx_set_audmode(struct hdmitx_dev *hdev)
 	return 0;
 }
 
+/*
+ * refer to hdmi2.1b spec 10.4.1.4
+ * bit0: scrambling_enable
+ *		0, disable
+ *		1, enable
+ * bit1: TMDS_Bit_Clock_Ratio
+ *		0, 1/10
+ *		1, 1/40
+ */
 static void hdmitx_set_scdc_div40(bool div40)
 {
-	u32 addr = 0x20;
-	u32 data;
-	struct hdmitx_dev *hdev = get_hdmitx21_device();
+	u32 addr = DDC_SCDCDIV_ADDR;
+	u32 scram_en = 0;
+	u32 clk_ratio = 0;
+	u32 data = 0;
 
-	if (div40)
-		data = 0x3;
-	else
-		data = 0;
+	if (div40) {
+		scram_en = 1;
+		clk_ratio = 1;
+	}
 
-	hdmitx21_wr_reg(DDC_ADDR_IVCTX, 0xa8); /* SCDC slave addr */
-	hdmitx21_wr_reg(DDC_OFFSET_IVCTX, addr & 0xff); /* SCDC slave offset */
-	hdmitx21_wr_reg(DDC_DATA_AON_IVCTX, data & 0xff); /* SCDC slave offset data to ddc fifo */
-	hdmitx21_wr_reg(DDC_DIN_CNT1_IVCTX, 0x01); /* data length lo */
-	hdmitx21_wr_reg(DDC_DIN_CNT2_IVCTX, 0x00); /* data length hi */
-	hdmitx21_wr_reg(DDC_CMD_IVCTX, 0x06); /* DDC Write CMD */
-	if (hdev->pxp_mode)
-		return; /* skip in pxp */
-	hdmitx21_poll_reg(DDC_STATUS_IVCTX, 1 << 4, ~(1 << 4), HZ / 100); /* i2c process */
-	hdmitx21_poll_reg(DDC_STATUS_IVCTX, 0 << 4, ~(1 << 4), HZ / 100); /* i2c done */
+	data |= scram_en;
+	data |= (clk_ratio << 1);
+	scdc21_wr_sink(addr, data, 1);
 }
 
 static void set_t7_top_div40(bool div40)
@@ -2141,8 +2182,7 @@ static void config_hdmi21_tx(struct hdmitx_dev *hdev)
 	hdmi_drm_infoframe_set(NULL);
 	hdmi_vend_infoframe_rawset(NULL, NULL);
 
-	hdmitx21_set_reg_bits(PWD_SRST_IVCTX, 1, 0, 1);
-	hdmitx21_set_reg_bits(PWD_SRST_IVCTX, 0, 0, 1);
+	hdmitx_soft_reset(RESET_SOFTWARE_LOGIC);
 	data8 = 0;
 	/* [1:0]color depth. 00:8bpp;01:10bpp;10:12bpp;11:16bpp */
 	data8 |= (dp_color_depth & 0x03);
@@ -2302,8 +2342,7 @@ static void config_hdmi21_tx(struct hdmitx_dev *hdev)
 	data32 |= (active_lines << 16); /* [30:16] cntl_vactive */
 	data32 |= (active_pixels << 0); /* [14: 0] cntl_hactive */
 	hdmitx21_wr_reg(HDMITX_TOP_HV_ACTIVE, data32);
-	hdmitx21_set_reg_bits(PWD_SRST_IVCTX, 3, 1, 2);
-	hdmitx21_set_reg_bits(PWD_SRST_IVCTX, 0, 1, 2);
+	hdmitx_soft_reset(RESET_18OR10TO20 | RESET_PFIFO);
 	hdmitx21_set_reg_bits(TPI_SC_IVCTX, 1, 0, 1);
 	/*
 	 * On Huawei TVs, HDR will cause a flickering screen,
@@ -3107,9 +3146,10 @@ u32 hdmitx_check_frac_rate(struct hdmitx_dev *hdev)
 {
 	struct hdmi_format_para *para = hdev->para;
 	char *frac_rate_str = NULL;
-	char *user_hdmimode = NULL;
+	char *user_frac_rate_str = NULL;
 	u32 frac_rate = 0;
 	char ext_name[32];
+	char *user_hdmimode = NULL;
 
 	if (!para)
 		return 0;
@@ -3118,21 +3158,37 @@ u32 hdmitx_check_frac_rate(struct hdmitx_dev *hdev)
 		memcpy(ext_name, para->timing.sname, sizeof(ext_name));
 	else if (para->timing.name)
 		memcpy(ext_name, para->timing.name, sizeof(ext_name));
+	frac_rate_str = env_get("frac_rate_policy");
 	user_hdmimode = env_get("hdmimode");
 	/*
 	 * If the user-selected hdmimode differs from the currently output hdmimode,
 	 * indicating that the best policy for output should be executed,
 	 * the default frac_rate_policy value of 1 should be used for the output.
 	 */
-	if (user_hdmimode && !strstr(user_hdmimode, ext_name) &&
-	    hdmitx_likely_frac_rate_mode(ext_name)) {
-		frac_rate = 1;
-	} else {
-		frac_rate_str = env_get("frac_rate_policy");
-		if (frac_rate_str && (frac_rate_str[0] == '0'))
+	if (user_hdmimode && !strstr(user_hdmimode, ext_name)) {
+		if (frac_rate_str) {
+			if (frac_rate_str[0] == '1' && hdmitx_likely_frac_rate_mode(ext_name))
+				frac_rate = 1;
+			else
+				frac_rate = 0;
+		} else {
 			frac_rate = 0;
-		else if (hdmitx_likely_frac_rate_mode(ext_name))
-			frac_rate = 1;
+		}
+	} else {
+		user_frac_rate_str = env_get("user_frac_rate");
+		if (user_frac_rate_str) {
+			if (user_frac_rate_str[0] == '0')
+				frac_rate = 0;
+			else if (hdmitx_likely_frac_rate_mode(ext_name))
+				frac_rate = 1;
+		} else if (frac_rate_str) {
+			if (frac_rate_str[0] == '0')
+				frac_rate = 0;
+			else if (hdmitx_likely_frac_rate_mode(ext_name))
+				frac_rate = 1;
+		} else {
+			frac_rate = 0;
+		}
 	}
 
 	/* when QMS is en, no need frac_rate */
@@ -3158,3 +3214,48 @@ void hdmitx21_send_ake_init(void)
 	pr_info("hdmitx: send ake_init\n");
 	hdmitx_ddcm_write(0, 0x74, 0x60, ake_init_data, 12);
 }
+
+#if 0
+static int aml_hdmitx_suspend(void *pm_ops)
+{
+	struct dev_pm_ops *pm = (struct dev_pm_ops *)pm_ops;
+
+	printf("hdmitx suspend: %s\n", pm->name);
+	/* disable phy */
+	hdmi_phy_suspend();
+	/* disable PLL */
+	hd21_write_reg(ANACTRL_HDMIPLL_CTRL0, 0x0);
+
+	return 0;
+}
+
+/* resume needs to execute the complete uboot bootcmd */
+static int aml_hdmitx_resume(void *pm_ops)
+{
+	struct dev_pm_ops *pm = (struct dev_pm_ops *)pm_ops;
+
+	printf("hdmitx resume: %s\n", pm->name);
+	return 0;
+}
+
+/* power on will execute the complete boot process */
+static int aml_hdmitx_poweroff(void *pm_ops)
+{
+	struct dev_pm_ops *pm = (struct dev_pm_ops *)pm_ops;
+
+	printf("hdmitx poweroff: %s\n", pm->name);
+	/* disable phy */
+	hdmi_phy_suspend();
+	/* disable PLL */
+	hd21_write_reg(ANACTRL_HDMIPLL_CTRL0, 0x0);
+	return 0;
+}
+
+static void hdmitx_power_init(void)
+{
+	struct dev_pm_ops *pm_ops = NULL;
+
+	pm_ops = dev_register_pm("hdmitx_ops", &aml_hdmitx_suspend,
+		&aml_hdmitx_resume, &aml_hdmitx_poweroff, 0);
+}
+#endif

@@ -3,13 +3,13 @@
  * Copyright (c) 2019 Amlogic, Inc. All rights reserved.
  */
 
-#include <common.h>
 #include <command.h>
 #include <env.h>
 #include <malloc.h>
 #include <asm/byteorder.h>
 #include <amlogic/clk_measure.h>
 #include <amlogic/media/vout/hdmitx21/hdmitx.h>
+#include <amlogic/media/vout/hdmitx_common.h>
 #include <linux/delay.h>
 #include <image.h>
 #include <amlogic/media/dv/dolby_vision.h>
@@ -21,7 +21,11 @@
 #include "../../drivers/amlogic/media/vout/hdmitx/hdmitx_common/hdmitx_check_valid.h"
 #include "../../drivers/amlogic/media/vout/hdmitx/hdmitx_common/hdmitx_policy_setting.h"
 #include "../../drivers/amlogic/media/vout/hdmitx/hdmitx_common/hdmitx_compliance.h"
+#ifdef CONFIG_AML_VOUT
+#include <amlogic/media/vout/aml_vout.h>
+#endif
 
+#define msleep(i) udelay((i) * 1000)
 static unsigned char edid_raw_buf[512] = {0};
 
 /*
@@ -133,24 +137,6 @@ static int do_rx_det(cmd_tbl_t *cmdtp, int flag, int argc, char *const argv[])
 	}
 
 	return st;
-}
-
-int is_valid_hdmi(const char *input)
-{
-	static const char * const valid_hdmi_modes[] = {
-			"HDMI-A-A", /* venc0 */
-			"HDMI-A-B", /* venc1 */
-			"HDMI-A-C"  /* venc2 */
-	};
-
-	int num_modes = ARRAY_SIZE(valid_hdmi_modes);
-	int i;
-
-	for (i = 0; i < num_modes; i++) {
-		if (strcmp(input, valid_hdmi_modes[i]) == 0)
-			return 1;
-	}
-	return 0;
 }
 
 static void save_default_720p(void)
@@ -303,6 +289,16 @@ static void qms_scene_pre_process(struct hdmitx_dev *hdev)
 	};
 	char *mode;
 	int i;
+	char *reboot_mode = NULL;
+	bool recovery_mode = 0;
+
+	reboot_mode = env_get("reboot_mode");
+	if (!reboot_mode) {
+		recovery_mode = false;
+	} else {
+		if ((!strcmp(reboot_mode, "factory_reset")) || (!strcmp(reboot_mode, "update")))
+			recovery_mode = true;
+	}
 
 	/* default as 0 */
 	hdev->qms_en = 0;
@@ -317,7 +313,8 @@ static void qms_scene_pre_process(struct hdmitx_dev *hdev)
 		return;
 
 	/* check uboot environment */
-	if (env_get("qms_en") && (env_get_ulong("qms_en", 10, 0) == 1))
+	/* recovery mode not support qms */
+	if (env_get("qms_en") && (env_get_ulong("qms_en", 10, 0) == 1) && !recovery_mode)
 		env_qms_en = 1;
 	else
 		return;
@@ -382,7 +379,7 @@ static void qms_scene_post_process(struct hdmitx_dev *hdev)
 	env_set("tfr_mode", NULL);
 }
 
-static int do_output(cmd_tbl_t *cmdtp, int flag, int argc, char *const argv[])
+static int _do_output(cmd_tbl_t *cmdtp, int flag, int argc, char *const argv[])
 {
 	const struct hdmi_timing *timing = NULL;
 	struct hdmitx_dev *hdev = get_hdmitx21_device();
@@ -425,9 +422,8 @@ static int do_output(cmd_tbl_t *cmdtp, int flag, int argc, char *const argv[])
 		hdev->hwop.set_div40(div40);
 	} else { /* "output" */
 		if (!hdev->pxp_mode) {
-			if (!hdmitx_edid_check_data_valid(0, hdev->rawedid)) {
-				/*
-				 * in SWPL-34712: if EDID parsing error in kernel,
+			if (!hdmitx_edid_check_data_valid(hdev->RXCap.edid_check, hdev->rawedid)) {
+				/* in SWPL-34712: if EDID parsing error in kernel,
 				 * only forcely output default mode(480p,RGB,8bit)
 				 * in sysctl, not save the default mode to env.
 				 * if uboot follow this rule, will cause issue OTT-19333:
@@ -532,6 +528,15 @@ static int do_output(cmd_tbl_t *cmdtp, int flag, int argc, char *const argv[])
 		}
 	}
 	return CMD_RET_SUCCESS;
+}
+
+static int do_output(cmd_tbl_t *cmdtp, int flag, int argc, char *const argv[])
+{
+	int ret;
+
+	ret = _do_output(cmdtp, flag, argc, argv);
+	hdmi_mode_frac_postprocess();
+	return ret;
 }
 
 static int do_clkmsr(cmd_tbl_t *cmdtp, int flag, int argc, char *const argv[])
@@ -653,16 +658,16 @@ static int do_pbist(cmd_tbl_t *cmdtp, int flag, int argc, char *const argv[])
 	return 1;
 }
 
-static int do_s7_clk_config(cmd_tbl_t *cmdtp, int flag, int argc, char *const argv[])
+static int do_clk_path_config(cmd_tbl_t *cmdtp, int flag, int argc, char *const argv[])
 {
 	struct hdmitx_dev *hdev = get_hdmitx21_device();
 
 	if (strcmp(argv[1], "1") == 0) {
-		hdev->s7_clk_config = 1;
-		pr_info("s7_clk_config = %d\n",  hdev->s7_clk_config);
+		hdev->clk_analog_path = 1;
+		pr_info("clk_analog_path = %d\n",  hdev->clk_analog_path);
 	} if (strcmp(argv[1], "0") == 0) {
-		hdev->s7_clk_config = 0;
-		pr_info("s7_clk_config = %d\n",  hdev->s7_clk_config);
+		hdev->clk_analog_path = 0;
+		pr_info("clk_analog_path = %d\n",  hdev->clk_analog_path);
 	}
 	return 1;
 }
@@ -850,6 +855,102 @@ static void dc_cap_show(struct hdmitx_dev *hdev)
 
 static void aud_cap_show(struct hdmitx_dev *hdev)
 {
+	struct rx_cap *prxcap = &hdev->RXCap;
+	int i, j;
+	struct dolby_vsadb_cap *cap = &prxcap->dolby_vsadb_cap;
+	static const char * const aud_ct[] =  {
+		"ReferToStreamHeader", "PCM", "AC-3", "MPEG1", "MP3",
+		"MPEG2", "AAC", "DTS", "ATRAC",	"OneBitAudio",
+		"Dolby_Digital+", "DTS-HD", "MAT", "DST", "WMA_Pro",
+		"Reserved", NULL};
+	static const char * const aud_sampling_frequency[] = {
+		"ReferToStreamHeader", "32", "44.1", "48", "88.2", "96",
+		"176.4", "192", NULL};
+	const char * const aud_sample_size[] = {"ReferToStreamHeader",
+		"16", "20", "24", NULL};
+
+	printf("\naud_cap\n");
+	printf("CodingType MaxChannels SamplingFreq SampleSize\n");
+	for (i = 0; i < prxcap->AUD_count; i++) {
+		if (prxcap->RxAudioCap[i].audio_format_code == CT_CXT) {
+			if ((prxcap->RxAudioCap[i].cc3 >> 3) == 0xb) {
+				printf("MPEG-H, 8ch, ");
+				for (j = 0; j < 7; j++) {
+					if (prxcap->RxAudioCap[i].freq_cc & (1 << j))
+						printf("%s/", aud_sampling_frequency[j + 1]);
+				}
+				printf(" kHz\n");
+			}
+			continue;
+		}
+		printf("%s", aud_ct[prxcap->RxAudioCap[i].audio_format_code]);
+		if (prxcap->RxAudioCap[i].audio_format_code == CT_DD_P &&
+		    (prxcap->RxAudioCap[i].cc3 & 1))
+			printf("/ATMOS");
+		if (prxcap->RxAudioCap[i].audio_format_code != CT_CXT)
+			printf(", %d ch, ", prxcap->RxAudioCap[i].channel_num_max + 1);
+		for (j = 0; j < 7; j++) {
+			if (prxcap->RxAudioCap[i].freq_cc & (1 << j))
+				printf("%s/", aud_sampling_frequency[j + 1]);
+		}
+		printf(" kHz, ");
+		switch (prxcap->RxAudioCap[i].audio_format_code) {
+		case CT_PCM:
+			for (j = 0; j < 3; j++) {
+				if (prxcap->RxAudioCap[i].cc3 & (1 << j))
+					printf("%s/", aud_sample_size[j + 1]);
+			}
+			printf(" bit\n");
+			break;
+		case CT_AC_3:
+		case CT_MPEG1:
+		case CT_MP3:
+		case CT_MPEG2:
+		case CT_AAC:
+		case CT_DTS:
+		case CT_ATRAC:
+		case CT_ONE_BIT_AUDIO:
+			printf("MaxBitRate %dkHz\n", prxcap->RxAudioCap[i].cc3 * 8);
+			break;
+		case CT_DD_P:
+		case CT_DTS_HD:
+		case CT_MAT:
+		case CT_DST:
+			printf("DepValue 0x%x\n", prxcap->RxAudioCap[i].cc3);
+			break;
+		case CT_WMA:
+		default:
+			break;
+		}
+	}
+
+	if (cap->ieeeoui == DOVI_IEEEOUI) {
+		/*
+		 * Dolby Vendor Specific:
+		 *  headphone_playback_only:0,
+		 *  center_speaker:1,
+		 *  surround_speaker:1,
+		 *  height_speaker:1,
+		 *  Ver:1.0,
+		 *  MAT_PCM_48kHz_only:1,
+		 *  e61146d0007001,
+		 */
+		printf("Dolby Vendor Specific:\n");
+		if (cap->dolby_vsadb_ver == 0)
+			printf("  Ver:1.0,\n");
+		else
+			printf("  Ver:Reversed,\n");
+		printf("  center_speaker:%d,\n", cap->spk_center);
+		printf("  surround_speaker:%d,\n", cap->spk_surround);
+		printf("  height_speaker:%d,\n", cap->spk_height);
+		printf("  headphone_playback_only:%d,\n", cap->headphone_only);
+		printf("  MAT_PCM_48kHz_only:%d,\n", cap->mat_48k_pcm_only);
+
+		printf("  ");
+		for (i = 0; i < 7; i++)
+			printf("%02x", cap->rawdata[i]);
+		printf(",\n");
+	}
 }
 
 static void hdr_cap_show(struct hdmitx_dev *hdev)
@@ -979,15 +1080,11 @@ static void edid_cap_show(struct hdmitx_dev *hdev)
 /*
  *	printf(
  *		"EDID block number: 0x%x\n", tx_comm->EDID_buf[0x7e]);
- *
- *
- *	printf(
- *		"Source Physical Address[a.b.c.d]: %x.%x.%x.%x\n",
- *		hdmitx_device->hdmi_info.vsdb_phy_addr.a,
- *		hdmitx_device->hdmi_info.vsdb_phy_addr.b,
- *		hdmitx_device->hdmi_info.vsdb_phy_addr.c,
- *		hdmitx_device->hdmi_info.vsdb_phy_addr.d);
  */
+
+	printf("Source Physical Address[a.b.c.d]: %x.%x.%x.%x\n",
+			prxcap->vsdb_phy_addr.a, prxcap->vsdb_phy_addr.b,
+			prxcap->vsdb_phy_addr.c, prxcap->vsdb_phy_addr.d);
 
 	/* TODO native_vic2 */
 	printf("native Mode %x, VIC (native %d):\n",
@@ -1059,6 +1156,8 @@ static void edid_cap_show(struct hdmitx_dev *hdev)
 	else
 		printf(" %d\n", prxcap->i_aLatency);
 
+	if (prxcap->video_capability_data)
+		printf("Video_Capability_Data: 0x%x\n", prxcap->video_capability_data);
 	if (prxcap->colorimetry_data)
 		printf("ColorMetry: 0x%x\n", prxcap->colorimetry_data);
 
@@ -1360,13 +1459,36 @@ static void get_parse_edid_data(struct hdmitx_dev *hdev)
 {
 	int hdr_priority = get_hdr_strategy_priority();
 
+	hdmitx_config_i2c_rate(DDC_I2C_50K);
 	hdev->hwop.read_edid(hdev->rawedid);
+	if (hdmitx_edid_is_all_zeros(hdev->rawedid)) {
+		pr_info("First read edid all 0 data\n");
+		hdev->hwop.read_edid(hdev->rawedid);
+	}
+
+	/* If EDID is not correct at first time, then retry */
+	if (hdmitx_edid_check_data_valid(hdev->RXCap.edid_check, hdev->rawedid) == false) {
+		hdmitx_config_i2c_rate(DDC_I2C_25K);
+		pr_info("config i2c 25k and read edid again\n");
+		msleep(20);
+
+		/* start reading edid second time */
+		hdev->hwop.read_edid(hdev->rawedid);
+		if (hdmitx_edid_is_all_zeros(hdev->rawedid))
+			hdev->hwop.read_edid(hdev->rawedid);
+
+		hdmitx_config_i2c_rate(DDC_I2C_50K);
+		pr_info("Recovery i2c 50k\n");
+		msleep(20);
+	}
 
 	/* dump edid raw data */
 	dump_full_edid(hdev->rawedid);
 
 	/* parse edid data */
 	hdmitx_edid_parse(&hdev->RXCap, hdev->rawedid);
+	hdmitx_cec_phy_addr_parse(&hdev->RXCap, hdev->rawedid);
+	hdmitx_audio_parse(&hdev->RXCap, hdev->rawedid);
 
 	/* Update the member variables used by the dv running strategy */
 	hdmitx_update_dv_strategy_info(&hdev->RXCap.dv_info);
@@ -1406,7 +1528,7 @@ void scene_process(struct hdmitx_dev *hdev,
 	hdmitx_get_policy_output(output);
 }
 
-static int do_get_parse_edid(cmd_tbl_t *cmdtp, int flag, int argc, char *const argv[])
+static int _do_get_parse_edid(cmd_tbl_t *cmdtp, int flag, int argc, char *const argv[])
 {
 	struct hdmitx_dev *hdev = get_hdmitx21_device();
 	unsigned char *edid = hdev->rawedid;
@@ -1436,6 +1558,49 @@ static int do_get_parse_edid(cmd_tbl_t *cmdtp, int flag, int argc, char *const a
 	 * mode or colorattribute by policy
 	 */
 	bool no_manual_output = false;
+	/*
+	 * The hdmitx driver gets the value of env too early in hdmitx21_init.
+	 * The value of emmc's env partition has not been loaded yet.
+	 * Therefore, the value obtained at this time is the data saved at compile time,
+	 * which is the default value defined in board.h.
+	 * To prevent this case, need to get the value of env later
+	 */
+	char *dongle_mode = env_get("dongle_mode");
+	char *dsc_policy = env_get("dsc_policy");
+	char *edid_check = env_get("edid_check");
+	char tmp_sel_hdmimode[MESON_MODE_LEN] = {0};
+	struct tx_cap *txcap = &hdev->tx_common.tx_hw->hdmi_tx_cap;
+
+	if (dongle_mode && (dongle_mode[0] == '1'))
+		hdev->dongle_mode = 1;
+	if (!dsc_policy) {
+		txcap->dsc_policy = 0;
+	} else {
+		if (strcmp(dsc_policy, "0") == 0)
+			txcap->dsc_policy = 0;
+		else if (strcmp(dsc_policy, "1") == 0)
+			txcap->dsc_policy = 1;
+		else if (strcmp(dsc_policy, "2") == 0)
+			txcap->dsc_policy = 2;
+		else if (strcmp(dsc_policy, "3") == 0)
+			txcap->dsc_policy = 3;
+		else if (strcmp(dsc_policy, "4") == 0)
+			txcap->dsc_policy = 4;
+		else
+			txcap->dsc_policy = 0;
+	}
+	if (edid_check && edid_check[0] != '\0') {
+		u8 tmp = edid_check[0] - '0';
+
+		if (tmp <= 3)
+			hdev->RXCap.edid_check = tmp;
+		else
+			hdev->RXCap.edid_check = 0;
+	} else {
+		hdev->RXCap.edid_check = 0;
+	}
+	printf("[%s][%d] dongle_mode=[%d], dsc_policy=[%d], edid_check=[%d]\n", __func__, __LINE__,
+	       hdev->dongle_mode, txcap->dsc_policy, hdev->RXCap.edid_check);
 
 	memset(edid, 0, EDID_BLK_SIZE * EDID_MAX_BLOCK);
 
@@ -1511,7 +1676,11 @@ static int do_get_parse_edid(cmd_tbl_t *cmdtp, int flag, int argc, char *const a
 
 	if (!no_manual_output) {
 		/* check current user selected mode + color support or not */
-		para = hdmitx21_get_fmtpara(hdmimode, colorattribute);
+		if (is_mode_name_frac(hdmimode))
+			convert_name_frac2int(hdmimode, tmp_sel_hdmimode);
+		else
+			memcpy(tmp_sel_hdmimode, hdmimode, sizeof(hdmimode));
+		para = hdmitx21_get_fmtpara(tmp_sel_hdmimode, colorattribute);
 		if (!hdmitx_common_validate_format_para(&hdev->tx_common, para)) {
 			mode_support = true;
 		} else {
@@ -1583,7 +1752,7 @@ static int do_get_parse_edid(cmd_tbl_t *cmdtp, int flag, int argc, char *const a
 		/* find proper mode if EDID changed */
 		scene_process(hdev, &output);
 		env_set("hdmichecksum", hdev->RXCap.hdmichecksum);
-		if (hdmitx_edid_check_data_valid(0, hdev->rawedid)) {
+		if (hdmitx_edid_check_data_valid(hdev->RXCap.edid_check, hdev->rawedid)) {
 			/*
 			 * SWPL-34712: if EDID parsing error case, not save env,
 			 * only output default mode(480p,RGB,8bit). after
@@ -1639,12 +1808,21 @@ static int do_get_parse_edid(cmd_tbl_t *cmdtp, int flag, int argc, char *const a
 	} else {
 		memset(sel_hdmimode, 0, sizeof(sel_hdmimode));
 		memcpy(sel_hdmimode, hdmimode, strlen(hdmimode));
-		if (is_hdmi_mode(env_get("outputmode")))
+		/* The outputmode must be saved based on the value of connectorX_type */
+		if (env_get("connector0_type") &&
+		    is_valid_hdmi(env_get("connector0_type"))) {
 			env_set("outputmode", hdmimode);
-		else if (is_hdmi_mode(env_get("outputmode2")))
+		} else if (env_get("connector1_type") &&
+			is_valid_hdmi(env_get("connector1_type"))) {
 			env_set("outputmode2", hdmimode);
-		else if (is_hdmi_mode(env_get("outputmode3")))
+		} else if (env_get("connector2_type") &&
+			is_valid_hdmi(env_get("connector2_type"))) {
 			env_set("outputmode3", hdmimode);
+		} else {
+			pr_info("no config connectorX_type, save default %s outputmode\n",
+				hdmimode);
+			env_set("outputmode", hdmimode);
+		}
 		env_set("colorattribute", colorattribute);
 	}
 	env_set("save_outputmode", sel_hdmimode);
@@ -1657,9 +1835,15 @@ static int do_get_parse_edid(cmd_tbl_t *cmdtp, int flag, int argc, char *const a
 	 */
 	if (get_hdr_policy() == 1)
 		env_set("dolby_status", 0);
-	hdev->para = hdmitx21_get_fmtpara(sel_hdmimode, env_get("colorattribute"));
-	hdev->vic = hdev->para->timing.vic;
 
+	hdmi_mode_frac_preprocess();
+	memset(tmp_sel_hdmimode, 0, ARRAY_SIZE(tmp_sel_hdmimode));
+	if (is_mode_name_frac(sel_hdmimode))
+		convert_name_frac2int(sel_hdmimode, tmp_sel_hdmimode);
+	else
+		memcpy(tmp_sel_hdmimode, sel_hdmimode, sizeof(tmp_sel_hdmimode));
+	hdev->para = hdmitx21_get_fmtpara(tmp_sel_hdmimode, env_get("colorattribute"));
+	hdev->vic = hdev->para->timing.vic;
 	/*
 	 * update the hdr/hdr10+/dv capabilities in the end of scene_process.
 	 * In order to be consistent with the HWC mode output policy, the real
@@ -1676,13 +1860,17 @@ static int do_get_parse_edid(cmd_tbl_t *cmdtp, int flag, int argc, char *const a
 		hdmitx_set_hdr_priority(&hdev->RXCap, hdr_priority);
 		memcpy(&hdev->tx_common.rxcap, &hdev->RXCap, sizeof(hdev->tx_common.rxcap));
 	}
-
 	hdmitx_mask_rx_info(hdev);
 	hdev->para->frl_rate = hdmitx_select_frl_rate(&hdev->para->dsc_en,
 						      hdev->tx_common.tx_hw->hdmi_tx_cap.dsc_policy,
 						      hdev->para->vic, hdev->para->cs,
 						      hdev->para->cd);
 	return 0;
+}
+
+static int do_get_parse_edid(cmd_tbl_t *cmdtp, int flag, int argc, char *const argv[])
+{
+	return _do_get_parse_edid(cmdtp, flag, argc, argv);
 }
 
 static int do_dsc_policy(cmd_tbl_t *cmdtp, int flag, int argc, char *const argv[])
@@ -1769,6 +1957,181 @@ static int do_efuse_show(cmd_tbl_t *cmdtp, int flag, int argc, char *const argv[
 }
 #endif
 
+static void vout_hdmi_hpd(struct hdmitx_dev *hdev, int hpd_st)
+{
+	char *hdmimode;
+	char *cvbsmode;
+	char *colorattribute;
+
+	/* get hdmi mode and colorattribute from env */
+	hdmimode = env_get("hdmimode");
+	if (hdmimode)
+		printf("%s: hdmimode=%s\n", __func__, hdmimode);
+
+	colorattribute = env_get("colorattribute");
+	if (colorattribute)
+		printf("%s: colorattribute=%s\n", __func__, colorattribute);
+
+	/*
+	 * Check whether the current connector is HDMI or CVBS,
+	 * and set a new value for the outputmode based on the HPD status.
+	 * In this way, the LCD will not be processed.
+	 * if hpd_st high, outputmode and connector0_type will be saved on hdmi side
+	 * if hpd_st low, outputmode and connector0_type will be saved on cvbs side
+	 */
+	if (!hpd_st) {
+		cvbsmode = env_get("cvbsmode");
+		if (cvbsmode)
+			env_set("outputmode", cvbsmode);
+		env_set("hdmichecksum", "0x00000000");
+		env_set("connector0_type", "TV-1");
+	} else {
+		if (env_get("outputmode")) {
+			if (!strstr(env_get("outputmode"), "hz"))
+				env_set("outputmode", "1080p60hz");
+		} else {
+			printf("ERROR %s: outputmode env is NULL\n", __func__);
+			env_set("outputmode", "1080p60hz");
+		}
+		switch (hdev->enc_idx) {
+		case 0:
+			env_set("connector0_type", "HDMI-A-A");
+			break;
+		case 1:
+			env_set("connector0_type", "HDMI-A-B");
+			break;
+		case 2:
+			env_set("connector0_type", "HDMI-A-C");
+			break;
+		}
+	}
+}
+
+static void vout2_hdmi_hpd(struct hdmitx_dev *hdev, int hpd_st)
+{
+	char *hdmimode;
+	char *cvbsmode;
+	char *colorattribute;
+
+	/* get hdmi mode and colorattribute from env */
+	hdmimode = env_get("hdmimode");
+	if (hdmimode)
+		printf("%s: hdmimode=%s\n", __func__, hdmimode);
+	colorattribute = env_get("colorattribute");
+	if (colorattribute)
+		printf("%s: colorattribute=%s\n", __func__, colorattribute);
+
+	/*
+	 * Check whether the current connector is HDMI or CVBS,
+	 * and set a new value for the outputmode2 based on the HPD status.
+	 * if hpd_st high, outputmode2 will be saved on hdmi side
+	 * if hpd_st low, outputmode2 will be saved on cvbs side
+	 */
+	if (!hpd_st) {
+		cvbsmode = env_get("cvbsmode");
+		if (cvbsmode)
+			env_set("outputmode2", cvbsmode);
+		env_set("hdmichecksum", "0x00000000");
+	} else {
+		if (env_get("outputmode2")) {
+			if (!strstr(env_get("outputmode2"), "hz"))
+				env_set("outputmode2", "1080p60hz");
+		} else {
+			printf("ERROR %s: outputmode2 env is NULL\n", __func__);
+			env_set("outputmode2", "1080p60hz");
+		}
+	}
+}
+
+int do_hpd_detect(cmd_tbl_t *cmdtp, int flag, int argc, char *const argv[])
+{
+	char *st;
+	int hpd_st = 0;
+	unsigned long i = 0;
+	/* some TV sets pull hpd high 1.3S after detect pwr5v high */
+	unsigned long hdmitx_hpd_wait_cnt = 15;
+#ifdef CONFIG_AML_HDMITX20
+	struct hdmitx_dev *hdev = hdmitx_get_hdev();
+#else
+	struct hdmitx_dev *hdev = get_hdmitx21_device();
+#endif
+	unsigned short on_connector_dev = vout_connector_check(0);
+
+	char *outputmode, *outputmode2, *connector0_type, *connector1_type;
+
+	st = env_get("hdmitx_hpd_bypass");
+	if (st && (strcmp((const char *)(uintptr_t)st[0], "1") == 0)) {
+		printf("hdmitx_hpd_bypass detect\n");
+		return 0;
+	}
+	st = env_get("hdmitx_hpd_wait_cnt");
+	if (st)
+		hdmitx_hpd_wait_cnt = simple_strtoul(st, NULL, 10);
+	hpd_st = hdev->hwop.get_hpd_state();
+
+	if (!hpd_st) {
+		/* For some TV, they cost extra time to pullup HPD after 5V */
+
+		for (i = 0; i < hdmitx_hpd_wait_cnt; i++) {
+			mdelay(100);
+			hpd_st = hdev->hwop.get_hpd_state();
+			if (hpd_st) {
+				printf("hpd delay %lu ms\n", (i + 1) * 100);
+				break;
+			}
+		}
+	}
+	printf("%s, hpd_state=%d\n", __func__, hpd_st);
+
+#ifdef	CONFIG_MAX_BOOT_TIME
+	if (!hpd_st)
+		env_set_ulong("hpd_detect", i * 100 * 1000);
+#endif
+
+	outputmode = env_get("outputmode");
+	outputmode2 = env_get("outputmode2");
+	connector0_type = env_get("connector0_type");
+	connector1_type = env_get("connector1_type");
+
+	printf("%s: outputmode=%s, outputmode2=%s, connector0_type=%s, connector1_type=%s\n",
+		__func__,
+		outputmode ? outputmode : "NULL",
+		outputmode2 ? outputmode2 : "NULL",
+		connector0_type ? connector0_type : "NULL",
+		connector1_type ? connector1_type : "NULL");
+
+	/*
+	 * lacks the both env "connector0_type" and "connector1_type"
+	 * set "HDMI-A-A" for "connector0_type", and notice to burn the whole image
+	 */
+	if (!connector0_type && !connector1_type) {
+		env_set("connector0_type", "HDMI-A-A");
+		printf("ERROR %s, miss env connectorX_type, must burn the whole image\n", __func__);
+		printf("%s:set default connector0_type=%s\n", __func__, env_get("connector0_type"));
+	}
+	/*
+	 * Check whether the current connector is HDMI or CVBS
+	 * In this way, the LCD will not be processed.
+	 */
+	for (i = 0; i < 3; i++) {
+		on_connector_dev = vout_connector_check(i);
+		if ((on_connector_dev & CONNECTOR_DEV_MASK) == CONNECTOR_DEV_HDMI ||
+			(on_connector_dev & CONNECTOR_DEV_MASK) == CONNECTOR_DEV_CVBS) {
+			if (i == 0) {
+				vout_hdmi_hpd(hdev, hpd_st);
+			} else if (i == 1) {
+				vout2_hdmi_hpd(hdev, hpd_st);
+			} else {
+				printf("warning unregistered connectorX_type\n");
+				vout_hdmi_hpd(hdev, hpd_st);
+			}
+		}
+	}
+
+	hdev->hpd_state = hpd_st;
+	return hpd_st;
+}
+
 static cmd_tbl_t cmd_hdmi_sub[] = {
 	U_BOOT_CMD_MKENT(hpd, 1, 1, do_hpd_detect, "", ""),
 	U_BOOT_CMD_MKENT(rx_det, 1, 1, do_rx_det, "", ""),
@@ -1788,7 +2151,7 @@ static cmd_tbl_t cmd_hdmi_sub[] = {
 #endif
 	U_BOOT_CMD_MKENT(pbist, 3, 1, do_pbist, "", ""),
 	U_BOOT_CMD_MKENT(debug, 3, 1, do_debug, "", ""),
-	U_BOOT_CMD_MKENT(s7_clk_config, 3, 1, do_s7_clk_config, "", ""),
+	U_BOOT_CMD_MKENT(clk_analog_path, 3, 1, do_clk_path_config, "", ""),
 	U_BOOT_CMD_MKENT(get_rterm, 3, 1, get_rterm, "", ""),
 };
 
