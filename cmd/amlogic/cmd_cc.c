@@ -3,7 +3,6 @@
  * Copyright (c) 2023 Amlogic, Inc. All rights reserved.
  */
 
-#include <common.h>
 #include <command.h>
 #include <asm/amlogic/arch/usb.h>
 

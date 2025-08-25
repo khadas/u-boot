@@ -77,6 +77,14 @@ config MESON_T6W
 	help
 		Support Amlogic Meson T6W
 
+config MESON_S7
+	bool "S7"
+	select ARM64
+	select DM
+	select DM_SERIAL
+	help
+		Support Amlogic Meson S7
+
 endchoice
 
 source "board/amlogic/Kconfig"

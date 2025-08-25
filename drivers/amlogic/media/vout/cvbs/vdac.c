@@ -3,11 +3,11 @@
  * Copyright (c) 2019 Amlogic, Inc. All rights reserved.
  */
 
-#include <common.h>
 #include <amlogic/cpu_id.h>
 #include <amlogic/aml_efuse.h>
 #include "vdac.h"
 #include "cvbs_reg.h"
+#include <stdio.h>
 
 static struct vdac_data_s *vdac_data;
 static unsigned int pri_flag;

@@ -533,22 +533,23 @@ int get_osd_layer(void)
 	if (is_keystone_enable_for_txhd2() ||
 		is_keystone_enable_for_t6d())
 		layer_str = "osd1";
-	if (strcmp(layer_str, "osd0") == 0) {
+
+	if (layer_str && strcmp(layer_str, "osd0") == 0) {
 		osd_index = OSD1;
 		vpp_index = VPU_VPP0;
-	} else if (strcmp(layer_str, "osd1") == 0) {
+	} else if (layer_str && strcmp(layer_str, "osd1") == 0) {
 		osd_index = OSD2;
 		vpp_index = VPU_VPP0;
-	} else if (strcmp(layer_str, "osd2") == 0) {
+	} else if (layer_str && strcmp(layer_str, "osd2") == 0) {
 		osd_index = OSD3;
 		vpp_index = VPU_VPP0;
-	} else if (strcmp(layer_str, "osd3") == 0) {
+	} else if (layer_str && strcmp(layer_str, "osd3") == 0) {
 		osd_index = OSD4;
 		vpp_index = VPU_VPP0;
-	} else if (strcmp(layer_str, "viu2_osd0") == 0) {
+	} else if (layer_str && strcmp(layer_str, "viu2_osd0") == 0) {
 		osd_index = OSD3;
 		vpp_index = VPU_VPP1;
-	} else if (strcmp(layer_str, "viu3_osd0") == 0) {
+	} else if (layer_str && strcmp(layer_str, "viu3_osd0") == 0) {
 		osd_index = OSD4;
 		vpp_index = VPU_VPP2;
 	} else {

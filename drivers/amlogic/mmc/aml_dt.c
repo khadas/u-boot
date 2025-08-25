@@ -12,7 +12,9 @@
 #include <asm/amlogic/arch/io.h>
 #include <asm/amlogic/arch/secure_apb.h>
 #include <amlogic/partition_table.h>
+#if defined(CONFIG_BZIP2)
 #include <bzlib.h>
+#endif
 #include <gzip.h>
 
 //#define AML_DT_DEBUG

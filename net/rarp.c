@@ -16,6 +16,10 @@
 
 int rarp_try;
 
+#ifdef CONFIG_AMLOGIC_MODIFY
+void rarp_request(void);
+#endif
+
 /*
  *	Handle a RARP received packet.
  */

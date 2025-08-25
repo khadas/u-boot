@@ -7,7 +7,15 @@
 #define _VIDEO_FONT_DATA_
 #define VIDEO_FONT_BYTE_WIDTH(width)	((width / 8) + (width % 8 > 0))
 #define VIDEO_FONT_CHAR_PIXEL_BYTES(width, height)	(height * VIDEO_FONT_BYTE_WIDTH(width))
+
+#ifndef CONFIG_AMLOGIC_MODIFY
 #define VIDEO_FONT_SIZE(chars, width, height)	(chars * VIDEO_FONT_CHAR_PIXEL_BYTES(width, height))
+#else
+#define VIDEO_FONT_CHARS    256
+#define VIDEO_FONT_WIDTH    8
+#define VIDEO_FONT_HEIGHT   16
+#define VIDEO_FONT_SIZE     (VIDEO_FONT_CHARS * VIDEO_FONT_HEIGHT)
+#endif
 
 struct video_fontdata {
 	const char *name;

@@ -41,6 +41,8 @@ obj-$(CONFIG_MTD) += mtd/
 
 obj-$(CONFIG_AMLOGIC_USB) += usb/host/
 
+obj-$(CONFIG_AMLOGIC_USB) += usb/power/
+
 obj-$(CONFIG_AMLOGIC_USB) += usb/phy/
 
 obj-$(CONFIG_AMLOGIC_USB) += usb/device/

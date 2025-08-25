@@ -15,6 +15,7 @@
 #include <amlogic/storage.h>
 #include <amlogic/aml_rsv.h>
 #include <amlogic/meson_nand.h>
+#include <linux/sizes.h>
 
 /* Hard code, all partitions are aligned in block size, fast erasing */
 #define SPINOR_ALIGNED_SIZE		(64 * 1024)
@@ -22,12 +23,12 @@
 /* Bootloader: Bootloader + Pageinfo align with 4K */
 uint64_t spinor_bootloader_size(void)
 {
+#if defined(CONFIG_BOOTLOADER_SIZE)
 #ifdef SPINOR_HAS_BOOTINFO
 	uint16_t pageinfo_size = 0x200;
 #else
 	uint16_t pageinfo_size = 0;
 #endif
-#if defined(CONFIG_BOOTLOADER_SIZE)
 	return ((DIV_ROUND_UP((CONFIG_BOOTLOADER_SIZE + pageinfo_size), 0x1000)) << 12);
 #else
 	return SZ_2M;

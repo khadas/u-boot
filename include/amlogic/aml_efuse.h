@@ -6,6 +6,8 @@
 #ifndef __BL2_EFUSE_H__
 #define __BL2_EFUSE_H__
 
+#include <linux/types.h>
+
 #if 0
 //just keep following CFG10/9 for new API implement
 #define IS_FEAT_USB_PD_CHK_ENABLE()   (readl(AO_SEC_SD_CFG10) & (1 << 1))

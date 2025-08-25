@@ -11,6 +11,7 @@
 #include <../keymanage/key_manage_i.h>
 #endif
 #include <linux/arm-smccc.h>
+#include <linux/string.h>
 
 #ifndef ABANDON_SECURE_UNIFY_KEY
 static uint64_t storage_share_in_base;

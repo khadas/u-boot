@@ -3,7 +3,6 @@
  * Copyright (c) 2019 Amlogic, Inc. All rights reserved.
  */
 
-#include <common.h>
 #include <malloc.h>
 #include <fdtdec.h>
 #include <dm.h>
@@ -14,6 +13,7 @@
 #include "cvbs_config.h"
 #include "cvbs.h"
 #include "vdac.h"
+#include <asm/amlogic/arch/timer.h>
 
 /*----------------------------------------------------------------------------*/
 static struct cvbs_drv_s cvbs_drv = {

@@ -3,11 +3,11 @@
  * Copyright (c) 2019 Amlogic, Inc. All rights reserved.
  */
 
-#include <common.h>
 #include <command.h>
 #include <malloc.h>
 #include <asm/byteorder.h>
 #include <amlogic/media/vout/aml_cvbs.h>
+#include <vsprintf.h>
 
 static int do_cvbs_init(cmd_tbl_t * cmdtp, int flag, int argc, char * const argv[])
 {

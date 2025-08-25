@@ -361,7 +361,47 @@ config TARGET_T6W_SKT
 	depends on T6W_SKT
 endif
 
+if MESON_S7
+
+config SYS_SOC
+	default "s7"
+
+config DDRFW_TYPE
+	string "s7 DDR FW Type"
+	default "ddr4"
+
+config CHIPSET_NAME
+	string "s7 CHIPSET NAME"
+	default "s905y5"
+
+config CHIPSET_VARIANT
+	string "s7 CHIPSET VARIANT"
+	default ""
+
+config AMLOGIC_KEY_TYPE
+	string "s7 AMLOGIC KEY TYPE"
+	default "dev-keys"
+
+choice
+	prompt "s7 Board"
+
+config S7_BH201
+	bool "S7_BH201"
+	select TARGET_S7_BH201
+	help
+		Select S7 BH201 config
+
+endchoice
+
+config TARGET_S7_BH201
+	bool "S7 BH201 board"
+	depends on S7_BH201
+endif
+
 # Amlogic boards
 
 source "board/amlogic/t6d_br301/Kconfig"
+
 source "board/amlogic/t6w_skt/Kconfig"
+
+source "board/amlogic/s7_bh201/Kconfig"
