@@ -178,7 +178,7 @@ static void lcd_venc_set_timing(struct aml_lcd_drv_s *pdrv)
 {
 	struct lcd_config_s *pconf = &pdrv->config;
 	unsigned int hstart, hend, vstart, vend;
-	unsigned int pre_vde, pre_de_vs, pre_de_ve, pre_de_hs, pre_de_he;
+	unsigned int pre_hde, pre_vde, pre_de_vs, pre_de_ve, pre_de_hs, pre_de_he;
 
 	hstart = pconf->timing.hstart;
 	hend = pconf->timing.hend;
@@ -193,21 +193,20 @@ static void lcd_venc_set_timing(struct aml_lcd_drv_s *pdrv)
 	lcd_vcbus_write(ENCL_VIDEO_VAVON_ELINE, vend);
 	if (pconf->basic.lcd_type == LCD_P2P ||
 	    pconf->basic.lcd_type == LCD_MLVDS) {
+		pre_hde = pconf->timing.pre_de_h ? pconf->timing.pre_de_h : PRE_DE_DELAY;
+		pre_de_hs = pconf->timing.hstart + pre_hde;
+		pre_de_he = pconf->timing.act_timing.h_active - 1 + pre_de_hs;
 		switch (pdrv->data->chip_type) {
 		case LCD_CHIP_TL1:
 		case LCD_CHIP_TM2:
 			pre_vde = pconf->timing.pre_de_v ? pconf->timing.pre_de_v : 5;
-			pre_de_vs = vstart - pre_vde;
+			pre_de_vs = pconf->timing.vstart - pre_vde;
 			pre_de_ve = pre_de_vs + 4;
-			pre_de_hs = hstart + PRE_DE_DELAY;
-			pre_de_he = pconf->timing.act_timing.h_active - 1 + pre_de_hs;
 			break;
 		default:
 			pre_vde = pconf->timing.pre_de_v ? pconf->timing.pre_de_v : 8;
 			pre_de_vs = vstart - pre_vde;
 			pre_de_ve = pconf->timing.act_timing.v_active + pre_de_vs;
-			pre_de_hs = hstart + PRE_DE_DELAY;
-			pre_de_he = pconf->timing.act_timing.h_active - 1 + pre_de_hs;
 			break;
 		}
 		lcd_vcbus_write(ENCL_VIDEO_V_PRE_DE_BLINE, pre_de_vs);
@@ -300,6 +299,10 @@ static void lcd_venc_reg_dump(struct aml_lcd_drv_s *pdrv)
 		ENCL_VIDEO_VSO_END,
 		ENCL_VIDEO_VSO_BLINE,
 		ENCL_VIDEO_VSO_ELINE,
+		ENCL_VIDEO_H_PRE_DE_BEGIN,
+		ENCL_VIDEO_H_PRE_DE_END,
+		ENCL_VIDEO_V_PRE_DE_BLINE,
+		ENCL_VIDEO_V_PRE_DE_ELINE,
 		ENCL_VIDEO_RGBIN_CTRL,
 		L_GAMMA_CNTL_PORT,
 		L_RGB_BASE_ADDR,
