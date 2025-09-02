@@ -3,9 +3,10 @@
  * Copyright (c) 2019 Amlogic, Inc. All rights reserved.
  */
 
+#include <linux/delay.h>
 #include <amlogic/media/vout/hdmitx21/hdmitx.h>
 #include "hdmitx_clk.h"
-#include "hdmitx_misc.h"
+#include <amlogic/clk_measure.h>
 
 #define MIN_HTXPLL_VCO 3000000 /* Min 3GHz */
 #define MAX_HTXPLL_VCO 6000000 /* Max 6GHz */
@@ -22,8 +23,8 @@
 				break; \
 			else { \
 				/* reset hpll */ \
-				hd21_set_reg_bits(reg, 1, 30, 1); \
 				hd21_set_reg_bits(reg, 0, 30, 1); \
+				hd21_set_reg_bits(reg, 1, 30, 1); \
 			} \
 		} \
 		if (cnt < 9) \
@@ -32,18 +33,18 @@
 
 #define usleep_range(a, b) udelay(a)
 
-static void set_hpll_sspll_s7d(enum hdmi_vic vic);
+static void set_hpll_sspll_a9(enum hdmi_vic vic);
 /* local frac_rate flag */
 static u32 frac_rate;
 
-void disable_hdmitx_s7d_plls(struct hdmitx_dev *hdev)
+void disable_hdmitx_a9_plls(struct hdmitx_dev *hdev)
 {
-	hd21_write_reg(ANACTRL_HDMIPLL_CTRL0, 0);
-	hd21_write_reg(ANACTRL_HDMIPLL_CTRL3, 0);
+	hd21_write_reg(ANACTRL_HDMIPLL_CTRL0_A9, 0);
+	hd21_write_reg(ANACTRL_HDMIPLL_CTRL3_A9, 0);
 }
 
 /* htx pll VCO output: (3G, 6G), for tmds */
-static void set_s7d_htxpll_clk_other(const u32 clk, const bool frl_en)
+static void set_a9_htxpll_clk_other(const u32 clk, const bool frl_en)
 {
 	u32 quotient;
 	u32 remainder;
@@ -59,24 +60,24 @@ static void set_s7d_htxpll_clk_other(const u32 clk, const bool frl_en)
 	remainder *= 1 << 17;
 	remainder /= 12000;
 
-	hd21_write_reg(ANACTRL_HDMIPLL_CTRL0, 0x00017000 | (quotient << 0));
-	hd21_write_reg(ANACTRL_HDMIPLL_CTRL1, 0x9040137d);
-	hd21_write_reg(ANACTRL_HDMIPLL_CTRL2, 0x04000000);
-	hd21_write_reg(ANACTRL_HDMIPLL_CTRL3, 0x01160000 | remainder);
-	hd21_set_reg_bits(ANACTRL_HDMIPLL_CTRL0, 1, 28, 1);
+	hd21_write_reg(ANACTRL_HDMIPLL_CTRL0_A9, 0x00017000 | (quotient << 0));
+	hd21_write_reg(ANACTRL_HDMIPLL_CTRL1_A9, 0x9040137d);
+	hd21_write_reg(ANACTRL_HDMIPLL_CTRL2_A9, 0x04000000);
+	hd21_write_reg(ANACTRL_HDMIPLL_CTRL3_A9, 0x01160000 | remainder);
+	hd21_set_reg_bits(ANACTRL_HDMIPLL_CTRL0_A9, 1, 28, 1);
 	usleep_range(10, 20);
-	hd21_set_reg_bits(ANACTRL_HDMIPLL_CTRL0, 1, 18, 1);
+	hd21_set_reg_bits(ANACTRL_HDMIPLL_CTRL0_A9, 1, 18, 1);
 	usleep_range(10, 20);
-	hd21_set_reg_bits(ANACTRL_HDMIPLL_CTRL0, 1, 30, 1);
-	hd21_set_reg_bits(ANACTRL_HDMIPLL_CTRL0, 0, 18, 1);
+	hd21_set_reg_bits(ANACTRL_HDMIPLL_CTRL0_A9, 1, 30, 1);
+	hd21_set_reg_bits(ANACTRL_HDMIPLL_CTRL0_A9, 0, 18, 1);
 	usleep_range(80, 90);
-	hd21_set_reg_bits(ANACTRL_HDMIPLL_CTRL0, 1, 29, 1);
+	hd21_set_reg_bits(ANACTRL_HDMIPLL_CTRL0_A9, 1, 29, 1);
 	usleep_range(80, 90);
-	WAIT_FOR_PLL_LOCKED(ANACTRL_HDMIPLL_CTRL0);
+	WAIT_FOR_PLL_LOCKED(ANACTRL_HDMIPLL_CTRL0_A9);
 
 }
 
-void set21_s7d_htxpll_clk_out(const u32 clk, u32 div)
+void set21_a9_htxpll_clk_out(const u32 clk, u32 div)
 {
 	u32 pll_od0 = 0;
 	u32 pll_od00 = 0;
@@ -101,7 +102,7 @@ void set21_s7d_htxpll_clk_out(const u32 clk, u32 div)
 		pr_info("%s[%d] %d out of htxpll range(3~6G]\n", __func__, __LINE__, clk);
 		return;
 	}
-	set_s7d_htxpll_clk_other(clk, hdev->para->frl_rate ? 1 : 0);
+	set_a9_htxpll_clk_other(clk, hdev->para->frl_rate ? 1 : 0);
 
 	//pll_od00
 	if ((div % 8) == 0) {
@@ -158,14 +159,14 @@ void set21_s7d_htxpll_clk_out(const u32 clk, u32 div)
 	}
 
 	//tx_spll_hdmi_clk_select
-	hd21_set_reg_bits(ANACTRL_HDMIPLL_CTRL3, 1, 19, 1);
+	hd21_set_reg_bits(ANACTRL_HDMIPLL_CTRL3_A9, 1, 19, 1);
 	pr_info("pll_od0 = %d, pll_od2 = %d, pll_od1 = %d\n",
 		pll_od0, pll_od2, pll_od1);
 	//tx_spll_lock_by_pass_alo
 	if (hdev->clk_analog_path)
-		hd21_set_reg_bits(ANACTRL_HDMIPLL_CTRL3, pll_od1, 22, 2);
-	hd21_set_reg_bits(ANACTRL_HDMIPLL_CTRL3, pll_od2, 24, 6);
-	hd21_set_reg_bits(ANACTRL_HDMIPLL_CTRL0, pll_od0, 20, 6);
+		hd21_set_reg_bits(ANACTRL_HDMIPLL_CTRL3_A9, pll_od1, 22, 2);
+	hd21_set_reg_bits(ANACTRL_HDMIPLL_CTRL3_A9, pll_od2, 24, 6);
+	hd21_set_reg_bits(ANACTRL_HDMIPLL_CTRL0_A9, pll_od0, 20, 6);
 }
 
 void hdmitx21_set_audioclk(bool en)
@@ -179,10 +180,10 @@ void hdmitx21_set_audioclk(bool en)
 	 * [    8] clk_en for cts_hdmitx_aud_clk
 	 * [ 6: 0] clk_div for cts_hdmitx_aud_clk: fclk_div3/aud_clk_div
 	 */
-	hd21_set_reg_bits(CLKCTRL_HTX_CLK_CTRL1, 3, 9, 2);// FIXPLL/5
-	hd21_set_reg_bits(CLKCTRL_HTX_CLK_CTRL1, 1, 0, 8);//div2
+	hd21_set_reg_bits(CLKCTRL_HTX_CLK_CTRL1_A9, 3, 9, 2);// FIXPLL/5
+	hd21_set_reg_bits(CLKCTRL_HTX_CLK_CTRL1_A9, 1, 0, 8);//div2
 	// [    8] clk_en for cts_hdmitx_aud_clk
-	hd21_set_reg_bits(CLKCTRL_HTX_CLK_CTRL1, en, 8, 1);
+	hd21_set_reg_bits(CLKCTRL_HTX_CLK_CTRL1_A9, en, 8, 1);
 }
 
 void hdmitx21_set_default_clk(void)
@@ -190,16 +191,15 @@ void hdmitx21_set_default_clk(void)
 	u32 data32;
 
 	// Enable clk81_hdmitx_pclk
-	hd21_set_reg_bits(CLKCTRL_SYS_CLK_EN0_REG2, 1, 4, 1);
-
+	hd21_set_reg_bits(CLKCTRL_SYS_CLK_EN0_REG2_A9, 1, 4, 1);
 	// Enable fixed hdmitx_sys_clk
 	data32 = 0;
 	data32 |= (3 << 9); // [10: 9] clk_sel for cts_hdmitx_sys_clk: 3=fclk_div5
 	data32 |= (0 << 8); // [    8] clk_en for cts_hdmitx_sys_clk
 	data32 |= (1 << 0); // [ 6: 0] clk_div for cts_hdmitx_sys_clk: fclk_dvi5/2=400/2=200M
-	hd21_write_reg(CLKCTRL_HDMI_CLK_CTRL, data32);
+	hd21_write_reg(CLKCTRL_HDMI_CLK_CTRL_A9, data32);
 	data32 |= (1 << 8); // [    8] clk_en for cts_hdmitx_sys_clk
-	hd21_write_reg(CLKCTRL_HDMI_CLK_CTRL, data32);
+	hd21_write_reg(CLKCTRL_HDMI_CLK_CTRL_A9, data32);
 
 	// Enable fixed hdmitx_prif_clk, hdmitx_200m_clk
 	data32 = 0;
@@ -209,10 +209,10 @@ void hdmitx21_set_default_clk(void)
 	data32 |= (3 << 9); // [10: 9] clk_sel for cts_hdmitx_prif_clk: 3=fclk_div5
 	data32 |= (0 << 8); // [    8] clk_en for cts_hdmitx_prif_clk
 	data32 |= (1 << 0); // [ 6: 0] clk_div for cts_hdmitx_prif_clk: fclk_dvi5/2=400/2=200M
-	hd21_write_reg(CLKCTRL_HTX_CLK_CTRL0, data32);
+	hd21_write_reg(CLKCTRL_HTX_CLK_CTRL0_A9, data32);
 	data32 |= (1 << 24); // [   24] clk_en for cts_hdmitx_200m_clk
 	data32 |= (1 << 8); // [    8] clk_en for cts_hdmitx_prif_clk
-	hd21_write_reg(CLKCTRL_HTX_CLK_CTRL0, data32);
+	hd21_write_reg(CLKCTRL_HTX_CLK_CTRL0_A9, data32);
 
 	//hd21_set_reg_bits(CLKCTRL_VID_CLK0_CTRL, 0, 0, 5);
 
@@ -233,7 +233,7 @@ void hdmitx21_set_cts_hdcp22_clk(struct hdmitx_dev *hdev)
 void hdmitx21_set_hdcp_pclk(struct hdmitx_dev *hdev)
 {
 	/* top hdcp pixel clock */
-	hd21_set_reg_bits(CLKCTRL_SYS_CLK_EN0_REG2, 1, 3, 1);
+	hd21_set_reg_bits(CLKCTRL_SYS_CLK_EN0_REG2_A9, 1, 3, 1);
 }
 
 /* --------------------------------------------------
@@ -251,7 +251,7 @@ static void set_tmds_vid_clk_div(u32 div_val)
 	u32 shift_val = 0;
 	u32 shift_sel = 0;
 
-	div_reg = CLKCTRL_VID_PLL_CLK_DIV;
+	div_reg = CLKCTRL_VID_PLL_CLK_DIV_A9;
 
 	// Disable the output clock
 	hd21_set_reg_bits(div_reg, 0, 18, 2);
@@ -389,7 +389,7 @@ static u32 check_clock_shift(enum hdmi_vic vic, u32 frac_policy)
 	return 0;
 }
 
-static void set_hdmitx_s7d_htx_pll(struct hdmitx_dev *hdev)
+static void set_hdmitx_a9_htx_pll(struct hdmitx_dev *hdev)
 {
 	enum hdmi_vic vic = HDMI_0_UNKNOWN;
 	enum hdmi_colorspace cs = HDMI_COLORSPACE_YUV444;
@@ -401,6 +401,13 @@ static void set_hdmitx_s7d_htx_pll(struct hdmitx_dev *hdev)
 	if (!hdev || !hdev->para)
 		return;
 
+	/* skip VCO setting */
+	if (hdev->pxp_mode) {
+		/* enable pxp tmds clk */
+		hd21_set_reg_bits(ANACTRL_HDMIPLL_CTRL0_A9, 1, 28, 1);
+		hd21_set_reg_bits(ANACTRL_HDMIPLL_CTRL0_A9, 1, 30, 1);
+		return;
+	}
 	vic = hdev->para->timing.vic;
 	cs = hdev->para->cs;
 	cd = hdev->para->cd;
@@ -458,7 +465,7 @@ static void set_hdmitx_s7d_htx_pll(struct hdmitx_dev *hdev)
 		htx_vco *= 2;
 	} while (div <= 32);
 
-	set21_s7d_htxpll_clk_out(htx_vco, div);
+	set21_a9_htxpll_clk_out(htx_vco, div);
 }
 
 static void set_hdmitx_htx_pll(struct hdmitx_dev *hdev)
@@ -468,14 +475,16 @@ static void set_hdmitx_htx_pll(struct hdmitx_dev *hdev)
 	u8 clk_div_val = VID_PLL_DIV_5;
 	char *sspll_dis = NULL;
 
-	if (hdev->pxp_mode) /* skip VCO setting */
-		return;
-
-	set_hdmitx_s7d_htx_pll(hdev);
+	set_hdmitx_a9_htx_pll(hdev);
 	sspll_dis = env_get("sspll_dis");
 	if ((!sspll_dis || !strcmp(sspll_dis, "0")) && cd == COLORDEPTH_24B)
-		set_hpll_sspll_s7d(hdev->para->vic);
+		set_hpll_sspll_a9(hdev->para->vic);
 	if (hdev->clk_analog_path) {
+		/* bit15
+		 * 1: Analog frequency division
+		 * 0: Digital frequency division(default)
+		 */
+		hd21_set_reg_bits(CLKCTRL_HDMI_CLK_CTRL, 1, 15, 1);
 		pr_info("select vid_pix_clk source for encp/pixel_clk\n");
 		return;
 	}
@@ -499,11 +508,11 @@ void hdmitx_set_clkdiv(struct hdmitx_dev *hdev)
 void hdmitx21_set_clk(struct hdmitx_dev *hdev)
 {
 	frac_rate = hdmitx_check_frac_rate(hdev);
-	disable_hdmitx_s7d_plls(hdev);
+	disable_hdmitx_a9_plls(hdev);
 	set_hdmitx_htx_pll(hdev);
 }
 
-static void set_hpll_sspll_s7d(enum hdmi_vic vic)
+static void set_hpll_sspll_a9(enum hdmi_vic vic)
 {
 	switch (vic) {
 	case HDMI_16_1920x1080p60_16x9:
@@ -513,9 +522,9 @@ static void set_hpll_sspll_s7d(enum hdmi_vic vic)
 	case HDMI_5_1920x1080i60_16x9:
 	case HDMI_20_1920x1080i50_16x9:
 		/* enable ssc, need update electric to 0x0100 */
-		hd21_set_reg_bits(ANACTRL_HDMIPLL_CTRL3, 3, 20, 2);//enable ssc
-		hd21_set_reg_bits(ANACTRL_HDMIPLL_CTRL2, 2, 16, 4);//set ssc 1000 ppm
-		hd21_set_reg_bits(ANACTRL_HDMIPLL_CTRL2, 1, 4, 1);//SS strength multiplier
+		hd21_set_reg_bits(ANACTRL_HDMIPLL_CTRL3_A9, 3, 20, 2);//enable ssc
+		hd21_set_reg_bits(ANACTRL_HDMIPLL_CTRL2_A9, 2, 16, 4);//set ssc 1000 ppm
+		hd21_set_reg_bits(ANACTRL_HDMIPLL_CTRL2_A9, 1, 4, 1);//SS strength multiplier
 		break;
 	default:
 		break;

@@ -16,7 +16,7 @@ static int hdmi_dbg;
 
 static const struct reg_map reg21_maps[] = {
 	[VPUCTRL_REG_IDX] = {
-			  .phy_addr = 0xff000000,
+			  .phy_addr = 0xff500000,
 			   },
 	[HDMITX_COR_REG_IDX] = {
 			     .phy_addr = 0xfe310000,
@@ -56,8 +56,8 @@ int hdmitx_get_hpd_state(void)
 
 void hdmitx21_mux_ddc(void)
 {
-	hd21_set_reg_bits(PADCTRL_PIN_MUX_REGB, 1, 0, 4); // hdmitx_sda
-	hd21_set_reg_bits(PADCTRL_PIN_MUX_REGB, 1, 4, 4); // hdmitx_scl
+	hd21_set_reg_bits(PADCTRL_PIN_MUX_REGB, 1, 16, 4); // hdmitx_sda
+	hd21_set_reg_bits(PADCTRL_PIN_MUX_REGB, 1, 20, 4); // hdmitx_scl
 }
 
 void hdmitx_phy_pre_init(struct hdmitx_dev *hdev)
@@ -128,9 +128,14 @@ static u32 get_enc_paddr(unsigned int addr)
 	unsigned int idx = addr >> BASE_REG_OFFSET;
 	unsigned int offset = (addr & 0xffff) >> 2;
 
+	//printf("hdev->enc_idx=%d, idx=%d, addr = %x, offset = %x\n", hdev->enc_idx, idx, addr, offset);
 	if (hdev->enc_idx == 2 && idx == VPUCTRL_REG_IDX) {
 		if (offset >= 0x1b00 && offset < 0x1d00)
 			return addr + (0x800 << 2);
+	} else if (hdev->enc_idx == 1 && idx == VPUCTRL_REG_IDX) {
+		if (offset >= 0x1b00 && offset < 0x1d00) {
+			return addr + (0x600 << 2);
+		}
 	}
 	return addr;
 }
@@ -336,18 +341,18 @@ void hdmitx_set_phypara(enum hdmi_phy_para mode)
 		pr_info("efuse invalid, use default value\n");
 	}
 
-	hd21_write_reg(ANACTRL_HDMIPHY_CTRL0, 0x0);
+	hd21_write_reg(ANACTRL_HDMIPHY_CTRL0_A9, 0x0);
 /* P_ANACTRL_HDMIPHY_CTRL1	bit[1]: enable clock	bit[0]: soft reset */
 #define RESET_HDMI_PHY() \
 do { \
-	hd21_set_reg_bits(ANACTRL_HDMIPHY_CTRL1, 0xf, 0, 4); \
+	hd21_set_reg_bits(ANACTRL_HDMIPHY_CTRL1_A9, 0xf, 0, 4); \
 	mdelay(2); \
-	hd21_set_reg_bits(ANACTRL_HDMIPHY_CTRL1, 0xe, 0, 4); \
+	hd21_set_reg_bits(ANACTRL_HDMIPHY_CTRL1_A9, 0xe, 0, 4); \
 	mdelay(2); \
 } while (0)
 
-	hd21_set_reg_bits(ANACTRL_HDMIPHY_CTRL1, 0x0390, 16, 16);
-	hd21_set_reg_bits(ANACTRL_HDMIPHY_CTRL1, 0x0, 0, 4);
+	hd21_set_reg_bits(ANACTRL_HDMIPHY_CTRL1_A9, 0x0390, 16, 16);
+	hd21_set_reg_bits(ANACTRL_HDMIPHY_CTRL1_A9, 0x0, 0, 4);
 	RESET_HDMI_PHY();
 	RESET_HDMI_PHY();
 #undef RESET_HDMI_PHY
@@ -357,43 +362,43 @@ do { \
 	case HDMI_PHYPARA_6G:
 	case HDMI_PHYPARA_4p5G:
 	case HDMI_PHYPARA_3p7G:
-		hd21_write_reg(ANACTRL_HDMIPHY_CTRL0, (0x3cafb | val));
-		hd21_write_reg(ANACTRL_HDMIPHY_CTRL5, 0x2555);
-		hd21_write_reg(ANACTRL_HDMIPHY_CTRL3, 0x4ef00b);
+		hd21_write_reg(ANACTRL_HDMIPHY_CTRL0_A9, (0x3cafb | val));
+		hd21_write_reg(ANACTRL_HDMIPHY_CTRL5_A9, 0x2555);
+		hd21_write_reg(ANACTRL_HDMIPHY_CTRL3_A9, 0x4ef00b);
 		break;
 	/* 2.97Gbps */
 	case HDMI_PHYPARA_3G:
-		hd21_write_reg(ANACTRL_HDMIPHY_CTRL0, (0x380dd | val));
-		hd21_write_reg(ANACTRL_HDMIPHY_CTRL5, 0x2555);
-		hd21_write_reg(ANACTRL_HDMIPHY_CTRL3, 0x4ef00b);
+		hd21_write_reg(ANACTRL_HDMIPHY_CTRL0_A9, (0x380dd | val));
+		hd21_write_reg(ANACTRL_HDMIPHY_CTRL5_A9, 0x2555);
+		hd21_write_reg(ANACTRL_HDMIPHY_CTRL3_A9, 0x4ef00b);
 		break;
 	/* 1.485Gbps, and below */
 	case HDMI_PHYPARA_270M:
 	case HDMI_PHYPARA_DEF:
 	default:
-		hd21_write_reg(ANACTRL_HDMIPHY_CTRL0, (0x2038088 | val));
-		hd21_write_reg(ANACTRL_HDMIPHY_CTRL5, 0x2555);
-		hd21_write_reg(ANACTRL_HDMIPHY_CTRL3, 0x4ef00b);
+		hd21_write_reg(ANACTRL_HDMIPHY_CTRL0_A9, (0x2038088 | val));
+		hd21_write_reg(ANACTRL_HDMIPHY_CTRL5_A9, 0x2555);
+		hd21_write_reg(ANACTRL_HDMIPHY_CTRL3_A9, 0x4ef00b);
 		break;
 	}
 
 	/* The bit with resetn is configured later than other bits. */
 	usleep_range(100, 110);
-	hd21_set_reg_bits(ANACTRL_HDMIPHY_CTRL3, 3, 10, 2);
-	hd21_set_reg_bits(ANACTRL_HDMIPHY_CTRL3, 1, 4, 1);
+	hd21_set_reg_bits(ANACTRL_HDMIPHY_CTRL3_A9, 3, 10, 2);
+	hd21_set_reg_bits(ANACTRL_HDMIPHY_CTRL3_A9, 1, 4, 1);
 	/* finally config bit[29:28] */
 	usleep_range(1000, 1010);
-	hd21_set_reg_bits(ANACTRL_HDMIPHY_CTRL3, 3, 28, 2);
+	hd21_set_reg_bits(ANACTRL_HDMIPHY_CTRL3_A9, 3, 28, 2);
 }
 
 void hdmitx_turnoff(void)
 {
 	/* Close HDMITX PHY */
-	hd21_write_reg(ANACTRL_HDMIPHY_CTRL0, 0);
-	hd21_write_reg(ANACTRL_HDMIPHY_CTRL3, 0);
-	hd21_write_reg(ANACTRL_HDMIPHY_CTRL5, 0);
+	hd21_write_reg(ANACTRL_HDMIPHY_CTRL0_A9, 0);
+	hd21_write_reg(ANACTRL_HDMIPHY_CTRL3_A9, 0);
+	hd21_write_reg(ANACTRL_HDMIPHY_CTRL5_A9, 0);
 	/* Disable HPLL */
-	hd21_write_reg(ANACTRL_HDMIPLL_CTRL0, 0);
+	hd21_write_reg(ANACTRL_HDMIPLL_CTRL0_A9, 0);
 }
 
 void hdmitx_test_prbs(void)
@@ -401,15 +406,10 @@ void hdmitx_test_prbs(void)
 	unsigned int i;
 
 	for (i = 0; i < 4; i++) {
-		hd21_write_reg(ANACTRL_HDMIPHY_CTRL1, 0x0390000f);
-		hd21_write_reg(ANACTRL_HDMIPHY_CTRL1, 0x0390000e);
-		hd21_write_reg(ANACTRL_HDMIPHY_CTRL1, 0x03904002);
-		hd21_write_reg(ANACTRL_HDMIPHY_CTRL4, 0x0001efff | (i << 20));
-		hd21_write_reg(ANACTRL_HDMIPHY_CTRL1, 0xef904002);
-		mdelay(1);
-		if (i == 0)
-			printf("prbs clk: %08x\n", hd21_read_reg(ANACTRL_HDMIPLL_CTRL6));
-		else
-			printf("prbs D[%d]: %08x\n", i - 1, hd21_read_reg(ANACTRL_HDMIPLL_CTRL6));
+		hd21_write_reg(ANACTRL_HDMIPHY_CTRL1_A9, 0x0390000f);
+		hd21_write_reg(ANACTRL_HDMIPHY_CTRL1_A9, 0x0390000e);
+		hd21_write_reg(ANACTRL_HDMIPHY_CTRL1_A9, 0x03904002);
+		hd21_write_reg(ANACTRL_HDMIPHY_CTRL4_A9, 0x0001efff | (i << 20));
+		hd21_write_reg(ANACTRL_HDMIPHY_CTRL1_A9, 0xef904002);
 	}
 }

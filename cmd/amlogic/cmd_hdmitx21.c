@@ -401,10 +401,20 @@ static int _do_output(cmd_tbl_t *cmdtp, int flag, int argc, char *const argv[])
 			mode = 2;
 		else if (strcmp(argv[2], "dot") == 0)
 			mode = 3;
+		else if (strcmp(argv[2], "coss") == 0)
+			mode = 4;
 		else if (strcmp(argv[2], "x") == 0)
 			mode = 'x';
 		else if (strcmp(argv[2], "X") == 0)
 			mode = 'X';
+		else if (strcmp(argv[2], "g") == 0)
+			mode = 'g';
+		else if (strcmp(argv[2], "G") == 0)
+			mode = 'G';
+		else if (strcmp(argv[2], "w") == 0)
+			mode = 'w';
+		else if (strcmp(argv[2], "W") == 0)
+			mode = 'W';
 		else
 			mode = simple_strtoul(argv[2], NULL, 10);
 		hdev->hwop.test_bist(mode);
@@ -570,7 +580,23 @@ static int do_clkmsr(cmd_tbl_t *cmdtp, int flag, int argc, char *const argv[])
 		clk_msr(94);
 		clk_msr(95);
 		return CMD_RET_SUCCESS;
-	}
+	} else if (hdev->chip_type == MESON_CPU_ID_A9) {
+		clk_msr(49);
+		clk_msr(50);
+		clk_msr(51);
+		clk_msr(52);
+		clk_msr(53);
+		clk_msr(59);
+		clk_msr(61);
+		clk_msr(76);
+		clk_msr(77);
+		clk_msr(78);
+		clk_msr(80);
+		clk_msr(82);
+		clk_msr(83);
+		clk_msr(84);
+		return CMD_RET_SUCCESS;
+ }
 	clk_msr(51);
 	clk_msr(59);
 	clk_msr(61);
@@ -692,6 +718,10 @@ static int do_debug(cmd_tbl_t *cmdtp, int flag, int argc, char *const argv[])
 	0x00, 0x10, 0x21, 0xaa, 0x9b, 0x96, 0x19, 0xfc, 0x19, 0x75, 0xd5, 0x78,
 	0x10, 0x21, 0xaa, 0x9b, 0x96, 0x19, 0xfc, 0x19};
 	unsigned char hb[3] = {0x01, 0x02, 0x03};
+	unsigned char enc_index;
+	unsigned char clk_source_idx;
+	int pixel_ivctx, line_ivctx;
+	struct hdmitx_dev *hdev = get_hdmitx21_device();
 
 	if (argc < 1)
 		return cmd_usage(cmdtp);
@@ -714,6 +744,21 @@ static int do_debug(cmd_tbl_t *cmdtp, int flag, int argc, char *const argv[])
 	} else if (strncmp(argv[1], "t_sbtm", 6) == 0 ) {
 		printf("test send SBTM pkt\n");
 		hdmitx21_send_sbtm_pkt();
+	} else if (strncmp(argv[1], "vpfdet", 6) == 0 ) {
+		hdmitx_dump_vpfdet();
+	} else if (strncmp(argv[1], "clk_source_idx", 14) == 0 ) {
+		clk_source_idx = strtoul(argv[2], NULL, 10);
+		hdev->clk_source_idx = clk_source_idx;
+		printf("select clk_source_idx: %d", hdev->clk_source_idx);
+	} else if (strncmp(argv[1], "venc", 4) == 0 ) {
+		enc_index = strtoul(argv[1] + 4, NULL, 16);
+		hdev->enc_idx = enc_index;
+		printf("select enc index: %d\n", hdev->enc_idx);
+	} else if (strncmp(argv[1], "pix_capture", 11) == 0 ) {
+		pixel_ivctx = strtoul(argv[2], NULL, 10);
+		line_ivctx = strtoul(argv[3], NULL, 10);
+		pr_info("pix_capture x:%d y:%d\n", pixel_ivctx, line_ivctx);
+		pix_capture_dump(hdev, pixel_ivctx, line_ivctx);
 	}
 
 	return 1;

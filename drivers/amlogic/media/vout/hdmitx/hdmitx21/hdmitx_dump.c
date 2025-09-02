@@ -43,6 +43,11 @@ static void dumpcor(u32 start, u32 end)
 	}
 }
 
+void hdmitx_dump_vpfdet(void)
+{
+	dump_hdmivpfdet_show();
+}
+
 void hdmitx21_dump_regs(void)
 {
 	struct hdmitx_dev *hdev = get_hdmitx21_device();
@@ -57,7 +62,8 @@ void hdmitx21_dump_regs(void)
 	dump32(ENCI_VIDEO_MODE, ENCP_VRR_CTRL1);
 
 	if (hdev->chip_type == MESON_CPU_ID_S7 || hdev->chip_type == MESON_CPU_ID_S1A ||
-		hdev->chip_type == MESON_CPU_ID_S7D || hdev->chip_type == MESON_CPU_ID_S6) {
+		hdev->chip_type == MESON_CPU_ID_S7D || hdev->chip_type == MESON_CPU_ID_S6 ||
+		hdev->chip_type == MESON_CPU_ID_A9) {
 		//((0x1c00 << 2) + 0xff000000) ~((0x1cd7 << 2) + 0xff000000))
 		dump32(ENCI_DVI_HSO_BEGIN, ENCL_INBUF_FIX_PIX_NUM);
 	} else {
@@ -100,7 +106,8 @@ void hdmitx21_dump_regs(void)
 	// 0x000008a0 - 0x000008d0
 	if (hdev->chip_type == MESON_CPU_ID_S7 ||
 		hdev->chip_type == MESON_CPU_ID_S7D ||
-		hdev->chip_type == MESON_CPU_ID_S6) {
+		hdev->chip_type == MESON_CPU_ID_S6 ||
+		hdev->chip_type == MESON_CPU_ID_A9) {
 		hdmitx21_set_reg_bits(HDMITX_TOP_CLK_GATE, 1, 16, 2);//enable hdcp2x gate
 		dumpcor(HDCP2X_DEBUG_CTRL0_IVCTX, HDCP2X_DEBUG_STAT16_IVCTX);
 		hdmitx21_set_reg_bits(HDMITX_TOP_CLK_GATE, 0, 16, 1);//disable hdcp2x gate
@@ -131,7 +138,8 @@ void hdmitx21_dump_regs(void)
 	// 0x00000f80 - 0x00000fa9
 	if (!(hdev->chip_type == MESON_CPU_ID_S7 ||
 		hdev->chip_type == MESON_CPU_ID_S7D ||
-		hdev->chip_type == MESON_CPU_ID_S6)) {
+		hdev->chip_type == MESON_CPU_ID_S6 ||
+		hdev->chip_type == MESON_CPU_ID_A9)) {
 		dumpcor(DSC_PKT_GEN_CTL_IVCTX, DSC_PKT_SPARE_9_IVCTX);
 	}
 	dump_infoframe_packets();
@@ -443,6 +451,76 @@ static int dump_hdmivpfdet_show(void)
 	if (hdev->chip_type >= MESON_CPU_ID_S7)
 		hdmitx21_set_reg_bits(HDMITX_TOP_CLK_GATE, 0, 1, 1);//disable fdet gate
 	return 0;
+}
+
+void pix_capture_dump(struct hdmitx_dev *hdev, int pixel_ivctx, int line_ivctx)
+{
+	u32 reg;
+	u32 val;
+	int pixel_height, pixel_low, line_high, line_low;
+
+	pixel_height = (pixel_ivctx >> 8) & 0xFF;
+	pixel_low = pixel_ivctx & 0xFF;
+	line_high = (line_ivctx >> 8) & 0xFF;
+	line_low = line_ivctx & 0xFF;
+	pr_info("pix_capture x_1:%d x_2:%d y_1:%d y_2:%d\n", pixel_low, pixel_height, line_low, line_high);
+
+	hdmitx21_wr_reg(VP_CMS_CSC0_PIXCAP_IN_CONFIG_IVCTX, 1);
+	hdmitx21_wr_reg(VP_CMS_CSC0_PIXCAP_IN_CONTROL_IVCTX, 1);
+	hdmitx21_wr_reg(VP_CMS_CSC0_PIXCAP_IN_PIXEL_IVCTX, pixel_low);
+	hdmitx21_wr_reg(VP_CMS_CSC0_PIXCAP_IN_PIXEL_IVCTX + 1, pixel_height);
+	hdmitx21_wr_reg(VP_CMS_CSC0_PIXCAP_IN__LINE__IVCTX, line_low);
+	hdmitx21_wr_reg(VP_CMS_CSC0_PIXCAP_IN__LINE__IVCTX + 1, line_high);
+
+	int avi_packet = hdmitx21_rd_reg(TPI_AVI_BYTE1_IVCTX);
+	/* bit 6:5   */
+	/* 00 rgb    */
+	/* 01 yuv422 */
+	/* 10 yuv444 */
+	/* 11 yuv420 */
+	int avi_index = ((avi_packet & 0x60) ? 1 : 0);
+
+	if (hdev->chip_type >= MESON_CPU_ID_S7)
+		hdmitx21_set_reg_bits(HDMITX_TOP_CLK_GATE, 1, 1, 1);//enable fdet gate
+	hdmitx21_wr_reg(VP_FDET_CLEAR_IVCTX, 0);
+	hdmitx21_wr_reg(VP_FDET_STATUS_IVCTX, 0);
+	mdelay(50); /* at least 1 frame? */
+
+	//read pixcap value
+	reg = VP_CMS_CSC0_PIXCAP_IN_Y_IVCTX;
+	val = CONNECT2REG(reg);
+	if (val) {
+		if (avi_index)
+			pr_info("pixcap_in_y [%x] 0x%x %d div16:%d\n", reg, val, val, val / 16);
+		else
+			pr_info("pixcap_in_r [%x] 0x%x %d\n", reg, val, val);
+	}
+
+	reg = VP_CMS_CSC0_PIXCAP_IN_CB_IVCTX;
+	val = CONNECT2REG(reg);
+	if (val) {
+		if (avi_index)
+			pr_info("pixcap_in_CB [%x] 0x%x %d div16:%d\n", reg, val, val, val / 16);
+		else
+			pr_info("pixcap_in_g [%x] 0x%x %d\n", reg, val, val);
+	}
+
+	reg = VP_CMS_CSC0_PIXCAP_IN_CR_IVCTX;
+	val = CONNECT2REG(reg);
+	if (val) {
+		if (avi_index)
+			pr_info("pixcap_in_CR [%x] 0x%x %d div16:%d\n", reg, val, val, val / 16);
+		else
+			pr_info("pixcap_in_b [%x] 0x%x %d\n", reg, val, val);
+	}
+
+	reg = VP_OUTPUT_MAPPING_IVCTX;
+	val = CONNECT2REG(reg);
+	if (val)
+		pr_info("vp__output_mapping [%x] 0x%x %d\n", reg, val, val);
+
+	if (hdev->chip_type >= MESON_CPU_ID_S7)
+		hdmitx21_set_reg_bits(HDMITX_TOP_CLK_GATE, 0, 1, 1);//disable fdet gate
 }
 
 static void dump_clkctrl_regs(const u32 *val)

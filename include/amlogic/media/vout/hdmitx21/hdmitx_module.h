@@ -114,6 +114,7 @@ struct hdmitx_dev {
 	/* Add dongle_mode, clock, phy may be different from mbox */
 	unsigned int dongle_mode;
 	unsigned char enc_idx;
+	unsigned char clk_source_idx;
 	char *vend_name;
 	char *prod_desc;
 	int dv_en;
@@ -156,6 +157,8 @@ bool pre_process_str(char *name);
 void hdmitx21_set(struct hdmitx_dev *hdev);
 void hdmitx_module_disable(void);
 void hdmitx21_dump_regs(void);
+void hdmitx_dump_vpfdet(void);
+void pix_capture_dump(struct hdmitx_dev *hdev, int pixel_ivctx, int line_ivctx);
 void hdmitx21_infoframe_send(u16 info_type, u8 *body);
 int hdmitx21_infoframe_rawget(u8 info_type, u8 *body);
 

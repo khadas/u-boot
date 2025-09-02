@@ -3668,6 +3668,7 @@
 #define EE_AUDIO_TORAM_STATUS2                     ((0x01c6  << 2) + 0xffae0000)
 #define EE_AUDIO_TORAM_INIT_ADDR                   ((0x01c7  << 2) + 0xffae0000)
 #define EE_AUDIO_TOACODEC_CTRL0                    ((0x01d0  << 2) + 0xffae0000)
+#define EE_AUDIO_TOHDMITX_CTRL0                    ((0x01d1  << 2) + 0xffae0000)
 #define EE_AUDIO_TOVAD_CTRL0                       ((0x01d2  << 2) + 0xffae0000)
 #define EE_AUDIO_FRATV_CTRL0                       ((0x01d3  << 2) + 0xffae0000)
 #define EE_AUDIO_TOACODEC_CTRL1                    ((0x01d4  << 2) + 0xffae0000)

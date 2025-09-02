@@ -490,7 +490,10 @@ const struct hdmi_timing *hdmitx21_gettiming_from_name(const char *name)
 	if (i == hdmitx21_timing_size())
 		return NULL;
 next:
-	prefer_vic = hdmitx_get_prefer_vic(hdev, timing->vic);
+	if (hdev->pxp_mode)
+		prefer_vic = timing->vic;
+	else
+		prefer_vic = hdmitx_get_prefer_vic(hdev, timing->vic);
 	timing = hdmitx21_gettiming_from_vic(prefer_vic);
 	return timing;
 }
