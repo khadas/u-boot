@@ -146,7 +146,7 @@ pie_fixup_done:
 	set_vbar vbar_el2, x0
 	mov	x0, #0x33ff
 	msr	cptr_el2, x0			/* Enable FP/SIMD */
-#ifdef CONFIG_AMLOGIC_MODIFY
+#ifndef CONFIG_DIS_MMU
 	branch_if_slave x0, 0f
 	mrs	x0, sctlr_el2
 	orr x0, x0, #(1 << 0)		/* SCTLR_M_BIT */

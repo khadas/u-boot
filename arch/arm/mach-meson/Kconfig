@@ -85,6 +85,14 @@ config MESON_S7
 	help
 		Support Amlogic Meson S7
 
+config MESON_X1
+	bool "X1"
+	select ARM64
+	select DM
+	select DM_SERIAL
+	help
+		Support Amlogic Meson X1
+
 endchoice
 
 source "board/amlogic/Kconfig"

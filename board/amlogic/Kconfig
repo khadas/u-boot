@@ -398,6 +398,43 @@ config TARGET_S7_BH201
 	depends on S7_BH201
 endif
 
+if MESON_X1
+
+config SYS_SOC
+	default "x1"
+
+config DDRFW_TYPE
+	string "x1 DDR FW Type"
+	default "ddr4"
+
+config CHIPSET_NAME
+	string "x1 CHIPSET NAME"
+	default ""
+
+config CHIPSET_VARIANT
+	string "x1 CHIPSET VARIANT"
+	default ""
+
+config AMLOGIC_KEY_TYPE
+	string "x1 AMLOGIC KEY TYPE"
+	default "dev-keys"
+
+choice
+	prompt "x1 Board"
+
+config X1_SKT
+	bool "X1_SKT"
+	select TARGET_X1_SKT
+	help
+		Select X1 SKT config
+
+endchoice
+
+config TARGET_X1_SKT
+	bool "X1 SKT board"
+	depends on X1_SKT
+endif
+
 # Amlogic boards
 
 source "board/amlogic/t6d_br301/Kconfig"
@@ -405,3 +442,5 @@ source "board/amlogic/t6d_br301/Kconfig"
 source "board/amlogic/t6w_skt/Kconfig"
 
 source "board/amlogic/s7_bh201/Kconfig"
+
+source "board/amlogic/x1_skt/Kconfig"
