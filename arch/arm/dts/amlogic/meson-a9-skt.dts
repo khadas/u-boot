@@ -57,7 +57,7 @@ cvbsout {
 };
 
 &ethmac {
-	status = "okay";
+	status = "disable";
 	internal_phy = <1>;
 	mc_val = <0x4be04>;
 	/*mc_val = <0x1621>;*/
