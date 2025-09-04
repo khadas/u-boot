@@ -834,6 +834,7 @@
 #define CLKCTRL_RTC_BY_OSCIN_CTRL1                 ((0x0081  << 2) + 0xfe000000)
 //`define CLKCTRL_CECB_CTRL0              10'h82
 //`define CLKCTRL_CECB_CTRL1              10'h83
+#define CLKCTRL_SYS_CLK_EN0_REG0                   ((0x008c  << 2) + 0xfe000000)
 #define CLKCTRL_SYS_CLK_EN0_REG1                   ((0x008d  << 2) + 0xfe000000)
 #define CLKCTRL_SYS_CLK_EN0_REG2                   ((0x008e  << 2) + 0xfe000000)
 #define CLKCTRL_SYS_CLK_EN0_REG3                   ((0x008f  << 2) + 0xfe000000)
@@ -841,7 +842,8 @@
 #define CLKCTRL_AXI_CLK_EN0                        ((0x0095  << 2) + 0xfe000000)
 #define CLKCTRL_AXI_CLK_EN1                        ((0x0096  << 2) + 0xfe000000)
 #define CLKCTRL_SYS_CLK_VPU_EN0                    ((0x0098  << 2) + 0xfe000000)
-#define CLKCTRL_SD_EMMC_CLK_CTRL                   ((0x00a5  << 2) + 0xfe000000)
+#define CLKCTRL_SD_EMMC_CLK_CTRL0                  ((0x00a4  << 2) + 0xfe000000)
+#define CLKCTRL_SD_EMMC_CLK_CTRL1                  ((0x00a5  << 2) + 0xfe000000)
 //`define CLKCTRL_PWM_CLK_A_CTRL          10'hA8
 //`define CLKCTRL_PWM_CLK_B_CTRL          10'hA9
 //`define CLKCTRL_PWM_CLK_C_CTRL          10'hAA
