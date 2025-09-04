@@ -580,9 +580,44 @@ ulong clk_set_rate(struct clk *clk, ulong rate)
 	return ops->set_rate(clk, rate);
 }
 
+static struct clk *clk_set_parent_before(struct clk *clkp, struct clk *parent_clkp)
+{
+	struct clk *old_parent_clkp = clk_get_parent(clkp);
+
+	/* enable old_parent & parent if CLK_OPS_PARENT_ENABLE is set */
+	if (clkp->flags & CLK_OPS_PARENT_ENABLE) {
+		clk_enable(old_parent_clkp);
+		clk_enable(parent_clkp);
+	}
+
+	/* migrate prepare count if > 0 */
+	if (clkp->enable_count)
+		clk_enable(parent_clkp);
+
+	return old_parent_clkp;
+}
+
+static void clk_set_parent_after(struct clk *clkp, struct clk *parent_clkp,
+				 struct clk *old_parent_clkp)
+{
+	/*
+	 * Finish the migration of prepare state and undo the changes done
+	 * for preventing a race with clk_enable().
+	 */
+	if (clkp->enable_count)
+		clk_disable(old_parent_clkp);
+
+	/* re-balance ref counting if CLK_OPS_PARENT_ENABLE is set */
+	if (clkp->flags & CLK_OPS_PARENT_ENABLE) {
+		clk_disable(parent_clkp);
+		clk_disable(old_parent_clkp);
+	}
+}
+
 int clk_set_parent(struct clk *clk, struct clk *parent)
 {
 	const struct clk_ops *ops;
+	struct clk *clkp, *parent_clkp, *old_parent_clkp;
 	int ret;
 
 	debug("%s(clk=%p, parent=%p)\n", __func__, clk, parent);
@@ -593,12 +628,29 @@ int clk_set_parent(struct clk *clk, struct clk *parent)
 	if (!ops->set_parent)
 		return -ENOSYS;
 
+	if (CONFIG_IS_ENABLED(CLK_CCF)) {
+		clk_get_priv(clk, &clkp);
+		clk_get_priv(parent, &parent_clkp);
+		old_parent_clkp = clk_set_parent_before(clkp, parent_clkp);
+	}
+
 	ret = ops->set_parent(clk, parent);
 	if (ret)
-		return ret;
+		goto fail;
 
+	if (CONFIG_IS_ENABLED(CLK_CCF)) {
+		ret = device_reparent(clkp->dev, parent_clkp->dev);
+		if (ret)
+			goto fail;
+
+		clk_set_parent_after(clkp, parent_clkp, old_parent_clkp);
+		clk_clean_rate_cache(clkp);
+	}
+
+	return 0;
+fail:
 	if (CONFIG_IS_ENABLED(CLK_CCF))
-		ret = device_reparent(clk->dev, parent->dev);
+		clk_set_parent_after(clkp, old_parent_clkp, parent_clkp);
 
 	return ret;
 }

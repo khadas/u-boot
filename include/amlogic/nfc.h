@@ -19,8 +19,8 @@
 #define P_NAND_BASE (SD_EMMC_BASE_C | (1 << 12))
 
 #define PADCTRL_MISC_CTRL0 ((0x002a  << 2) + 0xfe004000)
-#define CLKCTRL_SYS_CLK_EN0_REG0 ((0x0011  << 2) + 0xfe000000)
-#define CLKCTRL_NAND_CLK_CTRL ((0x005a  << 2) + 0xfe000000)
+//#define CLKCTRL_SYS_CLK_EN0_REG0 ((0x0011  << 2) + 0xfe000000)
+//#define CLKCTRL_NAND_CLK_CTRL ((0x005a  << 2) + 0xfe000000)
 #define PADCTRL_PIN_MUX_REG0 ((0x0000  << 2) + 0xfe004000)
 #define PADCTRL_PIN_MUX_REG1 ((0x0001  << 2) + 0xfe004000)
 

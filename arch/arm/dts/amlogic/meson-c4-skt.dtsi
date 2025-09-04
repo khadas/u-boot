@@ -258,11 +258,11 @@
 	max-frequency = <24000000>;
 	max-cs = <2>;
 	/* 512M */
-	clocks = <&clkc CLKID_FCLK_DIV2>,
-		 <&clkc CLKID_SPIFC_MUX>,
-		 <&clkc CLKID_SPIFC_DIV>,
-		 <&clkc CLKID_SPIFC>,
-		 <&clkc CLKID_SYS_SPIFC>;
+	//clocks = <&clkc CLKID_FCLK_DIV2>,
+	//	 <&clkc CLKID_SPIFC_MUX>,
+	//	 <&clkc CLKID_SPIFC_DIV>,
+	//	 <&clkc CLKID_SPIFC>,
+	//	 <&clkc CLKID_SYS_SPIFC>;
 	clock-names = "fclk_source", "spifc_mux", "spifc_div", "spifc_gate", "spifc_xtal_gate";
 };
 

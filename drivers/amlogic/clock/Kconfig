@@ -1,3 +1,11 @@
+config CLK_MESON_C4
+	bool "Enable clock support for Amlogic C4"
+	depends on CLK && ARCH_MESON
+	default MESON_C4
+	help
+	  Enable clock support for the Amlogic C4 SoC family, such as
+	  the SKT
+
 config CLK_MESON_T6D
 	bool "Enable clock support for Amlogic T6D"
 	depends on CLK && ARCH_MESON
