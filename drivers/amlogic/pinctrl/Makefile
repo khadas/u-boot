@@ -5,3 +5,4 @@ obj-$(CONFIG_PINCTRL_MESON_T6W)		+= pinctrl-meson-t6w.o
 obj-$(CONFIG_PINCTRL_MESON_S7)		+= pinctrl-meson-s7.o
 obj-$(CONFIG_PINCTRL_MESON_X1)		+= pinctrl-meson-x1.o
 obj-$(CONFIG_PINCTRL_MESON_C4)		+= pinctrl-meson-c4.o
+obj-$(CONFIG_PINCTRL_MESON_A9)		+= pinctrl-meson-a9.o

@@ -53,6 +53,12 @@ static int meson_axg_pmx_update_function(struct udevice *dev,
 	unsigned int tmp;
 	int ret;
 
+#if defined(CONFIG_AMLOGIC_MODIFY)
+	/* Skip if there is no mux register (usually used for TEST_N pin) */
+	if (!priv->reg_mux)
+		return 0;
+#endif
+
 	ret = meson_axg_pmx_get_bank(dev, pin, &bank);
 	if (ret)
 		return ret;
@@ -115,7 +121,14 @@ static int meson_axg_pinmux_get(struct udevice *dev, unsigned int selector,
 
 	meson_axg_pmx_calc_reg_and_offset(bank, selector, &reg, &offset);
 
+#if defined(CONFIG_AMLOGIC_MODIFY)
+	if (priv->reg_mux)
+		func = (readl(priv->reg_mux + (reg << 2)) >> offset) & 0xf;
+	else
+		func = 0;
+#else
 	func = (readl(priv->reg_mux + (reg << 2)) >> offset) & 0xf;
+#endif
 
 	for (i = 0; i < priv->data->num_groups; i++) {
 		group = &priv->data->groups[i];

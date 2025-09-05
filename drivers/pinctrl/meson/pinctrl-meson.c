@@ -639,10 +639,15 @@ int meson_pinctrl_probe(struct udevice *dev)
 	}
 
 	addr = parse_address(gpio, "mux", na, ns);
+#if defined(CONFIG_AMLOGIC_MODIFY)
+	if (addr == FDT_ADDR_T_NONE)
+		addr = 0;
+#else
 	if (addr == FDT_ADDR_T_NONE) {
 		debug("mux address not found\n");
 		return -EINVAL;
 	}
+#endif
 	priv->reg_mux = (void __iomem *)addr;
 
 	addr = parse_address(gpio, "gpio", na, ns);

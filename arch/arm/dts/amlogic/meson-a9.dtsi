@@ -37,34 +37,49 @@
 	};
 
 	pinctrl_periphs: pinctrl@fe004000 {
-		compatible = "amlogic,meson-t6d-periphs-pinctrl";
+		compatible = "amlogic,meson-a9-periphs-pinctrl";
 		#address-cells = <2>;
 		#size-cells = <2>;
 		ranges;
 
 		gpio: bank@fe004000 {
-			reg = <0x0 0xfe004000 0x0 0x0058>,
-			      <0x0 0xfe0040c0 0x0 0x030c>;
+			reg = <0x0 0xfe004000 0x0 0x004c>,
+			      <0x0 0xfe0040c0 0x0 0x02cc>;
 			reg-names = "mux", "gpio";
 			gpio-controller;
 			#gpio-cells = <2>;
-			gpio-ranges = <&pinctrl_periphs 0 0 129>;
+			gpio-ranges = <&pinctrl_periphs 0 0 96>;
 		};
 	};
 
-	pinctrl_analog: pinctrl@fe0043cc {
-		compatible = "amlogic,meson-t6d-analog-pinctrl";
+	pinctrl_aobus: pinctrl@ffa04000 {
+		compatible = "amlogic,meson-a9-aobus-pinctrl";
 		#address-cells = <2>;
 		#size-cells = <2>;
 		ranges;
 
-		gpio_analog: analog-bank@fe0043cc {
-			reg = <0x0 0xfe0043d4 0x0 0x0004>,
-			      <0x0 0xfe0043cc 0x0 0x0008>;
+		ao_gpio: bank@ffa04000 {
+			reg = <0x0 0xffa04000 0x0 0x0014>,
+			      <0x0 0xffa0401c 0x0 0x0064>;
 			reg-names = "mux", "gpio";
 			gpio-controller;
 			#gpio-cells = <2>;
-			gpio-ranges = <&pinctrl_analog 0 0 2>;
+			gpio-ranges = <&pinctrl_aobus 0 0 38>;
+		};
+	};
+
+	pinctrl_test: pinctrl@ffa040c0 {
+		compatible = "amlogic,meson-a9-test-pinctrl";
+		#address-cells = <2>;
+		#size-cells = <2>;
+		ranges;
+
+		test_gpio: bank@ffa040c0 {
+			reg = <0x0 0xffa040c0 0x0 0x0020>;
+			reg-names = "gpio";
+			gpio-controller;
+			#gpio-cells = <2>;
+			gpio-ranges = <&pinctrl_test 0 0 1>;
 		};
 	};
 
