@@ -3,11 +3,12 @@
  * Copyright (c) 2019 Amlogic, Inc. All rights reserved.
  */
 
-//#include <common.h>
+#include <vsprintf.h>
 #include <command.h>
 #include <asm/amlogic/arch/register.h>
 #include <asm/amlogic/arch/bl31_apis.h>
 #include <asm/amlogic/arch/pwr_ctrl.h>
+#include <asm/amlogic/arch/timer.h>
 #include <serial.h>
 
 // --------------------------------------------------
@@ -17,8 +18,7 @@
 /*
  * set_dsp_clk
  * freq_sel:
- *      [ for S6 ]
- *           0:   1000MHz  gp2_pll
+ *      [ for A9 ]
  *           1:    800MHz  fclk_div2p5
  *           2: 666.67MHz  fclk_div3
  *           3:     24MHz  oscin
@@ -31,6 +31,19 @@
  *          10: 245.76MHz  hifi_pll/2
  *     default:    800MHz  fclk_div2p5
  */
+#define HIFI_CLK_MUXA_B_SEL_BIT		BIT(31)
+#define HIFI_CLK_SEL_MASK		(0x7)
+#define HIFI_CLK_DIV_MASK		(0x7F)
+#define HIFI_CLK_MUXB_CLK_SEL_SHIFT	(25)
+#define HIFI_CLK_MUXB_CLK_SEL_MASK	(HIFI_CLK_SEL_MASK << HIFI_CLK_MUXB_CLK_SEL_SHIFT)
+#define HIFI_CLK_MUXB_GATE_BIT		BIT(24)
+#define HIFI_CLK_MUXB_CLK_DIV_SHIFT	(16)
+#define HIFI_CLK_MUXB_CLK_DIV_MASK	(HIFI_CLK_DIV_MASK << HIFI_CLK_MUXB_CLK_DIV_SHIFT)
+#define HIFI_CLK_MUXA_CLK_SEL_SHIFT	(9)
+#define HIFI_CLK_MUXA_CLK_SEL_MASK	(HIFI_CLK_SEL_MASK << HIFI_CLK_MUXA_CLK_SEL_SHIFT)
+#define HIFI_CLK_MUXA_GATE_BIT		BIT(8)
+#define HIFI_CLK_MUXA_CLK_DIV_SHIFT	(0)
+#define HIFI_CLK_MUXA_CLK_DIV_MASK	(HIFI_CLK_DIV_MASK << HIFI_CLK_MUXA_CLK_DIV_SHIFT)
 
 int set_dsp_clk(uint32_t id, uint32_t freq_sel)
 {
@@ -55,17 +68,10 @@ int set_dsp_clk(uint32_t id, uint32_t freq_sel)
 		return ret;
 	}
 
-	// Make sure not busy from last setting and we currently match the last setting
-
 	control = readl(addr);
 	printf("CLKCTRL_DSP_CLK_CTRL0 = %x\n", readl(addr));
 
 	switch (freq_sel) {
-	case 0:
-		clk_sel = 4;
-		clk_div = 0;
-		dsp_clk_tag = "gp2_pll:1000MHz";
-		break;
 	case 1:
 		clk_sel = 1;
 		clk_div = 0;
@@ -104,7 +110,7 @@ int set_dsp_clk(uint32_t id, uint32_t freq_sel)
 	case 8:
 		clk_sel = 3;
 		clk_div = 1;
-		dsp_clk_tag = "fclk_div2p5/2:200MHz";
+		dsp_clk_tag = "fclk_div5/2:200MHz";
 		break;
 	case 9:
 		clk_sel = 3;
@@ -125,18 +131,28 @@ int set_dsp_clk(uint32_t id, uint32_t freq_sel)
 
 	printf("CLK_UTIL:dsp[%d]:%s\n", id, dsp_clk_tag);
 
-	if (control & (1 << 15)) {   //if sync_mux ==1, sel mux 0
-		control = (control & ~((1 << 15) | (0x3ff << 0) | (0x7 << 10))) |
-			(1 << 13) | (1 << 29) | (clk_div << 0) | (clk_sel << 10);
-	} else {
-		control = (control & ~((1 << 15) | (0x3ff << 16) | (0x7 << 26))) |
-			(1 << 13) | (1 << 29) | (clk_div << 16) | (clk_sel << 26) | (1 << 15);
-	}
-
+	control |= (HIFI_CLK_MUXA_GATE_BIT | HIFI_CLK_MUXB_GATE_BIT);
 	writel(control, addr);
 
-	if (id == 0)
-		printf("CLKCTRL_DSPA_CLK_CTRL0 = %x\n", readl(addr));
+	if (control & HIFI_CLK_MUXA_B_SEL_BIT) {
+		control &= ~((HIFI_CLK_DIV_MASK << HIFI_CLK_MUXA_CLK_DIV_SHIFT) |
+				(HIFI_CLK_SEL_MASK << HIFI_CLK_MUXA_CLK_SEL_SHIFT));
+		control |= (clk_div << HIFI_CLK_MUXA_CLK_DIV_SHIFT) |
+				(clk_sel << HIFI_CLK_MUXA_CLK_SEL_SHIFT);
+		writel(control, addr);
+		control &= ~HIFI_CLK_MUXA_B_SEL_BIT;
+		writel(control, addr);
+	} else {
+		control &= ~((HIFI_CLK_DIV_MASK << HIFI_CLK_MUXB_CLK_DIV_SHIFT) |
+				(HIFI_CLK_SEL_MASK << HIFI_CLK_MUXB_CLK_SEL_SHIFT));
+		control |= (clk_div << HIFI_CLK_MUXB_CLK_DIV_SHIFT) |
+				(clk_sel << HIFI_CLK_MUXB_CLK_SEL_SHIFT);
+		writel(control, addr);
+		control |= HIFI_CLK_MUXA_B_SEL_BIT;
+		writel(control, addr);
+	}
+
+	printf("CLKCTRL_DSP_CLK_CTRL0 = %x\n", readl(addr));
 
 	return ret;
 }
@@ -195,6 +211,6 @@ U_BOOT_CMD(
 	"\narg[0]: cmd\n"
 	"arg[1]: dspid\n"
 	"arg[2]: dspboot.bin load address!\n"
-	"arg[3]: dsp clk set\n 0:1G 1:800M 2:667M 3:24M 4:500M 5:400M 6:333M 7:250M 8:200M 9:100M 10:245.76M\n"
+	"arg[3]: dsp clk set\n 1:800M 2:667M 3:24M 4:500M 5:400M 6:333M 7:250M 8:200M 9:100M 10:245.76M\n"
 );
 

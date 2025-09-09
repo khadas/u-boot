@@ -163,6 +163,18 @@ config MEASUREMENT_BOOT_TIME
 	  support print profile time command,
 	  It will display in detail the time nodes of the bootloader phase.
 
+config CMD_DSP_START
+	bool "support uboot bootup dsp"
+	default n
+	help
+	  Support uboot bootup dsp
+
+config CMD_DSP_REMAP
+	bool "support uboot dsp remap"
+	default n
+	help
+	  Support uboot dsp remap
+
 #prduct mode start---->
 config NO_FASTBOOT_FLASHING
 	depends on FASTBOOT

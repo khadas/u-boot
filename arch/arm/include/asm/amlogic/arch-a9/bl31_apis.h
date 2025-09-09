@@ -174,9 +174,14 @@
 /* Secure HAL APIs */
 #define TRUSTZONE_HAL_API_SRAM                  0x400
 
-/*start hifi4 */
-#define START_HIFI4			0x82000090
-#define DSP_SEC_POWERSET		0x82000092
+/*hifi dsp*/
+#define SMC_SUBID_SHIFT				8
+#define PACK_SMC_SUBID_ID(subid, id) (((subid) << SMC_SUBID_SHIFT) | (id))
+#define HIFI_DSP				0x82000090
+	#define HIFI_DSP_BOOT			0x10
+	#define HIFI_DSP_REMAP			0x11
+	#define HIFI_DSP_PWRCTRL_ACCESS		0x12
+	#define HIFI_DSP_PWR_SET		0x13
 
 #define SRAM_HAL_API_CHECK_EFUSE 0x403
 struct sram_hal_api_arg {
@@ -232,6 +237,7 @@ void set_viu_probe_enable(void);
 void wdt_send_cmd_to_bl31(uint64_t cmd, uint64_t value);
 void power_set_dsp(unsigned int id, unsigned int powerflag);
 void init_dsp(unsigned int id, unsigned int addr, unsigned int cfg0);
+void remap_set(unsigned int dspid, unsigned int addr_0, unsigned int addr_1, unsigned int reg_sel);
 void set_boot_first_timeout(uint64_t arg0);
 int bl31_get_cornerinfo(uint8_t *outbuf, int size);
 int32_t set_boot_params(const keymaster_boot_params *boot_params);
