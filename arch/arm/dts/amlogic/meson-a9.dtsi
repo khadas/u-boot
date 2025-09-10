@@ -196,6 +196,15 @@
 	clock-names = "xtal", "adc_mux", "adc_div", "adc_gate";
 };
 
+&sd_emmc_b {
+        clocks = <&clkc CLKID_SD_EMMC_B_SEL>,
+			<&clkc CLKID_SD_EMMC_B_DIV>,
+                        <&clkc CLKID_SD_EMMC_B>,
+                        <&clkc CLKID_FCLK_DIV2>,
+			<&xtal>;
+                        clock-names = "mux", "div", "gate", "clkin", "xtal";
+};
+
 &sd_emmc_c {
 	 clocks = <&clkc CLKID_SD_EMMC_C_SEL>,
 			<&clkc CLKID_SD_EMMC_C_DIV>,
@@ -441,35 +450,6 @@
 		mux {
 			groups = "nand_ce0";
 			function = "nand";
-		};
-	};
-
-	sdcard_pins: sdcard {
-		mux {
-			groups = "sdcard_d0_c",
-				"sdcard_d1_c",
-				"sdcard_d2_c",
-				"sdcard_d3_c",
-				"sdcard_cmd_c";
-			function = "sdcard";
-			bias-pull-up;
-			input-enable;
-			drive-strength = <4>;
-		};
-		mux1 {
-			groups ="sdcard_clk_c";
-			function = "sdcard";
-			bias-pull-up;
-			output-high;
-			drive-strength = <4>;
-		};
-	};
-
-	sdcard_clk_gate_pins: sdcard_clk_gate {
-		mux {
-			groups = "sdcard_clk_c";
-			function = "sdcard";
-			bias-pull-down;
 		};
 	};
 
@@ -729,4 +709,35 @@
 			drive-strength = <3>;
 		};
 	};
+};
+
+&pinctrl_aobus {
+      sdcard_pins: sdcard {
+              mux {
+                      groups = "sdcard_d0_ao",
+                              "sdcard_d1_ao",
+                              "sdcard_d2_ao",
+                              "sdcard_d3_ao",
+                              "sdcard_cmd_ao";
+                      function = "sdcard_ao";
+                      bias-pull-up;
+                      input-enable;
+                      drive-strength = <4>;
+              };
+              mux1 {
+                      groups ="sdcard_clk_ao";
+                      function = "sdcard_ao";
+                      bias-pull-up;
+                      output-high;
+                      drive-strength = <4>;
+              };
+      };
+
+      sdcard_clk_gate_pins: sdcard_clk_gate {
+              mux {
+                      groups = "sdcard_clk_ao";
+                      function = "sdcard_ao";
+                      bias-pull-down;
+              };
+      };
 };
