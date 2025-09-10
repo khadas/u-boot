@@ -21,7 +21,8 @@
 /* 20241211: initial version */
 /* 20250123: update lcd bootargs transfer by lrm */
 /* 20250828: update preboot support */
-#define LCD_DRV_VERSION    "20250828"
+/* 20250917: tcon support discontinued bin */
+#define LCD_DRV_VERSION    "20250917"
 
 #define CFMT_RGB565          0x05
 #define CFMT_RGB_6bit        0x06
