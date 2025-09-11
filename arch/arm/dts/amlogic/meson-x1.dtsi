@@ -3,7 +3,7 @@
  * Copyright (c) 2019 Amlogic, Inc. All rights reserved.
  */
 
-#include "amlogic/meson-s7-series.dtsi"
+#include "amlogic/meson-x1-series.dtsi"
 #include <dt-bindings/amlogic/gpio/meson-x1-gpio.h>
 #include <dt-bindings/reset/amlogic,meson-gxbb-reset.h>
 #include <dt-bindings/amlogic/pwm/pwm.h>
@@ -135,8 +135,8 @@
 	};
 	spdif: spdif@0 {
 		compatible = "amlogic,spdif";
-		clocks = <&clkc CLKID_HIFI_PLL>;
-		clock-names = "clk_srcpll";
+		//clocks = <&clkc CLKID_HIFI_PLL>;
+		//clock-names = "clk_srcpll";
 	};
 };
 
@@ -206,23 +206,23 @@
 	clock-names = "xtal", "adc_mux", "adc_div", "adc_gate";
 };
 
-&sd_emmc_a {
-	 clocks = <&clkc CLKID_SD_EMMC_A_MUX>,
-	 	    <&clkc CLKID_SD_EMMC_A_DIV>,
-	 		<&clkc CLKID_SD_EMMC_A>,
-	 		<&clkc CLKID_FCLK_DIV2>,
-	 		<&clkc CLKID_XTAL>;
-	 		clock-names = "mux", "div", "gate", "clkin", "xtal";
-};
+//&sd_emmc_a {
+//	 clocks = <&clkc CLKID_SD_EMMC_A_MUX>,
+//	 	    <&clkc CLKID_SD_EMMC_A_DIV>,
+//	 		<&clkc CLKID_SD_EMMC_A>,
+//	 		<&clkc CLKID_FCLK_DIV2>,
+//	 		<&clkc CLKID_XTAL>;
+//	 		clock-names = "mux", "div", "gate", "clkin", "xtal";
+//};
 
-&sd_emmc_b {
-	clocks = <&clkc CLKID_SD_EMMC_B_MUX>,
-		    <&clkc CLKID_SD_EMMC_B_DIV>,
-			<&clkc CLKID_SD_EMMC_B>,
-			<&clkc CLKID_FCLK_DIV2>,
-			<&clkc CLKID_XTAL>;
-			clock-names = "mux", "div", "gate", "clkin", "xtal";
-};
+//&sd_emmc_b {
+//	clocks = <&clkc CLKID_SD_EMMC_B_MUX>,
+//		    <&clkc CLKID_SD_EMMC_B_DIV>,
+//			<&clkc CLKID_SD_EMMC_B>,
+//			<&clkc CLKID_FCLK_DIV2>,
+//			<&clkc CLKID_XTAL>;
+//			clock-names = "mux", "div", "gate", "clkin", "xtal";
+//};
 
 &sd_emmc_c {
 	 clocks = <&clkc CLKID_SD_EMMC_C_MUX>,
@@ -242,13 +242,13 @@
 	clock-names = "mux", "div", "gate", "fdiv2", "xtal";
 };
 
-&spicc0 {
-	clocks = <&clkc CLKID_SPICC_0_DIV>, <&clkc CLKID_SPICC_0>;
-	clock-names = "spi_clk", "sys_clk";
-	assigned-clocks = <&clkc CLKID_SPICC_0_MUX>, <&clkc CLKID_SPICC_0_DIV>;
-	assigned-clock-parents = <&clkc CLKID_FCLK_DIV2>;
-	assigned-clock-rates = <0>, <500000000>;
-};
+//&spicc0 {
+//	clocks = <&clkc CLKID_SPISG0_DIV>, <&clkc CLKID_SPISG0>;
+//	clock-names = "spi_clk", "sys_clk";
+//	assigned-clocks = <&clkc CLKID_SPISG0_MUX>, <&clkc CLKID_SPISG0_DIV>;
+//	assigned-clock-parents = <&clkc CLKID_FCLK_DIV2>;
+//	assigned-clock-rates = <0>, <500000000>;
+//};
 
 &pinctrl_periphs {
 	i2c0_pins1:i2c0_pins1 {
