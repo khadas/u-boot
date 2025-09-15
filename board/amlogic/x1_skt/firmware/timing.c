@@ -210,7 +210,8 @@ storage_parameter_t __store_para __section(".store_param") = {
 		.device_fip_container_copies = ((CONFIG_NAND_TPL_COPY_NUM) |
 						   (CONFIG_BL2_COPY_NUM << 16) |
 						   (BOARD_CONFIG_BL2_LAYOUT_TYPE << 24)),
-		.ddr_fip_container_size = BOOTLOADER_DDR_FIP_SIZE,
+		.bl3_ree_container_size = CONFIG_BL3_REE_SIZE,
+		.bl3_tee_container_size = CONFIG_BL3_TEE_SIZE,
 	},
 	.nand				= {
 		.version = 0x01,
@@ -232,7 +233,8 @@ storage_parameter_t __store_para __attribute__ ((section(".store_param"))) = {
 		.device_fip_container_copies    = ((CONFIG_NAND_TPL_COPY_NUM) |
 						   (CONFIG_BL2_COPY_NUM << 16) |
 						   (BOARD_CONFIG_BL2_LAYOUT_TYPE << 24)),
-		.ddr_fip_container_size		= BOOTLOADER_DDR_FIP_SIZE,
+		.bl3_ree_container_size = CONFIG_BL3_REE_SIZE,
+		.bl3_tee_container_size = CONFIG_BL3_TEE_SIZE,
 	},
 	.nand					= {
 		.version			= 0x01,

@@ -58,10 +58,12 @@ typedef struct common_storage_parameter {
 	uint32_t device_fip_container_size;
 	/* fip copies */
 	uint32_t device_fip_container_copies;
-	/*ddrfip size*/
-	uint32_t ddr_fip_container_size;
+	/* bl3 ree size */
+	uint32_t bl3_ree_container_size;
+	/* bl3 tee size*/
+	uint32_t bl3_tee_container_size;
 
-	uint8_t reserved[16];
+	uint8_t reserved[12];
 } __attribute__ ((packed)) common_storage_parameter_t;
 
 typedef struct nand_parameter {
