@@ -448,7 +448,7 @@ int boot_get_fdt(void *buf, const char *select, uint arch,
 	*of_flat_tree = NULL;
 	*of_size = 0;
 
-#ifdef CONFIG_AMLOGIC_MODIFY
+#if defined(CONFIG_AMLOGIC_MODIFY) && !defined(CONFIG_FIT)
 	if (!select) {
 		if (env_get("dtb_mem_addr")) {
 			select = env_get("dtb_mem_addr");
