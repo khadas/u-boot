@@ -155,9 +155,9 @@
 /* SD card */
 &sd_emmc_b {
 	status = "okay";
-	pinctrl-0 = <&sdcard_pins>;
-	pinctrl-1 = <&sdcard_pins &to_sduart_pins>;
-	pinctrl-names = "sd_all_pins", "sd_uart";
+	//pinctrl-0 = <&sdcard_pins>;
+	//pinctrl-1 = <&sdcard_pins &to_sduart_pins>;
+	//pinctrl-names = "sd_all_pins", "sd_uart";
 
 	bus-width = <4>;
 	cap-sd-highspeed;
@@ -175,8 +175,8 @@
 	sd_hs_co_phase = <2>;
 	sd_hs_to_phase = <0>;
 
-	vmmc-supply = <&vddao_3v3>;
-	vqmmc-supply = <&vddio_boot>;
+	//vmmc-supply = <&vddao_3v3>;
+	//vqmmc-supply = <&vddio_boot>;
 };
 
 /* eMMC */
@@ -187,7 +187,7 @@
 
 	bus-width = <8>;
 	cap-mmc-highspeed;
-	mmc-hs200-1_8v;
+	//mmc-hs200-1_8v;
 	//mmc-hs400-enhanced-strobe;
 	max-frequency = <200000000>;
 	non-removable;
@@ -204,8 +204,8 @@
 	hs2_co_phase = <2>;
 	hs2_to_phase = <0>;
 
-	hs4es_co_phase = <0>;
-	hs4es_tx_delay = <17>;
+	//hs4es_co_phase = <0>;
+	//hs4es_tx_delay = <17>;
 
 	hw_reset = <&gpio GPIOB_9 GPIO_ACTIVE_HIGH>;
 
@@ -216,7 +216,7 @@
 
 /* nand */
 &nand {
-	status = "okay";
+	status = "disabled";
 	pinctrl-names = "default", "nand_cs_only";
 	pinctrl-0 = <&all_nand_pins>;
 	pinctrl-1 = <&nand_cs_pins>;
