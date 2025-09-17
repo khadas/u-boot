@@ -887,13 +887,17 @@ static AvbSlotVerifyResult load_and_verify_vbmeta(
       if (io_ret == AVB_IO_RESULT_ERROR_OOM) {
         ret = AVB_SLOT_VERIFY_RESULT_ERROR_OOM;
         goto out;
-      } else if (io_ret != AVB_IO_RESULT_OK) {
-        avb_errorv(full_partition_name,
-                   ": Error while checking public key used to sign data.\n",
-                   NULL);
-        ret = AVB_SLOT_VERIFY_RESULT_ERROR_IO;
-        goto out;
-      }
+        } else if (io_ret != AVB_IO_RESULT_OK) {
+            avb_errorv(full_partition_name,
+            ": Error while checking public key used to sign data.\n",
+            NULL);
+            //Amlogic modify for unlock device get boot patchlevel
+            if ((ops->read_is_device_unlocked(ops, &is_device_unlocked) == AVB_IO_RESULT_OK &&
+            !is_device_unlocked)) {
+                ret = AVB_SLOT_VERIFY_RESULT_ERROR_IO;
+                goto out;
+            }
+        }
       if (!key_is_trusted) {
         avb_errorv(full_partition_name,
                    ": Public key used to sign data rejected.\n",
