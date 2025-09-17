@@ -5,7 +5,6 @@
 
 #include <asm/io.h>
 #include <command.h>
-#include <asm/amlogic/arch/secure_apb.h>
 #include <asm/amlogic/arch/mailbox.h>
 #include <asm/amlogic/arch/tsensor.h>
 #include <asm/amlogic/arch/bl31_apis.h>
@@ -13,8 +12,10 @@
 #include <linux/delay.h>
 #include <linux/arm-smccc.h>
 
-bool coeff_inited = false;
-int ts_a = 8526, ts_b = 2757, ts_m = 396, ts_n = 296;
+int ts_a = 7243, ts_b = 2610, ts_m = 461, ts_n = 361;
+unsigned int ts_cfg_reg1[2] = {TS_PLL_CFG_REG1, TS_EPP_CFG_REG1};
+unsigned int ts_state0_reg[2] = {TS_PLL_STAT0, TS_EPP_STAT0};
+char *sensor_name[2] = {"pll", "epp"};
 
 int tsensor_tz_calibration(unsigned int type, unsigned int data)
 {
@@ -38,13 +39,7 @@ int thermal_cali_data_read(uint32_t type, uint32_t *outbuf, int32_t size)
 	arm_smccc_smc(TSENSOR_CALI_READ, type, 0, 0, 0, 0, 0, 0, &res);
 	flush_cache(sharemem_output_base, size);
 	memcpy((void *)outbuf, (void *)sharemem_output_base, size);
-	if (!coeff_inited) {
-		if (*outbuf & 0x70000000) {
-			ts_a = 8739;
-			ts_b = 2907;
-		}
-		coeff_inited = true;
-	}
+
 	return 0;
 }
 
@@ -61,7 +56,7 @@ int r1p1_codetotemp(unsigned long value, unsigned int u_efuse)
 	return temp;
 }
 
-int r1p1_temp_read(int type)
+int r1p1_temp_read(int index)
 {
 	uint32_t ret;
 	unsigned int u_efuse;
@@ -70,46 +65,40 @@ int r1p1_temp_read(int type)
 	int i, cnt;
 	char buf[2];
 
-	switch (type) {
-	case 1:
-		/*enable thermal1 */
-		writel(T_CONTROL_DATA, TS_PLL_CFG_REG1);
-		writel(T_TSCLK_DATA, CLKCTRL_TS_CLK_CTRL);
-		thermal_cali_data_read(1, &ret, 4);
-		printf("type: ret = %x\n", ret);
-		mdelay(5);
-		buf[0] = (ret) & 0xff;
-		buf[1] = (ret >> 8) & 0xff;
-		u_efuse = buf[1];
-		u_efuse = (u_efuse << 8) | buf[0];
-		value_ts = 0;
-		value_all_ts = 0;
-		cnt = 0;
-		for (i = 0; i <= 10; i++) {
-			udelay(50);
-			value_ts = readl(TS_PLL_STAT0) & 0xffff;
+	/*enable thermal1 */
+	writel(T_CONTROL_DATA, ts_cfg_reg1[index]);
+	writel(T_TSCLK_DATA, CLKCTRL_TS_CLK_CTRL);
+	thermal_cali_data_read(index + 1, &ret, 4);
+	printf("type: ret = %x\n", ret);
+	mdelay(5);
+	buf[0] = (ret) & 0xff;
+	buf[1] = (ret >> 8) & 0xff;
+	u_efuse = buf[1];
+	u_efuse = (u_efuse << 8) | buf[0];
+	value_ts = 0;
+	value_all_ts = 0;
+	cnt = 0;
+	for (i = 0; i <= 10; i++) {
+		udelay(50);
+		value_ts = readl(ts_state0_reg[index]) & 0xffff;
+	}
+	for (i = 0; i <= T_AVG_NUM; i++) {
+		udelay(T_DLY_TIME);
+		value_ts = readl(ts_state0_reg[index]) & 0xffff;
+		if (value_ts >= T_VALUE_MIN && value_ts <= T_VALUE_MAX) {
+			value_all_ts += value_ts;
+			cnt++;
 		}
-		for (i = 0; i <= T_AVG_NUM; i++) {
-			udelay(T_DLY_TIME);
-			value_ts = readl(TS_PLL_STAT0) & 0xffff;
-			if (value_ts >= T_VALUE_MIN && value_ts <= T_VALUE_MAX) {
-				value_all_ts += value_ts;
-				cnt++;
-			}
-		}
-		value_ts = value_all_ts / cnt;
-		printf("pll tsensor avg: 0x%x, u_efuse: 0x%x\n", value_ts, u_efuse);
-		if (value_ts == 0) {
-			printf("pll tsensor read temp is zero\n");
-			return -1;
-		}
-		tmp = r1p1_codetotemp(value_ts, u_efuse);
-		printf("temp1: %d\n", tmp);
-		break;
-	default:
-		printf("r1p1 tsensor trim type not support\n");
+	}
+	value_ts = value_all_ts / cnt;
+	printf("%s tsensor avg: 0x%x, u_efuse: 0x%x\n", sensor_name[index], value_ts, u_efuse);
+	if (value_ts == 0) {
+		printf("%s tsensor read temp is zero\n", sensor_name[index]);
 		return -1;
 	}
+	tmp = r1p1_codetotemp(value_ts, u_efuse);
+	printf("%s temp: %d\n", sensor_name[index], tmp);
+
 	return tmp;
 }
 
@@ -148,15 +137,15 @@ int r1p1_temp_trim(int tempbase, int tempver, int type)
 		index_ts = 6;
 		cnt = 0;
 		/*enable thermal1 */
-		writel(T_CONTROL_DATA, TS_PLL_CFG_REG1);
+		writel(T_CONTROL_DATA, ts_cfg_reg1[type - 1]);
 		writel(T_TSCLK_DATA, CLKCTRL_TS_CLK_CTRL);
 		for (i = 0; i <= 10; i++) {
 			udelay(50);
-			value_ts = readl(TS_PLL_STAT0) & 0xffff;
+			value_ts = readl(ts_state0_reg[type - 1]) & 0xffff;
 		}
 		for (i = 0; i <= T_AVG_NUM; i++) {
 			udelay(T_DLY_TIME);
-			value_ts = readl(TS_PLL_STAT0) & 0xffff;
+			value_ts = readl(ts_state0_reg[type - 1]) & 0xffff;
 			printf("pll tsensor read: 0x%x\n", value_ts);
 			if (value_ts >= T_VALUE_MIN && value_ts <= T_VALUE_MAX) {
 				value_all_ts += value_ts;
@@ -177,6 +166,44 @@ int r1p1_temp_trim(int tempbase, int tempver, int type)
 		printf("ts efuse:0x%x, index: %d\n", u_efuse, index_ts);
 		if (tsensor_tz_calibration(index_ts, u_efuse) < 0) {
 			printf("pll tsensor thermal_calibration send error\n");
+			return -1;
+		}
+		break;
+	case 2:
+		value_ts = 0;
+		value_all_ts = 0;
+		index_ts = 7;
+		cnt = 0;
+		/*enable thermal2 */
+		writel(T_CONTROL_DATA, ts_cfg_reg1[type - 1]);
+		writel(T_TSCLK_DATA, CLKCTRL_TS_CLK_CTRL);
+		for (i = 0; i <= 10; i++) {
+			udelay(50);
+			value_ts = readl(ts_state0_reg[type - 1]) & 0xffff;
+		}
+		for (i = 0; i <= T_AVG_NUM; i++) {
+			udelay(T_DLY_TIME);
+			value_ts = readl(ts_state0_reg[type - 1]) & 0xffff;
+			printf("epp tsensor read: 0x%x\n", value_ts);
+			if (value_ts >= T_VALUE_MIN && value_ts <= T_VALUE_MAX) {
+				value_all_ts += value_ts;
+				cnt++;
+			}
+		}
+		value_ts = value_all_ts / cnt;
+		printf("epp tsensor avg: 0x%x\n", value_ts);
+		if (value_ts == 0) {
+			printf("epp tsensor read temp is zero\n");
+			return -1;
+		}
+		u_efuse = r1p1_temptocode(value_ts, tempbase);
+		printf("ts efuse:%d\n", u_efuse);
+		if (u_efuse & 0x8000)
+			u_efuse = u_efuse | 0x4000;
+		u_efuse = u_efuse | 0x8000;
+		printf("ts efuse:0x%x, index: %d\n", u_efuse, index_ts);
+		if (tsensor_tz_calibration(index_ts, u_efuse) < 0) {
+			printf("epp tsensor thermal_calibration send error\n");
 			return -1;
 		}
 		break;
@@ -201,17 +228,12 @@ int temp_read_entry(void)
 	}
 	ret = (ver & 0xf) >> 2;
 	switch (ret) {
-	case 0x0:
-		printf("temp type no support\n");
-		break;
-	case 0x2:
-		printf("temp type no support\n");
-		break;
 	case 0x1:
+		r1p1_temp_read(0);
 		r1p1_temp_read(1);
 		printf("read the thermal\n");
 		break;
-	case 0x3:
+	default:
 		printf("temp type no support\n");
 		return -1;
 	}
@@ -234,17 +256,17 @@ int temp_trim_entry(int tempbase, int tempver)
 	switch (tempver) {
 	case 0x84:
 		r1p1_temp_trim(tempbase, tempver, 1);
-		r1p1_temp_trim(tempbase, tempver, 0);
+		r1p1_temp_trim(tempbase, tempver, 2);
 		printf("triming the thermal by bbt-sw\n");
 		break;
 	case 0x85:
 		r1p1_temp_trim(tempbase, tempver, 1);
-		r1p1_temp_trim(tempbase, tempver, 0);
+		r1p1_temp_trim(tempbase, tempver, 2);
 		printf("triming the thermal by bbt-ops\n");
 		break;
 	case 0x87:
 		r1p1_temp_trim(tempbase, tempver, 1);
-		r1p1_temp_trim(tempbase, tempver, 0);
+		r1p1_temp_trim(tempbase, tempver, 2);
 		printf("triming the thermal by slt\n");
 		break;
 	default:
