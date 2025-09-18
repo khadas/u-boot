@@ -28,9 +28,9 @@
  *14: quiescent recovery reboot   quiescent recovery
  *15: reserved
  */
-#define AMLOGIC_COLD_BOOT				0
-#define	AMLOGIC_NORMAL_BOOT				1
-#define	AMLOGIC_FACTORY_RESET_REBOOT	2
+#define AMLOGIC_COLD_BOOT			0
+#define	AMLOGIC_NORMAL_BOOT			1
+#define	AMLOGIC_FACTORY_RESET_REBOOT		2
 #define	AMLOGIC_UPDATE_REBOOT			3
 #define AMLOGIC_FASTBOOT_REBOOT			4
 #define AMLOGIC_SUSPEND_REBOOT			5
@@ -46,6 +46,7 @@
 #define AMLOGIC_FFV_REBOOT			15
 #define	AMLOGIC_FACTORY_MODE_REBOOT		16
 #define AMLOGIC_BIST_MODE_REBOOT		17
+#define AMLOIGC_AOCPU_WATCHDOG_REBOOT	        19
 
 /*
  *old version env
