@@ -409,7 +409,7 @@ config DDRFW_TYPE
 
 config CHIPSET_NAME
 	string "x1 CHIPSET NAME"
-	default ""
+	default "n611x1"
 
 config CHIPSET_VARIANT
 	string "x1 CHIPSET VARIANT"
@@ -428,11 +428,21 @@ config X1_SKT
 	help
 		Select X1 SKT config
 
+config X1_BV409
+	bool "X1_BV409"
+	select TARGET_X1_BV409
+	help
+		Select X1 BV409 config
+
 endchoice
 
 config TARGET_X1_SKT
 	bool "X1 SKT board"
 	depends on X1_SKT
+
+config TARGET_X1_BV409
+	bool "X1 BV409 board"
+	depends on X1_BV409
 endif
 
 # Amlogic boards
@@ -444,3 +454,5 @@ source "board/amlogic/t6w_skt/Kconfig"
 source "board/amlogic/s7_bh201/Kconfig"
 
 source "board/amlogic/x1_skt/Kconfig"
+
+source "board/amlogic/x1_bv409/Kconfig"
