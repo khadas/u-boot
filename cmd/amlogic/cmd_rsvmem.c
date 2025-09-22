@@ -232,7 +232,6 @@ static int fdt_setup(unsigned int *alignment, unsigned int *aarch32)
 static void get_blx_info(unsigned int *bl31_start, unsigned int *bl31_sz,
 			 unsigned int *bl32_start, unsigned int *bl32_sz)
 {
-#if CONFIG_NEED_BL32
 	unsigned int data = 0;
 	data = readl(REG_RSVMEM_SIZE);
 	/* workaround for bl3x size */
@@ -240,12 +239,6 @@ static void get_blx_info(unsigned int *bl31_start, unsigned int *bl31_sz,
 	*bl32_sz = (data & 0x0000ffff) << 16;
 	*bl31_start = readl(REG_RSVMEM_BL31_START);
 	*bl32_start = readl(REG_RSVMEM_BL32_START);
-#else
-	*bl31_sz = 0x00200000;
-	*bl32_sz = 0x02800000;
-	*bl31_start =  0x05100000;
-	*bl32_start =  0x05300000;
-#endif
 }
 
 static int do_rsvmem_check(cmd_tbl_t *cmdtp, int flag, int argc,
