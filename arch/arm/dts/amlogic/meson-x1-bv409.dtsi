@@ -222,36 +222,21 @@
 	pinctrl-1 = <&nand_cs_pins>;
 };
 
-&crg1 {
+&crg0 {
 	status = "okay";
 	dr_mode = "host";
 };
 
-&usb21_phy_v2 {
+&usb20_phy_v2 {
 	status = "okay";
 	portnum = <1>;
 };
 
-&usb31_phy_v2 {
+&usb30_phy_v2 {
 	status = "okay";
 	portnum = <0>;
-	gpio-vbus-power = "GPIOH_8";
+	//gpio-vbus-power = "GPIOH_8";
 	//gpios = <&gpio GPIOH_8 GPIO_ACTIVE_HIGH>;
-};
-
-&crg2 {
-	status = "okay";
-	dr_mode = "host";
-};
-
-&usb22_phy_v2 {
-	status = "okay";
-	portnum = <1>;
-};
-
-&usb32_phy_v2 {
-	status = "okay";
-	portnum = <0>;
 };
 
 &pwm_ef {

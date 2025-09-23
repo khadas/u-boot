@@ -19,16 +19,16 @@
 #include <asm-generic/gpio.h>
 #include <asm/amlogic/arch/timer.h>
 
-#define PHY20_RESET_LEVEL_BIT	8
-#define PHY21_RESET_LEVEL_BIT	9
-#define USB_RESET_BIT		7
-#define USB_2_DRD_BIT	    5
-#define USB2H_BIT			4
+#define PHY20_RESET_LEVEL_BIT	4
+#define PHY30_RESET_LEVEL_BIT	6
+#define USB_RESET_BIT		9
+#define USB_DRD_BIT	    8
 
-#define USBPLL_LK_RST_BIT	28
-#define USBPLL_EN_BIT		11
-#define USB2_MPLL_EN_CTRL_BIT 1
-#define USBPLL_RST_BIT		0
+#define USB2_PLL_RST_BIT 		18
+#define USB2_PLL_LK_RST_BIT 	28
+#define USB2_PLL_EN_BIT 		23
+#define USB2_PLL_EN_CTRL_BIT 	11
+#define USB2_BGR_EN_BIT			0
 
 #define PHY_20_BASE 0xfe35c000
 #define PHY_COMP_BASE 0xfe358000
@@ -36,7 +36,7 @@
 #define RESET_LEVEL_BASE 0xFE002040
 #define PLL_REG32_4		(PHY_20_BASE + 0x10)
 
-#define AMLOGIC_CTR_COUNT		(0x2)
+#define AMLOGIC_CTR_COUNT		(0x1)
 
 struct ctr_info {
 	struct phy usb_phys[4];
@@ -170,7 +170,6 @@ void usb_reset(unsigned int reset_addr, int bit)
 static void usb_enable_phy_pll(u32 base_addr)
 {
 	writel(readl(RESET_LEVEL_BASE) | (1 << PHY20_RESET_LEVEL_BIT), RESET_LEVEL_BASE);
-	writel(readl(RESET_LEVEL_BASE) | (1 << PHY21_RESET_LEVEL_BIT), RESET_LEVEL_BASE);
 }
 
 void set_usb_pll(uint32_t phy2_pll_base)
@@ -178,33 +177,36 @@ void set_usb_pll(uint32_t phy2_pll_base)
 	uint32_t retry = 5;
 	uint32_t pll_val0;
 	uint32_t pll_val1;
+	uint32_t pll_val2;
 	u64 phy_reg_base;
 
 	phy_reg_base = phy2_pll_base;
-	pll_val0 = 0x244a0030;
-	pll_val1 = 0x03200022;
+	pll_val0 = 0xa2;
+	pll_val1 = 0x40306f4;
+	pll_val2 = 0x11000;
 
 __retry:
-	writel(pll_val0 | (1 << USBPLL_LK_RST_BIT) |
-		(1 << USB2_MPLL_EN_CTRL_BIT) | (1 << USBPLL_RST_BIT),
+	writel(pll_val0 | (1 << USB2_PLL_RST_BIT), (phy_reg_base + 0x44));
+	usb_udelay(100);
+
+	writel(pll_val1 | (1 << USB2_PLL_LK_RST_BIT), (phy_reg_base + 0x40));
+	usb_udelay(100);
+
+	writel(pll_val2 | (1 << USB2_BGR_EN_BIT), (phy_reg_base + 0x5c));
+	usb_udelay(100);
+
+	writel(pll_val0 | (1 << USB2_PLL_RST_BIT) | (1 << USB2_PLL_EN_BIT),
+		(phy_reg_base + 0x44));
+	usb_udelay(100);
+
+	writel(pll_val1 | (1 << USB2_PLL_EN_CTRL_BIT) | (1 << USB2_PLL_LK_RST_BIT),
 		(phy_reg_base + 0x40));
 	usb_udelay(100);
 
-	writel(pll_val1, (phy_reg_base + 0x44));
+	writel(pll_val0 | (1 << USB2_PLL_EN_BIT), (phy_reg_base + 0x44));
 	usb_udelay(100);
 
-	writel(pll_val0 | (1 << USBPLL_LK_RST_BIT) |
-		(1 << USB2_MPLL_EN_CTRL_BIT) | (1 << USBPLL_RST_BIT) | (1 << USBPLL_EN_BIT),
-		(phy_reg_base + 0x40));
-	usb_udelay(100);
-
-	writel(pll_val0 | (1 << USBPLL_LK_RST_BIT) |
-		(1 << USB2_MPLL_EN_CTRL_BIT) | (1 << USBPLL_EN_BIT), (phy_reg_base + 0x40));
-	usb_udelay(100);
-
-	writel(pll_val0 | (1 << USB2_MPLL_EN_CTRL_BIT) | (1 << USBPLL_EN_BIT),
-		(phy_reg_base + 0x40));
-
+	writel(pll_val1 | (1 << USB2_PLL_EN_CTRL_BIT), (phy_reg_base + 0x40));
 	// wait for 200us
 	usb_udelay(200);
 	//check lock bit
@@ -246,18 +248,16 @@ int usb2_phy_init(struct phy *phy)
 	usb_save_phy_dev(0, phy);
 	usb_enable_phy_pll(priv->base_addr);
 
+	writel((readl(priv->reset_addr + 0x40) & (~(1 << PHY30_RESET_LEVEL_BIT))),
+		priv->reset_addr + 0x40);
+	usb_udelay(10);
+
 	if (priv->usb_phy2_pll_base_addr[0] == PHY_20_BASE) {
 		debug("priv->reset_addr is 0x%x\n", priv->reset_addr);
-		writel((1 << USB_2_DRD_BIT) | (1 << USB_RESET_BIT), priv->reset_addr);
+		writel((1 << USB_DRD_BIT) | (1 << USB_RESET_BIT), priv->reset_addr);
 
 		usb_udelay(500);
 		priv->usbphy_reset_bit[0] = PHY20_RESET_LEVEL_BIT;
-	} else {
-		debug("priv->reset_addr is 0x%x\n", priv->reset_addr);
-		writel((1 << USB2H_BIT) | (1 << USB_RESET_BIT), priv->reset_addr);
-
-		usb_udelay(500);
-		priv->usbphy_reset_bit[0] = PHY21_RESET_LEVEL_BIT;
 	}
 
 	for (i = 0; i < priv->u2_port_num; i++) {
@@ -306,7 +306,7 @@ void set_usb_power_off(void)
 	printf("set s7 usb phy off.\n");
 	usb_powerctrl_reg = readl(RESETCTRL_RESET0_LEVEL);
 	val = usb_powerctrl_reg;
-	val &= ~(3 << PHY20_RESET_LEVEL_BIT);
+	val &= ~(0x3f << PHY20_RESET_LEVEL_BIT);
 	writel(val, RESETCTRL_RESET0_LEVEL);
 }
 
@@ -323,58 +323,49 @@ void usb_device_mode_init(int phy_num)
 {
 	u2p_r0_t dev_u2p_r0;
 	u2p_r1_t dev_u2p_r1;
-
-	usb_r0_t dev_usb_r0;
-	usb_r4_t dev_usb_r4;
 	int cnt;
 	u2p_aml_regs_t *u2p_aml_regs;
-	usb_aml_regs_t *usb_aml_regs;
 	unsigned int phy_base_addr, reset_addr;
 
 	u2p_aml_regs = (u2p_aml_regs_t *)((unsigned long)(PHY_COMP_BASE));
-	usb_aml_regs = (usb_aml_regs_t *)((ulong)(PHY_COMP_BASE + 0x80));
 	phy_base_addr = PHY_20_BASE;
 	reset_addr = RESET_BASE;
 
 	printf("PHY2=%p,phy-base=0x%08x\n", u2p_aml_regs, phy_base_addr);
-	//if ((*(volatile uint32_t *)(unsigned long)(phy_base_addr + 0x38)) != 0) {
-		//usb_phy_tuning_reset(phy_num);
-		//mdelay(150);
-	//}
 
-	writel((readl(RESET_LEVEL_BASE) & (~(0x1 << PHY20_RESET_LEVEL_BIT))), RESET_LEVEL_BASE);
+	//step 1: power off usb3 phy
+	writel((readl(RESET_LEVEL_BASE) & (~(1 << PHY30_RESET_LEVEL_BIT))), RESET_LEVEL_BASE);
+
+	//step 2: power on usb2 phy
+	writel((readl(RESET_LEVEL_BASE) & (~(1 << PHY20_RESET_LEVEL_BIT))), RESET_LEVEL_BASE);
 	usb_udelay(500);
-	writel((readl(RESET_LEVEL_BASE) | (0x1 << PHY20_RESET_LEVEL_BIT)), RESET_LEVEL_BASE);
+	writel((readl(RESET_LEVEL_BASE) | (1 << PHY20_RESET_LEVEL_BIT)), RESET_LEVEL_BASE);
 
-	//step 1: usb controller reset
+	//step 3: usb controller reset
 	usb_reset(reset_addr, USB_RESET_BIT);
 
-	// step 3: enable usb INT internal USB
-	dev_usb_r0.d32	 = usb_aml_regs->usb_r0;
-	dev_usb_r0.b.u2d_ss_scaledown_mode = 0;
-	dev_usb_r0.b.u2d_act			   = 1;
-	usb_aml_regs->usb_r0 = dev_usb_r0.d32;
-
-	// step 4: disable usb phy sleep
-	dev_usb_r4.d32	 = usb_aml_regs->usb_r4;
-	dev_usb_r4.b.p21_SLEEPM0   = 1;
-	usb_aml_regs->usb_r4   = dev_usb_r4.d32;
-
-	// step 5: config phy21 device mode
+	// step 4: config phy20 device mode
 	dev_u2p_r0.d32	 = u2p_aml_regs->u2p_r0;
 	dev_u2p_r0.b.host_device = 0;
 	dev_u2p_r0.b.POR = 0;
 	u2p_aml_regs->u2p_r0  = dev_u2p_r0.d32;
 
 	usb_udelay(10);
-	//step 6: phy21 reset
+	//step 5: phy20 reset
 	usb_reset(reset_addr, PHY20_RESET_LEVEL_BIT);
 
+	/* step 6: pipe clk setting*/
+	writel(readl(CLKCTRL_USB_CLK_CTRL) | 0x101, CLKCTRL_USB_CLK_CTRL);
+	usb_udelay(12);
+	writel((readl(PHY_COMP_BASE + 0X9C) | (1 << 13)), PHY_COMP_BASE + 0X9C);
+	usb_udelay(12);
+
+	// step 7: trim
 	usb_udelay(50);
 	usb_set_calibration_trim(phy_base_addr);
 	usb_udelay(50);
 
-	// step 6: wait for phy ready
+	// step 8: wait for phy ready
 	dev_u2p_r1.d32	= u2p_aml_regs->u2p_r1;
 	cnt = 0;
 	while ((dev_u2p_r1.d32 & 0x00000001) != 1) {
@@ -387,313 +378,11 @@ void usb_device_mode_init(int phy_num)
 		}
 	}
 
-	//set_usb_phy21_pll();
+	/* step 9: pll setting*/
 	set_usb_pll(phy_base_addr);
 	//--------------------------------------------------
 
-	// ------------- usb phy21 initial end ----------
+	// ------------- usb phy20 initial end ----------
 
 	//--------------------------------------------------
-}
-
-int cc_statue, bc_status;
-#define RESETCTRL0_OFFSET	0
-
-/**************************************************************/
-/*			BC config				*/
-/**************************************************************/
-
-static void aml_bc_init(void)
-{
-	u32 val;
-
-	/* set phy device mode */
-	val = readl(PHY_COMP_BASE + CFG_REG0);
-	val &= ~HOST_DEVICE;
-	writel(val, PHY_COMP_BASE + CFG_REG0);
-
-	/* reset bc */
-	val = BC_RESET_BIT;
-	writel(val, RESET_BASE + RESETCTRL0_OFFSET);
-
-	usb_udelay(200000);
-
-	/* enable BC */
-	val = readl(BC_REG_BASE + BC_CTRL);
-	val |= BC_ENABLE;
-	writel(val, BC_REG_BASE + BC_CTRL);
-}
-
-static void aml_bc_deinit(void)
-{
-	u32 val;
-
-	/* disable BC */
-	val = readl(BC_REG_BASE + BC_CTRL);
-	val &= ~BC_ENABLE;
-	writel(val, BC_REG_BASE + BC_CTRL);
-}
-
-int aml_bc_get_port_status(u32 *val)
-{
-	u32 cnt = 0;
-
-	aml_bc_init();
-
-	do {
-		usb_udelay(20);
-		cnt++;
-
-		if (cnt > 10000) {
-			printf("BC port status detect timeout\n");
-			aml_bc_deinit();
-			return -EINVAL;
-		}
-	} while (!(readl(BC_REG_BASE + BC_CTRL) & BC_DETECT_END));
-
-	*val = readl(BC_REG_BASE + BC_DIG_STATUS);
-	aml_bc_deinit();
-	return 0;
-}
-
-static const char * const bc_status_to_str[] = {
-	"default",		/* 0 */
-	"SDP",			/* 1 */
-	"DCP",			/* 2 */
-	"CDP",			/* 3 */
-	"ACA_A",		/* 4 */
-	"ACA_B",		/* 5 */
-	"ACA_C",		/* 6 */
-	"ACA_DOCK",		/* 7 */
-	"ACA GND ERROR",	/* 8 */
-	"analog output error",	/* 9 */
-	"VBUS remove",		/* 10 */
-	"VBUS invalid",		/* 11 */
-	"RESERVED"		/* 12 */
-};
-
-void print_aml_bc_port_status(void)
-{
-	u32 status, cnt = 0, index = 0;
-	static int first_flag = 1;
-
-	if (!first_flag)
-		return;
-
-	first_flag = 0;
-	bc_status = BC_STATUS_DETACH;
-
-	aml_bc_init();
-
-	do {
-		usb_udelay(20);
-		cnt++;
-
-		if (cnt > 10000) {
-			printf("BC port status detect timeout\n");
-			aml_bc_deinit();
-			return;
-		}
-	} while (!(readl(BC_REG_BASE + BC_CTRL) & BC_DETECT_END));
-
-	status = readl(BC_REG_BASE + BC_DIG_STATUS);
-	switch (status & GENMASK(3, 0)) {
-	case 0x0:
-		index = 0;
-		bc_status = BC_STATUS_DETACH;
-		break;
-	case 0x1:
-		index = 1;
-		bc_status = BC_STATUS_SDP;
-		break;
-	case 0x2:
-		index = 2;
-		bc_status = BC_STATUS_DCP;
-		break;
-	case 0x3:
-		index = 3;
-		bc_status = BC_STATUS_CDP;
-		break;
-	case 0x4:
-		index = 4;
-		bc_status = BC_STATUS_OTHER;
-		break;
-	case 0x5:
-		index = 5;
-		bc_status = BC_STATUS_OTHER;
-		break;
-	case 0x6:
-		index = 6;
-		bc_status = BC_STATUS_OTHER;
-		break;
-	case 0x7:
-		index = 7;
-		bc_status = BC_STATUS_OTHER;
-		break;
-	case 0x8:
-		index = 8;
-		bc_status = BC_STATUS_OTHER;
-		break;
-	case 0x9:
-		index = 9;
-		bc_status = BC_STATUS_OTHER;
-		break;
-	case 0xA:
-		index = 10;
-		bc_status = BC_STATUS_DETACH;
-		break;
-	case 0xB:
-		index = 11;
-		bc_status = BC_STATUS_DETACH;
-		break;
-	default:
-		index = 12;
-		bc_status = BC_STATUS_OTHER;
-		break;
-	}
-	printf("BC STATUS is : %s\n", bc_status_to_str[index]);
-	aml_bc_deinit();
-}
-
-/* CC config */
-
-static void aml_cc_ufp_init(void)
-{
-	u32 val;
-
-	/* reset cc */
-	val = CC_RESET_BIT;
-	writel(val, RESET_BASE + RESETCTRL0_OFFSET);
-
-	usb_udelay(800);
-
-	/* set mode */
-	val = readl(CC_REG_BASE + USB_CC_ANA);
-	val &= (~(CC_ANA_CTRL_EN | CC_DFP_EN | CC_RP_SEL0));
-	val |= CC_UFP_EN;
-	writel(val, CC_REG_BASE + USB_CC_ANA);
-
-	/* enable CC */
-	val = readl(CC_REG_BASE + USB_CC_CTRL);
-	val &= ~CC_VBUS_FORCE_EN;
-	val |= CC_TOP_ENABLE;
-	writel(val, CC_REG_BASE + USB_CC_CTRL);
-}
-
-static void aml_cc_ufp_deinit(void)
-{
-	u32 val;
-
-	/* disable CC */
-	val = readl(CC_REG_BASE + USB_CC_CTRL);
-	val &= ~CC_TOP_ENABLE;
-	writel(val, CC_REG_BASE + USB_CC_CTRL);
-}
-
-int aml_cc_get_ufp_status(u32 *val)
-{
-	u32 cnt = 0;
-
-	aml_cc_ufp_init();
-
-	do {
-		usb_udelay(20);
-		cnt++;
-
-		if (cnt > 10000) {
-			*val = readl(CC_REG_BASE + USB_CC_UFP_STATUS);
-			aml_cc_ufp_deinit();
-			return -EINVAL;
-		}
-	} while (!(readl(CC_REG_BASE + USB_CC_INT_STATUS) &
-		 (CC_UFP_CURRENT_INT | CC_UFP_PLUG_IN_INT | CC_UFP_PLUG_OUT_INT)));
-
-	*val = readl(CC_REG_BASE + USB_CC_UFP_STATUS);
-
-	/* clear INT */
-	if ((readl(CC_REG_BASE + USB_CC_INT_STATUS)) & CC_UFP_PLUG_OUT_INT)
-		writel(CC_INT_CLEAN, CC_REG_BASE + USB_CC_INT_CLR);
-
-	aml_cc_ufp_deinit();
-	return 0;
-}
-
-void print_aml_cc_ufp_current_type(void)
-{
-	u32 val, cnt = 0;
-
-	cc_statue = CC_STATUS_DETACH;
-
-	aml_cc_ufp_init();
-
-	do {
-		usb_udelay(20);
-		cnt++;
-
-		if (cnt > 10000)
-			break;
-
-	} while (!(readl(CC_REG_BASE + USB_CC_INT_STATUS) &
-		 (CC_UFP_CURRENT_INT | CC_UFP_PLUG_IN_INT | CC_UFP_PLUG_OUT_INT)));
-
-	val = readl(CC_REG_BASE + USB_CC_UFP_STATUS);
-
-	switch (UFP_CURRENT_TYPE_CHECK(val)) {
-	case 0x0:
-		if (VBUS_OK_P_CHECK(val)) {
-			if (CC1_UFP_DET_P_CHECK(val) == CC2_UFP_DET_P_CHECK(val)) {
-				switch (CC1_UFP_DET_P_CHECK(val)) {
-				case 0x0:
-					cc_statue = CC_STATUS_DETACH;
-					break;
-				case 0x1:
-					cc_statue = CC_STATUS_DEFAULT;
-					break;
-				case 0x3:
-					cc_statue = CC_STATUS_1500MA;
-					break;
-				case 0x7:
-					cc_statue = CC_STATUS_3000MA;
-					break;
-				}
-			} else if ((CC1_UFP_DET_P_CHECK(val) ^ CC2_UFP_DET_P_CHECK(val)) == 0x4) {
-				cc_statue = CC_STATUS_DEFAULT;
-			} else if ((CC1_UFP_DET_P_CHECK(val) ^ CC2_UFP_DET_P_CHECK(val)) == 0x2) {
-				cc_statue = CC_STATUS_1500MA;
-			} else if ((CC1_UFP_DET_P_CHECK(val) ^ CC2_UFP_DET_P_CHECK(val)) == 0x6) {
-				cc_statue = CC_STATUS_3000MA;
-			} else {
-				cc_statue = CC_STATUS_DETACH;
-			}
-		} else {
-			cc_statue = CC_STATUS_DETACH;
-		}
-		break;
-	case 0x8:
-		cc_statue = CC_STATUS_DEFAULT;
-		break;
-	case 0x18:
-		cc_statue = CC_STATUS_1500MA;
-		break;
-	case 0x38:
-		cc_statue = CC_STATUS_3000MA;
-		break;
-	}
-
-	/* clear INT */
-	if ((readl(CC_REG_BASE + USB_CC_INT_STATUS)) & CC_UFP_PLUG_OUT_INT)
-		writel(CC_INT_CLEAN, CC_REG_BASE + USB_CC_INT_CLR);
-
-	if (cc_statue == CC_STATUS_DETACH || cc_statue == CC_STATUS_DEFAULT) {
-		print_aml_bc_port_status();
-
-		if (bc_status == BC_STATUS_SDP)
-			cc_statue = CC_STATUS_TYPEA_SDP;
-		else if (bc_status == BC_STATUS_DCP)
-			cc_statue = CC_STATUS_TYPEA_DCP;
-		else if (bc_status == BC_STATUS_CDP)
-			cc_statue = CC_STATUS_TYPEA_CDP;
-	}
-	printf("cc_statue = %d, cc_reg=0x%x\n", cc_statue, val);
-	aml_cc_ufp_deinit();
 }
