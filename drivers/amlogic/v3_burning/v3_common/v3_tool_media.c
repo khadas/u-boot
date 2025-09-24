@@ -332,11 +332,11 @@ static int _discrete_bootloader_write(u8 *dataBuf, unsigned int off, unsigned in
 			}
 		}
 	}
-
-	ret = _bootloader_write(dataBuf, 0, bl2CopySz, "bl2");
-	if (ret)
-		FBS_EXIT(_ACK, "Fail in program bl2\n");
-
+	if (!CONFIG_IS_ENABLED(DISCRETE_BOOTLOADER_NEW)) {
+		ret = _bootloader_write(dataBuf, 0, bl2CopySz, "bl2");
+		if (ret)
+			FBS_EXIT(_ACK, "Fail in program bl2\n");
+	}
 	return 0;
 }
 
