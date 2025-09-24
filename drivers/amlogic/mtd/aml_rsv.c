@@ -1060,7 +1060,7 @@ static int meson_rsv_add_node(void *blob, int parent_offset, int index,
 	int err = 0, node_offset = 0;
 	char buf[64];
 
-	pr_info("%s : add node%d %s block start %u block cnt %u size %u\n",
+	pr_err("%s : add node%d %s block start %u block cnt %u size %u\n",
 		__func__, index, name, block_start, block_cnt, size);
 add_node:
 	memset(buf, 0, sizeof(buf));

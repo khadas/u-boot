@@ -291,11 +291,6 @@ int do_bootm(struct cmd_tbl *cmdtp, int flag, int argc, char *const argv[])
 	struct bootm_info bmi;
 	int ret;
 
-#if CONFIG_IS_ENABLED(AML_MTD)
-	/* send store param by dtb or env */
-	store_send_param();
-#endif
-
 	/* determine if we have a sub command */
 	argc--; argv++;
 	if (argc > 0) {
@@ -329,6 +324,11 @@ int do_bootm(struct cmd_tbl *cmdtp, int flag, int argc, char *const argv[])
 		bmi.conf_ramdisk = argv[1];
 	if (argc > 2)
 		bmi.conf_fdt = argv[2];
+
+#if CONFIG_IS_ENABLED(AML_MTD)
+	/* send store param by dtb or env */
+	store_send_param(bmi.conf_fdt ? simple_strtoul(bmi.conf_fdt, NULL, 16) : 0);
+#endif
 
 	/* set up argc and argv[] since some OSes use them */
 	bmi.argc = argc;

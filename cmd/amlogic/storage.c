@@ -377,11 +377,11 @@ u64 store_boot_copy_size(const char *name)
 	return store->get_copy_size(name);
 }
 
-int store_send_param(void)
+int store_send_param(u32 mem_dtb)
 {
 	struct storage_t *store = store_get_current();
 
-	return store->param_ops ? store->param_ops() : 0;
+	return store->param_ops ? store->param_ops(mem_dtb) : 0;
 }
 
 static int _store_boot_read(const char *part_name, u8 cpy, size_t size, void *addr)
@@ -1046,23 +1046,6 @@ static int do_store_rsv_ops(cmd_tbl_t *cmdtp,
 	return CMD_RET_USAGE;
 }
 
-static int do_store_param_ops(cmd_tbl_t *cmdtp,
-			    int flag, int argc, char * const argv[])
-{
-	struct storage_t *store = store_get_current();
-
-	if (!store) {
-		pr_info("%s %d please init your storage device first!\n",
-			__func__, __LINE__);
-		return CMD_RET_FAILURE;
-	}
-
-	if (store->param_ops)
-		return store->param_ops();
-
-	return 0;
-}
-
 static cmd_tbl_t cmd_store_sub[] = {
 	U_BOOT_CMD_MKENT(init, 4, 0, do_store_init, "", ""),
 	U_BOOT_CMD_MKENT(device, 4, 0, do_store_device, "", ""),
@@ -1078,7 +1061,6 @@ static cmd_tbl_t cmd_store_sub[] = {
 	U_BOOT_CMD_MKENT(boot_write, 6, 0, do_store_boot_write, "", ""),
 	U_BOOT_CMD_MKENT(boot_erase, 4, 0, do_store_boot_erase, "", ""),
 	U_BOOT_CMD_MKENT(rsv, 6, 0, do_store_rsv_ops, "", ""),
-	U_BOOT_CMD_MKENT(param, 2, 0, do_store_param_ops, "", ""),
 	U_BOOT_CMD_MKENT(boot_copy_enable, 3, 0, do_store_boot_copy_enable, "", ""),
 };
 
@@ -1183,8 +1165,6 @@ U_BOOT_CMD(store, CONFIG_SYS_MAXARGS, 1, do_store,
 	"store rsv protect name on/off\n"
 	"	turn on/off the rsv info protection\n"
 	"	name must't null\n"
-	"store param\n"
-	"	transfer bl2e/x ddrfip devfip size to kernel in such case like sc2\n"
 	"store boot_copy_enable [boot_index]\n"
 	"   check bootloader_x whether enable\n"
 );

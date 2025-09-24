@@ -109,10 +109,6 @@ int do_booti(struct cmd_tbl *cmdtp, int flag, int argc, char *const argv[])
 	int states;
 	int ret;
 
-#if CONFIG_IS_ENABLED(AML_MTD)
-	/* send store param by dtb or env */
-	store_send_param();
-#endif
 	/* Consume 'booti' */
 	argc--; argv++;
 
@@ -127,6 +123,10 @@ int do_booti(struct cmd_tbl *cmdtp, int flag, int argc, char *const argv[])
 	bmi.cmd_name = "booti";
 	/* do not set up argc and argv[] since nothing uses them */
 
+#if CONFIG_IS_ENABLED(AML_MTD)
+	/* send store param by dtb or env */
+	store_send_param(bmi.conf_fdt ? simple_strtoul(bmi.conf_fdt, NULL, 16) : 0);
+#endif
 	if (booti_start(&bmi))
 		return 1;
 

@@ -136,7 +136,7 @@ struct storage_t {
 	int (*erase_rsv)(const char *rsv_name);
 	int (*protect_rsv)(const char *rsv_name,
 			   bool ops);/*true:on false:off*/
-	int (*param_ops)(void);
+	int (*param_ops)(u32 mem_dtb);
 };
 
 struct device_node_t {
@@ -485,6 +485,6 @@ int check_valid_dts(unsigned char *buffer);
 int store_boot_copy_enable(int index);
 
 u8 mtd_store_boot_copy_num(const char *part_name);
-int store_send_param(void);
+int store_send_param(u32 mem_dtb);
 
 #endif/* __STORAGE_H__ */

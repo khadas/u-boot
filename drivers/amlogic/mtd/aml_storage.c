@@ -1286,7 +1286,7 @@ static int nor_rsv_protect(const char *name, bool ops)
 	return 0;
 }
 
-static int mtd_store_get_fdt_node_offset(enum boot_type_e medium_type)
+static int mtd_store_get_fdt_node_offset(enum boot_type_e medium_type, u32 mem)
 {
 	char buf[128];
 	char *fdtaddr = NULL;
@@ -1294,14 +1294,18 @@ static int mtd_store_get_fdt_node_offset(enum boot_type_e medium_type)
 	int node_offset;
 
 	if (!working_fdt) {
-		pr_err("%s: working_fdt is set, fdt add to set working_fdt\n",
+		pr_err("%s: working_fdt is no set, fdt add to set working_fdt\n",
 		       __FILE__);
-		fdtaddr = env_get("dtb_mem_addr");
-		if (!fdtaddr) {
-			pr_err("get dtb_mem_addr NULL\n");
-			return -EBADMSG;
+		if (mem) {
+			mem_dtb = mem;
+		} else {
+			fdtaddr = env_get("dtb_mem_addr");
+			if (!fdtaddr) {
+				pr_err("get dtb_mem_addr NULL\n");
+				return -EBADMSG;
+			}
+			mem_dtb = simple_strtoul(fdtaddr, NULL, 16);
 		}
-		mem_dtb = simple_strtoul(fdtaddr, NULL, 16);
 		sprintf(buf, "fdt addr 0x%x", mem_dtb);
 		pr_err("fdt addr 0x%x\n", mem_dtb);
 		if (run_command(buf, 0)) {
@@ -1324,18 +1328,20 @@ static int mtd_store_get_fdt_node_offset(enum boot_type_e medium_type)
 	return node_offset;
 }
 
-static int mtd_store_param_rsv_partition(void)
+static int mtd_store_param_rsv_partition(u32 mem_dtb)
 {
 	int parent_offset;
-
-	parent_offset = mtd_store_get_fdt_node_offset(store_get_type());
+	printf("mtd_store_param_rsv_partition\n");
+	parent_offset = mtd_store_get_fdt_node_offset(store_get_type(), mem_dtb);
 	if (parent_offset > 0)
 		return meson_rsv_add_dtb(working_fdt, parent_offset);
 
+	pr_err("%s: can not get fdt node for rsv!\n",
+		       __FILE__);
 	return 0;
 }
 
-static int mtd_store_param_bl2_partition(void)
+static int mtd_store_param_bl2_partition(u32 mem)
 {
 	char buf[128];
 	char *fdtaddr = NULL;
@@ -1348,12 +1354,16 @@ static int mtd_store_param_bl2_partition(void)
 	if (!working_fdt) {
 		pr_err("%s: working_fdt not set, fdt add to set working_fdt\n",
 		       __FILE__);
-		fdtaddr = env_get("dtb_mem_addr");
-		if (!fdtaddr) {
-			pr_err("get dtb_mem_addr NULL\n");
-			return -EBADMSG;
+		if (mem) {
+			mem_dtb = mem;
+		} else {
+			fdtaddr = env_get("dtb_mem_addr");
+			if (!fdtaddr) {
+				pr_err("get dtb_mem_addr NULL\n");
+				return -EBADMSG;
+			}
+			mem_dtb = simple_strtoul(fdtaddr, NULL, 16);
 		}
-		mem_dtb = simple_strtoul(fdtaddr, NULL, 16);
 		sprintf(buf, "fdt addr 0x%x", mem_dtb);
 		pr_err("fdt addr 0x%x\n", mem_dtb);
 		if (run_command(buf, 0)) {
@@ -1386,7 +1396,7 @@ static int mtd_store_param_bl2_partition(void)
 	return 0;
 }
 
-static int mtd_store_param_boot_layout(void)
+static int mtd_store_param_boot_layout(u32 mem_dtb)
 {
 	struct mtd_info *mtd = mtd_store_get(0);
 	int node_offset, err = -1;
@@ -1409,7 +1419,7 @@ static int mtd_store_param_boot_layout(void)
 	boot_layout |= ((pages_per_copy & 0x3FF) << 12);
 
 add:
-	node_offset = mtd_store_get_fdt_node_offset(store_get_type());
+	node_offset = mtd_store_get_fdt_node_offset(store_get_type(), mem_dtb);
 	if (node_offset > 0) {
 		err = fdt_setprop_cell(working_fdt, node_offset, "boot_layout",
 				       boot_layout);
@@ -1450,7 +1460,7 @@ static void memsize_format(char *buf, u64 size)
 		sprintf(buf, "%llu", size);
 }
 
-int mtd_store_param_partition(void)
+int mtd_store_param_partition(u32 mem_dtb)
 {
 	struct part_info *temp;
 	int lenvir, i, re, count;
@@ -1461,12 +1471,12 @@ int mtd_store_param_partition(void)
 	i = 0;
 	/* slcnand bl2 pass to kernel still by dtb, other partitions by cmdline */
 	if (medium_type == BOOT_NAND_MTD) {
-		mtd_store_param_bl2_partition();
+		mtd_store_param_bl2_partition(mem_dtb);
 		i = 1;
 	}
 
 	if (strstr(env_get("bootargs"), "mtdparts")) {
-		pr_info("mtdparts already exit in bootargs!\n");
+		pr_err("mtdparts already exit in bootargs!\n");
 		return 0;
 	}
 
@@ -1498,17 +1508,18 @@ int mtd_store_param_partition(void)
 	return run_command(buf, 0);
 }
 
-int mtd_store_param_ops(void)
+int mtd_store_param_ops(u32 mem_dtb)
 {
 	int ret = 0;
 
-	ret = mtd_store_param_partition();
+	pr_err("do mtd store param send!\n");
+	ret = mtd_store_param_partition(mem_dtb);
 	if (ret)
 		goto error;
-	ret = mtd_store_param_rsv_partition();
+	ret = mtd_store_param_rsv_partition(mem_dtb);
 	if (ret)
 		goto error;
-	ret = mtd_store_param_boot_layout();
+	ret = mtd_store_param_boot_layout(mem_dtb);
 
 error:
 	return ret;
