@@ -212,7 +212,7 @@ defined(CONFIG_STORE_COMPATIBLE)
  * 1 : indicates bl2 is fixed size with 512 pages
  * 2 : indicates bl2  is fixed size with 1024 pages
  */
-#define BOARD_CONFIG_BL2_LAYOUT_TYPE		1
+#define BOARD_CONFIG_BL2_LAYOUT_TYPE		2
 /* #define		CONFIG_AML_SD_EMMC 1 */
 #ifdef CONFIG_AML_SD_EMMC
 	#define		CONFIG_GENERIC_MMC 1
