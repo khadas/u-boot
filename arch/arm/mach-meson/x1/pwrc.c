@@ -16,5 +16,4 @@ char *domain_name[] = {
 	"PDID_ETH_P3G2",
 	"PDID_USB",
 	"PDID_EMMC",
-	"PDID_PERIPH",
 };

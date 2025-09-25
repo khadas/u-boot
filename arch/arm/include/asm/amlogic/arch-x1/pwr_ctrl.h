@@ -23,12 +23,11 @@
 #define PDID_ETH_P3G2	    	9
 #define PDID_USB	        10
 #define PDID_EMMC	        11
-#define PDID_PERIPH	        12
 
 #define PDID_ETH                PM_MAX
 #define PM_ETH			PDID_ETH
 
-#define PM_MAX              	13
+#define PM_MAX                 12
 
 unsigned long viu_init_psci_smc(void);
 unsigned long pwr_ctrl_psci_smc(unsigned int power_domain, bool power_control);
