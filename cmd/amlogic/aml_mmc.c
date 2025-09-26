@@ -17,7 +17,9 @@
 #include <amlogic/cpu_id.h>
 #include <amlogic/aml_mmc.h>
 #include <linux/crc32.h>
+#ifndef CONFIG_MTD_UBI
 #include "../drivers/mtd/ubi/crc32.c"
+#endif
 #include <asm/amlogic/arch/timer.h>
 #include <vsprintf.h>
 #include <linux/bug.h>
