@@ -69,7 +69,7 @@ union spicc_cfg_spi {
 		u32		mosi_out_idle:2;
 		u32		ss_trailing_gap:15;
 		u32		ss_leading_gap_high:4;
-		u32		rsv:24;
+		u32		rsv:1;
 	} b;
 };
 
