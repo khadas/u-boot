@@ -485,13 +485,17 @@ static int _discrete_bootloader_read(u8 *dataBuf, unsigned int off, unsigned int
 	int bl2CopySz  = BL2_SIZE/*(int)store_boot_copy_size("bl2")*/;
 	int ret = 0;
 
-	FB_MSG("bl2CopySz 0x%x, binsz 0x%x\n", bl2CopySz, binsz);
-	ret = _bootloader_read(dataBuf, 0, bl2CopySz, "bl2");
-	if (ret)
-		FBS_EXIT(_ACK, "Fail in read bl2\n");
-	if (binsz <= bl2CopySz)
-		return 0;
-	memset(dataBuf + bl2CopySz, 0, bl2CopySz);//clear 2k after bl2_size
+	if (!CONFIG_IS_ENABLED(DISCRETE_BOOTLOADER_NEW)) {
+		FB_MSG("bl2CopySz 0x%x, binsz 0x%x\n", bl2CopySz, binsz);
+		ret = _bootloader_read(dataBuf, 0, bl2CopySz, "bl2");
+		if (ret)
+			FBS_EXIT(_ACK, "Fail in read bl2\n");
+
+		if (binsz <= bl2CopySz)
+			return 0;
+
+		memset(dataBuf + bl2CopySz, 0, bl2CopySz);//clear 2k after bl2_size
+	}
 
 	if (!_blxPayloadInf) {
 		ret = _bootloader_read(dataBuf + bl2CopySz, 0, binsz - bl2CopySz, "tpl");
