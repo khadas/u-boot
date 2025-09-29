@@ -65,7 +65,7 @@
 // "connector1_type=HDMI-A-A\0"
 
 //for common env list, please maintain it in board/amlogic/env/linux.env
-#define CONFIG_EXTRA_ENV_SETTINGS \
+#define CFG_EXTRA_ENV_SETTINGS \
 	"scramble_reg=0xfe02e030\0"\
 	"uart_base=0xfe07a000\0"\
 	"usb_burning=" CONFIG_USB_TOOL_ENTRY "\0"\
@@ -251,6 +251,7 @@ defined(CONFIG_STORE_COMPATIBLE)
 /* osd */
 #define OSD_SCALE_ENABLE
 #define AML_OSD_HIGH_VERSION
+#define AML_T7_DISPLAY
 
 /* USB
  * Enable CONFIG_MUSB_HCD for Host functionalities MSC, keyboard

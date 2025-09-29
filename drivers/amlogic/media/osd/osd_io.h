@@ -338,6 +338,22 @@
 #define VIU_OSD2_DIMM_CTRL                         0x1acf
 #endif
 
+#ifndef VIU_OSD1_MIF_CTRL
+#define VIU_OSD1_MIF_CTRL                          0x1a60
+#endif
+
+#ifndef VIU_OSD2_MIF_CTRL
+#define VIU_OSD2_MIF_CTRL                          0x1a62
+#endif
+
+#ifndef VIU_OSD3_MIF_CTRL
+#define VIU_OSD3_MIF_CTRL                          0x3da2
+#endif
+
+#ifndef VIU_OSD4_MIF_CTRL
+#define VIU_OSD4_MIF_CTRL                          0x3de2
+#endif
+
 #define UBOOT_INFO_FLAG                VIU_OSD1_TCOLOR_AG1
 
 #define REG_OFFSET_VCBUS(reg)           ((reg << 2))

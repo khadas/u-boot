@@ -1500,7 +1500,8 @@ void osd_setting_default_hwc(u32 index, struct pandata_s *disp_data)
 	    osd_get_chip_type() == MESON_CPU_MAJOR_ID_T5W ||
 	    osd_get_chip_type() == MESON_CPU_MAJOR_ID_T5M ||
 	    osd_get_chip_type() == MESON_CPU_MAJOR_ID_T3X ||
-	    osd_get_chip_type() == MESON_CPU_MAJOR_ID_T6D)
+	    osd_get_chip_type() == MESON_CPU_MAJOR_ID_T6D ||
+	    osd_get_chip_type() == MESON_CPU_MAJOR_ID_A9)
 		postbld_src3_sel = 4;
 
 	/* for s5_display, OSDx to din(x+1) */
@@ -3658,6 +3659,12 @@ static void osd4_update_coef(void)
 static void osd_update_color_mode(u32 index)
 {
 	u32 data32 = 0;
+	static const u32 mif_ctrl_reg[] = {
+		VIU_OSD1_MIF_CTRL,
+		VIU_OSD2_MIF_CTRL,
+		VIU_OSD3_MIF_CTRL,
+		VIU_OSD4_MIF_CTRL
+	};
 
 	if (osd_hw.color_info[index]) {
 		data32 = (osd_hw.scan_mode == SCAN_MODE_INTERLACE) ? 2 : 0;
@@ -3680,6 +3687,11 @@ static void osd_update_color_mode(u32 index)
 		/* osd_blk_mode */
 		data32 |=  osd_hw.color_info[index]->hw_blkmode << 8;
 		VSYNCOSD_WR_MPEG_REG(hw_osd_reg_array[index].osd_blk0_cfg_w0, data32);
+		if (osd_get_chip_type() == MESON_CPU_MAJOR_ID_A9) {
+			data32 = (osd_hw.color_info[index]->color_index + 7) / 8;
+			VSYNCOSD_WR_MPEG_REG_BITS(mif_ctrl_reg[index],
+				data32, 9, 4);
+		}
 	}
 	remove_from_update_list(index, OSD_COLOR_MODE);
 }
@@ -4891,7 +4903,8 @@ void osd_init_hw_viux(u32 index)
 
 		if (osd_get_chip_type() == MESON_CPU_MAJOR_ID_T3 ||
 			osd_get_chip_type() == MESON_CPU_MAJOR_ID_T5M ||
-			osd_get_chip_type() == MESON_CPU_MAJOR_ID_T6W)
+			osd_get_chip_type() == MESON_CPU_MAJOR_ID_T6W ||
+			osd_get_chip_type() == MESON_CPU_MAJOR_ID_A9)
 			osd_hw.path_ctrl_independ = 1;
 
 		if (is_vpp1(index)) {
@@ -5008,7 +5021,8 @@ void osd_init_hw_viux(u32 index)
 	osd_hw.rotation_pandata[index].x_start = 0;
 	osd_hw.rotation_pandata[index].y_start = 0;
 
-	if (osd_get_chip_type() == MESON_CPU_MAJOR_ID_T6W)
+	if (osd_get_chip_type() == MESON_CPU_MAJOR_ID_T6W ||
+	    osd_get_chip_type() == MESON_CPU_MAJOR_ID_A9)
 		osd_hw.mif_linear = 1;
 }
 #else
@@ -5301,7 +5315,8 @@ void osd_init_hw(u32 index)
 	if (osd_get_chip_type() == MESON_CPU_MAJOR_ID_T3 ||
 		osd_get_chip_type() == MESON_CPU_MAJOR_ID_T5W ||
 		osd_get_chip_type() == MESON_CPU_MAJOR_ID_T5M ||
-		osd_get_chip_type() == MESON_CPU_MAJOR_ID_T6D)
+		osd_get_chip_type() == MESON_CPU_MAJOR_ID_T6D ||
+		osd_get_chip_type() == MESON_CPU_MAJOR_ID_A9)
 		osd_hw.path_ctrl_independ = 1;
 
 #ifdef AML_S5_DISPLAY
@@ -5510,7 +5525,8 @@ void osd_init_hw(u32 index)
 	else
 		osd_hw.shift_line = 0;
 	if (osd_get_chip_type() == MESON_CPU_MAJOR_ID_T6D ||
-	    osd_get_chip_type() == MESON_CPU_MAJOR_ID_T6W)
+	    osd_get_chip_type() == MESON_CPU_MAJOR_ID_T6W ||
+		osd_get_chip_type() == MESON_CPU_MAJOR_ID_A9)
 		osd_hw.mif_linear = 1;
 
 	return;
