@@ -127,289 +127,99 @@ uint32_t __ddr_parameter_reg_index[] __attribute__ ((section(".ddr_2acs_index"))
 };
 #endif
 
-#define LPDDR4_SKT 1
+//#define LPDDR4_SKT
 #define DDR4_SKT 1
 #define DDR3_SKT 1
 
-#define ENABLE_DDR_WINDOW_FAST_BOOT 1
+//#define ENABLE_DDR_WINDOW_FAST_BOOT 1
 
 //#define LPDDR4_USE_2LAYER_BOARD 1
 //default 1RANK 16BIT X2 DDR4
 //#define USE_2RANK_16BIT_X2_DDR4 1 //use ap222 board
 //#define ENABLE_8BIT_DDR4_CS0_CS1_SAME_PHASE 1 //t233
-#define ENABLE_8BIT_DDR3 1
+//#define ENABLE_8BIT_DDR3 1
 
 ddr_set_ps0_only_t __ddr_setting[] __attribute__ ((section(".ddr_param"))) = {
-#if 0//LPDDR4_SKT
-#define  CACLU_CLK_LP4   1584 //1792//600 //1200 //(1900)// (1440)//(1008)
-//ddr_set_ps0_only_t __attribute__ ((aligned(8))) ddr_set_t_default_lp4 = {
-	{
-		.cfg_board_common_setting.timming_magic = 0,
-		.cfg_board_common_setting.timming_max_valid_configs = 1,
-		.cfg_board_common_setting.timming_struct_version = 0x2384,
-		.cfg_board_common_setting.timming_struct_org_size =
-			sizeof(ddr_set_ps0_only_t),
-		.cfg_board_common_setting.timming_struct_real_size = 0,
-#if ENABLE_DDR_WINDOW_FAST_BOOT
-		.cfg_board_common_setting.fast_boot = {
-			0x1, 0, 0, 0xc6
-		},
-#else
-		.cfg_board_common_setting.fast_boot = {
-			0x0, 0, 0, 0
-		},
-#endif
-		.cfg_board_common_setting.ddr_func = DDR_FUNC_CONFIG_DFE_FUNCTION |
-		DDR_FUNC_CONFIG_DISABLE_DDR_DVFS_FUNCTION,
-		//DDR_FUNC_CONFIG_ENABLE_PZQ_DET_DRAM_TYPE_RETURN,
-		.cfg_board_common_setting.board_id = CONFIG_BOARD_ID_MASK,
-		.cfg_board_common_setting.DramType = CONFIG_DDR_TYPE_LPDDR4,
-		.cfg_board_common_setting.enable_lpddr4x_mode = 0,
-		//0  force lp4x   1 force lp4
-		//2 auto 4x use nn 4 use pn drivere
-		//3 auto + force 4 4x both use nn driver
-		.cfg_board_common_setting.dram_rank_config = CONFIG_DDR0_32BIT_RANK0_CH0,
-		//.cfg_board_common_setting.dram_ch0_size_MB =
-		//	(DRAM_SIZE_ID_256MBX2 << CONFIG_CS0_BYTE_01_SIZE_256_ID_OFFSET) +
-		//	(DRAM_SIZE_ID_256MBX2 << CONFIG_CS0_BYTE_23_SIZE_256_ID_OFFSET) +
-		//	(DRAM_SIZE_ID_256MBX0 << CONFIG_CS1_BYTE_01_SIZE_256_ID_OFFSET) +
-		//	(DRAM_SIZE_ID_256MBX0 << CONFIG_CS1_BYTE_23_SIZE_256_ID_OFFSET),
-		//.cfg_board_common_setting.dram_ch1_size_MB =
-		//	(DRAM_SIZE_ID_256MBX2 << CONFIG_CS0_BYTE_01_SIZE_256_ID_OFFSET) +
-		//	(DRAM_SIZE_ID_256MBX2 << CONFIG_CS0_BYTE_23_SIZE_256_ID_OFFSET) +
-		//	(DRAM_SIZE_ID_256MBX0 << CONFIG_CS1_BYTE_01_SIZE_256_ID_OFFSET) +
-		//	(DRAM_SIZE_ID_256MBX0 << CONFIG_CS1_BYTE_23_SIZE_256_ID_OFFSET),
-		.cfg_board_common_setting.dram_ch0_size_MB = 0xffff,
-		.cfg_board_common_setting.DisabledDbyte[0] = 0x00,
-		//bit 0 -3 ch0 cs0 ,bit 4-7 ch0 cs1,
-		.cfg_board_common_setting.DisabledDbyte[1] = 0xf0,
-		//bit 0 -3 ch1 cs0 ,bit 4-7 ch1
-		.cfg_board_common_setting.dram_x4x8x16_mode = CONFIG_DRAM_MODE_X16,
-		.cfg_board_common_setting.Is2Ttiming = CONFIG_USE_DDR_2T_MODE,
-		.cfg_board_common_setting.log_level = 0xff,
-		//.cfg_board_common_setting.log_level = 4,
-		//4,//LOG_LEVEL_BASIC,
-		.cfg_board_common_setting.dbi_enable = 0,
-		.cfg_board_common_setting.org_tdqs2dq = 0,
-		.cfg_board_common_setting.reserve1_test = {
-			0
-		},
-		.cfg_board_common_setting.ddr_vddee_setting = {
-			0
-		},
-		.cfg_board_SI_setting_ps.DRAMFreq = CACLU_CLK_LP4,
-		.cfg_board_SI_setting_ps.training_SequenceCtrl = 0,
-		.cfg_board_SI_setting_ps.dfi_odt_config = DDR_DRAM_ODT_W_CS0_ODT0,
-		.cfg_board_SI_setting_ps.clk_drv_ohm = 40,
-		.cfg_board_SI_setting_ps.cs_drv_ohm = 40,
-		.cfg_board_SI_setting_ps.ac_drv_ohm = 40,
-		.cfg_board_SI_setting_ps.soc_data_drv_ohm_p = 34,
-		.cfg_board_SI_setting_ps.soc_data_drv_ohm_n = 34,
-		.cfg_board_SI_setting_ps.soc_data_odt_ohm_p = 0,
-		.cfg_board_SI_setting_ps.soc_data_odt_ohm_n = 80, //60,
-		.cfg_board_SI_setting_ps.dram_data_drv_ohm = 40,
-		.cfg_board_SI_setting_ps.dram_data_odt_ohm = 48,
-		.cfg_board_SI_setting_ps.dram_data_wr_odt_ohm = 0,
-		.cfg_board_SI_setting_ps.dram_ac_odt_ohm = 120,//240,//120,
-#ifdef LPDDR4_USE_2LAYER_BOARD
-		.cfg_board_SI_setting_ps.soc_data_odt_ohm_n = 120,
-#endif
-		.cfg_board_SI_setting_ps.dram_drv_pull_up_cal_ohm =
-			DDR_DRAM_LPDDR4_ODT_40_OHM,
-		.cfg_board_SI_setting_ps.lpddr4_dram_vout_range =
-			1,//DDR_DRAM_LPDDR4_OUTPUT_1_3_VDDQ,
-		.cfg_board_SI_setting_ps.vref_ac_permil = 375,//420,
-		.cfg_board_SI_setting_ps.vref_soc_data_permil = 0,
-		.cfg_board_SI_setting_ps.vref_dram_data_permil = 0,
-		.cfg_board_SI_setting_ps.max_core_timmming_frequency = 0,
-
-		.cfg_board_common_setting.ddr_rfc_type = 0, // 13,
-		.cfg_board_common_setting.pll_ssc_mode = 0x00000000,    // 0,0x00000044
-		.cfg_board_common_setting.ac_pinmux = {
-			6,	2,	0,	3,	4,	5,	0,	1,	0,
-			0,	7,	8,	9,	28,	29,
-			15,	0,	13,	0,	17,	16,	11,	0,	10,
-			12,	14,	18,	19,	26,	27,
-		},
-
-		//.cfg_ddr_training_delay_ps.rx_offset[0] = (1 << 7) | 0x10,
-		//.cfg_ddr_training_delay_ps.tx_offset[0] = (1 << 7) | 0x8,
-		.cfg_ddr_training_delay_ps.dac_offset[0] = (1 << 7) | 0x4,
-		.cfg_ddr_training_delay_ps.dac_offset[1] = (0 << 7) | 0x4,
-		.cfg_ddr_training_delay_ps.reserve_para[0] = (1 << 7) | 0xb,     //write dqs
-		.cfg_ddr_training_delay_ps.reserve_para[1] = (1 << 7) | 0x4,     //write dqs
-		.cfg_ddr_training_delay_ps.reserve_para[2] = (1 << 7) | 0x6,     //write dqs
-		.cfg_ddr_training_delay_ps.reserve_para[3] = (1 << 7) | 0xb,     //write dqs
-		.cfg_ddr_training_delay_ps.reserve_para[4] = (1 << 7) | 0xd,     //write dqs
-		.cfg_ddr_training_delay_ps.reserve_para[5] = (1 << 7) | 0x8,     //write dqs
-		.cfg_ddr_training_delay_ps.reserve_para[6] = (1 << 7) | 0x7,     //write dqs
-		.cfg_ddr_training_delay_ps.reserve_para[7] = (1 << 7) | 0xd,     //write dqs
-		.cfg_ddr_training_delay_ps.reserve_para[8 + 0] = (1 << 7) | 0x10,//read dqs
-		.cfg_ddr_training_delay_ps.reserve_para[8 + 1] = (1 << 7) | 0x12,//read dqs
-		.cfg_ddr_training_delay_ps.reserve_para[8 + 2] = (1 << 7) | 0x15,//read dqs
-		.cfg_ddr_training_delay_ps.reserve_para[8 + 3] = (1 << 7) | 0x14,//read dqs
-		.cfg_ddr_training_delay_ps.reserve_para[8 + 4] = (1 << 7) | 0x10,//read dqs
-		.cfg_ddr_training_delay_ps.reserve_para[8 + 5] = (1 << 7) | 0x12,//read dqs
-		.cfg_ddr_training_delay_ps.reserve_para[8 + 6] = (1 << 7) | 0x14,//read dqs
-		.cfg_ddr_training_delay_ps.reserve_para[8 + 7] = (1 << 7) | 0x15,//read dqs
-		.cfg_ddr_training_delay_ps.ac_trace_delay[0] = 256,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[1] = 256,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[2] = 256,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[3] = 256,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[4] = 256,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[5] = 256,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[6] = 256,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[7] = 256,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[8] = 256,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[9] = 256,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[10] = 256,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[11] = 256,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[12] = 256,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[13] = 256,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[14] = 256,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[15] = 256,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[16] = 256,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[17] = 256,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[18] = 256,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[19] = 256,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[20] = 256,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[21] = 256,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[22] = 256,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[23] = 256,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[24] = 256,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[25] = 256,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[26] = 256,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[27] = 256,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[28] = 256,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[29] = 256,
-
-		.cfg_ddr_training_delay_ps.ac_trace_delay[24] = 190,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[25] = 206,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[0] = 256 + 40,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[1] = 256 + 20,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[7] = 256 + 30,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[9] = 256 + 50,
-
-		.cfg_ddr_training_delay_ps.write_dqs_delay[0] = 128,
-		.cfg_ddr_training_delay_ps.write_dqs_delay[1] = 128,
-		.cfg_ddr_training_delay_ps.write_dqs_delay[2] = 128,
-		.cfg_ddr_training_delay_ps.write_dqs_delay[3] = 128,
-		.cfg_ddr_training_delay_ps.write_dqs_delay[4] = 128,
-		.cfg_ddr_training_delay_ps.write_dqs_delay[5] = 128,
-		.cfg_ddr_training_delay_ps.write_dqs_delay[6] = 128,
-		.cfg_ddr_training_delay_ps.write_dqs_delay[7] = 128,
-
-		.cfg_ddr_training_delay_ps.read_dqs_delay[0] = 128 - 32,
-		.cfg_ddr_training_delay_ps.read_dqs_delay[1] = 128 - 32,
-		.cfg_ddr_training_delay_ps.read_dqs_delay[2] = 128 - 32,
-		.cfg_ddr_training_delay_ps.read_dqs_delay[3] = 128 - 32,
-		.cfg_ddr_training_delay_ps.read_dqs_delay[4] = 128 - 32,
-		.cfg_ddr_training_delay_ps.read_dqs_delay[5] = 128 - 32,
-		.cfg_ddr_training_delay_ps.read_dqs_delay[6] = 128 - 32,
-		.cfg_ddr_training_delay_ps.read_dqs_delay[7] = 128 - 32,
-
-		.cfg_ddr_training_delay_ps.soc_bit_vref0[0] = 0x0000000,
-		.cfg_ddr_training_delay_ps.dram_vref[0] = 0x00000000,
-
-	},
-//};
-#endif
-
 #if DDR4_SKT
-//s7 signoff with 3200MBPS
-#if defined USE_2RANK_16BIT_X2_DDR4 || defined ENABLE_8BIT_DDR4_CS0_CS1_SAME_PHASE
-//USE_2RANK_16BIT_DDR4 use ap222 board
-//#define ENABLE_8BIT_DDR4_CS0_CS1_SAME_PHASE 1 //t233
-#define  CACLU_CLK_D4   1320// 600
-#else
-#define  CACLU_CLK_D4   1584
-#endif
-//ddr_set_ps0_only_t __attribute__ ((aligned(8))) ddr_set_t_default_ddr4 = {
+#define  CACLU_CLK_D4   1320
 	{
 		.cfg_board_common_setting.timming_magic = 0,
 		.cfg_board_common_setting.timming_max_valid_configs = 1,
-		.cfg_board_common_setting.timming_struct_version = 0,
+			//sizeof(ddr_set_t_default) / sizeof(ddr_set_ps0_only_t),
+		.cfg_board_common_setting.timming_struct_version = 9608,
 		.cfg_board_common_setting.timming_struct_org_size =
 			sizeof(ddr_set_ps0_only_t),
 		.cfg_board_common_setting.timming_struct_real_size = 0,
-#if ENABLE_DDR_WINDOW_FAST_BOOT
-		.cfg_board_common_setting.fast_boot = {
-			0x1, 0, 0x00, 0xc6
-			//fast_boot[0]  enable
-			//fast_boot[1]  margin bit 0-3 read 4-7 write
-			//fast_boot[2]  offset bit 0-3 read 4-7 write
-			//fast_boot[3]  test index
-		},
-#else
 		.cfg_board_common_setting.fast_boot = {
 			0, 0, 0, 0
 		},
-#endif
-		.cfg_board_common_setting.ddr_func = DDR_FUNC_CONFIG_DFE_FUNCTION |
-		DDR_FUNC_CONFIG_DISABLE_DDR_DVFS_FUNCTION,
-		//DDR_FUNC_CONFIG_ENABLE_PZQ_DET_DRAM_TYPE_RETURN,
+		.cfg_board_common_setting.ddr_func = DDR_FUNC_CONFIG_AUTO_DET_DQ_PINMUX_FUNCTION,
 		.cfg_board_common_setting.board_id = CONFIG_BOARD_ID_MASK,
 		.cfg_board_common_setting.DramType = CONFIG_DDR_TYPE_DDR4,
 		.cfg_board_common_setting.enable_lpddr4x_mode = 0,
 		.cfg_board_common_setting.dram_rank_config =
 		//CONFIG_DDR0_16BIT_CH0,
 		CONFIG_DDR0_32BIT_RANK0_CH0,
-		//.cfg_board_common_setting.dram_ch0_size_MB =
-		//	(DRAM_SIZE_ID_256MBX4 << CONFIG_CS0_BYTE_01_SIZE_256_ID_OFFSET) +
-		//	(DRAM_SIZE_ID_256MBX4 << CONFIG_CS0_BYTE_23_SIZE_256_ID_OFFSET) +
-		//	(DRAM_SIZE_ID_256MBX0 << CONFIG_CS1_BYTE_01_SIZE_256_ID_OFFSET) +
-		//	(DRAM_SIZE_ID_256MBX0 << CONFIG_CS1_BYTE_23_SIZE_256_ID_OFFSET),
-		//.cfg_board_common_setting.dram_ch1_size_MB =
-		//	(DRAM_SIZE_ID_256MBX0 << CONFIG_CS0_BYTE_01_SIZE_256_ID_OFFSET) +
-		//	(DRAM_SIZE_ID_256MBX0 << CONFIG_CS0_BYTE_23_SIZE_256_ID_OFFSET) +
-		//	(DRAM_SIZE_ID_256MBX0 << CONFIG_CS1_BYTE_01_SIZE_256_ID_OFFSET) +
-		//	(DRAM_SIZE_ID_256MBX0 << CONFIG_CS1_BYTE_23_SIZE_256_ID_OFFSET),
-		.cfg_board_common_setting.dram_ch0_size_MB = 0xffff,
-		.cfg_board_common_setting.DisabledDbyte[0] = 0x00,
+		//.cfg_board_common_setting.dram_cs0_base_add = 0,
+		//.cfg_board_common_setting.dram_cs1_base_add = 0,
+		.cfg_board_common_setting.dram_ch0_size_MB =
+			(DRAM_SIZE_ID_256MBX4 << CONFIG_CS0_BYTE_01_SIZE_256_ID_OFFSET) +
+			(DRAM_SIZE_ID_256MBX0 << CONFIG_CS0_BYTE_23_SIZE_256_ID_OFFSET) +
+			(DRAM_SIZE_ID_256MBX0 << CONFIG_CS1_BYTE_01_SIZE_256_ID_OFFSET) +
+			(DRAM_SIZE_ID_256MBX0 << CONFIG_CS1_BYTE_23_SIZE_256_ID_OFFSET),
+		.cfg_board_common_setting.dram_ch1_size_MB =
+			(DRAM_SIZE_ID_256MBX0 << CONFIG_CS0_BYTE_01_SIZE_256_ID_OFFSET) +
+			(DRAM_SIZE_ID_256MBX0 << CONFIG_CS0_BYTE_23_SIZE_256_ID_OFFSET) +
+			(DRAM_SIZE_ID_256MBX0 << CONFIG_CS1_BYTE_01_SIZE_256_ID_OFFSET) +
+			(DRAM_SIZE_ID_256MBX0 << CONFIG_CS1_BYTE_23_SIZE_256_ID_OFFSET),
+		.cfg_board_common_setting.DisabledDbyte[0] = 0xfc,
 		//bit 0 -3 ch0 cs0 ,bit 4-7 ch0 cs1,
-		//.cfg_board_common_setting.DisabledDbyte[1] = 0xfc,
+		.cfg_board_common_setting.DisabledDbyte[1] = 0xfc,
 		//bit 0 -3 ch1 cs0 ,bit 4-7 ch1
-		.cfg_board_common_setting.dram_x4x8x16_mode = CONFIG_DRAM_MODE_FORCE_DISABLE_X8,
-		//.cfg_board_common_setting.dram_x4x8x16_mode = CONFIG_DRAM_MODE_FORCE_ENABLE_X8,
+		.cfg_board_common_setting.dram_x4x8x16_mode = CONFIG_DRAM_MODE_X16,
 		.cfg_board_common_setting.Is2Ttiming = CONFIG_USE_DDR_2T_MODE,
 		.cfg_board_common_setting.log_level = 0xff,
-		//.cfg_board_common_setting.log_level = 4,
+		.cfg_board_common_setting.log_level = 4,
 		//4,//LOG_LEVEL_BASIC,
+		.cfg_board_common_setting.dbi_enable = DDR_WRITE_READ_DBI_DISABLE,
+		.cfg_board_common_setting.pll_ssc_mode =
+			(1 << 20) | (1 << 8) | (2 << 4) | 0,
+		//center_ssc_1000ppm,//SSC_DISABLE,(1 << 20) | (0 << 8) | (2 << 4) | 0,
+		.cfg_board_common_setting.org_tdqs2dq = 0,
+		.cfg_board_common_setting.reserve1_test = {
+			0
+		},
+		.cfg_board_common_setting.ddr_dmc_remap = {
+			[0] = (4 | 5 << 5 | 7 << 10 | 8 << 15 | 9 << 20 | 10 << 25),
+			[1] = (11 | 0 << 5 | 0 << 10 | 14 << 15 | 15 << 20 | 16 << 25),
+			[2] = (17 | (18 << 5) | (19 << 10) | (20 << 15) | (21 << 20) | (22 << 25)),
+			[3] = (23 | 24 << 5 | 25 << 10 | 26 << 15 | 27 << 20 | 28 << 25),
+			[4] = (29 | 12 << 5 | 13 << 10 | 6 << 15 | 31 << 20 | 30 << 25),
+		},
+
+		.cfg_board_common_setting.ddr_dqs_swap = 0,
+
+		.cfg_board_common_setting.ddr_vddee_setting = {
+			0
+		},
 		.cfg_board_SI_setting_ps.DRAMFreq = CACLU_CLK_D4,
 		.cfg_board_SI_setting_ps.training_SequenceCtrl = 0,
 		.cfg_board_SI_setting_ps.dfi_odt_config = DDR_DRAM_ODT_W_CS0_ODT0,
 		.cfg_board_SI_setting_ps.dfi_odt_config = DDR_DRAM_ODT_DDR4_PARK_ENABLE,
 		.cfg_board_SI_setting_ps.vref_ac_permil = 0,
 		.cfg_board_SI_setting_ps.vref_soc_data_permil = 0,
-		.cfg_board_SI_setting_ps.vref_dram_data_permil = 0,//800,
+		.cfg_board_SI_setting_ps.vref_dram_data_permil = 0,
 		.cfg_board_SI_setting_ps.max_core_timmming_frequency = 0,
 		.cfg_board_common_setting.dbi_enable = 0x00000000,
-		.cfg_board_common_setting.ddr_rfc_type = 0,
+		.cfg_board_common_setting.ddr_rfc_type = DDR_RFC_TYPE_DDR4_2Gbx4,
 		.cfg_board_common_setting.pll_ssc_mode = 0x00000000,
-#if ENABLE_8BIT_DDR4_CS0_CS1_SAME_PHASE
-		//.cfg_board_common_setting.dram_x4x8x16_mode = CONFIG_DRAM_MODE_FORCE_DISABLE_X8,
-		.cfg_board_common_setting.dram_x4x8x16_mode = CONFIG_DRAM_MODE_FORCE_ENABLE_X8,
-		.cfg_board_SI_setting_ps.clk_drv_ohm = 34,
-		.cfg_board_SI_setting_ps.cs_drv_ohm = 34,
-		.cfg_board_SI_setting_ps.ac_drv_ohm = 34,
-		.cfg_board_SI_setting_ps.soc_data_drv_ohm_p = 34,
-		.cfg_board_SI_setting_ps.soc_data_drv_ohm_n = 34,
-		.cfg_board_SI_setting_ps.soc_data_odt_ohm_p = 60,
-		.cfg_board_SI_setting_ps.soc_data_odt_ohm_n = 0,
-		.cfg_board_SI_setting_ps.dram_data_drv_ohm = 34,
-		.cfg_board_SI_setting_ps.dram_data_odt_ohm = 60,
-		.cfg_board_SI_setting_ps.dram_data_wr_odt_ohm = 0,
-		.cfg_board_SI_setting_ps.dram_ac_odt_ohm = 120,
-		.cfg_board_SI_setting_ps.dram_drv_pull_up_cal_ohm =
-			DDR_DRAM_LPDDR4_ODT_40_OHM,
-		.cfg_board_SI_setting_ps.lpddr4_dram_vout_range =
-			DDR_DRAM_LPDDR4_OUTPUT_1_3_VDDQ,
-		.cfg_board_common_setting.ac_pinmux = {
-		11,	6,	4,	3,	5,	7,	0,	22,	19,	26,
-		22,	27,	18,	14,	17,	13,	16,	1,	10,	8,	21,
-		2,	9,	12,	20,	15,	24,	25,	28,	29,
-		},
-#else //16BITx2_DDR4 first 1rank DDR4
+//.cfg_board_common_setting.max_core_timmming_frequency=0x00000e10,// 3600,0x0000006a
+
+//.cfg_board_common_setting.lpddr4_x8_mode=0x00000000,// 0,0x00000087
+//.cfg_board_common_setting.tdqs2dq=0x00000000,// 0,0x0000008a
+//.cfg_board_common_setting.dfe_offset_value=0x00000000,// 0,0x0000008e
+//.cfg_board_common_setting.training_offset=0x00000000,// 0,0x0000008f
+
 		.cfg_board_SI_setting_ps.clk_drv_ohm = 40,
 		.cfg_board_SI_setting_ps.cs_drv_ohm = 40,
 		.cfg_board_SI_setting_ps.ac_drv_ohm = 40,
@@ -419,35 +229,21 @@ ddr_set_ps0_only_t __ddr_setting[] __attribute__ ((section(".ddr_param"))) = {
 		.cfg_board_SI_setting_ps.soc_data_odt_ohm_n = 0,
 		.cfg_board_SI_setting_ps.dram_data_drv_ohm = 34,
 		.cfg_board_SI_setting_ps.dram_data_odt_ohm = 60,
-#ifdef USE_2RANK_16BIT_X2_DDR4
-		.cfg_board_common_setting.dram_x4x8x16_mode = CONFIG_DRAM_MODE_FORCE_DISABLE_X8,
-		//.cfg_board_common_setting.dram_x4x8x16_mode = CONFIG_DRAM_MODE_FORCE_ENABLE_X8,
-		.cfg_board_SI_setting_ps.vref_soc_data_permil = 820,
-		.cfg_board_SI_setting_ps.vref_dram_data_permil = 820,//800,
-		.cfg_board_SI_setting_ps.clk_drv_ohm = 34,
-		.cfg_board_SI_setting_ps.cs_drv_ohm = 40,
-		.cfg_board_SI_setting_ps.ac_drv_ohm = 40,
-		.cfg_board_SI_setting_ps.soc_data_drv_ohm_p = 48,
-		.cfg_board_SI_setting_ps.soc_data_drv_ohm_n = 48,
-		.cfg_board_SI_setting_ps.soc_data_odt_ohm_p = 48,
-		.cfg_board_SI_setting_ps.soc_data_odt_ohm_n = 0,
-		.cfg_board_SI_setting_ps.dram_data_drv_ohm = 48,
-		.cfg_board_SI_setting_ps.dram_data_odt_ohm = 48,
-#endif
 		.cfg_board_SI_setting_ps.dram_data_wr_odt_ohm = 0,
 		.cfg_board_SI_setting_ps.dram_ac_odt_ohm = 120,
 		.cfg_board_SI_setting_ps.dram_drv_pull_up_cal_ohm =
 			DDR_DRAM_LPDDR4_ODT_40_OHM,
 		.cfg_board_SI_setting_ps.lpddr4_dram_vout_range =
 			DDR_DRAM_LPDDR4_OUTPUT_1_3_VDDQ,
+
 		.cfg_board_common_setting.ac_pinmux = {
-		11,	6,	4,	3,	5,	7,	0,	22,	19,	26,
-		23,	27,	18,	14,	17,	13,	16,	1,	10,	8,	21,
-		2,	9,	12,	20,	15,	24,	25,	28,	29,
-		},
-#endif
-		//.cfg_ddr_training_delay_ps.tx_offset[0] = (0 << 7) | 0x0,
-		//.cfg_ddr_training_delay_ps.rx_offset[0] = (0 << 7) | 0x0,
+			9, 5, 27, 11, 17, 8, 14, 4, 26, 6,
+			21, 0, 1, 2, 13, 20, 22, 7, 18, 19, 23,
+			12, 3, 10, 15, 16, 24, 25, 28, 29,
+		},//for X1 ddr4 pinmux;
+
+		.cfg_ddr_training_delay_ps.tx_offset[0] = (0 << 7) | 0x0,
+		.cfg_ddr_training_delay_ps.rx_offset[0] = (0 << 7) | 0x0,
 		.cfg_ddr_training_delay_ps.reserve_para[0] = (1 << 7) | 0x8,     //write dqs
 		.cfg_ddr_training_delay_ps.reserve_para[1] = (1 << 7) | 0x8,     //write dqs
 		.cfg_ddr_training_delay_ps.reserve_para[2] = (1 << 7) | 0x8,     //write dqs
@@ -456,19 +252,16 @@ ddr_set_ps0_only_t __ddr_setting[] __attribute__ ((section(".ddr_param"))) = {
 		.cfg_ddr_training_delay_ps.reserve_para[5] = (1 << 7) | 0x8,     //write dqs
 		.cfg_ddr_training_delay_ps.reserve_para[6] = (1 << 7) | 0x8,     //write dqs
 		.cfg_ddr_training_delay_ps.reserve_para[7] = (1 << 7) | 0x8,     //write dqs
-		.cfg_ddr_training_delay_ps.reserve_para[8 + 0] = (1 << 7) | 0x10,//read dqs
-		.cfg_ddr_training_delay_ps.reserve_para[8 + 1] = (1 << 7) | 0x10,//read dqs
+		.cfg_ddr_training_delay_ps.reserve_para[8 + 0] = (1 << 7) | 0x9,//read dqs
+		.cfg_ddr_training_delay_ps.reserve_para[8 + 1] = (1 << 7) | 0x9,//read dqs
 		.cfg_ddr_training_delay_ps.reserve_para[8 + 2] = (1 << 7) | 0x10,//read dqs
 		.cfg_ddr_training_delay_ps.reserve_para[8 + 3] = (1 << 7) | 0x10,//read dqs
 		.cfg_ddr_training_delay_ps.reserve_para[8 + 4] = (1 << 7) | 0x10,//read dqs
 		.cfg_ddr_training_delay_ps.reserve_para[8 + 5] = (1 << 7) | 0x10,//read dqs
 		.cfg_ddr_training_delay_ps.reserve_para[8 + 6] = (1 << 7) | 0x10,//read dqs
 		.cfg_ddr_training_delay_ps.reserve_para[8 + 7] = (1 << 7) | 0x10,//read dqs
-		//.cfg_ddr_training_delay_ps.dac_offset[0] = (1 << 7) | 0x3,
-		//.cfg_ddr_training_delay_ps.dac_offset[1] = (0 << 7) | 0xa,
 
 		#define  AC_OFFSET  (128)
-		#define WL0  (-128)
 		.cfg_ddr_training_delay_ps.ac_trace_delay[0] = 256 + AC_OFFSET,
 		.cfg_ddr_training_delay_ps.ac_trace_delay[1] = 256 + AC_OFFSET,
 		.cfg_ddr_training_delay_ps.ac_trace_delay[2] = 256 + AC_OFFSET,
@@ -501,102 +294,84 @@ ddr_set_ps0_only_t __ddr_setting[] __attribute__ ((section(".ddr_param"))) = {
 		.cfg_ddr_training_delay_ps.ac_trace_delay[28] = 256 + AC_OFFSET,
 		.cfg_ddr_training_delay_ps.ac_trace_delay[29] = 256 + AC_OFFSET,
 
-		.cfg_ddr_training_delay_ps.ac_trace_delay[10] = 128 + AC_OFFSET,     // cs
-		.cfg_ddr_training_delay_ps.ac_trace_delay[11] = 168 + AC_OFFSET,    // cs + 40
+		.cfg_ddr_training_delay_ps.ac_trace_delay[16] = 128 + AC_OFFSET + 90,     // cs
 		.cfg_ddr_training_delay_ps.ac_trace_delay[28] = 128 + AC_OFFSET,  //ck
 		.cfg_ddr_training_delay_ps.ac_trace_delay[29] = 128 + AC_OFFSET,  //ck
 		.cfg_ddr_training_delay_ps.ac_trace_delay[27] = 128 + AC_OFFSET,    //cke
 		.cfg_ddr_training_delay_ps.ac_trace_delay[26] = 128 + AC_OFFSET,    //cke
-		.cfg_ddr_training_delay_ps.ac_trace_delay[12] = 128 + AC_OFFSET,      //odt0
-		.cfg_ddr_training_delay_ps.ac_trace_delay[19] = 128 + AC_OFFSET,      //odt1
+		.cfg_ddr_training_delay_ps.ac_trace_delay[8] = 128 + AC_OFFSET,      //odt0
 
-		.cfg_ddr_training_delay_ps.ac_trace_delay[7] = 128 - 45 + AC_OFFSET, // cs
-		.cfg_ddr_training_delay_ps.ac_trace_delay[10] = 128 + AC_OFFSET,      // cs
-		.cfg_ddr_training_delay_ps.ac_trace_delay[28] = 128 + AC_OFFSET,    //ck
-		.cfg_ddr_training_delay_ps.ac_trace_delay[29] = 128 + AC_OFFSET,    //ck
-		.cfg_ddr_training_delay_ps.ac_trace_delay[27] = 128 + AC_OFFSET,     //cke
-		.cfg_ddr_training_delay_ps.ac_trace_delay[26] = 128 + AC_OFFSET,     //cke
-		.cfg_ddr_training_delay_ps.ac_trace_delay[9] = 128 + AC_OFFSET,        //odt0
-		.cfg_ddr_training_delay_ps.ac_trace_delay[11] = 128 + AC_OFFSET,       //odt1
-#if ENABLE_8BIT_DDR4_CS0_CS1_SAME_PHASE
-		.cfg_ddr_training_delay_ps.ac_trace_delay[0] = 256 -100 + AC_OFFSET,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[1] = 256 -80 + AC_OFFSET,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[2] = 256 -60 + AC_OFFSET,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[3] = 256 -60 + AC_OFFSET,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[4] = 256 -130 + AC_OFFSET,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[5] = 256 -60 + AC_OFFSET,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[6] = 256 -20 + AC_OFFSET,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[7] = 128 - 20 + AC_OFFSET,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[8] = 256 -60 + AC_OFFSET,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[12] = 256 -60 + AC_OFFSET,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[13] = 256 -100 + AC_OFFSET,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[14] = 256 -80 + AC_OFFSET,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[15] = 256 -40 + AC_OFFSET,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[16] = 256 -20 + AC_OFFSET,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[17] = 256 -60 + AC_OFFSET,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[19] = 256 -100 + AC_OFFSET,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[20] = 256 -50 + AC_OFFSET,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[21] = 256 -50 + AC_OFFSET,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[22] = 256 -50 + AC_OFFSET,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[23] = 256 -50 + AC_OFFSET,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[24] = 256 -50 + AC_OFFSET,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[25] = 256 -50 + AC_OFFSET,
+		.cfg_ddr_training_delay_ps.read_dq_delay_t[0] = 0x51,
+		.cfg_ddr_training_delay_ps.read_dq_delay_t[1] = 0x5a,
+		.cfg_ddr_training_delay_ps.read_dq_delay_t[2] = 0x47,
+		.cfg_ddr_training_delay_ps.read_dq_delay_t[3] = 0x63,
+		.cfg_ddr_training_delay_ps.read_dq_delay_t[4] = 0x54,
+		.cfg_ddr_training_delay_ps.read_dq_delay_t[5] = 0x58,
+		.cfg_ddr_training_delay_ps.read_dq_delay_t[6] = 0x69,
+		.cfg_ddr_training_delay_ps.read_dq_delay_t[7] = 0x4b,
+		.cfg_ddr_training_delay_ps.read_dq_delay_t[8] = 0x67,
+		.cfg_ddr_training_delay_ps.read_dq_delay_t[9] = 0x4d,
+		.cfg_ddr_training_delay_ps.read_dq_delay_t[10] = 0x55,
+		.cfg_ddr_training_delay_ps.read_dq_delay_t[11] = 0x3c,
+		.cfg_ddr_training_delay_ps.read_dq_delay_t[12] = 0x56,
+		.cfg_ddr_training_delay_ps.read_dq_delay_t[13] = 0x49,
+		.cfg_ddr_training_delay_ps.read_dq_delay_t[14] = 0x4f,
+		.cfg_ddr_training_delay_ps.read_dq_delay_t[15] = 0x52,
+		.cfg_ddr_training_delay_ps.read_dq_delay_t[16] = 0x44,
+		.cfg_ddr_training_delay_ps.read_dq_delay_t[17] = 0x56,
 
-		.cfg_ddr_training_delay_ps.write_dqs_delay[0] = 128 + AC_OFFSET + WL0 + 40,
-		.cfg_ddr_training_delay_ps.write_dqs_delay[1] = 128 + AC_OFFSET + WL0 + 40,
-		.cfg_ddr_training_delay_ps.write_dqs_delay[2] = 128 + AC_OFFSET + WL0 + 90,
-		.cfg_ddr_training_delay_ps.write_dqs_delay[3] = 128 + AC_OFFSET + WL0 + 90,
-		.cfg_ddr_training_delay_ps.write_dqs_delay[4] = 128 + AC_OFFSET + WL0,
-		.cfg_ddr_training_delay_ps.write_dqs_delay[5] = 128 + AC_OFFSET + WL0,
-		.cfg_ddr_training_delay_ps.write_dqs_delay[6] = 128 + AC_OFFSET + WL0,
-		.cfg_ddr_training_delay_ps.write_dqs_delay[7] = 128 + AC_OFFSET + WL0,
-#else
-#ifdef USE_2RANK_16BIT_X2_DDR4
-		.cfg_ddr_training_delay_ps.ac_trace_delay[5] = 256 - 40 + AC_OFFSET,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[0] = 256 - 100 + AC_OFFSET,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[1] = 256 - 100 + AC_OFFSET,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[2] = 256 - 100 + AC_OFFSET,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[3] = 256 - 100 + AC_OFFSET,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[4] = 256 - 160 + AC_OFFSET,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[5] = 256 - 120 + AC_OFFSET,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[6] = 256 - 60 + AC_OFFSET,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[7] = 128 - 80 + AC_OFFSET,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[10] = 128 - 100 + AC_OFFSET,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[13] = 256 - 100 + AC_OFFSET,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[14] = 256 - 100 + AC_OFFSET,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[15] = 256 - 100 + AC_OFFSET,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[19] = 256 - 128 + AC_OFFSET,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[20] = 256 - 100 + AC_OFFSET,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[21] = 256 - 100 + AC_OFFSET,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[21] = 256 - 50 + AC_OFFSET,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[22] = 256 - 50 + AC_OFFSET,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[24] = 256 - 50 + AC_OFFSET,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[25] = 256 - 50 + AC_OFFSET,
-#endif
-		.cfg_ddr_training_delay_ps.write_dqs_delay[0] = 128 + AC_OFFSET + WL0,
-		.cfg_ddr_training_delay_ps.write_dqs_delay[1] = 128 + AC_OFFSET + WL0,
-		.cfg_ddr_training_delay_ps.write_dqs_delay[2] = 128 + AC_OFFSET + WL0,
-		.cfg_ddr_training_delay_ps.write_dqs_delay[3] = 128 + AC_OFFSET + WL0,
-		.cfg_ddr_training_delay_ps.write_dqs_delay[4] = 128 + AC_OFFSET + WL0,
-		.cfg_ddr_training_delay_ps.write_dqs_delay[5] = 128 + AC_OFFSET + WL0,
-		.cfg_ddr_training_delay_ps.write_dqs_delay[6] = 128 + AC_OFFSET + WL0,
-		.cfg_ddr_training_delay_ps.write_dqs_delay[7] = 128 + AC_OFFSET + WL0,
-#endif
+		.cfg_ddr_training_delay_ps.write_dqs_delay[0] = 0xac,
+		.cfg_ddr_training_delay_ps.write_dqs_delay[1] = 0xb1,
 
-		.cfg_ddr_training_delay_ps.read_dqs_delay[0] = 128,
-		.cfg_ddr_training_delay_ps.read_dqs_delay[1] = 128,
-		.cfg_ddr_training_delay_ps.read_dqs_delay[2] = 128,
-		.cfg_ddr_training_delay_ps.read_dqs_delay[3] = 128,
-		.cfg_ddr_training_delay_ps.read_dqs_delay[4] = 128,
-		.cfg_ddr_training_delay_ps.read_dqs_delay[5] = 128,
-		.cfg_ddr_training_delay_ps.read_dqs_delay[6] = 128,
-		.cfg_ddr_training_delay_ps.read_dqs_delay[7] = 128,
+		.cfg_ddr_training_delay_ps.wdq_delay[0] = 0xec,
+		.cfg_ddr_training_delay_ps.wdq_delay[1] = 0xf2,
+		.cfg_ddr_training_delay_ps.wdq_delay[2] = 0xea,
+		.cfg_ddr_training_delay_ps.wdq_delay[3] = 0xf7,
+		.cfg_ddr_training_delay_ps.wdq_delay[4] = 0xf3,
+		.cfg_ddr_training_delay_ps.wdq_delay[5] = 0xf3,
+		.cfg_ddr_training_delay_ps.wdq_delay[6] = 0xfc,
+		.cfg_ddr_training_delay_ps.wdq_delay[7] = 0xef,
+		.cfg_ddr_training_delay_ps.wdq_delay[8] = 0xfe,
+		.cfg_ddr_training_delay_ps.wdq_delay[9] = 0xf3,
+		.cfg_ddr_training_delay_ps.wdq_delay[10] = 0xf7,
+		.cfg_ddr_training_delay_ps.wdq_delay[11] = 0xed,
+		.cfg_ddr_training_delay_ps.wdq_delay[12] = 0xf8,
+		.cfg_ddr_training_delay_ps.wdq_delay[13] = 0xf1,
+		.cfg_ddr_training_delay_ps.wdq_delay[14] = 0xf5,
+		.cfg_ddr_training_delay_ps.wdq_delay[15] = 0xf7,
+		.cfg_ddr_training_delay_ps.wdq_delay[16] = 0xef,
+		.cfg_ddr_training_delay_ps.wdq_delay[17] = 0xf6,
 
-		.cfg_ddr_training_delay_ps.soc_bit_vref0[0] = 0x000000,
+		.cfg_ddr_training_delay_ps.read_dqs_gate_delay[0] = 570,
+		.cfg_ddr_training_delay_ps.read_dqs_gate_delay[1] = 570,
+
+		.cfg_ddr_training_delay_ps.read_dqs_delay[0] = 112,
+		.cfg_ddr_training_delay_ps.read_dqs_delay[1] = 112,
+
+		.cfg_ddr_training_delay_ps.soc_bit_vref0[0] = 0x0,
 		//0 for auto training
-		.cfg_ddr_training_delay_ps.dram_vref[0] = 0x00000000,
+		.cfg_ddr_training_delay_ps.dram_vref[0] = 0x00000000,//1d
 
-	},
+		.cfg_ddr_training_delay_ps.dca_dq_tx[0] = 0x00000002,
+		.cfg_ddr_training_delay_ps.dca_dq_tx[1] = 0x00000002,
+		.cfg_ddr_training_delay_ps.dca_dq_tx[2] = 0x00000002,
+		.cfg_ddr_training_delay_ps.dca_dq_tx[3] = 0x00000002,
+		.cfg_ddr_training_delay_ps.dca_dq_tx[4] = 0x00000002,
+		.cfg_ddr_training_delay_ps.dca_dq_tx[5] = 0x00000002,
+		.cfg_ddr_training_delay_ps.dca_dq_tx[6] = 0x00000002,
+		.cfg_ddr_training_delay_ps.dca_dq_tx[7] = 0x00000002,
+		.cfg_ddr_training_delay_ps.dfi_mrl[0] = 0x00000004,
+		.cfg_ddr_training_delay_ps.dfi_mrl[1] = 0x00000004,
+		.cfg_ddr_training_delay_ps.dfi_mrl[2] = 0x00000004,
+		.cfg_ddr_training_delay_ps.dfi_mrl[3] = 0x00000004,
+		.cfg_ddr_training_delay_ps.dfi_hwtmrl = 0x00000004,
+		.cfg_ddr_training_delay_ps.csr_hwtctrl = 0x00000004,
+
+		.cfg_ddr_training_delay_ps.pptdqscnttg0[0] = 0x00000026,
+		.cfg_ddr_training_delay_ps.pptdqscnttg0[1] = 0x00000026,
+		.cfg_ddr_training_delay_ps.pptdqscnttg0[2] = 0x00000026,
+		.cfg_ddr_training_delay_ps.pptdqscnttg0[3] = 0x00000026,
+},
 //};
 #endif
 
@@ -681,8 +456,8 @@ ddr_set_ps0_only_t __ddr_setting[] __attribute__ ((section(".ddr_param"))) = {
 
 		.cfg_board_common_setting.ac_pinmux = {
 			6,	10,	19,	3,	5,	7,	0,	22,	15,	26,
-			23,	27,	21,	16,	18,	17,	20,	12,	14,	8,	11,
-			4,	1,	2,	13,	9,	24,	25,	28,	29,
+			23,	27,	21,	16,	18,	17,	20,	12,	14,	8,
+			11,	4,	1,	2,	13,	9,	24,	25,	28,	29,
 			},
 		.cfg_board_common_setting.ddr_dq_remap = {
 			7, 1, 6, 4, 2, 5, 0, 3, 32, 12,
