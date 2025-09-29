@@ -147,9 +147,9 @@ int board_late_init(void)
 	env_set("defenv_para", "-c");
 	if (env_get_ulong("default_env", 10, 0))
 		env_set("defenv_para", "-c0"); //andr factory reset or factory burn
-	aml_board_late_init_front(NULL);
+	//aml_board_late_init_front(NULL);
 
-	aml_board_late_init_tail(NULL);
+	//aml_board_late_init_tail(NULL);
 	return 0;
 }
 

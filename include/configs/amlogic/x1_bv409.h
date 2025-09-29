@@ -50,8 +50,8 @@
 #define AML_ADC_POWER_KEY_VAL    0  /*sample value range: 0-1023*/
 
 /* AVB */
-#define CONFIG_AML_AVB2_ANTIROLLBACK 1
-#define CONFIG_AVB_VERIFY 1
+//#define CONFIG_AML_AVB2_ANTIROLLBACK 1
+//#define CONFIG_AVB_VERIFY 1
 #define CONFIG_SUPPORT_EMMC_RPMB 1
 #define CONFIG_AML_DEV_ID 1
 
@@ -78,6 +78,14 @@
 	"boot_part=boot\0"\
 	"recovery_part=recovery\0"\
 	"Irq_check_en=0\0"\
+	"x1_storeargs=" \
+		"setenv bootargs console=ttyAML0,921600 earlycon=meson,0xfe078000 root=/dev/mtdblock4 rootfstype=squashfs,jffs2 8250_core.nr_uarts=0"\
+		"\0"\
+	"boot_kernel=" \
+		"store read 0x10000000 kernel 0 0x4000000;"\
+		"store rsv read dtb 0x30000000 0x10000;"\
+		"booti 0x10000000 - 0x30000000; "\
+		"\0"\
 	"upgrade_key="\
 		"run upgrade_key_base;"\
 		"echo usr key;"\
@@ -86,13 +94,7 @@
 
 #ifndef CONFIG_PXP_EMULATOR
 #define CONFIG_PREBOOT  \
-		"run bcb_cmd; "\
-		"run upgrade_check;"\
-		"run check_console_onoff;"\
-		"run storeargs;"\
-		"run upgrade_key;" \
-		"bcb uboot-command;"\
-		"run switch_bootmode;"
+		"run x1_storeargs;"
 #else
 #define CONFIG_PREBOOT  "echo preboot"
 #endif
