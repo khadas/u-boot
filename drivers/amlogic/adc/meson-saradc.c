@@ -179,6 +179,8 @@ static void meson_saradc_hw_enable(struct meson_saradc *priv)
 	clrsetbits_le32(priv->base + SARADC_REG3,
 			SARADC_REG3_ADC_EN,
 			SARADC_REG3_ADC_EN);
+
+	udelay(50);
 }
 
 static void meson_saradc_hw_disable(struct meson_saradc *priv)
@@ -244,7 +246,6 @@ static inline void meson_saradc_enable_channel(struct meson_saradc *priv,
 	clrsetbits_le32(priv->base + SARADC_CHAN_LIST,
 			SARADC_CHAN_LIST_ENTRY_MASK(idx),
 			ch << SARADC_CHAN_LIST_ENTRY_SHIFT(idx));
-
 }
 
 static inline void meson_saradc_clear_fifo(struct meson_saradc *priv)

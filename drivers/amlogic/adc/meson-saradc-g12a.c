@@ -159,6 +159,23 @@ struct meson_saradc_data meson_saradc_s7_data = {
 	.out_resolution		   = SARADC_10BIT,
 };
 
+struct meson_saradc_data meson_saradc_x1_data = {
+	.reg3_ring_counter_disable = BIT_HIGH,
+	.reg11_bandgap_en_mask	   = BIT(12),
+	.reg11_vref_en		   = BIT_HIGH,
+	.reg11_vcm_sel		   = BIT_HIGH,
+	.reg11_eoc		   = BIT_LOW,
+	.reg13_calib_factor_mask   = GENMASK(22, 16),
+	.has_bl30_integration	   = true,
+	.self_test_channel	   = MESON_SARADC_CH7,
+	.num_channels		   = MESON_SARADC_CH_MAX,
+	.resolution		   = SARADC_12BIT,
+	.dops			   = &meson_g12a_diff_ops,
+	.capacity		   = ADC_CAPACITY_AVERAGE |
+				     ADC_CAPACITY_HIGH_PRECISION_VREF,
+	.clock_rate		   = 1250000,	/* External crystal frequency of 25MHz */
+};
+
 static const struct udevice_id meson_g12a_saradc_ids[] = {
 	{
 		.compatible = "amlogic,meson-g12a-saradc",
@@ -171,6 +188,10 @@ static const struct udevice_id meson_g12a_saradc_ids[] = {
 	{
 		.compatible = "amlogic,meson-s7-saradc",
 		.data = (ulong)&meson_saradc_s7_data,
+	},
+	{
+		.compatible = "amlogic,meson-x1-saradc",
+		.data = (ulong)&meson_saradc_x1_data,
 	},
 	{ }
 };
