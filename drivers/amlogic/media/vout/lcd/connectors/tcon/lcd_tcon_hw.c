@@ -951,6 +951,12 @@ int lcd_tcon_disable_uhd(struct aml_lcd_drv_s *pdrv)
 {
 	struct lcd_tcon_config_s *tcon_conf = get_lcd_tcon_config();
 
+	/* demo od */
+	lcd_tcon_setb(0x240, 1, 1, 1);
+	/* demo demura */
+	lcd_tcon_setb(0x190, 1, 30, 1);
+	mdelay(20);
+
 	/* disable unit(reg_func_enable) timing signal */
 	lcd_tcon_write(0x30e, 0);
 
@@ -975,6 +981,12 @@ int lcd_tcon_disable_uhd(struct aml_lcd_drv_s *pdrv)
 int lcd_tcon_disable_fhd(struct aml_lcd_drv_s *pdrv)
 {
 	struct lcd_tcon_config_s *tcon_conf = get_lcd_tcon_config();
+
+	/* demo od */
+	lcd_tcon_setb(0x240, 1, 1, 1);
+	/* demo demura */
+	lcd_tcon_setb(0x190, 1, 30, 1);
+	mdelay(20);
 
 	/* disable unit(reg_func_enable) timing signal */
 	lcd_tcon_write(0x30e, 0);
