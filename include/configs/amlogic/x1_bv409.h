@@ -79,7 +79,7 @@
 	"recovery_part=recovery\0"\
 	"Irq_check_en=0\0"\
 	"x1_storeargs=" \
-		"setenv bootargs console=ttyAML0,921600 earlycon=meson,0xfe078000 root=/dev/mtdblock4 rootfstype=squashfs,jffs2 8250_core.nr_uarts=0"\
+		"setenv bootargs console=ttyAML0,921600 earlycon=meson,0xfe078000 root=/dev/mtdblock4 rootfstype=squashfs,ubifs 8250_core.nr_uarts=0"\
 		"\0"\
 	"boot_kernel=" \
 		"store read 0x10000000 kernel 0 0x4000000;"\

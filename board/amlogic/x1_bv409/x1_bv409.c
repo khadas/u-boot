@@ -319,31 +319,26 @@ int get_aml_partition_count(void)
 #if (defined(CONFIG_SPI_NAND) || defined(CONFIG_MTD_SPI_NAND))
 static const struct mtd_partition spinand_partitions[] = {
 	{
-	 .name = "logo",
-	 .offset = 0,
-	 .size = 2 * SZ_1M,
-	  },
+		.name = "recovery",
+		.offset = 0,
+		.size = 0x480000,
+	},
 	{
-	 .name = "recovery",
-	 .offset = 0,
-	 .size = 10 * SZ_1M,
-	  },
+		.name = "kernel",
+		.offset = 0,
+		.size = 64 * SZ_1M,
+	},
 	{
-	 .name = "boot",
-	 .offset = 0,
-	 .size = 10 * SZ_1M,
-	  },
-	{
-	 .name = "system",
-	 .offset = 0,
-	 .size = 48 * SZ_1M,
-	  },
+		.name = "rootfs",
+		.offset = 0,
+		.size = 64 * SZ_1M,
+	},
 	/* last partition get the rest capacity */
 	{
-	 .name = "data",
-	 .offset = MTDPART_OFS_APPEND,
-	 .size = MTDPART_SIZ_FULL,
-	}
+		.name = "ubi",
+		.offset = 0,
+		.size = 112 * SZ_1M,
+	},
 };
 
 const struct mtd_partition *get_spinand_partition_table(int *partitions)
