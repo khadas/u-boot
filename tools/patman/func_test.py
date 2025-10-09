@@ -548,7 +548,7 @@ complicated as possible''')
                         'check_patch: False\n'
                         'add_maintainers: True\n')
             with open('dummy-script.sh', 'w', buffering=1) as f:
-                f.write('#!/usr/bin/env python\n'
+                f.write('#!/usr/bin/env python3\n'
                         'print("hello@there.com")\n')
             os.chmod('dummy-script.sh', 0x555)
 

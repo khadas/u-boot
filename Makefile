@@ -427,8 +427,8 @@ YACC		= bison
 AWK		= awk
 PERL		= perl
 PYTHON		?= python
-PYTHON2		= python2
-PYTHON3		?= python3
+PYTHON2		?= python2
+PYTHON3		= python3
 
 # The devicetree compiler and pylibfdt are automatically built unless DTC is
 # provided. If DTC is provided, it is assumed the pylibfdt is available too.
