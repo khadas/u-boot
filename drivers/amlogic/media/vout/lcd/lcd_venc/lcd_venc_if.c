@@ -147,13 +147,21 @@ void lcd_venc_enable(struct aml_lcd_drv_s *pdrv, int flag)
 
 static void lcd_venc_mute_ctrl(struct aml_lcd_drv_s *pdrv,  unsigned char flag)
 {
-	if (!lcd_venc_op.mute_set) {
-		LCDERR("[%d]: %s: invalid\n", pdrv->index, __func__);
-		return;
+	if (lcd_venc_op.mute_set) {
+		lcd_venc_op.mute_set(pdrv, flag);
+		if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
+			LCDPR("[%d]: %s, venc mute %d\n", pdrv->index, __func__, flag);
+	} else {
+#ifdef CONFIG_AML_VPP
+		LCDPR("[%d]: %s, vpp mute todo!!\n", pdrv->index, __func__);
+		//if (flag)
+		//	set_vpp_mute();
+		//else
+		//	set_vpp_unmute();
+		//if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
+		//	LCDPR("[%d]: %s, vpp mute %d\n", pdrv->index, __func__, flag);
+#endif
 	}
-
-	lcd_venc_op.mute_set(pdrv, flag);
-	LCDPR("[%d]: %s: %d\n", pdrv->index, __func__, flag);
 	pdrv->boot_ctrl.mute_flag = flag ?  1 : 0;
 }
 
