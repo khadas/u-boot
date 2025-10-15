@@ -286,33 +286,73 @@
 			clock-names = "xtal";
 		};
 
-		i2c0: i2c@fe066000 {
-			compatible = "amlogic,meson-i2c";
-			reg = <0x0 0xfe066000 0x0 0x28>;
+		i2c0: i2c@0xffa0e000 {
+			compatible = "amlogic,meson-i2c-v2-1";
+			reg = <0x0 0xffa0e000 0x0 0x3c>;
 			#address-cells = <1>;
 			#size-cells = <0>;
 			status = "disabled";
 		};
 
-		i2c1: i2c@fe066400 {
-			compatible = "amlogic,meson-i2c";
-			reg = <0x0 0xfe066400 0x0 0x28>;
+		i2c1: i2c@0xffa0e100 {
+			compatible = "amlogic,meson-i2c-v2-1";
+			reg = <0x0 0xffa0e100 0x0 0x3c>;
 			#address-cells = <1>;
 			#size-cells = <0>;
 			status = "disabled";
 		};
 
-		i2c2: i2c@fe066800 {
-			compatible = "amlogic,meson-i2c";
-			reg = <0x0 0xfe066800 0x0 0x28>;
+		i2c2: i2c@0xffa0e200 {
+			compatible = "amlogic,meson-i2c-v2-1";
+			reg = <0x0 0xffa0e200 0x0 0x3c>;
 			#address-cells = <1>;
 			#size-cells = <0>;
 			status = "disabled";
 		};
 
-		i2c3: i2c@fe066c00 {
-			compatible = "amlogic,meson-i2c";
-			reg = <0x0 0xfe066c00 0x0 0x28>;
+		i2c3: i2c@0xffa0e300 {
+			compatible = "amlogic,meson-i2c-v2-1";
+			reg = <0x0 0xffa0e300 0x0 0x3c>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+		};
+
+		i2c4: i2c@0xfe3a4400 {
+			compatible = "amlogic,meson-i2c-v2-1";
+			reg = <0x0 0xfe3a4400 0x0 0x3c>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+		};
+
+		i2c5: i2c@0xfe3a4500 {
+			compatible = "amlogic,meson-i2c-v2-1";
+			reg = <0x0 0xfe3a4500 0x0 0x3c>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+		};
+
+		i2c6: i2c@0xfe3a4600 {
+			compatible = "amlogic,meson-i2c-v2-1";
+			reg = <0x0 0xfe3a4600 0x0 0x3c>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+		};
+
+		i2c7: i2c@0xfe3a4700 {
+			compatible = "amlogic,meson-i2c-v2-1";
+			reg = <0x0 0xfe3a4700 0x0 0x3c>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+		};
+
+		i2c8: i2c@0xfe3a4800 {
+			compatible = "amlogic,meson-i2c-v2-1";
+			reg = <0x0 0xfe3a4800 0x0 0x3c>;
 			#address-cells = <1>;
 			#size-cells = <0>;
 			status = "disabled";

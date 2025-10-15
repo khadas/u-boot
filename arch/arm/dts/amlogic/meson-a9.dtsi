@@ -243,111 +243,171 @@
 };
 
 &pinctrl_periphs {
-	i2c0_pins1:i2c0_pins1 {
+	i2c4_pins1:i2c4_pins1 {
 		mux {
-			groups = "i2c0_scl",
-				"i2c0_sda";
-			function = "i2c0";
+			groups = "i2c_e_sda",
+				"i2c_e_scl";
+			function = "i2c_e";
 			drive-strength = <3>;
 			bias-disable;
 		};
 	};
 
-	i2c1_pins1:i2c1_pins1 {
+	i2c4_pins2:i2c4_pins2 {
 		mux {
-			groups = "i2c1_scl_d2",
-				"i2c1_sda_d3";
-			function = "i2c1";
+			groups = "i2c_e_scl_m",
+				"i2c_e_sda_m";
+			function = "i2c_e";
 			drive-strength = <3>;
 			bias-disable;
 		};
 	};
 
-	i2c1_pins2:i2c1_pins2 {
+	i2c4_pins3:i2c4_pins3 {
 		mux {
-			groups = "i2c1_scl_d14",
-				"i2c1_sda_d13";
-			function = "i2c1";
+			groups = "i2c_e_scl_y",
+				"i2c_e_sda_y";
+			function = "i2c_e";
 			drive-strength = <3>;
 			bias-disable;
 		};
 	};
 
-	i2c2_pins1:i2c2_pins1 {
+	i2c4_pins4:i2c4_pins4 {
 		mux {
-			groups = "i2c2_sda_e1",
-				"i2c2_scl_e0";
-			function = "i2c2";
+			groups = "i2c_e_scl_z",
+				"i2c_e_sda_z";
+			function = "i2c_e";
 			drive-strength = <3>;
 			bias-disable;
 		};
 	};
 
-	i2c2_pins2:i2c2_pins2 {
+	i2c5_pins1:i2c5_pins1 {
 		mux {
-			groups = "i2c2_sda_h21",
-				"i2c2_scl_h20";
-			function = "i2c2";
+			groups = "i2c_f_scl",
+				"i2c_f_sda";
+			function = "i2c_f";
 			drive-strength = <3>;
 			bias-disable;
 		};
 	};
 
-	i2c2_pins3:i2c2_pins3 {
+	i2c5_pins2:i2c5_pins2 {
 		mux {
-			groups = "i2c2_sda_h11",
-				"i2c2_scl_h10";
-			function = "i2c2";
+			groups = "i2c_f_scl_h",
+				"i2c_f_sda_h";
+			function = "i2c_f";
 			drive-strength = <3>;
 			bias-disable;
 		};
 	};
 
-	i2c2_pins4:i2c2_pins4 {
+	i2c5_pins3:i2c5_pins3 {
 		mux {
-			groups = "i2c2_sda_h3",
-				"i2c2_scl_h2";
-			function = "i2c2";
+			groups = "i2c_f_sda_cc",
+				"i2c_f_scl_cc";
+			function = "i2c_f";
 			drive-strength = <3>;
 			bias-disable;
 		};
 	};
 
-	i2c2_pins5:i2c2_pins5 {
+	i2c5_pins4:i2c5_pins4 {
 		mux {
-			groups = "i2c2_sda_m26",
-				"i2c2_scl_m25";
-			function = "i2c2";
+			groups = "i2c_f_scl_m",
+				"i2c_f_sda_m";
+			function = "i2c_f";
 			drive-strength = <3>;
 			bias-disable;
 		};
 	};
 
-	i2c3_pins1:i2c3_pins1 {
+	i2c6_pins1:i2c6_pins1 {
 		mux {
-			groups = "i2c3_sda_d7",
-				"i2c3_scl_d6";
-			function = "i2c3";
+			groups = "i2c_g_scl",
+				"i2c_g_sda";
+			function = "i2c_g";
 			drive-strength = <3>;
 			bias-disable;
 		};
 	};
 
-	i2c3_pins2:i2c3_pins2 {
+	i2c6_pins2:i2c6_pins2 {
 		mux {
-			groups = "i2c3_sda_c1",
-				"i2c3_scl_c0";
-			function = "i2c3";
+			groups = "i2c_g_scl_m",
+				"i2c_g_sda_m";
+			function = "i2c_g";
 			drive-strength = <3>;
 			bias-disable;
 		};
 	};
 
-	i2c3_pins3:i2c3_pins3 {
+	i2c6_pins3:i2c6_pins3 {
 		mux {
-			groups = "i2c3_scl_m27",
-				"i2c3_sda_m28";
-			function = "i2c3";
+			groups = "i2c_g_scl_z",
+				"i2c_g_sda_z";
+			function = "i2c_g";
+			drive-strength = <3>;
+			bias-disable;
+		};
+	};
+
+	i2c7_pins1:i2c7_pins1 {
+		mux {
+			groups = "i2c_h_scl",
+				"i2c_h_sda";
+			function = "i2c_h";
+			drive-strength = <3>;
+			bias-disable;
+		};
+	};
+
+	i2c7_pins2:i2c7_pins2 {
+		mux {
+			groups = "i2c_h_scl_m",
+				"i2c_h_sda_m";
+			function = "i2c_h";
+			drive-strength = <3>;
+			bias-disable;
+		};
+	};
+
+	i2c7_pins3:i2c7_pins3 {
+		mux {
+			groups = "i2c_h_scl_z",
+				"i2c_h_sda_z";
+			function = "i2c_h";
+			drive-strength = <3>;
+			bias-disable;
+		};
+	};
+
+	i2c8_pins1:i2c8_pins1 {
+		mux {
+			groups = "i2c_i_scl",
+				"i2c_i_sda";
+			function = "i2c_i";
+			drive-strength = <3>;
+			bias-disable;
+		};
+	};
+
+	i2c8_pins2:i2c8_pins2 {
+		mux {
+			groups = "i2c_i_scl_a",
+				"i2c_i_sda_a";
+			function = "i2c_i";
+			drive-strength = <3>;
+			bias-disable;
+		};
+	};
+
+	i2c8_pins3:i2c8_pins3 {
+		mux {
+			groups = "i2c_i_scl_y",
+				"i2c_i_sda_y";
+			function = "i2c_i";
 			drive-strength = <3>;
 			bias-disable;
 		};
@@ -712,6 +772,125 @@
 };
 
 &pinctrl_aobus {
+	i2c0_pins1:i2c0_pins1 {
+		mux {
+			groups = "i2c_a_scl_ao",
+				"i2c_a_sda_ao";
+			function = "i2c_a_ao";
+			drive-strength = <3>;
+			bias-disable;
+		};
+	};
+
+	i2c0_pins2:i2c0_pins2 {
+		mux {
+			groups = "i2c_a_scl_ao_c",
+				"i2c_a_sda_ao_c";
+			function = "i2c_a_ao";
+			drive-strength = <3>;
+			bias-disable;
+		};
+	};
+
+	i2c0_pins3:i2c0_pins3 {
+		mux {
+			groups = "i2c_a_scl_ao_d",
+				"i2c_a_sda_ao_d";
+			function = "i2c_a_ao";
+			drive-strength = <3>;
+			bias-disable;
+		};
+	};
+
+	i2c0_pins4:i2c0_pins4 {
+		mux {
+			groups = "i2c_a_scl_ao_ao",
+				"i2c_a_sda_ao_ao";
+			function = "i2c_a_ao";
+			drive-strength = <3>;
+			bias-disable;
+		};
+	};
+	i2c1_pins1:i2c1_pins1 {
+		mux {
+			groups = "i2c_b_scl_ao",
+				"i2c_b_sda_ao";
+			function = "i2c_b_ao";
+			drive-strength = <3>;
+			bias-disable;
+		};
+	};
+
+	i2c1_pins2:i2c1_pins2 {
+		mux {
+			groups = "i2c_b_scl_ao_c",
+				"i2c_b_sda_ao_c";
+			function = "i2c_b_ao";
+			drive-strength = <3>;
+			bias-disable;
+		};
+	};
+
+	i2c2_pins1:i2c2_pins1 {
+		mux {
+			groups = "i2c_c_scl_ao",
+				"i2c_c_sda_ao";
+			function = "i2c_c_ao";
+			drive-strength = <3>;
+			bias-disable;
+		};
+	};
+
+	i2c2_pins2:i2c2_pins2 {
+		mux {
+			groups = "i2c_c_scl_ao_c",
+				"i2c_c_sda_ao_c";
+			function = "i2c_c_ao";
+			drive-strength = <3>;
+			bias-disable;
+		};
+	};
+
+	i2c2_pins3:i2c2_pins3 {
+		mux {
+			groups = "i2c_c_scl_ao_ao",
+				"i2c_c_scl_ao_ao";
+			function = "i2c_c_ao";
+			drive-strength = <3>;
+			bias-disable;
+		};
+	};
+
+	i2c3_pins1:i2c3_pins1 {
+		mux {
+			groups = "i2c_d_scl_ao",
+				"i2c_d_sda_ao";
+			function = "i2c_d_ao";
+			drive-strength = <3>;
+			bias-disable;
+		};
+	};
+
+	i2c3_pins2:i2c3_pins2 {
+		mux {
+			groups = "i2c_d_scl_ao_ao",
+				"i2c_d_scl_ao_ao";
+			function = "i2c_d_ao";
+			drive-strength = <3>;
+			bias-disable;
+		};
+	};
+
+	i2c3_pins3:i2c3_pins3 {
+		mux {
+			groups = "i2c_d_scl_ao_ao8",
+				"i2c_d_sda_ao_ao9";
+			function = "i2c_d_ao";
+			drive-strength = <3>;
+			bias-disable;
+		};
+	};
+
       sdcard_pins: sdcard {
               mux {
                       groups = "sdcard_d0_ao",
