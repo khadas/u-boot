@@ -127,29 +127,46 @@ static int ldim_dev_zone_mapping_load(struct ldim_dev_driver_s *dev_drv, const c
 {
 	int bin_size = 0, map_size;
 	unsigned char *buf;
-	int i, j;
-
-	/* 2byte per zone */
-	map_size = dev_drv->zone_num * 2;
+	int i, j, cnt;
+	char size_err = 0;
 
 	//ret = handle_ldim_dev_zone_mapping_get(buf, size, path);
-	buf = model_read_file_to_buffer(path, &bin_size);
+	buf = model_read_bin_to_buffer(path, &bin_size);
 	if (!buf) {
 		LDIMERR("%s: load bin: %s error\n", __func__, path);
 		return -1;
 	}
-	if (bin_size > map_size) {
+
+	if (dev_drv->type == LDIM_DEV_TYPE_ABCON) {
+		cnt = (bin_size + 1) >> 1;
+
+		//not over max mapping size
+		map_size = dev_drv->zone_num * 4;
+		if (bin_size > map_size)
+			size_err = 1;
+	} else {
+		/* 2byte per zone */
+		map_size = dev_drv->zone_num * 2;
+		if (bin_size != map_size)
+			size_err = 1;
+
+		cnt = dev_drv->zone_num;
+	}
+
+	if (size_err) {
 		memset(buf, 0, bin_size);
 		free(buf);
+		LDIMERR("%s: bin_size(%d) not match zone_num(%d), exit!\n",
+			__func__, bin_size, dev_drv->zone_num);
 		return -1;
 	}
 
-	for (i = 0; i < dev_drv->zone_num; i++) {
+	for (i = 0; i < cnt; i++) {
 		j = 2 * i;
 		dev_drv->bl_mapping[i] = buf[j] | (buf[j + 1] << 8);
 	}
 
-	LDIMPR("%s: load bin: %s finish\n", __func__, path);
+	LDIMPR("%s: load bin: %s finish, size=%d\n", __func__, path, bin_size);
 	memset(buf, 0, bin_size);
 	free(buf);
 	return 0;
