@@ -25,7 +25,7 @@
  *
  * Return: true if the block is bad, false otherwise.
  */
-bool nanddev_isbad(struct nand_device *nand, const struct nand_pos *pos)
+int nanddev_isbad(struct nand_device *nand, const struct nand_pos *pos)
 {
 	if (nanddev_bbt_is_initialized(nand)) {
 		unsigned int entry;

@@ -154,7 +154,7 @@ struct nand_device;
 struct nand_ops {
 	int (*erase)(struct nand_device *nand, const struct nand_pos *pos);
 	int (*markbad)(struct nand_device *nand, const struct nand_pos *pos);
-	bool (*isbad)(struct nand_device *nand, const struct nand_pos *pos);
+	int (*isbad)(struct nand_device *nand, const struct nand_pos *pos);
 };
 
 /**
@@ -692,7 +692,7 @@ static inline bool nanddev_io_iter_end(struct nand_device *nand,
 	     !nanddev_io_iter_end(nand, iter);				\
 	     nanddev_io_iter_next_page(nand, iter))
 
-bool nanddev_isbad(struct nand_device *nand, const struct nand_pos *pos);
+int nanddev_isbad(struct nand_device *nand, const struct nand_pos *pos);
 bool nanddev_isreserved(struct nand_device *nand, const struct nand_pos *pos);
 int nanddev_markbad(struct nand_device *nand, const struct nand_pos *pos);
 

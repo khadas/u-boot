@@ -728,7 +728,7 @@ static bool spinand_isbad(struct nand_device *nand, const struct nand_pos *pos)
 	return false;
 }
 
-static int spinand_block_checkbad(struct nand_device *nand, struct nand_pos *pos)
+static int meson_spinand_block_checkbad(struct nand_device *nand, const struct nand_pos *pos)
 {
 	struct spinand_device *spinand = nand_to_spinand(nand);
 	unsigned int offs = nanddev_pos_to_offs(nand, pos);
@@ -743,7 +743,8 @@ static int spinand_block_checkbad(struct nand_device *nand, struct nand_pos *pos
 			return NAND_BLOCK_BAD;
 		}
 		if (status != NAND_BLOCK_GOOD)
-			pr_info("bad block at 0x%x\n", (u32)offs);
+			pr_err("%s bad block at 0x%x\n", (status == NAND_FACTORY_BAD) ?
+			       "factory" : "user", (u32)offs);
 		return status;
 	}
 
@@ -763,35 +764,42 @@ static int spinand_mtd_block_isbad(struct mtd_info *mtd, loff_t offs)
 #ifndef __UBOOT__
 	mutex_lock(&spinand->lock);
 #endif
-	ret = spinand_block_checkbad(nand, &pos);
+	ret = nanddev_isbad(nand, &pos);
 #ifndef __UBOOT__
 	mutex_unlock(&spinand->lock);
 #endif
 	return ret;
 }
 
-static int spinand_markbad(struct nand_device *nand, const struct nand_pos *pos)
+static int meson_spinand_markbad(struct nand_device *nand, const struct nand_pos *pos)
 {
 	struct spinand_device *spinand = nand_to_spinand(nand);
-	u8 marker[2] = { };
-	struct nand_page_io_req req = {
-		.pos = *pos,
-		.ooboffs = 0,
-		.ooblen = sizeof(marker),
-		.oobbuf.out = marker,
-		.mode = MTD_OPS_RAW,
-	};
-	int ret;
+	u8 bad_block;
+	u8 *buf = NULL;
 
-	ret = spinand_select_target(spinand, pos->target);
-	if (ret)
-		return ret;
+	/* If bbt is already initialized, use the bbt of meson
+	 * to manage bad blocks.
+	 */
+	if (spinand->bbt && !spinand->bbt_scan) {
+		bad_block = spinand->bbt[pos->eraseblock];
+		if (bad_block != NAND_BLOCK_BAD &&
+		    bad_block != NAND_FACTORY_BAD &&
+		    bad_block != NAND_BLOCK_GOOD) {
+			pr_err("bad block table is mixed\n");
+			return -EINVAL;
+		}
 
-	ret = spinand_write_enable_op(spinand);
-	if (ret)
-		return ret;
+		if (bad_block == NAND_BLOCK_GOOD) {
+			buf = spinand->bbt;
+			buf[pos->eraseblock] = NAND_BLOCK_BAD;
+			meson_rsv_save_bbt((u_char *)buf);
+		}
+	} else {
+		pr_err("meson bbt table is not initial");
+		return -EINVAL;
+	}
 
-	return spinand_write_page(spinand, &req);
+	return 0;
 }
 
 static int spinand_mtd_block_markbad(struct mtd_info *mtd, loff_t offs)
@@ -891,8 +899,8 @@ static int spinand_mtd_block_isreserved(struct mtd_info *mtd, loff_t offs)
 
 static const struct nand_ops spinand_ops = {
 	.erase = spinand_erase,
-	.markbad = spinand_markbad,
-	.isbad = spinand_isbad,
+	.markbad = meson_spinand_markbad,
+	.isbad = meson_spinand_block_checkbad,
 };
 
 static const struct spinand_manufacturer *spinand_manufacturers[] = {
@@ -1201,6 +1209,9 @@ static int spinand_init(struct spinand_device *spinand)
 	ret = nanddev_init(nand, &spinand_ops, THIS_MODULE);
 	if (ret)
 		goto err_manuf_cleanup;
+
+	/* Must cleanup nanddev bbt, we use rsv bbt */
+	nanddev_bbt_cleanup(nand);
 
 	/*
 	 * Right now, we don't support ECC, so let the whole oob

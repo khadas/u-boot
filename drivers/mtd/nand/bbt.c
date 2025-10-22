@@ -49,6 +49,7 @@ EXPORT_SYMBOL_GPL(nanddev_bbt_init);
 void nanddev_bbt_cleanup(struct nand_device *nand)
 {
 	kfree(nand->bbt.cache);
+	nand->bbt.cache = NULL;
 }
 EXPORT_SYMBOL_GPL(nanddev_bbt_cleanup);
 
