@@ -80,7 +80,7 @@ int model_set_panel_misc(struct panel_misc_s *misc_attr);
 /*unifykey operation*/
 int model_check_ukey_size(const char *key_name);
 unsigned char *model_read_ukey_data(const char *key_name, int *data_size);
-int model_write_ukey_data(const char *key_name, unsigned char *data_buf, int buf_size);
+int model_write_ukey_data(const char *key_name, const char *data_buf, int buf_size);
 
 /*file operation*/
 int model_file_is_exist(const char *file_path);
@@ -88,6 +88,9 @@ int model_get_file_size(const char *file_path);
 int model_read_file(const char *file_path, unsigned char *data_buf, int buf_size);
 unsigned char *model_read_file_to_buffer(const char *file_path, int *buf_size);
 unsigned char *model_read_bin_to_buffer(const char *file_path, int *buf_size);
+
+int handle_model_get(const char *model, char *buf, int buf_size);
+int handle_model_set(const char *model, const char *val);
 
 /*ini operation*/
 int handle_ini_mem_check(void *inip);
@@ -134,6 +137,16 @@ static inline unsigned char *model_read_file_to_buffer(const char *file_path, in
 static inline unsigned char *model_read_bin_to_buffer(const char *file_path, int *buf_size)
 {
 	return NULL;
+}
+
+static inline int handle_model_get(const char *model, char *buf, int buf_size)
+{
+	return -1;
+}
+
+static inline int handle_model_set(const char *model, const char *val)
+{
+	return -1;
 }
 
 static inline int handle_ini_mem_check(void *inip)

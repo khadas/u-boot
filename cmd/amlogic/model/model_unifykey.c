@@ -94,7 +94,7 @@ unsigned char *model_read_ukey_data(const char *key_name, int *data_size)
 	return data_buf;
 }
 
-int model_write_ukey_data(const char *key_name, unsigned char *data_buf, int buf_size)
+int model_write_ukey_data(const char *key_name, const char *data_buf, int buf_size)
 {
 	if (key_unify_write(key_name, data_buf, buf_size) == 0)
 		return 0;
@@ -112,7 +112,7 @@ unsigned char *model_read_ukey_data(const char *key_name, int *data_size)
 	return NULL;
 }
 
-int model_write_ukey_data(const char *key_name, unsigned char *data_buf, int buf_size)
+int model_write_ukey_data(const char *key_name, const char *data_buf, int buf_size)
 {
 	return -1;
 }
