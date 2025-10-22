@@ -860,7 +860,7 @@ static struct vpu_data_s vpu_data_a9 = {
 	.gp_pll_valid = 0,
 
 	.vpu_clk_reg = CLKCTRL_VPU_CLK_CTRL,
-	.vpu_clkb_reg = VPU_REG_END,
+	.vpu_clkb_reg = CLKCTRL_VPU_CLKB_CTRL,
 	.vapb_clk_reg = CLKCTRL_VAPBCLK_CTRL,
 	.vid_clk_reg = CLKCTRL_VID_CLK_CTRL2,
 
