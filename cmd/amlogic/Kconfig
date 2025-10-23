@@ -177,7 +177,7 @@ config USB_TOOL_ENTRY
 config KNL_LOG_LEVEL
 	int "restrict kernel log level"
 	default 1 if AML_PRODUCT_MODE
-	default 8 if !AML_PRODUCT_MODE
+	default 7 if !AML_PRODUCT_MODE
 
 config AML_DISABLE_DEV_CMDS
 	bool "disable unsafe developing commands"
