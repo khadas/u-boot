@@ -160,6 +160,13 @@ int lcd_fr_is_frac(struct aml_lcd_drv_s *pdrv, unsigned int frame_rate);
 int lcd_vmode_frac_is_support(struct aml_lcd_drv_s *pdrv, unsigned int frame_rate);
 int lcd_frame_rate_change(struct aml_lcd_drv_s *pdrv);
 void lcd_lvds_bit_rate_config(struct aml_lcd_drv_s *pdrv);
+
+void lcd_rgb_pinmux_set(struct aml_lcd_drv_s *pdrv, int status);
+void lcd_bt_pinmux_set(struct aml_lcd_drv_s *pdrv, int status);
+void lcd_vbyone_pinmux_set(struct aml_lcd_drv_s *pdrv, int status);
+void lcd_mlvds_pinmux_set(struct aml_lcd_drv_s *pdrv, int status);
+void lcd_p2p_pinmux_set(struct aml_lcd_drv_s *pdrv, int status);
+void lcd_mipi_pinmux_set(struct aml_lcd_drv_s *pdrv, int status);
 void lcd_vbyone_bit_rate_config(struct aml_lcd_drv_s *pdrv);
 void lcd_mlvds_bit_rate_config(struct aml_lcd_drv_s *pdrv);
 void lcd_p2p_bit_rate_config(struct aml_lcd_drv_s *pdrv);
@@ -295,11 +302,11 @@ int lcd_mode_tablet_init(struct aml_lcd_drv_s *pdrv);
 void lcd_wait_vsync(struct aml_lcd_drv_s *pdrv);
 
 /* aml_bl driver */
-void aml_bl_probe_single(unsigned char index, int load_id);
+int aml_bl_reprobe_single(unsigned int index, char *dt_addr, unsigned char load_id);
 void aml_bl_remove_all(void);
 int aml_bl_index_add(int drv_index, int conf_index);
 int aml_bl_index_remove(int drv_index);
-int aml_bl_init(void);
+int aml_bl_init(int index);
 int aml_bl_get_state(int index);
 void aml_bl_driver_enable(int index);
 void aml_bl_driver_disable(int index);

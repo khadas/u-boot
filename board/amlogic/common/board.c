@@ -11,6 +11,7 @@
 #include <asm/amlogic/arch/secure_apb.h>
 #include <abuf.h>
 #include <version.h>
+#include <dm.h>
 #include <amlogic/aml_v3_burning.h>
 #include <amlogic/aml_v2_burning.h>
 #include <command.h>
@@ -468,6 +469,13 @@ static void aml_display_on_post_job(unsigned long param)
 // each bit refers to vout index, eg. 0x5=(vout+vout3)
 void aml_board_display_init(unsigned char vout_bit)
 {
+#ifdef CONFIG_AML_LCD
+	int ret;
+	struct udevice *lcd_dev;
+#ifdef CONFIG_AML_LCD_BACKLIGHT
+	struct udevice *backlight_dev;
+#endif
+#endif
 #ifdef CONFIG_AML_VPU
 	vpu_probe();
 #endif
@@ -496,7 +504,14 @@ void aml_board_display_init(unsigned char vout_bit)
 	run_command("ini_model", 0);
 	aml_board_display_env_handler();
 #ifdef CONFIG_AML_LCD
-	lcd_probe();
+	ret = uclass_get_device_by_name(UCLASS_MISC, "lcd", &lcd_dev);
+	if (ret)
+		printf("device lcd not found\n");
+#ifdef CONFIG_AML_LCD_BACKLIGHT
+	ret = uclass_get_device_by_name(UCLASS_MISC, "backlight", &backlight_dev);
+	if (ret)
+		printf("device backlight not found\n");
+#endif
 #endif
 
 #ifdef CONFIG_AML_VOUT

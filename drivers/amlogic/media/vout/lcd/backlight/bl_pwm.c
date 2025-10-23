@@ -535,8 +535,6 @@ void bl_pwm_set_level(struct aml_bl_drv_s *bdrv, struct bl_pwm_config_s *bl_pwm,
 		     bl_pwm->pwm_duty, bl_pwm->pwm_duty_min, bl_pwm->pwm_duty_max);
 	}
 
-	if (bdrv->state > 0)
-		bl_set_pwm_gpio_check(bdrv, bl_pwm);
 	bl_set_pwm(bl_pwm);
 }
 

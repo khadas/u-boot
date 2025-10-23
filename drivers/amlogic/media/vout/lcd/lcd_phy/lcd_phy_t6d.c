@@ -229,7 +229,7 @@ static void lcd_phy_ch_set(struct aml_lcd_drv_s *pdrv)
 		if (phy_cfg->ch_ctrl[i].pn_swap && phy_cfg->ch_ctrl[i].pn_swap != 0xff)
 			chdig |= 0xf << 2;
 		if (phy_cfg->ch_clk_inv)
-			chdig = 1 << 10;   //clk inv
+			chdig |= 1 << 10;   //clk inv
 		if (phy_cfg->ch_phase_en) {
 			sel = lcd_phy_get_phase(phy_cfg, PHY_GET_PHASE_REG_BY_SEL,
 						phy_cfg->ch_ctrl[i].phase_sel);

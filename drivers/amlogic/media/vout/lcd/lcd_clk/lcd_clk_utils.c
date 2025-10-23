@@ -344,7 +344,7 @@ static int generate_pll_3od_setting(struct lcd_clk_config_s *cconf,
 					pll_config->pll_od2_sel = od2_sel - 1;
 					pll_config->pll_od3_sel = od3_sel - 1;
 					pll_config->pll_fout = pll_fout;
-					break;
+					return done;
 				}
 			}
 		}
