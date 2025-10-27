@@ -336,8 +336,8 @@ static const struct mtd_partition spinand_partitions[] = {
 	/* last partition get the rest capacity */
 	{
 		.name = "ubi",
-		.offset = 0,
-		.size = 112 * SZ_1M,
+		.offset = MTDPART_OFS_APPEND,
+		.size = MTDPART_SIZ_FULL,
 	},
 };
 
