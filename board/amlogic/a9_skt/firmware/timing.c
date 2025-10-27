@@ -153,27 +153,18 @@ __attribute__ ((section(".misc_param"))) = {
 	{ 0, VMIN_SS_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VMIN_FLAG_1, 0 },
 	{ 0, VMIN_TT_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VMIN_FLAG_2, 0 },
 	{ 0, VMIN_FF_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VMIN_FLAG_3, 0 },
-	/* config vddee and vcck pwm - pwm_e and pwm_f*/
-#ifdef CONFIG_PDVFS_ENABLE
-	{ PWM_PWM_H, VDDEE_SS_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VDDCORE_CONFIG_1, 0 },
-	{ PWM_PWM_H, VDDEE_TT_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VDDCORE_CONFIG_2, 0 },
-	{ PWM_PWM_H, VDDEE_FF_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VDDCORE_CONFIG_3, 0 },
-#else
-	{ PWM_PWM_H,		   VDDEE_VAL_REG, 0xffffffff, 0, 0, 0},
-#endif
-	{ PWM_PWM_J,		   VCCK_VAL_REG,  0xffffffff, 0, 0, 0 },
-	{ PWM_MISC_REG_H,	   (0x1 << 0),	  (0x1 << 0), 0, 0, 0 },
-	{ PWM_MISC_REG_J,	   (0x1 << 0),	  (0x1 << 0), 0, 0, 0 },
-	/* set pwm h clock rate to 500M, enable them */
-	/* set pwm j clock rate to fdiv3, enable them */
-	{ CLKCTRL_PWM_CLK_G_CTRL, (0x1 << 24), 0xffffffff, 0, 0, 0 },
-	{ CLKCTRL_PWM_CLK_I_CTRL, (0x1 << 24), 0xffffffff, 0, 0, 0 },
-	/* set GPIOE_0 GPIOE_1 drive strength to 3 */
-	{ PADCTRL_GPIOAO_DS,	   0xf,		  0xf,	      0, 0, 0 },
-	/* set GPIOE_0 GPIOE_1 mux to pwmh pwmj */
-	{ PADCTRL_PIN_MUX_REGI,	   (0x3 << 0),	  (0xf << 0), 0, 0, 0 },
-	{ PADCTRL_PIN_MUX_REGI,	   (0x3 << 4),	  (0xf << 4), 0, 0, 0 },
-	{ PADCTRL_GPIOD_PULL_UP,   (0x1 << 2),	  (0x1 << 2), 0, 0, 0 },
+	/* config vcck pwm_a - pwm_d*/
+	{ AO_PWM_MISC_REG_A,	   (0x1 << 0),	  (0x1 << 0), 0, 0, 0 },
+	{ AO_PWM_MISC_REG_B,	   (0x1 << 0),	  (0x1 << 0), 0, 0, 0 },
+	{ AO_PWM_MISC_REG_C,	   (0x1 << 0),	  (0x1 << 0), 0, 0, 0 },
+	{ AO_PWM_MISC_REG_D,	   (0x1 << 0),	  (0x1 << 0), 0, 0, 0 },
+	/* set pwm a -pwm d clock rate to 24M, enable them */
+	{ AO_CLKCTRL_PWM_CLK_A_CTRL, (0x1 << 8), 0xffffffff, 0, 0, 0 },
+	{ AO_CLKCTRL_PWM_CLK_B_CTRL, (0x1 << 8), 0xffffffff, 0, 0, 0 },
+	{ AO_CLKCTRL_PWM_CLK_C_CTRL, (0x1 << 8), 0xffffffff, 0, 0, 0 },
+	{ AO_CLKCTRL_PWM_CLK_D_CTRL, (0x1 << 8), 0xffffffff, 0, 0, 0 },
+	/* set GPIOAO_0 GPIOAO_3 mux to pwm_a - pwm_d */
+	{ PADCTRL_PIN_MUX_REGAO_0,	   (0x1111 << 0),	  (0xffff << 0), 0, 0, 0 },
 };
 
 #define DEV_FIP_SIZE 0x300000
