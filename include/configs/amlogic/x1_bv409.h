@@ -69,6 +69,7 @@
 #define CFG_EXTRA_ENV_SETTINGS \
 	"scramble_reg=0xfe02e030\0"\
 	"uart_base=0xfe078000\0"\
+	"otg_device=0\0"\
 	"baudrate=921600\0"\
 	"usb_burning=" CONFIG_USB_TOOL_ENTRY "\0"\
 	"qms_en=1\0"\
@@ -79,7 +80,7 @@
 	"recovery_part=recovery\0"\
 	"Irq_check_en=0\0"\
 	"x1_storeargs=" \
-		"setenv bootargs console=ttyAML0,921600 earlycon=meson,0xfe078000 root=/dev/mtdblock4 rootfstype=squashfs,ubifs 8250_core.nr_uarts=0"\
+		"setenv bootargs console=ttyAML0,921600 earlycon=meson,0xfe078000 root=/dev/mtdblock4 rootfstype=squashfs,ubifs 8250_core.nr_uarts=0 otg_device=${otg_device}"\
 		"\0"\
 	"boot_kernel=" \
 		"store read 0x10000000 kernel 0 0x4000000;"\
