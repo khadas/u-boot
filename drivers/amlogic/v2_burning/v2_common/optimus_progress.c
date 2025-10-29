@@ -125,7 +125,8 @@ unsigned int add_sum(const void *pBuf, const unsigned int size)
 
 #ifndef SCPI_CMD_USB_BOOT
 #define SCPI_CMD_USB_BOOT 	0xB0	//skip to wait pc with timeout
-#define SCPI_CMD_USB_UNBOOT 	0xB1	//skip to wait pc forever
+#define SCPI_CMD_USB_UNBOOT	0xB1	//skip to wait pc forever
+#define SCPI_CMD_USB_UNBOOT_X1	0xaa	//skip current store for romboot usb
 #define SCPI_CMD_SDCARD_BOOT 	0xB2
 #define SCPI_CMD_CLEAR_BOOT 	0xB3
 static void _erase_bootloader(uint64_t arg0)
@@ -152,7 +153,11 @@ extern void set_boot_first_timeout(uint64_t arg0) __attribute__((weak, alias("_e
 int optimus_erase_bootloader(const char *extBootDev)
 {
 	if (!strcmp("usb", extBootDev)) {
+		#ifdef CONFIG_MESON_X1
+		aml_set_bootsequence(SCPI_CMD_USB_UNBOOT_X1);
+		#else
 		set_boot_first_timeout(SCPI_CMD_USB_UNBOOT);
+		#endif
 		return 0;
 	}
 
