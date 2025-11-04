@@ -58,7 +58,7 @@
 		#size-cells = <2>;
 		ranges;
 
-		ao_gpio: bank@ffa04000 {
+		gpio_ao: bank@ffa04000 {
 			reg = <0x0 0xffa04000 0x0 0x0014>,
 			      <0x0 0xffa0401c 0x0 0x0064>;
 			reg-names = "mux", "gpio";

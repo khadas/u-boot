@@ -168,7 +168,7 @@
 	max-frequency = <100000000>;
 	disable-wp;
 
-	cd-gpios = <&ao_gpio GPIOC_6 GPIO_ACTIVE_HIGH>;
+	cd-gpios = <&gpio_ao GPIOC_6 GPIO_ACTIVE_HIGH>;
 	cd-inverted;
 
 	card_type = <5>;
