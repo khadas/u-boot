@@ -55,7 +55,7 @@ static const char * const c4_sd_emmc_parents[] = {
 	"gp0_pll"
 };
 
-static struct aml_clk_data c4_clks[] = {
+struct aml_clk_data c4_clks[] = {
 	CLK_PLL(CLKID_FIX_PLL, "fix_pll", /* clkid, name */
 		NULL, 0, /* initregs, num_initregs */
 		NULL, 0, /* table, num_table */
@@ -76,7 +76,7 @@ static struct aml_clk_data c4_clks[] = {
 	CLK_FIXED_FACTOR(CLKID_FCLK_DIV5, "fclk_div5", 1, 5, "fix_pll"),
 	CLK_FIXED_FACTOR(CLKID_FCLK_DIV7, "fclk_div7", 1, 7, "fix_pll"),
 	CLK_FIXED_FACTOR(CLKID_FCLK_DIV2P5, "fclk_div2p5", 2, 5, "fix_pll"),
-	CLK_FIXED_RATE(CLKID_SYS_CLK, "sys_clk", 166666000),
+	CLK_FIXED_RATE(CLKID_SYS_CLK, "sys_clk", 100000000),
 	CLK_PLL(CLKID_GP0_PLL, "gp0_pll", /* clkid, name */
 		c4_gp0_init_regs, ARRAY_SIZE(c4_gp0_init_regs), /* initregs, num_initregs */
 		c4_gp0_pll_table, ARRAY_SIZE(c4_gp0_pll_table), /* table, num_table */
@@ -160,7 +160,7 @@ static struct aml_clk_data c4_clks[] = {
 		    "sd_emmc_a_sel", /* pname */
 		    0 /* _flags */),
 	CLK_GATE(CLKID_SD_EMMC_A, "sd_emmc_a", /* clkid, name */
-		 CLKCTRL_SD_EMMC_CLK_CTRL0, 8, /* reg, mask, shift */
+		 CLKCTRL_SD_EMMC_CLK_CTRL0, 7, /* reg, mask, shift */
 		 "sd_emmc_a_div", /* pname */
 		 0 /* flags */),
 	CLK_MUX(CLKID_SD_EMMC_B_SEL, "sd_emmc_b_sel", /* clkid, name */
@@ -174,7 +174,7 @@ static struct aml_clk_data c4_clks[] = {
 		    "sd_emmc_b_sel", /* pname */
 		    0 /* _flags */),
 	CLK_GATE(CLKID_SD_EMMC_B, "sd_emmc_b", /* clkid, name */
-		 CLKCTRL_SD_EMMC_CLK_CTRL0, 24, /* reg, mask, shift */
+		 CLKCTRL_SD_EMMC_CLK_CTRL0, 23, /* reg, mask, shift */
 		 "sd_emmc_b_div", /* pname */
 		 0 /* flags */),
 	CLK_MUX(CLKID_SD_EMMC_C_SEL, "sd_emmc_c_sel", /* clkid, name */
@@ -188,7 +188,7 @@ static struct aml_clk_data c4_clks[] = {
 		    "sd_emmc_c_sel", /* pname */
 		    0 /* _flags */),
 	CLK_GATE(CLKID_SD_EMMC_C, "sd_emmc_c", /* clkid, name */
-		 CLKCTRL_SD_EMMC_CLK_CTRL1, 8, /* reg, mask, shift */
+		 CLKCTRL_SD_EMMC_CLK_CTRL1, 7, /* reg, mask, shift */
 		 "sd_emmc_c_div", /* pname */
 		 0 /* flags */),
 	CLK_DIVIDER(CLKID_ETH_RMII_DIV, "eth_rmii_div", /* clkid, name */

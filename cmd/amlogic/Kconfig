@@ -132,6 +132,12 @@ config CMD_CLKMSR
 	  Show clock measurement for different clock index
 	  use for debug
 
+config CMD_CLKTEST
+	bool "clktest - Test all supported clocks"
+	default n
+	help
+	  Test all supported clocks
+
 config CMD_DSP_START
 	bool "support uboot bootup dsp"
 	default n
