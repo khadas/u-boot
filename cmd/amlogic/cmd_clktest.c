@@ -388,6 +388,62 @@ struct aml_clk_test_data c4_clk_test_data[] = {
 };
 #endif /* CONFIG_CLK_MESON_C4 */
 
+#ifdef CONFIG_CLK_MESON_A9
+#include <dt-bindings/amlogic/clock/a9-clkc.h>
+
+extern struct aml_clk_data a9_clks[];
+
+struct aml_clk_test_data a9_clk_test_data[] = {
+	{ &a9_clks[CLKID_FCLK_DIV5], "fclk_div5", 11 },
+	{ &a9_clks[CLKID_SYS_CLK], "sys_clk", 0 },
+	{ &a9_clks[CLKID_GP0_PLL], "gp0_pll", 20 },
+	{ &a9_clks[CLKID_HIFI_PLL], "hifi_pll", 19 },
+	{ &a9_clks[CLKID_SAR_ADC_SEL], "sar_adc", 111 },
+	{ &a9_clks[CLKID_SAR_ADC_DIV], "sar_adc", 111 },
+	{ &a9_clks[CLKID_SAR_ADC], "sar_adc", 111 },
+	{ &a9_clks[CLKID_SPISG_0_SEL], "spisg_0", 118 },
+	{ &a9_clks[CLKID_SPISG_0_DIV], "spisg_0", 118 },
+	{ &a9_clks[CLKID_SPISG_0], "spisg_0", 118 },
+	{ &a9_clks[CLKID_SPISG_1_SEL], "spisg_1", 105 },
+	{ &a9_clks[CLKID_SPISG_1_DIV], "spisg_1", 105 },
+	{ &a9_clks[CLKID_SPISG_1], "spisg_1", 105 },
+	{ &a9_clks[CLKID_SPISG_2_SEL], "spisg_2", 104 },
+	{ &a9_clks[CLKID_SPISG_2_DIV], "spisg_2", 104 },
+	{ &a9_clks[CLKID_SPISG_2], "spisg_2", 104 },
+	{ &a9_clks[CLKID_SD_EMMC_A_SEL], "sd_emmc_a", 115 },
+	{ &a9_clks[CLKID_SD_EMMC_A_DIV], "sd_emmc_a", 115 },
+	{ &a9_clks[CLKID_SD_EMMC_A], "sd_emmc_a", 115 },
+	{ &a9_clks[CLKID_SD_EMMC_B_SEL], "sd_emmc_b", 114 },
+	{ &a9_clks[CLKID_SD_EMMC_B_DIV], "sd_emmc_b", 114 },
+	{ &a9_clks[CLKID_SD_EMMC_B], "sd_emmc_b", 114 },
+	{ &a9_clks[CLKID_SD_EMMC_C_SEL], "sd_emmc_c", 113 },
+	{ &a9_clks[CLKID_SD_EMMC_C_DIV], "sd_emmc_c", 113 },
+	{ &a9_clks[CLKID_SD_EMMC_C], "sd_emmc_c", 113 },
+	{ &a9_clks[CLKID_ETH_RMII_DIV], "eth_rmii", 125 },
+	{ &a9_clks[CLKID_ETH_RMII], "eth_rmii", 125 },
+	{ &a9_clks[CLKID_TS_DIV], "ts", 121 },
+	{ &a9_clks[CLKID_TS], "ts", 121 },
+	{ &a9_clks[CLKID_AMFC_SEL], "amfc", 89 },
+	{ &a9_clks[CLKID_AMFC_DIV], "amfc", 89 },
+	{ &a9_clks[CLKID_AMFC], "amfc", 89 },
+	{ &a9_clks[CLKID_VPU_0_SEL], "vpu", 61 },
+	{ &a9_clks[CLKID_VPU_0_DIV], "vpu", 61 },
+	{ &a9_clks[CLKID_VPU_0], "vpu", 61 },
+	{ &a9_clks[CLKID_VPU_1_SEL], "vpu", 61 },
+	{ &a9_clks[CLKID_VPU_1_DIV], "vpu", 61 },
+	{ &a9_clks[CLKID_VPU_1], "vpu", 61 },
+	{ &a9_clks[CLKID_VPU], "vpu", 61 },
+	{ &a9_clks[CLKID_VAPB_0_SEL], "vapb", 66 },
+	{ &a9_clks[CLKID_VAPB_0_DIV], "vapb", 66 },
+	{ &a9_clks[CLKID_VAPB_0], "vapb", 66 },
+	{ &a9_clks[CLKID_VAPB_1_SEL], "vapb", 66 },
+	{ &a9_clks[CLKID_VAPB_1_DIV], "vapb", 66 },
+	{ &a9_clks[CLKID_VAPB_1], "vapb", 66 },
+	{ &a9_clks[CLKID_VAPB], "vapb", 66 },
+	{ &a9_clks[CLKID_GE2D], "ge2d", 67 },
+};
+#endif /* CONFIG_CLK_MESON_A9 */
+
 struct aml_clk_test_data_info {
 	const struct aml_clk_test_data *data;
 	unsigned int num;
@@ -397,6 +453,9 @@ struct aml_clk_test_data_info aml_clk_test_data_info = {
 #ifdef CONFIG_CLK_MESON_C4
 	.data = c4_clk_test_data,
 	.num = ARRAY_SIZE(c4_clk_test_data)
+#ifdef CONFIG_CLK_MESON_A9
+	.data = a9_clk_test_data,
+	.num = ARRAY_SIZE(a9_clk_test_data)
 #endif
 };
 

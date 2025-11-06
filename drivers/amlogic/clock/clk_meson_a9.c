@@ -75,10 +75,10 @@ static const char * const a9_vpu_pre_parents[] = {
 	"fclk_div3",
 	"fclk_div4",
 	"fclk_div5",
-	"fclk_div7",
+	"vid1_pll",  /* NOTE: Currently not supported. */
 	"fclk_div2",
 	"vid_pll",  /* NOTE: Currently not supported. */
-	"hifi_pll",
+	"vid2_pll",  /* NOTE: Currently not supported. */
 	"gp1_pll"  /* NOTE: Currently not supported. */
 };
 
@@ -103,7 +103,7 @@ static const char * const a9_vapb_parents[] = {
 	"vapb_1"
 };
 
-static struct aml_clk_data a9_clks[] = {
+struct aml_clk_data a9_clks[] = {
 	CLK_PLL(CLKID_FIX_PLL, "fix_pll", /* clkid, name */
 		NULL, 0, /* initregs, num_initregs */
 		NULL, 0, /* table, num_table */
@@ -303,17 +303,17 @@ static struct aml_clk_data a9_clks[] = {
 		 "vpu_0_div", /* pname */
 		 0 /* flags */),
 	CLK_MUX(CLKID_VPU_1_SEL, "vpu_1_sel", /* clkid, name */
-		CLKCTRL_VPU_CLK_CTRL, 0x7, 9, /* reg, mask, shift */
+		CLKCTRL_VPU_CLK_CTRL, 0x7, 25, /* reg, mask, shift */
 		a9_vpu_pre_parents, ARRAY_SIZE(a9_vpu_pre_parents), /* pnames, num_pnames */
 		NULL, 0 /* table, flag */),
 	CLK_DIVIDER(CLKID_VPU_1_DIV, "vpu_1_div", /* clkid, name */
-		    CLKCTRL_VPU_CLK_CTRL, 0, 7, /* reg, mask, shift */
+		    CLKCTRL_VPU_CLK_CTRL, 16, 7, /* reg, mask, shift */
 		    0, /* dflags */
 		    NULL, /* table */
 		    "vpu_1_sel", /* pname */
 		    0 /* _flags */),
 	CLK_GATE(CLKID_VPU_1, "vpu_1", /* clkid, name */
-		 CLKCTRL_VPU_CLK_CTRL, 8, /* reg, mask, shift */
+		 CLKCTRL_VPU_CLK_CTRL, 24, /* reg, mask, shift */
 		 "vpu_1_div", /* pname */
 		 0 /* flags */),
 	CLK_MUX(CLKID_VPU, "vpu", /* clkid, name */
@@ -335,17 +335,17 @@ static struct aml_clk_data a9_clks[] = {
 		 "vapb_0_div", /* pname */
 		 0 /* flags */),
 	CLK_MUX(CLKID_VAPB_1_SEL, "vapb_1_sel", /* clkid, name */
-		CLKCTRL_VAPBCLK_CTRL, 0x7, 9, /* reg, mask, shift */
+		CLKCTRL_VAPBCLK_CTRL, 0x7, 25, /* reg, mask, shift */
 		a9_vapb_pre_parents, ARRAY_SIZE(a9_vapb_pre_parents), /* pnames, num_pnames */
 		NULL, 0 /* table, flag */),
 	CLK_DIVIDER(CLKID_VAPB_1_DIV, "vapb_1_div", /* clkid, name */
-		    CLKCTRL_VAPBCLK_CTRL, 0, 7, /* reg, mask, shift */
+		    CLKCTRL_VAPBCLK_CTRL, 16, 7, /* reg, mask, shift */
 		    0, /* dflags */
 		    NULL, /* table */
 		    "vapb_1_sel", /* pname */
 		    0 /* _flags */),
 	CLK_GATE(CLKID_VAPB_1, "vapb_1", /* clkid, name */
-		 CLKCTRL_VAPBCLK_CTRL, 8, /* reg, mask, shift */
+		 CLKCTRL_VAPBCLK_CTRL, 24, /* reg, mask, shift */
 		 "vapb_1_div", /* pname */
 		 0 /* flags */),
 	CLK_MUX(CLKID_VAPB, "vapb", /* clkid, name */
