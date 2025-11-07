@@ -73,8 +73,8 @@
 #endif //end of CONFIG_AML_STORAGE
 #ifdef CONFIG_AMLOGIC_MODIFY
 #include <amlogic/pm.h>
-#endif
 #include <amlogic/aml_profile.h>
+#endif
 
 DECLARE_GLOBAL_DATA_PTR;
 
@@ -124,6 +124,14 @@ static int initr_caches(void)
 #endif
 	/* Enable caches */
 	enable_caches();
+	return 0;
+}
+#endif
+
+#ifdef CONFIG_AMLOGIC_MODIFY
+static int initr_mmu_update_text_attr(void)
+{
+	mmu_update_text_attr();
 	return 0;
 }
 #endif
@@ -712,6 +720,9 @@ static init_fnc_t init_sequence_r[] = {
 #endif
 #ifdef CONFIG_EFI_LOADER
 	efi_init_early,
+#endif
+#ifdef CONFIG_AMLOGIC_MODIFY
+	initr_mmu_update_text_attr,
 #endif
 #ifdef CONFIG_AML_STORAGE
 	initr_storage,

@@ -749,6 +749,27 @@ __weak u64 get_page_table_size(void)
 	return size;
 }
 
+#ifdef CONFIG_AMLOGIC_MODIFY
+extern unsigned long __RO_END__;
+extern unsigned long __RO_START__;
+#define _text_end (unsigned long)(&__RO_END__)
+#define _text_start (unsigned long)(&__RO_START__)
+void mmu_update_text_attr(void)
+{
+	struct mm_region text_mem_map;
+
+	dcache_disable();
+	text_mem_map.virt = _text_start;
+	text_mem_map.phys = _text_start;
+	text_mem_map.size = _text_end -  _text_start;
+	text_mem_map.attrs = PTE_BLOCK_MEMTYPE(MT_NORMAL) |
+			 PTE_BLOCK_INNER_SHARE | PTE_BLOCK_RO;
+
+	add_map(&text_mem_map);
+	dcache_enable();
+}
+#endif
+
 void setup_pgtables(void)
 {
 	int i;

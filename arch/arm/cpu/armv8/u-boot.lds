@@ -21,6 +21,7 @@ SECTIONS
 	. = 0x00000000;
 
 	. = ALIGN(8);
+	 __RO_START__ = .;
 	__image_copy_start = ADDR(.text);
 	.text :
 	{
@@ -106,6 +107,9 @@ SECTIONS
 	}
 #endif
 	.rodata : { *(SORT_BY_ALIGNMENT(SORT_BY_NAME(.rodata*))) }
+
+	. = ALIGN(4096);
+	__RO_END__ = .;
 
 	. = ALIGN(8);
 	.data : {
