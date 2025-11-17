@@ -113,7 +113,8 @@
 		"run upgrade_key;" \
 		"bcb uboot-command;"\
 		"run switch_bootmode;"\
-		"run switch_usbmode;"
+		"run switch_usbmode;"\
+		"run check_aocpu;"
 
 #else
 #define CONFIG_PREBOOT  "echo preboot"
