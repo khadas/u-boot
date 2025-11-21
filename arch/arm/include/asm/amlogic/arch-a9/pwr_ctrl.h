@@ -61,8 +61,10 @@
 #define PDID_AUCPU      44
 #define PDID_DSI0       45
 #define PDID_DSI1       46
+#define PDID_CAN0       47
+#define PDID_CAN1       48
 
-#define PM_MAX		47
+#define PM_MAX		49
 
 #define PM_ETH		PM_MAX
 

@@ -51,4 +51,6 @@ char *domain_name[] = {
 	"PDID_AUCPU",
 	"PDID_DSI0",
 	"PDID_DSI1",
+	"PDID_CAN0",
+	"PDID_CAN1",
 };
