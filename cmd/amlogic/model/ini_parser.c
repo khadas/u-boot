@@ -1042,6 +1042,8 @@ int ini_parse_mem(struct ini_s *ini_buf, const char *tmp_buf)
 
 	ini_alloc_parse_mem_print();
 
+	memset(multi_line.buf, 0, multi_line.max_len);
+	free(multi_line.buf);
 	return error;
 }
 

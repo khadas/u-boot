@@ -72,10 +72,9 @@ static int split_file_path(const char *file_path)
 		i++;
 	}
 
-	strncpy(local_file_name, tmp_start_ptr, i);
-	local_file_name[i] = '\0';
+	strlcpy(local_file_name, tmp_start_ptr, MODEL_FILE_PATH_LEN_MAX);
 
-	strcpy(local_file_path, file_path);
+	strlcpy(local_file_path, file_path, MODEL_FILE_PATH_LEN_MAX);
 
 	ALOGD("%s: partition name: %s, file_name: %s\n",
 		__func__, local_part_name, local_file_name);

@@ -442,6 +442,8 @@ int handle_model_get(const char *model, char *buf, int buf_size)
 		name = "model1_name";
 	else if (!strcmp(model, "model2_name") || !strcmp(model, "2"))
 		name = "model2_name";
+	else
+		return -1;
 
 	ret = read_model_name_ukey(name, buf, buf_size);
 	if (ret <= 0) {
@@ -471,6 +473,8 @@ int handle_model_set(const char *model, const char *val)
 		name = "model1_name";
 	else if (!strcmp(model, "model2_name") || !strcmp(model, "2"))
 		name = "model2_name";
+	else
+		return -1;
 
 	if (save_model_name_ukey(name, val, strlen(val) + 1) == 0)
 		ukey_ok = 1;
