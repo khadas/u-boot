@@ -581,12 +581,11 @@ static int android_image_get_kernel_v3(const boot_img_hdr_v3_t *hdr, int verify,
 		//      hdr_v3->kernel_addr, DIV_ROUND_UP(hdr->kernel_size, 1024));
 
 		int len = 0;
-#if defined(CONFIG_ANDROID_IMG)
-	ulong end;
-	ulong dtb_size = vb_hdr->dtb_size;
-	ulong dtb_addr = vb_hdr->dtb_addr;
+#if	defined(CONFIG_ANDROID_BOOT_IMAGE)
+		ulong end;
+		ulong dtb_size = vb_hdr->dtb_size;
+		ulong dtb_addr = env_get_ulong("dtb_mem_addr", 16, 0x1000000);
 #endif
-
 		if (*vb_hdr->cmdline) {
 			printf("Kernel command line: %s\n", vb_hdr->cmdline);
 			len += strlen(vb_hdr->cmdline);
@@ -621,12 +620,11 @@ static int android_image_get_kernel_v3(const boot_img_hdr_v3_t *hdr, int verify,
 		}
 		if (os_len)
 			*os_len = hdr->kernel_size;
-
-	#if defined(CONFIG_ANDROID_IMG)
-	images.ft_len = dtb_size;
-	end = dtb_addr;
-	images.ft_addr = (char *)end;
-	#endif
+#if	defined(CONFIG_ANDROID_BOOT_IMAGE)
+		images.ft_len = dtb_size;
+		end = dtb_addr;
+		images.ft_addr = (char *)end;
+#endif
 	} else {
 		if (os_data)
 			*os_data = 0;
