@@ -116,7 +116,7 @@ int mtd_add_partitions(struct mtd_info *mtd, const struct mtd_partition *parts,
 	n += bootpart_num;
 
 	new_part = kcalloc(n, sizeof(*new_part), GFP_KERNEL);
-	if (IS_ERR_OR_NULL(new_part))
+	if (!new_part)
 		return -ENOMEM;
 
 	if (mtd->type == MTD_NORFLASH) {
