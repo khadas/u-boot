@@ -1746,21 +1746,22 @@ static void amvecm_saturation_hue_post(int sat, int hue)
 {
 	int hue_post;  /*-25~25*/
 	int saturation_post;  /*-128~127*/
-	int i, ma, mb, mab, mc, md;
-	int hue_cos[] = {
+	int i, ma, mb, mc, md;
+	long long mab;
+	short hue_cos[] = {
 		/*0~12*/
 		256, 256, 256, 255, 255, 254, 253, 252, 251, 250,
 		248, 247, 245, 243, 241, 239, 237, 234, 231, 229,
 		226, 223, 220, 216, 213, 209  /*13~25*/
 	};
-	int hue_sin[] = {
+	short hue_sin[] = {
 		-147, -142, -137, -132, -126, -121, -115, -109, -104,
 		-98, -92, -86, -80, /*-25~-13*/-74,  -68,  -62,  -56,
-		-50,  -44,  -38,  -31,  -25, -19, -13,  -6, /*-12~-1*/
+		-50,  -44,	-38,  -31,	-25, -19, -13,	-6, /*-12~-1*/
 		0, /*0*/
-		6,   13,   19,	25,   31,   38,   44,	50,   56,
-		62,	68,  74,      /*1~12*/	80,   86,   92,	98,  104,
-		109,  115,  121,  126,  132, 137, 142, 147 /*13~25*/
+		6,	 13,   19,	25,   31,	38,   44,	50,   56,
+		62, 68,  74,	  /*1~12*/	80,   86,	92, 98,  104,
+		109,  115,	121,  126,	132, 137, 142, 147 /*13~25*/
 	};
 
 	if (sat < -128)
@@ -1778,29 +1779,16 @@ static void amvecm_saturation_hue_post(int sat, int hue)
 	saturation_post = sat;
 	hue_post = hue;
 	i = (hue_post > 0) ? hue_post : -hue_post;
-	ma = (hue_cos[i]*(saturation_post + 128)) >> 7;
-	mb = (hue_sin[25+hue_post]*(saturation_post + 128)) >> 7;
-	if (ma > 511)
-		ma = 511;
-	if (ma < -512)
-		ma = -512;
-	if (mb > 511)
-		mb = 511;
-	if (mb < -512)
-		mb = -512;
-	mab =  ((ma & 0x3ff) << 16) | (mb & 0x3ff);
+	ma = (hue_cos[i] * (saturation_post + 128)) >> 7;
+	mb = (hue_sin[25 + hue_post]*(saturation_post + 128)) >> 7;
+	mab = ((ma & 0x3ff) << 16) | (mb & 0x3ff);
 
-	vpp_reg_write(VPP_VADJ2_MA_MB, mab);
-	mc = (s16)((mab<<22)>>22); /* mc = -mb */
-	mc = 0 - mc;
-	if (mc > 511)
-		mc = 511;
-	if (mc < -512)
-		mc = -512;
-	md = (s16)((mab<<6)>>22);  /* md =	ma; */
-	mab = ((mc&0x3ff)<<16)|(md&0x3ff);
+	vpp_reg_write(VPP_VADJ2_MA_MB, (int)mab);
+	mc = 0 - (mb & 0x3ff); /* mc = -mb */
+	md = (s16)((mab << 6) >> 22);  /* md =	ma; */
+	mab = ((mc & 0x3ff) << 16) | (md & 0x3ff);
 
-	vpp_reg_write(VPP_VADJ2_MC_MD, mab);
+	vpp_reg_write(VPP_VADJ2_MC_MD, (int)mab);
 #ifndef AML_S5_DISPLAY
 	vpp_reg_setb(VPP_VADJ_CTRL, 1, 2, 1);
 #endif
