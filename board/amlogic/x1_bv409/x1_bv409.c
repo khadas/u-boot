@@ -323,16 +323,6 @@ static const struct mtd_partition spinand_partitions[] = {
 		.offset = 0,
 		.size = 0x480000,
 	},
-	{
-		.name = "kernel",
-		.offset = 0,
-		.size = 64 * SZ_1M,
-	},
-	{
-		.name = "rootfs",
-		.offset = 0,
-		.size = 64 * SZ_1M,
-	},
 	/* last partition get the rest capacity */
 	{
 		.name = "ubi",

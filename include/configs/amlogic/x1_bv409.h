@@ -76,16 +76,22 @@
 	"dtb_mem_addr=0x01000000\0"\
 	"hdmichecksum=0x00000000\0"\
 	"fb_addr=0x00300000\0"\
+	"loadaddr=0x9000000\0"\
 	"boot_part=boot\0"\
 	"recovery_part=recovery\0"\
 	"Irq_check_en=0\0"\
-	"x1_storeargs=" \
-		"setenv bootargs console=ttyAML0,921600 earlycon=meson,0xfe078000 root=/dev/mtdblock4 rootfstype=squashfs,ubifs 8250_core.nr_uarts=0 otg_device=${otg_device}"\
+	"bootargs=" \
+		"console=ttyAML0,921600 earlycon=meson,0xfe078000 rootfstype=squashfs,ubifs 8250_core.nr_uarts=0 otg_device=${otg_device}"\
 		"\0"\
 	"boot_kernel=" \
 		"store read 0x10000000 kernel 0 0x4000000;"\
 		"store rsv read dtb 0x30000000 0x10000;"\
 		"booti 0x10000000 - 0x30000000; "\
+		"\0"\
+	"storeboot=" \
+		"ubi part ubi;"\
+		"ubi read  ${loadaddr} fit;"\
+		"bootm ${loadaddr};"\
 		"\0"\
 	"upgrade_key="\
 		"run upgrade_key_base;"\
@@ -95,7 +101,7 @@
 
 #ifndef CONFIG_PXP_EMULATOR
 #define CONFIG_PREBOOT  \
-		"run x1_storeargs;"
+		"echo preboot"
 #else
 #define CONFIG_PREBOOT  "echo preboot"
 #endif
