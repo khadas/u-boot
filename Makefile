@@ -1042,7 +1042,7 @@ cmd_static_rela =
 endif
 
 # Always append INPUTS so that arch config.mk's can add custom ones
-INPUTS-y += u-boot.srec u-boot.bin u-boot.sym System.map binary_size_check
+INPUTS-y += u-boot.srec u-boot.bin u-boot.sym System.map binary_size_check u-boot.dis
 INPUTS-y += acs.bin
 
 ifeq ($(CONFIG_SPL_FSL_PBL),y)
