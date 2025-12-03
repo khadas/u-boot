@@ -136,6 +136,7 @@ int board_init(void)
 	return 0;
 }
 
+static char env_str[32];
 int board_late_init(void)
 {
 	printf("board late init\n");
@@ -143,6 +144,15 @@ int board_late_init(void)
 #ifdef CONFIG_PXP_EMULATOR
 	return 0;
 #endif
+	unsigned int reg18;
+
+	memset(env_str, 0, sizeof(env_str));
+
+	reg18 = *(unsigned int *)SYSCTRL_SEC_STATUS_REG18;
+	sprintf((char *)env_str,"02:ad:%02x:01:%02x:%02x", ((reg18 >> 24) & 0xff),
+			((reg18 >> 8) & 0xff), (reg18 & 0xff));
+	printf("MACADDR:%s(from sec_reg)\n", env_str);
+	env_set("ethaddr", (const char *)env_str);
 
 	env_set("defenv_para", "-c");
 	if (env_get_ulong("default_env", 10, 0))
