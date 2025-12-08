@@ -80,8 +80,8 @@
 	"boot_part=boot\0"\
 	"recovery_part=recovery\0"\
 	"Irq_check_en=0\0"\
-	"bootargs=" \
-		"console=ttyAML0,921600 earlycon=meson,0xfe078000 rootfstype=squashfs,ubifs 8250_core.nr_uarts=0 otg_device=${otg_device}"\
+	"storeargs=" \
+		"setenv bootargs console=ttyAML0,921600 earlycon=meson,0xfe078000 rootfstype=squashfs,ubifs 8250_core.nr_uarts=0 otg_device=${otg_device}"\
 		"\0"\
 	"boot_kernel=" \
 		"store read 0x10000000 kernel 0 0x4000000;"\
@@ -101,7 +101,7 @@
 
 #ifndef CONFIG_PXP_EMULATOR
 #define CONFIG_PREBOOT  \
-		"echo preboot"
+		"run storeargs"
 #else
 #define CONFIG_PREBOOT  "echo preboot"
 #endif
