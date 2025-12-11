@@ -31,6 +31,16 @@
 #define DEFAULT_MODEL2_SUM_PATH2 "/odm_ext/etc/tvconfig/model/model2_sum.ini"
 
 /*********************************  common api  *************************************/
+static int get_model_multi_max_cnt(void)
+{
+	int cnt_max = 1;
+
+#ifdef CONFIG_VOUT_MULTI
+	cnt_max = CONFIG_VOUT_MULTI;
+#endif
+	return cnt_max;
+}
+
 int model_set_panel_misc(struct panel_misc_s *misc_attr)
 {
 	int tmp_val = 0;
@@ -301,7 +311,7 @@ static int read_model_name_ukey(const char *item_name, unsigned char *data_buf, 
 	if (!item_name || !data_buf)
 		return -1;
 
-	read_buf = model_read_ukey_data(item_name, &rd_size);
+	read_buf = model_detect_ukey_data(item_name, &rd_size);
 	if (!read_buf || rd_size <= 0)
 		return -1;
 	rd_size += 1; //add \0 for string
@@ -377,9 +387,10 @@ static int handle_model_list(void)
 	void *local_ini_mem;
 	const char *model_path;
 	char str[32], model_val[64];
-	int i, ret;
+	int i, cnt_max, ret;
 
-	for (i = 0; i < 3; i++) {
+	cnt_max = get_model_multi_max_cnt();
+	for (i = 0; i < cnt_max; i++) {
 		ret = get_panel_model_name_param(i, model_val, 64, str, 32);
 		if (ret)
 			continue;
@@ -408,7 +419,7 @@ static int handle_model_sum(void)
 {
 	char str[32], model_val[64];
 	unsigned int print_flag;
-	int i, ret;
+	int i, cnt_max, ret;
 
 	print_flag = env_get_ulong("model_debug_print", 10, 0xffff);
 	if (print_flag != 0xffff) {
@@ -416,7 +427,8 @@ static int handle_model_sum(void)
 		printf("model_debug_flag: %d\n", print_flag);
 	}
 
-	for (i = 0; i < 3; i++) {
+	cnt_max = get_model_multi_max_cnt();
+	for (i = 0; i < cnt_max; i++) {
 		ret = get_panel_model_name_param(i, model_val, 64, str, 32);
 		if (ret)
 			continue;

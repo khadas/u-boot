@@ -79,6 +79,7 @@ int model_set_panel_misc(struct panel_misc_s *misc_attr);
 
 /*unifykey operation*/
 int model_check_ukey_size(const char *key_name);
+unsigned char *model_detect_ukey_data(const char *key_name, int *data_size);
 unsigned char *model_read_ukey_data(const char *key_name, int *data_size);
 int model_write_ukey_data(const char *key_name, const char *data_buf, int buf_size);
 
