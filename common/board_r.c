@@ -128,14 +128,6 @@ static int initr_caches(void)
 }
 #endif
 
-#ifdef CONFIG_AMLOGIC_MODIFY
-static int initr_mmu_update_text_attr(void)
-{
-	mmu_update_text_attr();
-	return 0;
-}
-#endif
-
 __weak int fixup_cpu(void)
 {
 	return 0;
@@ -628,6 +620,7 @@ static init_fnc_t init_sequence_r[] = {
 	initr_reloc,
 	event_init,
 	/* TODO: could x86/PPC have this also perhaps? */
+	initr_reloc_global_data,
 #if defined(CONFIG_ARM) || defined(CONFIG_RISCV)
 	initr_caches,
 	/* Note: For Freescale LS2 SoCs, new MMU table is created in DDR.
@@ -637,7 +630,6 @@ static init_fnc_t init_sequence_r[] = {
 	 *	 region.
 	 */
 #endif
-	initr_reloc_global_data,
 #if defined(CONFIG_SYS_INIT_RAM_LOCK) && defined(CONFIG_E500)
 	initr_unlock_ram_in_cache,
 #endif
@@ -720,9 +712,6 @@ static init_fnc_t init_sequence_r[] = {
 #endif
 #ifdef CONFIG_EFI_LOADER
 	efi_init_early,
-#endif
-#ifdef CONFIG_AMLOGIC_MODIFY
-	initr_mmu_update_text_attr,
 #endif
 #ifdef CONFIG_AML_STORAGE
 	initr_storage,

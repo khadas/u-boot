@@ -141,12 +141,12 @@ __weak int arm_reserve_mmu(void)
 #if !(CONFIG_IS_ENABLED(SYS_ICACHE_OFF) && CONFIG_IS_ENABLED(SYS_DCACHE_OFF))
 	/* reserve TLB table */
 	gd->arch.tlb_size = PGTABLE_SIZE;
-	gd->relocaddr -= gd->arch.tlb_size;
+	gd->start_addr_sp -= gd->arch.tlb_size;
 
 	/* round down to next 64 kB limit */
-	gd->relocaddr &= ~(0x10000 - 1);
+	gd->start_addr_sp &= ~(0x10000 - 1);
 
-	gd->arch.tlb_addr = gd->relocaddr;
+	gd->arch.tlb_addr = gd->start_addr_sp;
 	debug("TLB table from %08lx to %08lx\n", gd->arch.tlb_addr,
 	      gd->arch.tlb_addr + gd->arch.tlb_size);
 

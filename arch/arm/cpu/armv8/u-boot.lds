@@ -21,7 +21,7 @@ SECTIONS
 	. = 0x00000000;
 
 	. = ALIGN(8);
-	 __RO_START__ = .;
+	 __TEXT_START__ = .;
 	__image_copy_start = ADDR(.text);
 	.text :
 	{
@@ -31,16 +31,29 @@ SECTIONS
 	/* This needs to come before *(.text*) */
 	.efi_runtime : {
                 __efi_runtime_start = .;
+		. = ALIGN(4096);
+		__EFI_TEXT_START__ = .;
 		*(.text.efi_runtime*)
+		. = ALIGN(4096);
+		__EFI_RO_START__ = .;
 		*(.rodata.efi_runtime*)
+		. = ALIGN(4096);
+		__EFI_DATA_START__ = .;
 		*(.data.efi_runtime*)
+		. = ALIGN(4096);
+		__EFI_END__ = .;
                 __efi_runtime_stop = .;
 	}
 
+	. = ALIGN(4096);
+	 __TEXT_REAL_START__ = .;
 	.text_rest :
 	{
 		*(.text*)
 	}
+
+	. = ALIGN(4096);
+	__TEXT_END__ = .;
 
 #ifdef CONFIG_ARMV8_PSCI
 	.__secure_start :
@@ -99,7 +112,8 @@ SECTIONS
 	}
 #endif
 
-	. = ALIGN(8);
+	. = ALIGN(4096);
+	__RO_START__ = .;
 #ifdef CONFIG_KALLSYMS
 	.__rodata_start :
 	{
@@ -111,13 +125,15 @@ SECTIONS
 	. = ALIGN(4096);
 	__RO_END__ = .;
 
+	. = ALIGN(4096);
+	__DATA_START__ = .;
 	. = ALIGN(8);
 	.data : {
 		*(.data*)
 	}
 
-	. = ALIGN(8);
-
+	. = ALIGN(4096);
+	__DATA_END__ = .;
 	. = .;
 
 	. = ALIGN(8);
@@ -149,12 +165,17 @@ SECTIONS
 	/*
 	 * arch/arm/lib/crt0_64.S assumes __bss_start - __bss_end % 8 == 0
 	 */
+	. = ALIGN(4096);
+	__BSS_START__ = .;
 	.bss ALIGN(8) : {
 		__bss_start = .;
 		*(.bss*)
 		. = ALIGN(8);
 		__bss_end = .;
 	}
+
+	. = ALIGN(4096);
+	__BSS_END__ = .;
 
 	/DISCARD/ : { *(.dynsym) }
 	/DISCARD/ : { *(.dynstr*) }

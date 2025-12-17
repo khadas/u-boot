@@ -59,11 +59,4 @@ void dram_bank_mmu_setup(int bank);
  */
 int arm_reserve_mmu(void);
 
-#ifdef CONFIG_AMLOGIC_MODIFY
-/*
- * mmu_update_text_attr is revise text section attribute for read only
- */
-void mmu_update_text_attr(void);
-#endif
-
 #endif /* _ASM_CACHE_H */

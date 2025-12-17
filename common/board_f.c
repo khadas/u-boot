@@ -961,11 +961,11 @@ static const init_fnc_t init_sequence_f[] = {
 #endif
 	reserve_round_4k,
 	setup_relocaddr_from_bloblist,
-	arch_reserve_mmu,
 	reserve_video,
 	reserve_trace,
 	reserve_uboot,
 	reserve_malloc,
+	arch_reserve_mmu,
 	reserve_board,
 	reserve_global_data,
 	reserve_fdt,
