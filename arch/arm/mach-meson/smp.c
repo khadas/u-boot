@@ -168,8 +168,10 @@ int run_smp_function(unsigned int cpu, void (*func)(unsigned long arg),  unsigne
 {
 	int ret;
 
-	if (cpu > (NR_CPUS - 1))
+	if (cpu > (NR_CPUS - 1)) {
 		printf("CPU%u larger than max cpuidx %d\n", cpu, NR_CPUS - 1);
+		return -1;
+	}
 	smp_boot[cpu].bootup = func;
 	smp_boot[cpu].param = arg;
 	ret = secondary_boot(cpu, (unsigned int)gd->relocaddr);
