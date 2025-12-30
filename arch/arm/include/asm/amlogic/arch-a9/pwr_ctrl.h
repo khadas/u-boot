@@ -37,34 +37,36 @@
 #define PDID_HDMIRX     23
 #define PDID_CVE        24
 #define PDID_ISP        25
+#define PDID_ETH_1G     26
 
-#define PDID_U3HSG_HSG  26
-#define PDID_U3DPPHY_U3 27
-#define PDID_U3DPPHY_DP 28
-#define PDID_PCIE3PHY   29
-#define PDID_U3HSG_PCIE2    30
+#define PDID_U3HSG_HSG  27
+#define PDID_U3DPPHY_U3 28
+#define PDID_U3DPPHY_DP 29
+#define PDID_PCIE3PHY   30
+#define PDID_U3HSG_PCIE2 31
+#define PDID_MALI_TOP    32
 
-#define PDID_AO_SED     31
-#define PDID_AO_IR      32
-#define PDID_AO_UART_B  33
-#define PDID_AO_UART_C  34
-#define PDID_AO_UART_D  35
-#define PDID_AO_SPISG   36
-#define PDID_AO_UART_E  37
-#define PDID_AO_CEC     38
+#define PDID_AO_SED     33
+#define PDID_AO_IR      34
+#define PDID_AO_UART_B  35
+#define PDID_AO_UART_C  36
+#define PDID_AO_UART_D  37
+#define PDID_AO_SPISG   38
+#define PDID_AO_UART_E  39
+#define PDID_AO_CEC     40
 
-#define PDID_EE_SRAMA   39
-#define PDID_AUDIO      40
-#define PDID_DMC0       41
-#define PDID_GIC        42
-#define PDID_DDRPHY     43
-#define PDID_AUCPU      44
-#define PDID_DSI0       45
-#define PDID_DSI1       46
-#define PDID_CAN0       47
-#define PDID_CAN1       48
+#define PDID_EE_SRAMA   41
+#define PDID_AUDIO      42
+#define PDID_DMC0       43
+#define PDID_GIC        44
+#define PDID_DDRPHY     45
+#define PDID_AUCPU      46
+#define PDID_DSI0       47
+#define PDID_DSI1       48
+#define PDID_CAN0       49
+#define PDID_CAN1       50
 
-#define PM_MAX		49
+#define PM_MAX		51
 
 #define PM_ETH		PM_MAX
 
