@@ -44,3 +44,11 @@ config CLK_MESON_X1
 	help
 	  Enable clock support for the Amlogic X1 SoC family, such as
 	  the SKT
+
+config CLK_MESON_C5
+	bool "Enable clock support for Amlogic C5"
+	depends on CLK && ARCH_MESON
+	default MESON_C5
+	help
+	  Enable clock support for the Amlogic C5 SoC family, such as
+	  the SKT

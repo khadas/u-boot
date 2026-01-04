@@ -646,6 +646,44 @@ config BUILD_DEBIAN_SYSTEM
 	help
 		Config flag of building debian system.
 
+if MESON_C5
+
+config SYS_SOC
+	default "c5"
+
+config DDRFW_TYPE
+	string "x1 DDR FW Type"
+	default "ddr4"
+
+config CHIPSET_NAME
+	string "c5 CHIPSET NAME"
+	default ""
+
+config CHIPSET_VARIANT
+	string "c5 CHIPSET VARIANT"
+	default ""
+
+config AMLOGIC_KEY_TYPE
+	string "c5 AMLOGIC KEY TYPE"
+	default ""
+
+choice
+	prompt "c5 Board"
+
+config C5_SKT
+	bool "C5_SKT"
+	select TARGET_C5_SKT
+	help
+		Select C5 SKT config
+
+endchoice
+
+config TARGET_C5_SKT
+	bool "C5 SKT board"
+	depends on C5_SKT
+
+endif
+
 # Amlogic boards
 
 source "board/amlogic/t6d_br301/Kconfig"
@@ -677,3 +715,5 @@ source "board/amlogic/a9_by408/Kconfig"
 source "board/amlogic/a9_by409/Kconfig"
 
 source "board/amlogic/a9_by401_venus/Kconfig"
+
+source "board/amlogic/c5_skt/Kconfig"
