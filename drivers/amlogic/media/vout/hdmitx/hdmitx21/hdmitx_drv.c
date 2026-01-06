@@ -1266,7 +1266,7 @@ void hdmitx21_set(struct hdmitx_dev *hdev)
 			  (0 << 12) |
 			  (2 << 22) |
 			  (0 << 24) |
-			  (((para->cs == HDMI_COLORSPACE_RGB) ? 1 : 0) << 31);
+			  (((para->cs == HDMI_COLORSPACE_RGB) ? 1U : 0U) << 31);
 		break;
 	case MESON_CPU_ID_S1A:
 		/* bit[1,0] = 3 enable ycbcr2rgb */
@@ -1299,7 +1299,7 @@ void hdmitx21_set(struct hdmitx_dev *hdev)
 			  (0 << 24);
 		if (hdev->chip_type == MESON_CPU_ID_S7D &&
 			para->cs == HDMI_COLORSPACE_RGB)
-			data32 |= 1 << 31;
+			data32 |= 1U << 31;
 		break;
 	case MESON_CPU_ID_T7:
 	case MESON_CPU_ID_S5:
@@ -1344,14 +1344,14 @@ void hdmitx21_set(struct hdmitx_dev *hdev)
 	hdmitx21_wr_reg(HDMITX_TOP_I2C_BUSY_CNT_MAX,  30);
 
 	data32 = 0;
-	data32 |= (1 << 31); /* [   31] cntl_hdcp14_min_size_v_en */
+	data32 |= (1U << 31); /* [   31] cntl_hdcp14_min_size_v_en */
 	data32 |= (240 << 16); /* [28:16] cntl_hdcp14_min_size_v */
 	data32 |= (1 << 15); /* [   15] cntl_hdcp14_min_size_h_en */
 	data32 |= (640 << 0);  /* [13: 0] cntl_hdcp14_min_size_h */
 	hdmitx21_wr_reg(HDMITX_TOP_HDCP14_MIN_SIZE, data32);
 
 	data32 = 0;
-	data32 |= (1 << 31); /* [   31] cntl_hdcp22_min_size_v_en */
+	data32 |= (1U << 31); /* [   31] cntl_hdcp22_min_size_v_en */
 	data32 |= (1080 << 16); /* [28:16] cntl_hdcp22_min_size_v */
 	data32 |= (1 << 15); /* [   15] cntl_hdcp22_min_size_h_en */
 	data32 |= (1920 << 0);  /* [13: 0] cntl_hdcp22_min_size_h */

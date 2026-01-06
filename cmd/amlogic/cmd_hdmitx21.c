@@ -1676,10 +1676,12 @@ static int _do_get_parse_edid(cmd_tbl_t *cmdtp, int flag, int argc, char *const 
 
 	if (!no_manual_output) {
 		/* check current user selected mode + color support or not */
-		if (is_mode_name_frac(hdmimode))
+		if (is_mode_name_frac(hdmimode)) {
 			convert_name_frac2int(hdmimode, tmp_sel_hdmimode);
-		else
-			memcpy(tmp_sel_hdmimode, hdmimode, sizeof(hdmimode));
+		} else {
+			strncpy(tmp_sel_hdmimode, hdmimode, MESON_MODE_LEN - 1);
+			tmp_sel_hdmimode[MESON_MODE_LEN - 1] = '\0';
+		}
 		para = hdmitx21_get_fmtpara(tmp_sel_hdmimode, colorattribute);
 		if (!hdmitx_common_validate_format_para(&hdev->tx_common, para)) {
 			mode_support = true;

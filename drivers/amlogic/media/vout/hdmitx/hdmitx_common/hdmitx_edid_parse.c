@@ -1836,8 +1836,12 @@ static void _edid_parse_sbtmdb(struct sbtm_info *info, u8 *blockbuf, u8 len)
 	info->use_hgig_drdm = GET_BITS_FILED(blockbuf[1], 4, 1);
 	info->maxrgb = GET_BITS_FILED(blockbuf[1], 5, 1);
 	info->gamut = GET_BITS_FILED(blockbuf[1], 6, 2);
-	blockbuf += 2;
-	len -= 2;
+	if (len >= 2) {
+		blockbuf += 2;
+		len -= 2;
+	} else {
+		return;
+	}
 	if (info->drdm_ind && !info->gamut && len >= 16) {
 		info->red_x = get_2_bytes(&blockbuf[0]);
 		info->red_y = get_2_bytes(&blockbuf[2]);

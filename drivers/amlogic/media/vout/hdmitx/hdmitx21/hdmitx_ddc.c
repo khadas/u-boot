@@ -317,7 +317,13 @@ void scdc21_rd_sink(u8 adr, u8 *val)
 
 void scdc21_wr_sink(u8 adr, u8 val, u16 len)
 {
-	hdmitx_ddcm_write(0, DDC_SCDC_ADDR, adr, &val, len);
+	u8 data[1] = {val};
+
+	if (len != 1) {
+		HDMITX_ERROR("%s: invalid len %d (only support len=1)\n", __func__, len);
+		return;
+	}
+	hdmitx_ddcm_write(0, DDC_SCDC_ADDR, adr, data, len);
 }
 
 /*
