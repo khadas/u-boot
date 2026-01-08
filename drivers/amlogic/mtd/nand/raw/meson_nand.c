@@ -25,7 +25,7 @@
 #include <memalign.h>
 #include <linux/io.h>
 #include <asm/gpio.h>
-#include <asm/amlogic/arch/clock.h>
+//#include <asm/amlogic/arch/clock.h>
 #include <clk.h>
 #include <dm/pinctrl.h>
 #include <asm/amlogic/arch/register.h>

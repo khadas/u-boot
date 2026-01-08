@@ -3,7 +3,7 @@
  * Copyright (c) 2019 Amlogic, Inc. All rights reserved.
  */
 
-#include <asm/amlogic/arch/clock.h>
+ #include <asm/amlogic/arch/register.h>
 #include <asm/amlogic/arch/clk_measure_tab.h>
 #include <asm/amlogic/arch/io.h>
 #include <asm/amlogic/arch/secure_apb.h>

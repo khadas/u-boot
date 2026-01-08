@@ -18,7 +18,7 @@
 #include <env.h>
 #include <malloc.h>
 #include <asm/cache.h>
-#include <asm/amlogic/arch/clock.h>
+//#include <asm/amlogic/arch/clock.h>
 #include <amlogic/partition_table.h>
 #include <amlogic/emmc_storage.h>
 #include <linux/sizes.h>

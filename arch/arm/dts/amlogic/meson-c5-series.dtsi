@@ -87,7 +87,7 @@
 			(GIC_CPU_MASK_RAW(0xff) | IRQ_TYPE_LEVEL_LOW)>;
 	};
 
-	xtal: xtal-clk {
+	xtal: xtal {
 		compatible = "fixed-clock";
 		clock-frequency = <24000000>;
 		clock-output-names = "xtal";
@@ -252,7 +252,7 @@
 		};
 
 		clkc: clock-controller@0 {
-			compatible = "amlogic,x1-clkc";
+			compatible = "amlogic,c5-clkc";
 			#clock-cells = <1>;
 			reg = <0x0 0xfe000000 0x0 0x8380>;
 			clocks = <&xtal>;
