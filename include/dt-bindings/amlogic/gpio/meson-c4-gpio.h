@@ -1,88 +1,96 @@
 /* SPDX-License-Identifier: (GPL-2.0+ OR MIT) */
 /*
- * Copyright (c) 2019 Amlogic, Inc. All rights reserved.
+ * Copyright (c) 2025 Amlogic, Inc. All rights reserved.
  */
 
 #ifndef _DT_BINDINGS_MESON_C4_GPIO_H
 #define _DT_BINDINGS_MESON_C4_GPIO_H
 
-#define	GPIOE_0		0
-#define	GPIOE_1		1
-#define	GPIOE_2		2
-#define	GPIOE_3		3
-#define	GPIOE_4		4
+/* GPIOAO */
+#define GPIOAO_0		0
+#define GPIOAO_1		1
+#define GPIOAO_2		2
+#define GPIOAO_3		3
+#define GPIOAO_4		4
+#define GPIOAO_5		5
+#define GPIOAO_6		6
+#define GPIOAO_7		7
+#define GPIOAO_8		8
+#define GPIOAO_9		9
+#define GPIOAO_10		10
+#define GPIOAO_11		11
+#define GPIOAO_12		12
+#define GPIOAO_13		13
 
-#define	GPIOB_0		5
-#define	GPIOB_1		6
-#define	GPIOB_2		7
-#define	GPIOB_3		8
-#define	GPIOB_4		9
-#define	GPIOB_5		10
-#define	GPIOB_6		11
-#define	GPIOB_7		12
-#define	GPIOB_8		13
-#define	GPIOB_9		14
-#define	GPIOB_10	15
-#define	GPIOB_11	16
-#define	GPIOB_12	17
-#define	GPIOB_13	18
-#define	GPIOB_14	19
+#define GPIO_TEST_N		0
 
-#define	GPIOC_0		20
-#define	GPIOC_1		21
-#define	GPIOC_2		22
-#define	GPIOC_3		23
-#define	GPIOC_4		24
-#define	GPIOC_5		25
-#define	GPIOC_6		26
+/* GPIOD */
+#define GPIOD_0		0
+#define GPIOD_1		1
+#define GPIOD_2		2
+#define GPIOD_3		3
+#define GPIOD_4		4
+#define GPIOD_5		5
+#define GPIOD_6		6
 
-#define	GPIOX_0		27
-#define	GPIOX_1		28
-#define	GPIOX_2		29
-#define	GPIOX_3		30
-#define	GPIOX_4		31
-#define	GPIOX_5		32
-#define	GPIOX_6		33
-#define	GPIOX_7		34
-#define	GPIOX_8		35
-#define	GPIOX_9		36
-#define	GPIOX_10	37
-#define	GPIOX_11	38
-#define	GPIOX_12	39
-#define	GPIOX_13	40
+/* GPIOE */
+#define GPIOE_0		7
+#define GPIOE_1		8
+#define GPIOE_2		9
+#define GPIOE_3		10
+#define GPIOE_4		11
 
-#define	GPIOD_0		41
-#define	GPIOD_1		42
-#define	GPIOD_2		43
-#define	GPIOD_3		44
-#define	GPIOD_4		45
-#define	GPIOD_5		46
-#define	GPIOD_6		47
+/* GPIOB */
+#define GPIOB_0		12
+#define GPIOB_1		13
+#define GPIOB_2		14
+#define GPIOB_3		15
+#define GPIOB_4		16
+#define GPIOB_5		17
+#define GPIOB_6		18
+#define GPIOB_7		19
+#define GPIOB_8		20
+#define GPIOB_9		21
+#define GPIOB_10	22
+#define GPIOB_11	23
+#define GPIOB_12	24
+#define GPIOB_13	25
 
-#define	GPIOA_0		48
-#define	GPIOA_1		49
-#define	GPIOA_2		50
-#define	GPIOA_3		51
-#define	GPIOA_4		52
-#define	GPIOA_5		53
+/* GPIOC */
+#define GPIOC_0		26
+#define GPIOC_1		27
+#define GPIOC_2		28
+#define GPIOC_3		29
+#define GPIOC_4		30
+#define GPIOC_5		31
+#define GPIOC_6		32
 
-#define	GPIO_TEST_N	54
+/* GPIOX */
+#define GPIOX_0		33
+#define GPIOX_1		34
+#define GPIOX_2		35
+#define GPIOX_3		36
+#define GPIOX_4		37
+#define GPIOX_5		38
+#define GPIOX_6		39
+#define GPIOX_7		40
+#define GPIOX_8		41
+#define GPIOX_9		42
 
-/* analog I/O */
-#define DSI_D0P		0
-#define DSI_D0N		1
-#define DSI_CLKP	2
-#define DSI_CLKN	3
-#define DSI_D1P		4
-#define DSI_D1N		5
-#define DSI_D2P		6
-#define DSI_D2N		7
-#define DSI_D3P		8
-#define DSI_D3N		9
+/* GPIOM */
+#define GPIOM_0		43
+#define GPIOM_1		44
+#define GPIOM_2		45
+#define GPIOM_3		46
+#define GPIOM_4		47
+#define GPIOM_5		48
+#define GPIOM_6		49
+#define GPIOM_7		50
+#define GPIOM_8		51
+#define GPIOM_9		52
 
-#define SAR_CH0		10
-#define SAR_CH1		11
-#define SAR_CH2		12
-#define SAR_CH3		13
+/* GPIOA */
+#define GPIOA_0		53
+#define GPIOA_1		54
 
 #endif /* _DT_BINDINGS_MESON_C4_GPIO_H */
