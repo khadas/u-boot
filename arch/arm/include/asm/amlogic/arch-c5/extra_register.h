@@ -37,4 +37,11 @@
 #define CLKCTRL_PWM_CLK_AB_CTRL                    ((0x0060  << 2) + 0xfe000000)
 #define PADCTRL_GPIOH_PULL_EN                      ((0x0053  << 2) + 0xfe004000)
 
+//pwm
+#define PWM_PWM_A                                  ((0x0000  << 2) + 0xfe058000)
+#define PWM_PWM_B                                  ((0x0000  << 2) + 0xfe058200)
+
+#define PWM_MISC_REG_A                             ((0x0002  << 2) + 0xfe058000)
+#define PWM_MISC_REG_B                             ((0x0002  << 2) + 0xfe058200)
+
 #endif
