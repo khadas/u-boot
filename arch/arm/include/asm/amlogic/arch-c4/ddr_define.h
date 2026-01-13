@@ -213,12 +213,17 @@
 #define FW_LOAD_STEP_DIAG2						4
 
 /* basic defines */
-#define AML_AC_PINMUX_G0_TOTAL						6
-#define AML_AC_PINMUX_G1_TOTAL						29
-#define AML_DFI_PINMUX_TOTAL					26
-#define AML_DQ_PINMUX_TOTAL						36
-#define AML_DQ_BYTES_TOTAL						4
-
+#define AML_AC_PINMUX_G0_TOTAL 6
+#define AML_AC_PINMUX_G1_TOTAL 29
+#define AML_DFI_PINMUX_TOTAL 26
+#define AML_DQ_PINMUX_TOTAL 36
+#define AML_DQ_BYTES_TOTAL 4
+#define DWC_AC_PINMUX_TOTAL						30
+#define DWC_DFI_PINMUX_TOTAL					10
+#define DWC_DQ_PINMUX_TOTAL						32
+#define DWC_TOTAL_CA_NUM_PER_CH  12
+#define DWC_TOTAL_DATA_NIBBLE_PER_PHY  4
+#define DWC_TOTAL_DATA_NIBBLE_PER_CH  2
 
 /* d2pll defines */
 #define D2PLL_ENABLE									1
@@ -249,19 +254,11 @@
 #define DDR_RFC_TYPE_LPDDR4_6Gbx1				12
 #define DDR_RFC_TYPE_LPDDR4_8Gbx1				13
 
-#define DDR_ENABLE_FINE_TUNE_FLAG_AC_DELAY				(1<<0)
-#define DDR_ENABLE_FINE_TUNE_FLAG_WRITE_DQS				(1<<1)
-#define DDR_ENABLE_FINE_TUNE_FLAG_READ_DQS				(1<<2)
-#define DDR_ENABLE_FINE_TUNE_FLAG_WRITE_DQ				(1<<3)
-#define DDR_ENABLE_FINE_TUNE_FLAG_READ_DQ				(1<<4)
-
-#define IMPEDANCE_120P3_240P2_480P1				1
-#define IMPEDANCE_120P6_1						2
-#define IMPEDANCE_120P3_240P2_480P1_ODT			3
-
-#define IMPEDANCE_AML_SOC_DATA				1
-#define IMPEDANCE_AML_SOC_AC						2
-
+#define DDR_ENABLE_FINE_TUNE_FLAG_AC_DELAY				(1 << 0)
+#define DDR_ENABLE_FINE_TUNE_FLAG_WRITE_DQS				(1 << 1)
+#define DDR_ENABLE_FINE_TUNE_FLAG_READ_DQS				(1 << 2)
+#define DDR_ENABLE_FINE_TUNE_FLAG_WRITE_DQ				(1 << 3)
+#define DDR_ENABLE_FINE_TUNE_FLAG_READ_DQ				(1 << 4)
 
 #define  VREF_DDR4_SDRAM_DAC  1
 #define  VREF_LPDDR4_SDRAM_DAC  2
@@ -405,67 +402,67 @@
 #define		DDR_PLL_SSC_9000PPM		0x3004
 
 #define		DDR_DMC_REMAP_DDR3_32BIT		{\
-				[0] = ( 5 |  6 << 5 |  7 << 10 |  8 << 15 | 9 << 20 | 10 << 25 ),\
-				[1] = ( 11|  0 << 5 |  0 << 10 | 12 << 15 | 16 << 20 | 17 << 25 ),\
-				[2] = ( 18| 19 << 5 | 20 << 10 | 21 << 15 | 22 << 20 | 23 << 25 ),\
-				[3] = ( 24| 25 << 5 | 26 << 10 | 27 << 15 | 28 << 20 | 29 << 25 ),\
-				[4] = ( 30| 13 << 5 | 14 << 10 |  15 << 15 |  0 << 20 |  0 << 25 ),\
+				[0] = (5 |  6 << 5 |  7 << 10 |  8 << 15 | 9 << 20 | 10 << 25),\
+				[1] = (11 |  0 << 5 |  0 << 10 | 12 << 15 | 16 << 20 | 17 << 25),\
+				[2] = (18 | 19 << 5 | 20 << 10 | 21 << 15 | 22 << 20 | 23 << 25),\
+				[3] = (24 | 25 << 5 | 26 << 10 | 27 << 15 | 28 << 20 | 29 << 25),\
+				[4] = (30 | 13 << 5 | 14 << 10 | 15 << 15 |  0 << 20 |  0 << 25),\
 				}
 
 #define		DDR_DMC_REMAP_DDR3_32BIT_X4		{\
-				[0] = ( 5 |  6 << 5 |  7 << 10 |  8 << 15 | 9 << 20 | 10 << 25 ),\
-                [1] = ( 11| 12 << 5 |  0 << 10 | 13 << 15 | 17 << 20 | 18 << 25 ),\
-                [2] = ( 19| 20 << 5 | 21 << 10 | 22 << 15 | 23 << 20 | 24 << 25 ),\
-                [3] = ( 25| 26 << 5 | 27 << 10 | 28 << 15 | 29 << 20 | 30 << 25 ),\
-                [4] = ( 31| 14 << 5 | 15 << 10 |  16 << 15 |  0 << 20 |  0 << 25 ),\
+				[0] = (5 |  6 << 5 |  7 << 10 |  8 << 15 | 9 << 20 | 10 << 25),\
+                [1] = (11 | 12 << 5 |  0 << 10 | 13 << 15 | 17 << 20 | 18 << 25),\
+                [2] = (19 | 20 << 5 | 21 << 10 | 22 << 15 | 23 << 20 | 24 << 25),\
+                [3] = (25 | 26 << 5 | 27 << 10 | 28 << 15 | 29 << 20 | 30 << 25),\
+                [4] = (31 | 14 << 5 | 15 << 10 |  16 << 15 |  0 << 20 |  0 << 25),\
 				}
 
 #define		DDR_DMC_REMAP_DDR4_32BIT		{\
-				[0] = ( 5 |  7 << 5 |  8 << 10 |  9 << 15 | 10 << 20 | 11 << 25 ),\
-				[1] = ( 12|  0 << 5 |  0 << 10 | 14 << 15 | 15 << 20 | 16 << 25 ),\
-				[2] = ( 17| 18 << 5 | 19 << 10 | 21 << 15 | 22 << 20 | 23 << 25 ),\
-				[3] = ( 24| 25 << 5 | 26 << 10 | 27 << 15 | 28 << 20 | 29 << 25 ),\
-				[4] = ( 30| 13 << 5 | 20 << 10 |  6 << 15 |  0 << 20 |  31 << 25 ),\
+				[0] = (5 |  7 << 5 |  8 << 10 |  9 << 15 | 10 << 20 | 11 << 25),\
+				[1] = (12 |  0 << 5 |  0 << 10 | 14 << 15 | 15 << 20 | 16 << 25),\
+				[2] = (17 | 18 << 5 | 19 << 10 | 21 << 15 | 22 << 20 | 23 << 25),\
+				[3] = (24 | 25 << 5 | 26 << 10 | 27 << 15 | 28 << 20 | 29 << 25),\
+				[4] = (30 | 13 << 5 | 20 << 10 |  6 << 15 |  0 << 20 | 31 << 25),\
 				}
 
 
 #define		DDR_DMC_REMAP_DDR3_16BIT		{\
-				[0] = ( 0 |  5 << 5 |  6<< 10 |  7 << 15 | 8 << 20 | 9 << 25 ),\
-				[1] = ( 10|  0 << 5 |  0 << 10 | 14 << 15 | 15 << 20 | 16 << 25 ),\
-				[2] = ( 17|( 18 << 5) |( 19 << 10) |( 20 << 15) |( 21 << 20) | (22 << 25 )),\
-				[3] = ( 23| 24 << 5 | 25 << 10 | 26 << 15 | 27 << 20 | 28 << 25 ),\
-				[4] = ( 29| 11<< 5 | 12 << 10 |  13<< 15 |  0 << 20 |  0 << 25 ),\
+				[0] = (0 |  5 << 5 |  6<< 10 |  7 << 15 | 8 << 20 | 9 << 25),\
+				[1] = (10 |  0 << 5 |  0 << 10 | 14 << 15 | 15 << 20 | 16 << 25),\
+				[2] = (17 | 18 << 5 | 19 << 10 | 20 << 15 | 21 << 20 | 22 << 25),\
+				[3] = (23 | 24 << 5 | 25 << 10 | 26 << 15 | 27 << 20 | 28 << 25),\
+				[4] = (29 | 11 << 5 | 12 << 10 |  13 << 15 |  0 << 20 |  0 << 25),\
 				}
 
 #define		DDR_DMC_REMAP_DDR3_16BIT_X4		{\
-				[0] = ( 0 |  5 << 5 |  6<< 10 |  7 << 15 | 8 << 20 | 9 << 25 ),\
-				[1] = ( 10| 11 << 5 |  0 << 10 | 15 << 15 | 16 << 20 | 17 << 25 ),\
-				[2] = ( 18|( 19 << 5) |( 20 << 10) |( 21 << 15) |( 22 << 20) | (23 << 25 )),\
-				[3] = ( 24| 25 << 5 | 26 << 10 | 27 << 15 | 28 << 20 | 29 << 25 ),\
-				[4] = ( 30| 12<< 5 | 13 << 10 |  14<< 15 |  0 << 20 |  0 << 25 ),\
+				[0] = (0 |  5 << 5 |  6<< 10 |  7 << 15 | 8 << 20 | 9 << 25 ),\
+				[1] = (10 | 11 << 5 |  0 << 10 | 15 << 15 | 16 << 20 | 17 << 25),\
+				[2] = (18 | 19 << 5 | 20 << 10 | 21 << 15 | 22 << 20 | 23 << 25),\
+				[3] = (24 | 25 << 5 | 26 << 10 | 27 << 15 | 28 << 20 | 29 << 25),\
+				[4] = (30 | 12 << 5 | 13 << 10 | 14 << 15 |  0 << 20 |  0 << 25),\
 				}
 
 #define		DDR_DMC_REMAP_DDR4_16BIT		{\
-				[0] = ( 0 |  5 << 5 |  6<< 10 |  7 << 15 | 8 << 20 | 9 << 25 ),\
-				[1] = ( 10|  0 << 5 |  0 << 10 | 14 << 15 | 15 << 20 | 16 << 25 ),\
-				[2] = ( 17|( 18 << 5) |( 19 << 10) |( 20 << 15) |( 21 << 20) | (22 << 25 )),\
-				[3] = ( 23| 24 << 5 | 25 << 10 | 26 << 15 | 27 << 20 | 28 << 25 ),\
-				[4] = ( 29| 11<< 5 | 12 << 10 |  13<< 15 |  0 << 20 |  30 << 25 ),\
+				[0] = (0 |  5 << 5 |  6<< 10 |  7 << 15 | 8 << 20 | 9 << 25),\
+				[1] = (10 | 0 << 5 |  0 << 10 | 14 << 15 | 15 << 20 | 16 << 25),\
+				[2] = (17 | 18 << 5 | 19 << 10 | 20 << 15 | 21 << 20 | 22 << 25),\
+				[3] = (23 | 24 << 5 | 25 << 10 | 26 << 15 | 27 << 20 | 28 << 25),\
+				[4] = (29 | 11 << 5 | 12 << 10 | 13 << 15 |  0 << 20 | 30 << 25),\
 				}
 #define		DDR_DMC_REMAP_LPDDR4_16BIT		{\
-				[0] = ( 0 |  5 << 5 |  6<< 10 |  7 << 15 | 8 << 20 | 9 << 25 ),\
-				[1] = ( 10|  0 << 5 |  0 << 10 | 14 << 15 | 15 << 20 | 16 << 25 ),\
-				[2] = ( 17|( 18 << 5) |( 19 << 10) |( 20 << 15) |( 21 << 20) | (22 << 25 )),\
-				[3] = ( 23| 24 << 5 | 25 << 10 | 26 << 15 | 27 << 20 | 28 << 25 ),\
-				[4] = ( 29| 11<< 5 | 12 << 10 |  13<< 15 |  0 << 20 |  0 << 25 ),\
+				[0] = (0 |  5 << 5 |  6<< 10 |  7 << 15 | 8 << 20 | 9 << 25 ),\
+				[1] = (10 |  0 << 5 |  0 << 10 | 14 << 15 | 15 << 20 | 16 << 25 ),\
+				[2] = (17 | 18 << 5 | 19 << 10 | 20 << 15 | 21 << 20 | 22 << 25 ),\
+				[3] = (23 | 24 << 5 | 25 << 10 | 26 << 15 | 27 << 20 | 28 << 25 ),\
+				[4] = (29 | 11 << 5 | 12 << 10 | 13 << 15 |  0 << 20 |  0 << 25 ),\
 				}
 
 #define		DDR_DMC_REMAP_LPDDR4_32BIT		{\
-				[0] = ( 5 |  6 << 5 |  7 << 10 |  8 << 15 |  9 << 20 | 10 << 25 ),\
-				[1] = ( 11|  0 << 5 |  0 << 10 | 12 << 15 | 14 << 20 | 15 << 25 ),\
-				[2] = ( 17| 18 << 5 | 19 << 10 | 21 << 15 | 22 << 20 | 23 << 25 ),\
-				[3] = ( 24| 25 << 5 | 26 << 10 | 27 << 15 | 28 << 20 | 29 << 25 ),\
-				[4] = ( 30 | 13 << 5 | 16 << 10 | 20 << 15 |  0 << 20 |  0 << 25 ),\
+				[0] = (5 |  6 << 5 |  7 << 10 |  8 << 15 |  9 << 20 | 10 << 25),\
+				[1] = (11 |  0 << 5 |  0 << 10 | 12 << 15 | 14 << 20 | 15 << 25),\
+				[2] = (17 | 18 << 5 | 19 << 10 | 21 << 15 | 22 << 20 | 23 << 25),\
+				[3] = (24 | 25 << 5 | 26 << 10 | 27 << 15 | 28 << 20 | 29 << 25),\
+				[4] = (30 | 13 << 5 | 16 << 10 | 20 << 15 |  0 << 20 |  0 << 25),\
 				}
 				//cs0 write bit0-1,cs0 read bit4-5,cs1 write bit 8-9,cs1 read bit 12-13
 #define		DDR_DRAM_ODT_DISABLE		0
@@ -597,3 +594,141 @@
 #define		DDR_SOC_READ_DQS_GATE_MODE_LPDDR4_EDGE_MODE_2	24
 #define		DDR_SOC_READ_DQS_GATE_MODE_LPDDR4_EDGE_MODE_3	25
 #endif
+
+//CONFIG_CH0_CS0_BYTE_01_SIZE_256 0 mean disable ,
+//1 mean 256M 2 mean 512M 3 mean 768M,...0xf mean auto size det
+#define CONFIG_CH0_CS0_BYTE_01_SIZE_256_ID_OFFSET                 0
+#define CONFIG_CH0_CS0_BYTE_23_SIZE_256_ID_OFFSET                 4
+#define CONFIG_CH0_CS1_BYTE_01_SIZE_256_ID_OFFSET                 8
+#define CONFIG_CH0_CS1_BYTE_23_SIZE_256_ID_OFFSET                 12
+#define CONFIG_CH1_CS0_BYTE_01_SIZE_256_ID_OFFSET                 16
+#define CONFIG_CH1_CS0_BYTE_23_SIZE_256_ID_OFFSET                 20
+#define CONFIG_CH1_CS1_BYTE_01_SIZE_256_ID_OFFSET                 24
+#define CONFIG_CH1_CS1_BYTE_23_SIZE_256_ID_OFFSET                 28
+#define CONFIG_CS0_BYTE_01_SIZE_256_ID_OFFSET                     0
+#define CONFIG_CS0_BYTE_23_SIZE_256_ID_OFFSET                     4
+#define CONFIG_CS1_BYTE_01_SIZE_256_ID_OFFSET                     8
+#define CONFIG_CS1_BYTE_23_SIZE_256_ID_OFFSET                     12
+
+#define DRAM_SIZE_ID_256MBX0                                      0
+#define DRAM_SIZE_ID_256MBX1                                      1
+#define DRAM_SIZE_ID_256MBX2                                      2
+#define DRAM_SIZE_ID_256MBX3                                      3
+#define DRAM_SIZE_ID_256MBX4                                      4
+#define DRAM_SIZE_ID_256MBX5                                      5
+#define DRAM_SIZE_ID_256MBX6                                      6
+#define DRAM_SIZE_ID_256MBX7                                      7
+#define DRAM_SIZE_ID_256MBX8                                      8
+#define DRAM_SIZE_ID_256MBX9                                      9
+#define DRAM_SIZE_ID_256MBX10                                     10
+#define DRAM_SIZE_ID_256MBX11                                     11
+#define DRAM_SIZE_ID_256MBX12                                     12
+#define DRAM_SIZE_ID_256MBX13                                     13
+#define DRAM_SIZE_ID_256MBX14                                     14
+#define DRAM_SIZE_ID_256MBXAUTO                                   15
+
+// cs0 write bit0-1,cs0 read bit4-5,cs1 write bit 8-9,cs1 read bit 12-13
+#define DDR_DRAM_ODT_DISABLE 0
+#define DDR_DRAM_ODT_DDR4_PARK_ENABLE 0x1323
+#define DDR_DRAM_ODT_W_CS0_ODT0 0x1
+#define DDR_DRAM_ODT_W_CS0_ODT0_CS1_ODT1 0x201
+#define DDR_DRAM_ODT_W_CS0_ODT1_CS1_ODT0 0x102
+#define DDR_DRAM_ODT_W_CS0_ODT01_CS1_ODT01 0x303
+#define DDR_DRAM_ODT_W_CS0_ODT0_CS1_ODT1__R_CS0_ODT1_CS1_ODT0 0x1221
+#define DDR_DRAM_ODT_W_CS0_ODT1_CS1_ODT0__R_CS0_ODT1_CS1_ODT0 0x1122
+#define DDR_DRAM_ODT_W_CS0_ODT01_CS1_ODT01__R_CS0_ODT1_CS1_ODT0 0x1323
+#define DDR_DRAM_ODT_R_CS0_ODT1_CS1_ODT0 0x1020
+
+#define DDR_SOC_AC_DRV_0_OHM 0
+#define DDR_SOC_AC_DRV_120_OHM 120
+#define DDR_SOC_AC_DRV_80_OHM 80
+#define DDR_SOC_AC_DRV_60_OHM 60
+#define DDR_SOC_AC_DRV_40_OHM 40
+#define DDR_SOC_AC_DRV_30_OHM 30
+#define DDR_SOC_AC_DRV_24_OHM 24
+#define DDR_SOC_AC_DRV_20_OHM 20
+
+#define DDR_SOC_DATA_DRV_ODT_0_OHM 0
+#define DDR_SOC_DATA_DRV_ODT_240_OHM 240
+#define DDR_SOC_DATA_DRV_ODT_120_OHM 120
+#define DDR_SOC_DATA_DRV_ODT_80_OHM 80
+#define DDR_SOC_DATA_DRV_ODT_60_OHM 60
+#define DDR_SOC_DATA_DRV_ODT_48_OHM 48
+#define DDR_SOC_DATA_DRV_ODT_40_OHM 40
+#define DDR_SOC_DATA_DRV_ODT_34_OHM 34
+
+#define DDR_DRAM_DDR3_DRV_34_OHM 34
+#define DDR_DRAM_DDR3_DRV_40_OHM 40
+#define DDR_DRAM_DDR4_DRV_34_OHM 34
+#define DDR_DRAM_DDR4_DRV_48_OHM 48
+#define DDR_DRAM_LPDDR3_DRV_34_OHM 34
+#define DDR_DRAM_LPDDR3_DRV_40_OHM 40
+#define DDR_DRAM_LPDDR3_DRV_48_OHM 48
+#define DDR_DRAM_LPDDR4_DRV_40_OHM 40
+#define DDR_DRAM_LPDDR4_DRV_48_OHM 48
+#define DDR_DRAM_LPDDR4_DRV_60_OHM 60
+#define DDR_DRAM_LPDDR4_DRV_80_OHM 80
+#define DDR_DRAM_LPDDR4_DRV_120_OHM 120
+#define DDR_DRAM_LPDDR4_DRV_240_OHM 240
+
+#define DDR_DRAM_DDR3_ODT_0_OHM 0
+#define DDR_DRAM_DDR3_ODT_120_OHM 120
+#define DDR_DRAM_DDR3_ODT_60_OHM 60
+#define DDR_DRAM_DDR3_ODT_40_OHM 40
+#define DDR_DRAM_LPDDR3_ODT_0_OHM 0
+#define DDR_DRAM_LPDDR3_ODT_240_OHM 240
+#define DDR_DRAM_LPDDR3_ODT_120_OHM 120
+#define DDR_DRAM_LPDDR3_ODT_60_OHM 60
+#define DDR_DRAM_LPDDR4_ODT_0_OHM 0
+#define DDR_DRAM_LPDDR4_ODT_240_OHM 240
+#define DDR_DRAM_LPDDR4_ODT_120_OHM 120
+#define DDR_DRAM_LPDDR4_ODT_80_OHM 80
+#define DDR_DRAM_LPDDR4_ODT_60_OHM 60
+#define DDR_DRAM_LPDDR4_ODT_48_OHM 48
+#define DDR_DRAM_LPDDR4_ODT_40_OHM 40
+#define DDR_DRAM_DDR4_ODT_0_OHM 0
+#define DDR_DRAM_DDR4_ODT_34_OHM 34
+#define DDR_DRAM_DDR4_ODT_40_OHM 40
+#define DDR_DRAM_DDR4_ODT_48_OHM 48
+#define DDR_DRAM_DDR4_ODT_60_OHM 60
+#define DDR_DRAM_DDR4_ODT_80_OHM 80
+#define DDR_DRAM_DDR4_ODT_120_OHM 120
+#define DDR_DRAM_DDR4_ODT_240_OHM 240
+
+#define DDR_DRAM_DDR_WR_ODT_0_OHM 0
+#define DDR_DRAM_DDR3_WR_ODT_0_OHM 0
+#define DDR_DRAM_DDR3_WR_ODT_120_OHM 120
+#define DDR_DRAM_DDR3_WR_ODT_60_OHM 60
+#define DDR_DRAM_DDR4_WR_ODT_0_OHM 0
+#define DDR_DRAM_DDR4_WR_ODT_240_OHM 240
+#define DDR_DRAM_DDR4_WR_ODT_120_OHM 120
+#define DDR_DRAM_DDR4_WR_ODT_80_OHM 80
+
+#define DDR_DRAM_DDR_AC_ODT_0_OHM 0
+#define DDR_DRAM_LPDDR4_AC_ODT_0_OHM 0
+#define DDR_DRAM_LPDDR4_AC_ODT_240_OHM 240
+#define DDR_DRAM_LPDDR4_AC_ODT_120_OHM 120
+#define DDR_DRAM_LPDDR4_AC_ODT_80_OHM 80
+#define DDR_DRAM_LPDDR4_AC_ODT_60_OHM 60
+#define DDR_DRAM_LPDDR4_AC_ODT_48_OHM 48
+#define DDR_DRAM_LPDDR4_AC_ODT_40_OHM 40
+
+#define DDR_DRAM_LPDDR4_OUTPUT_2_5_VDDQ 0
+#define DDR_DRAM_LPDDR4_OUTPUT_1_3_VDDQ 1
+
+#define DDR_SOC_READ_DQS_GATE_MODE_WINDOW_MODE_0_DDR3 1
+#define DDR_SOC_READ_DQS_GATE_MODE_WINDOW_MODE_1_DDR4 2
+#define DDR_SOC_READ_DQS_GATE_MODE_WINDOW_MODE_2_DDR4 3
+#define DDR_SOC_READ_DQS_GATE_MODE_WINDOW_MODE_3_LPDDR4 4
+
+#define DDR_SOC_READ_DQS_GATE_MODE_EDGE_MODE_1_DDR3 5
+#define DDR_SOC_READ_DQS_GATE_MODE_EDGE_MODE_1_DDR4 6
+#define DDR_SOC_READ_DQS_GATE_MODE_EDGE_MODE_1_LPDDR4 7
+#define DDR_SOC_READ_DQS_GATE_MODE_EDGE_MODE_3_LPDDR4 8
+
+#define DDR_SOC_READ_DQS_GATE_MODE_WIDE_MODE_RPULL_0_DDR3 9
+#define DDR_SOC_READ_DQS_GATE_MODE_WIDE_MODE_RPULL_1_LPDDR4 10
+
+#define DDR_SOC_READ_DQS_GATE_MODE_EDGE_MODE_DQS_GATE_TRAINING_LPDDR4 11
+#define DDR_SOC_READ_DQS_GATE_MODE_EDGE_MODE_1_DQS_GATE_TRAINING_LPDDR4 11
+#define DDR_SOC_READ_DQS_GATE_MODE_EDGE_MODE_3_DQS_GATE_TRAINING_LPDDR4 12

@@ -52,7 +52,7 @@
 #define SRAM_DEBUG_BUFF_SIZE		256
 
 /* BL2 SPL size */
-#define BL2_SIZE			(166 * 1024)
+#define BL2_SIZE			(130 * 1024)
 #define PARAM_MESSAGE       0x04
 #define VERSION_1       0x01
 #define VERSION_2       0x02
