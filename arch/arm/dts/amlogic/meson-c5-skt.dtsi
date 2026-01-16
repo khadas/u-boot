@@ -237,7 +237,7 @@
 	status = "okay";
 	portnum = <0>;
 	gpio-vbus-power = "GPIOD_16";
-	gpios = <&gpio GPIOD_16 GPIO_ACTIVE_HIGH>;
+	//gpios = <&gpio GPIOD_16 GPIO_ACTIVE_HIGH>;
 };
 
 &pwm_ef {

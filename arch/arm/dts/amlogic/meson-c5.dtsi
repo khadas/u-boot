@@ -37,18 +37,34 @@
 	};
 
 	pinctrl_periphs: pinctrl@fe004000 {
-		compatible = "amlogic,meson-x1-periphs-pinctrl";
+		compatible = "amlogic,meson-c5-periphs-pinctrl";
 		#address-cells = <2>;
 		#size-cells = <2>;
 		ranges;
 
 		gpio: bank@fe004000 {
 			reg = <0x0 0xfe004000 0x0 0x004c>,
-			      <0x0 0xfe0040c0 0x0 0x0220>;
+			      <0x0 0xfe0040c0 0x0 0x0260>;
 			reg-names = "mux", "gpio";
 			gpio-controller;
 			#gpio-cells = <2>;
-			gpio-ranges = <&pinctrl_periphs 0 0 68>;
+			gpio-ranges = <&pinctrl_periphs 0 0 109>;
+		};
+	};
+
+	pinctrl_ao: pinctrl@ffa04000 {
+		compatible = "amlogic,meson-c5-ao-pinctrl";
+		#address-cells = <2>;
+		#size-cells = <2>;
+		ranges;
+
+		gpio_ao: bank@ffa04000 {
+			reg = <0x0 0xffa04000 0x0 0x0020>,
+			      <0x0 0xffa04080 0x0 0x0120>;
+			reg-names = "mux", "gpio";
+			gpio-controller;
+			#gpio-cells = <2>;
+			gpio-ranges = <&pinctrl_ao 0 0 48>;
 		};
 	};
 
