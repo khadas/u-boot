@@ -149,7 +149,9 @@ __weak int arm_reserve_mmu(void)
 	gd->arch.tlb_addr = gd->start_addr_sp;
 	debug("TLB table from %08lx to %08lx\n", gd->arch.tlb_addr,
 	      gd->arch.tlb_addr + gd->arch.tlb_size);
-
+#ifdef CONFIG_AMLOGIC_MODIFY
+	memset((void *)gd->arch.tlb_addr, 0, gd->arch.tlb_size);
+#endif
 #ifdef CFG_SYS_MEM_RESERVE_SECURE
 	/*
 	 * Record allocated tlb_addr in case gd->tlb_addr to be overwritten

@@ -263,11 +263,6 @@ static int do_rsvmem_check(cmd_tbl_t *cmdtp, int flag, int argc,
 
 	get_blx_info(&bl31_start, &bl31_sz, &bl32_start, &bl32_sz);
 
-#if CONFIG_IS_ENABLED(MESON_C4)
-	rsv_mem_sz = bl32_sz;
-	bl32_start = bl32_start;
-	return fdt_config_rsv_mem(aarch32, alignment, bl32_start, rsv_mem_sz);
-#else
 	rsv_mem_sz = bl31_sz + bl32_sz;
 	if (bl31_start + bl31_sz != bl32_start) {
 		rsvmem_info("bl31 and bl32 reserved memory is not continuous");
@@ -275,7 +270,6 @@ static int do_rsvmem_check(cmd_tbl_t *cmdtp, int flag, int argc,
 	}
 
 	return fdt_config_rsv_mem(aarch32, alignment, bl31_start, rsv_mem_sz);
-#endif
 }
 
 static int do_rsvmem_dump(cmd_tbl_t *cmdtp, int flag, int argc,

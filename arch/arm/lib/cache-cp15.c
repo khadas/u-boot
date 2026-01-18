@@ -119,30 +119,31 @@ __weak void dram_bank_mmu_setup(int bank)
 /* update mmu map from bl2 ddr auto detect size */
 void mmu_map_update(void)
 {
-	ulong ddr_size =((readl(SYSCTRL_SEC_STATUS_REG4) & ~0xfffffUL) << 4) >
-		0xe0000000 ? 0xe0000000 : ((readl(SYSCTRL_SEC_STATUS_REG4) & ~0xfffffUL) << 4);
 	u32 rsv_ddr;
 	u32 rsv_size;
+	u32 reg_size;
 	u32 i;
 #if defined(P_AO_SEC_GP_CFG3)
 	rsv_ddr = readl(P_AO_SEC_GP_CFG5);
 	rsv_size = readl(P_AO_SEC_GP_CFG3);
 #elif defined(SYSCTRL_SEC_STATUS_REG15)
-	rsv_ddr = readl(SYSCTRL_SEC_STATUS_REG16);//bl32_start
-	rsv_size = (readl(SYSCTRL_SEC_STATUS_REG15) & 0x0000ffff) << 16;
+	rsv_ddr = readl(SYSCTRL_SEC_STATUS_REG17);//bl31_start
+	reg_size = readl(SYSCTRL_SEC_STATUS_REG15);
 #endif
 
-	for (i = 0; i < (rsv_ddr >> MMU_SECTION_SHIFT); i++)
-		set_section_dcache(i, DCACHE_OFF);
+	if ((reg_size >> 16) & 0xff)
+		rsv_size = (((reg_size & ~0xffff) >> 16) << 16) + ((reg_size & 0xffff) << 16);
+	else
+		rsv_size = (((reg_size & ~0xffff) >> 16) << 10) + ((reg_size & 0xffff) << 10);
 
-	for (i = (rsv_ddr + rsv_size); i < (gd->ram_size >> MMU_SECTION_SHIFT); i++)
-		set_section_dcache(i, DCACHE_OFF);
-
-	for (i = 0; i < (rsv_ddr >> MMU_SECTION_SHIFT); i++)
+	for (i = 1; i < (rsv_ddr >> MMU_SECTION_SHIFT); i++)
 		set_section_dcache(i, DCACHE_DEFAULT_OPTION);
 
-	for (i = (rsv_ddr + rsv_size); i < (ddr_size >> MMU_SECTION_SHIFT); i++)
+	for (i = (((rsv_ddr + rsv_size) + 0xfffff) >> MMU_SECTION_SHIFT); i < (gd->bd->bi_dram[0].size >> MMU_SECTION_SHIFT); i++)
 		set_section_dcache(i, DCACHE_DEFAULT_OPTION);
+
+	for (i = (0xe0000000 >> MMU_SECTION_SHIFT); i < (0x100000000>> MMU_SECTION_SHIFT); i++)
+		set_section_dcache(i, DCACHE_OFF);
 }
 #endif
 
@@ -152,6 +153,9 @@ static inline void mmu_setup(void)
 	u32 reg;
 
 	arm_init_before_mmu();
+#ifdef CONFIG_AMLOGIC_MODIFY
+	mmu_map_update();
+#else
 	int i;
 	/* Set up an identity-mapping for all 4GB, rw for everyone */
 	for (i = 0; i < ((4096ULL * 1024 * 1024) >> MMU_SECTION_SHIFT); i++)
@@ -160,6 +164,7 @@ static inline void mmu_setup(void)
 	for (i = 0; i < CONFIG_NR_DRAM_BANKS; i++) {
 		dram_bank_mmu_setup(i);
 	}
+#endif
 #if defined(CONFIG_ARMV7_LPAE) && __LINUX_ARM_ARCH__ != 4
 	/* Set up 4 PTE entries pointing to our 4 1GB page tables */
 	for (i = 0; i < 4; i++) {
