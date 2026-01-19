@@ -270,89 +270,6 @@ static int meson_dm_mmc_set_ios(struct udevice *dev)
 	return 0;
 }
 
-/*
- *static void meson_mmc_setup_cmd(struct mmc *mmc, struct mmc_data *data,
- *				struct mmc_cmd *cmd)
- *{
- *	u32 meson_mmc_cmd = 0, cfg;
- *
- *	meson_mmc_cmd |= cmd->cmdidx << CMD_CFG_CMD_INDEX_SHIFT;
- *
- *	if (cmd->resp_type & MMC_RSP_PRESENT) {
- *		if (cmd->resp_type & MMC_RSP_136)
- *			meson_mmc_cmd |= CMD_CFG_RESP_128;
- *
- *		if (cmd->resp_type & MMC_RSP_BUSY)
- *			meson_mmc_cmd |= CMD_CFG_R1B;
- *
- *		if (!(cmd->resp_type & MMC_RSP_CRC))
- *			meson_mmc_cmd |= CMD_CFG_RESP_NOCRC;
- *	} else {
- *		meson_mmc_cmd |= CMD_CFG_NO_RESP;
- *	}
- *
- *	if (data) {
- *		cfg = meson_read(mmc, MESON_SD_EMMC_CFG);
- *		cfg &= ~CFG_BL_LEN_MASK;
- *		cfg |= ilog2(data->blocksize) << CFG_BL_LEN_SHIFT;
- *		meson_write(mmc, cfg, MESON_SD_EMMC_CFG);
- *
- *		if (data->flags == MMC_DATA_WRITE)
- *			meson_mmc_cmd |= CMD_CFG_DATA_WR;
- *
- *		meson_mmc_cmd |= CMD_CFG_DATA_IO | CMD_CFG_BLOCK_MODE |
- *				 data->blocks;
- *	}
- *
- *	meson_mmc_cmd |= CMD_CFG_TIMEOUT_4S | CMD_CFG_OWNER |
- *			 CMD_CFG_END_OF_CHAIN;
- *
- *	meson_write(mmc, meson_mmc_cmd, MESON_SD_EMMC_CMD_CFG);
- *}
- *
- *static void meson_mmc_setup_addr(struct mmc *mmc, struct mmc_data *data)
- *{
- *	struct meson_mmc_plat *pdata = mmc->priv;
- *	unsigned int data_size;
- *	u32 data_addr = 0;
- *
- *	if (data) {
- *		data_size = data->blocks * data->blocksize;
- *
- *		if (data->flags == MMC_DATA_READ) {
- *			data_addr = (ulong) data->dest;
- *			invalidate_dcache_range(data_addr,
- *						data_addr + data_size);
- *		} else {
- *			pdata->w_buf = calloc(data_size, sizeof(char));
- *			data_addr = (ulong) pdata->w_buf;
- *			memcpy(pdata->w_buf, data->src, data_size);
- *			flush_dcache_range(data_addr, data_addr + data_size);
- *		}
- *	}
- *
- *	meson_write(mmc, data_addr, MESON_SD_EMMC_CMD_DAT);
- *}
- */
-
-void meson_hw_reset(struct udevice *dev)
-{
-	struct meson_host *host = dev_get_priv(dev);
-	u32 cfg = 0;
-
-	/* send the initialization stream: 74 clock cycles */
-	cfg = meson_read(host->mmc, MESON_SD_EMMC_CFG);
-	cfg &= ~CFG_AUTO_CLK;
-	meson_write(host->mmc, cfg, MESON_SD_EMMC_CFG);
-
-	if (aml_card_type_mmc(host)) {
-		dm_gpio_set_value(&host->gpio_reset, 0);
-		mdelay(2);
-		dm_gpio_set_value(&host->gpio_reset, 1);
-		mdelay(2);
-	}
-}
-
 int meson_get_cd(struct udevice *dev)
 {
 	struct meson_mmc_plat *pdata = dev_get_plat(dev);
@@ -781,8 +698,8 @@ u32 meson_tuning_transfer(struct udevice *dev, u32 opcode)
 			 * only this model has this problem. THGBMJG6C1LBAIL
 			 * by adding ndelay(20000) to resolve
 			 */
-			emmc_send_stop(mmc);
 			ndelay(20000);
+			emmc_send_stop(mmc);
 			break;
 		}
 	}
@@ -795,6 +712,8 @@ int meson_execute_tuning(struct udevice *dev, uint opcode)
 	struct meson_host *host = dev_get_priv(dev);
 	struct mmc *mmc = &pdata->mmc;
 	u32 vclk = 0, clk_div = 0, adj = 0, dly = 0, d1_dly, old_dly;
+	u32 old_vcfg = meson_read(mmc, MESON_SD_EMMC_CFG);
+	u32 vcfg = old_vcfg;
 	int ret = 0, adj_delay = 0;
 	int tuning_num = 0;
 #ifdef MMC_HS200_MODE
@@ -826,6 +745,9 @@ tuning:
 
 	vclk = meson_read(mmc, MESON_SD_EMMC_CLOCK);
 	clk_div = vclk & CLK_MAX_DIV;
+	// Turn off auto clk during tuning
+	vcfg &= ~CFG_AUTO_CLK;
+	meson_write(mmc, vcfg, MESON_SD_EMMC_CFG);
 	pr_debug("%s: clk %d tuning start:\n", mmc->cfg->name, mmc->clock);
 
 	host->is_tuning = 1;
@@ -934,6 +856,7 @@ tuning:
 	adj |= (1 << CFG_ADJ_EN);
 	meson_write(mmc, adj, MESON_SD_EMMC_ADJUST);
 	meson_write(mmc, old_dly, MESON_SD_EMMC_DELAY1);
+	meson_write(mmc, old_vcfg, MESON_SD_EMMC_CFG);
 	mmc_print_reg(dev);
 #ifdef MMC_HS200_MODE
 	for (n = 0; n < clk_div; n++) {
@@ -1275,6 +1198,17 @@ static int meson_mmc_probe(struct udevice *dev)
 				return ret;
 		}
 #endif
+	/* send the initialization stream: 74 clock cycles */
+	val = meson_read(host->mmc, MESON_SD_EMMC_CFG);
+	val &= ~CFG_AUTO_CLK;
+	meson_write(host->mmc, val, MESON_SD_EMMC_CFG);
+
+	if (aml_card_type_mmc(host)) {
+		dm_gpio_set_value(&host->gpio_reset, 0);
+		mdelay(2);
+		dm_gpio_set_value(&host->gpio_reset, 1);
+		mdelay(2);
+	}
 
 	/* reset all status bits */
 	meson_write(mmc, STATUS_MASK, MESON_SD_EMMC_STATUS);
