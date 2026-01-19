@@ -358,6 +358,21 @@
 			status = "disabled";
 		};
 
+		i3c0: i3c@0xffa22000 {
+			compatible = "silvaco,i3c-master-meson";
+			reg = <0x0 0xffa22000 0x0 0xFFF>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+		};
+
+		i3c1: i3c@0xfe069000 {
+			compatible = "silvaco,i3c-master-meson";
+			reg = <0x0 0xfe069000 0x0 0xFFF>;
+			#address-cells = <3>;
+			#size-cells = <0>;
+			status = "disabled";
+		};
 		spicc0: spi@fe050000 {
 			compatible = "amlogic,meson-a4-spicc";
 			reg = <0x0 0xfe050000 0x0 0x38>;

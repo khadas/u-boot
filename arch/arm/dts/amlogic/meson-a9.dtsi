@@ -413,6 +413,57 @@
 		};
 	};
 
+	i3c0_pins1:i3c0_pins1 {
+		mux {
+			groups = "i3c_a_scl",
+				"i3c_a_sda";
+			function = "i3c_b";
+			bias-disable;
+		};
+	};
+
+	i3c1_pins1:i3c1_pins1 {
+		mux {
+			groups = "i3c_b_scl",
+				"i3c_b_sda_d0";
+			function = "i3c_b";
+			bias-disable;
+		};
+	};
+
+	i3c1_pins2:i3c1_pins2 {
+		mux {
+			groups = "i3c_b_scl_a",
+				"i3c_b_sda_d0_a";
+			function = "i3c_b";
+			bias-disable;
+		};
+	};
+
+	i3c1_pinsbt1:i3c1_pinsbt1 {
+		mux {
+			groups = "i3c_b_scl",
+				"i3c_b_sda_d0",
+				"i3c_b_sda_d1",
+				"i3c_b_sda_d2",
+				"i3c_b_sda_d3";
+			function = "i3c_b";
+			bias-disable;
+		};
+	};
+
+	i3c1_pinsbt2:i3c1_pinsbt2 {
+		mux {
+			groups = "i3c_b_scl_a",
+				"i3c_b_sda_d0_a",
+				"i3c_b_sda_d1_a",
+				"i3c_b_sda_d2_a",
+				"i3c_b_sda_d3_a";
+			function = "i3c_b";
+			bias-disable;
+		};
+	};
+
 	jtag_a_pins: jtag_a_pin {
 		mux {
 			groups = "jtag_a_clk_d6",
@@ -811,6 +862,7 @@
 			bias-disable;
 		};
 	};
+
 	i2c1_pins1:i2c1_pins1 {
 		mux {
 			groups = "i2c_b_scl_ao",
@@ -887,6 +939,24 @@
 				"i2c_d_sda_ao_ao9";
 			function = "i2c_d_ao";
 			drive-strength = <3>;
+			bias-disable;
+		};
+	};
+
+	i3c0_ao_pins1:i3c0_ao_pins1 {
+		mux {
+			groups = "i3c_a_scl_ao",
+				"i3c_a_sda_ao";
+			function = "i3c_a";
+			bias-disable;
+		};
+	};
+
+	i3c0_ao_pins2:i3c0_ao_pins2 {
+		mux {
+			groups = "i3c_a_scl_ao_c",
+				"i3c_a_sda_ao_c";
+			function = "i3c_a";
 			bias-disable;
 		};
 	};

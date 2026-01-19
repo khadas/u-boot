@@ -56,6 +56,18 @@ cvbsout {
 	pinctrl-0 = <&i2c2_pins2>;
 };
 
+&i3c1 {
+	status= "disabled";
+	pinctrl-names = "default";
+	pinctrl-0 = <&i3c1_pins2>;
+	aml_demo_dev: aml_demo_dev@0x68 {
+		//32bit static addr + 64bit PID
+		reg = <0x68 0x1234 0x5678>;
+		compatible = "amlogic, i3c-device-demo";
+		status = "disabled";
+	};
+};
+
 &ethmac {
 	status = "disable";
 	internal_phy = <1>;
