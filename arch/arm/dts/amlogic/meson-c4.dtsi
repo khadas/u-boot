@@ -265,8 +265,8 @@
 &pinctrl_periphs {
 	i2c0_pins1:i2c0_pins1 {
 		mux {
-			groups = "i2c0_sda_e",
-				"i2c0_scl_e";
+			groups = "i2cm_a_scl",
+				"i2cm_a_sda";
 			function = "i2c0";
 			drive-strength = <3>;
 			bias-disable;
@@ -275,8 +275,8 @@
 
 	i2c0_pins2:i2c0_pins2 {
 		mux {
-			groups = "i2c0_sda_d",
-				"i2c0_scl_d";
+			groups = "i2cm_a_scl_e",
+				"i2cm_a_sda_e";
 			function = "i2c0";
 			drive-strength = <3>;
 			bias-disable;
@@ -285,8 +285,8 @@
 
 	i2c1_pins1:i2c1_pins1 {
 		mux {
-			groups = "i2c1_sda_x",
-				"i2c1_scl_x";
+			groups = "i2cm_b_scl",
+				"i2cm_b_sda";
 			function = "i2c1";
 			drive-strength = <3>;
 			bias-disable;
@@ -295,8 +295,8 @@
 
 	i2c1_pins2:i2c1_pins2 {
 		mux {
-			groups = "i2c1_sda_d",
-				"i2c1_scl_d";
+			groups = "i2cm_b_scl_b",
+				"i2cm_b_sda_b";
 			function = "i2c1";
 			drive-strength = <3>;
 			bias-disable;
@@ -305,8 +305,8 @@
 
 	i2c1_pins3:i2c1_pins3 {
 		mux {
-			groups = "i2c1_sda_a",
-				"i2c1_scl_a";
+			groups = "i2cm_b_scl_b13",
+				"i2cm_b_sda_b";
 			function = "i2c1";
 			drive-strength = <3>;
 			bias-disable;
@@ -315,8 +315,18 @@
 
 	i2c1_pins4:i2c1_pins4 {
 		mux {
-			groups = "i2c1_sda_b",
-				"i2c1_scl_b";
+			groups = "i2cm_b_sda_m",
+				"i2cm_b_scl_m";
+			function = "i2c1";
+			drive-strength = <3>;
+			bias-disable;
+		};
+	};
+
+	i2c1_pins5:i2c1_pins5 {
+		mux {
+			groups = "i2cm_b_scl_m0",
+				"i2cm_b_sda_m1";
 			function = "i2c1";
 			drive-strength = <3>;
 			bias-disable;
@@ -325,8 +335,8 @@
 
 	i2c2_pins1:i2c2_pins1 {
 		mux {
-			groups = "i2c2_sda",
-				"i2c2_scl";
+			groups = "i2cm_c_scl",
+				"i2cm_c_sda";
 			function = "i2c2";
 			drive-strength = <3>;
 			bias-disable;
@@ -335,8 +345,8 @@
 
 	i2c3_pins1:i2c3_pins1 {
 		mux {
-			groups = "i2c3_sda_c",
-				"i2c3_scl_c";
+			groups = "i2cm_d_scl",
+				"i2cm_d_sda";
 			function = "i2c3";
 			drive-strength = <3>;
 			bias-disable;
@@ -345,8 +355,8 @@
 
 	i2c3_pins2:i2c3_pins2 {
 		mux {
-			groups = "i2c3_sda_d",
-				"i2c3_scl_d";
+			groups = "i2cm_d_scl_b",
+				"i2cm_d_sda_b";
 			function = "i2c3";
 			drive-strength = <3>;
 			bias-disable;
@@ -355,9 +365,49 @@
 
 	i2c3_pins3:i2c3_pins3 {
 		mux {
-			groups = "i2c3_sda_x",
-				"i2c3_scl_x";
+			groups = "i2cm_d_scl_c",
+				"i2cm_d_sda_c";
 			function = "i2c3";
+			drive-strength = <3>;
+			bias-disable;
+		};
+	};
+
+	i2c3_pins4:i2c3_pins4 {
+		mux {
+			groups = "i2cm_d_scl_m",
+				"i2cm_d_sda_m";
+			function = "i2c3";
+			drive-strength = <3>;
+			bias-disable;
+		};
+	};
+
+	i2c3_pins5:i2c3_pins5 {
+		mux {
+			groups = "i2cm_d_scl_x",
+				"i2cm_d_sda_x";
+			function = "i2c3";
+			drive-strength = <3>;
+			bias-disable;
+		};
+	};
+
+	i2c4_pins1:i2c4_pins1 {
+		mux {
+			groups = "i2cs_a_scl",
+				"i2cs_a_sda";
+			function = "i2c4";
+			drive-strength = <3>;
+			bias-disable;
+		};
+	};
+
+	i2c4_pins2:i2c4_pins2 {
+		mux {
+			groups = "i2cs_a_scl_b",
+				"i2cs_a_sda_b";
+			function = "i2c4";
 			drive-strength = <3>;
 			bias-disable;
 		};

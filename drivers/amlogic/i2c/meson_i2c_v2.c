@@ -56,7 +56,22 @@
 #define TRANS_DONE		(PHY_DONE | NCK_ERROR)
 #define TRANS_ERROR		(RCH_ERROR | WCH_ERROR | NCK_ERROR)
 
-// #define I2C_PXP
+/*A9 and new IRQ fields*/
+#define A9_NCK_ERROR		BIT(0)
+#define A9_RX_EMPTY		BIT(1)
+#define A9_RX_FULL		BIT(2)
+#define A9_TX_EMPTY		BIT(3)
+#define A9_TX_FULL		BIT(4)
+#define A9_RX_FIFO_READ		BIT(5)
+#define A9_TX_FIFO_WRITE	BIT(6)
+#define A9_PHY_DONE		BIT(7)
+#define A9_TASK_DONE		BIT(8)
+#define A9_ALL_DONE		BIT(9)
+
+#define A9_TRANS_DONE		(A9_PHY_DONE | A9_NCK_ERROR)
+#define A9_TRANS_ERROR		(A9_NCK_ERROR)
+
+#define I2C_PXP
 // #define M_DEBUG
 struct i2c_regs {
 	u32 cfg_rdy;
@@ -78,6 +93,8 @@ struct i2c_regs {
 
 struct meson_i2c_data {
 	u32 clkin_rate;
+	u32 xfer_done_bits;
+	u32 xfer_err_bits;
 };
 
 struct meson_i2c {
@@ -231,7 +248,7 @@ static int meson_i2c_xfer_msg(struct meson_i2c *i2c, struct i2c_msg *msg,
 				}
 			}
 		}
-		if (readl(&i2c->regs->cfg_irq_state) & TRANS_ERROR) {
+		if (readl(&i2c->regs->cfg_irq_state) & (i2c->data->xfer_err_bits)) {
 			debug("meson i2c: error 0x%x\n", readl(&i2c->regs->cfg_irq_state));
 			writel(0xffff, &i2c->regs->cfg_irq_state);
 			meson_i2c_reset_fifo(i2c);
@@ -241,7 +258,7 @@ static int meson_i2c_xfer_msg(struct meson_i2c *i2c, struct i2c_msg *msg,
 	} while (i2c->pos < msg->len);
 	//wait trans done
 	start = get_timer(0);
-	while (!(readl(&i2c->regs->cfg_irq_state) & TRANS_DONE)) {
+	while (!(readl(&i2c->regs->cfg_irq_state) & (i2c->data->xfer_done_bits))) {
 		if (get_timer(start) > I2C_TIMEOUT_MS) {
 			clrbits_le32(&i2c->regs->cfg_start, START_STRAT);
 			meson_i2c_reset_fifo(i2c);
@@ -251,7 +268,7 @@ static int meson_i2c_xfer_msg(struct meson_i2c *i2c, struct i2c_msg *msg,
 		}
 	}
 	clrbits_le32(&i2c->regs->cfg_start, START_STRAT);
-	if (readl(&i2c->regs->cfg_irq_state) & TRANS_ERROR) {
+	if (readl(&i2c->regs->cfg_irq_state) & (i2c->data->xfer_err_bits)) {
 		debug("meson i2c: error 0x%x\n", readl(&i2c->regs->cfg_irq_state));
 		writel(0xffff, &i2c->regs->cfg_irq_state);//clear irq bit
 		meson_i2c_reset_fifo(i2c);
@@ -355,6 +372,14 @@ static int meson_i2c_ofdata_to_platdata(struct udevice *dev)
 
 static const struct meson_i2c_data i2c_meson_data = {
 	.clkin_rate = MESON_I2C_CLK_RATE,
+	.xfer_done_bits = TRANS_DONE,
+	.xfer_err_bits = TRANS_ERROR,
+};
+
+static const struct meson_i2c_data i2c_meson_data_a9 = {
+	.clkin_rate = MESON_I2C_CLK_RATE,
+	.xfer_done_bits = A9_TRANS_DONE,
+	.xfer_err_bits = A9_TRANS_ERROR,
 };
 
 static const struct dm_i2c_ops meson_i2c_ops = {
@@ -364,6 +389,7 @@ static const struct dm_i2c_ops meson_i2c_ops = {
 
 static const struct udevice_id meson_i2c_ids[] = {
 	{ .compatible = "amlogic,meson-i2c-v2", .data = (long)&i2c_meson_data },
+	{ .compatible = "amlogic,meson-i2c-v2-1", .data = (long)&i2c_meson_data_a9 },
 	{ }
 };
 
