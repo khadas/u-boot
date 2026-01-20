@@ -34,6 +34,9 @@ static void v7_dcache_clean_inval_range(u32 start, u32 stop, u32 line_len)
 
 	/* Align start to cache line boundary */
 	start &= ~(line_len - 1);
+#ifdef CONFIG_AMLOGIC_MODIFY
+	stop = (stop + (line_len - 1)) & (~(line_len - 1)) ;
+#endif
 	for (mva = start; mva < stop; mva = mva + line_len) {
 		/* DCCIMVAC - Clean & Invalidate data cache by MVA to PoC */
 		asm volatile ("mcr p15, 0, %0, c7, c14, 1" : : "r" (mva));
@@ -44,9 +47,13 @@ static void v7_dcache_inval_range(u32 start, u32 stop, u32 line_len)
 {
 	u32 mva;
 
+#ifdef CONFIG_AMLOGIC_MODIFY
+	start &= ~(line_len - 1);
+	stop = (stop + (line_len - 1)) & (~(line_len - 1)) ;
+#else
 	if (!check_cache_range(start, stop))
 		return;
-
+#endif
 	for (mva = start; mva < stop; mva = mva + line_len) {
 		/* DCIMVAC - Invalidate data cache by MVA to PoC */
 		asm volatile ("mcr p15, 0, %0, c7, c6, 1" : : "r" (mva));
@@ -117,8 +124,9 @@ void flush_dcache_all(void)
  */
 void invalidate_dcache_range(unsigned long start, unsigned long stop)
 {
+#ifndef CONFIG_AMLOGIC_MODIFY
 	check_cache_range(start, stop);
-
+#endif
 	v7_dcache_maint_range(start, stop, ARMV7_DCACHE_INVAL_RANGE);
 
 	v7_outer_cache_inval_range(start, stop);
@@ -131,8 +139,9 @@ void invalidate_dcache_range(unsigned long start, unsigned long stop)
  */
 void flush_dcache_range(unsigned long start, unsigned long stop)
 {
+#ifndef CONFIG_AMLOGIC_MODIFY
 	check_cache_range(start, stop);
-
+#endif
 	v7_dcache_maint_range(start, stop, ARMV7_DCACHE_CLEAN_INVAL_RANGE);
 
 	v7_outer_cache_flush_range(start, stop);
