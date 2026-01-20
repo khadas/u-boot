@@ -6,37 +6,30 @@
 #ifndef _PWRC_H_
 #define _PWRC_H_
 
-#define PM_NNA		0
-#define PM_AUDIO	1
-#define PM_RESV_SEC	2
-#define PM_SDIOA	3
-#define PM_EMMC		4
-#define PM_USB_COMB	5
-#define PM_SDCARD	6
-#define PM_ETH		7
-#define PM_RESV0	8
-#define PM_GE2D		9
-#define PM_CVE		10
-#define PM_CDG_WRAP	11
-#define PM_ISP_TOP	12
-#define PM_MIPI_ISP_WRAP	13
-#define PM_VCODEC	14
+#include <stdbool.h>
 
-#define PM_MAX		15
+#define PWR_ON    1
+#define PWR_OFF   0
 
-//static int pm_max = 8;
-/*
-char* domain_name[] =
-{
-	"PM_DOS_HEVC",
-	"PM_DOS_VDEC",
-	"PM_VPU_HDMI",
-	"PM_USB_COMB",
-	"PM_GE2D",
-	"PM_ETH",
-	"PM_DEMOD",
-	"PM_AUDIO",
-};
-*/
+#define	PDID_NNA	0
+#define	PDID_U2DRD	1
+#define	PDID_AMFC	2
+#define	PDID_SDIOA	3
+#define	PDID_SDCARD	4
+#define	PDID_EMMC	5
+#define	PDID_ETH	6
+#define	PDID_MIPI_ISP	7
+#define	PDID_GE2D	8
+#define	PDID_CVE	9
+#define	PDID_OPP	10
+#define	PDID_TAHOE	11
+#define	PDID_HCODEC	12
+#define	PDID_AO_PWM_J	13
+#define	PDID_AO_PWM_K	14
+#define	PDID_AO_SED	15
+
+#define PM_MAX		16
+
 unsigned long pwr_ctrl_psci_smc(unsigned int power_domain, bool power_control);
+unsigned long pwr_ctrl_status_psci_smc(unsigned int power_domain);
 #endif
