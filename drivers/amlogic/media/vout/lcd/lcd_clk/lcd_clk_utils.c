@@ -39,6 +39,8 @@ struct lcd_clk_div_table_s lcd_clk_div_table[] = {
 	{"2.5",   2,   5,    2,       0x5294},  //CLK_DIV_SEL_2p5,
 	{"4.67",  3,   14,   1,       0x0ccc},  //CLK_DIV_SEL_4p67,
 	{"2.33",  3,   7,    1,       0x1aaa},  //CLK_DIV_SEL_2p33,
+	{"2.22",  9,   20,   4,       0xa554a}, //CLK_DIV_SEL_2p22,
+	{"2.25",  4,   9,    5,       0x2aa5549},  //CLK_DIV_SEL_2p25,
 };
 
 static const unsigned int od_fb_table[2] = {1, 2};
@@ -135,7 +137,7 @@ int lcd_pll_ss_level_generate(struct lcd_clk_config_s *cconf)
 
 	target = cconf->ss_level;
 	target *= 1000;
-	min = cconf->data->ss_dep_base * 5;
+	min = cconf->data->ss_dep_base * 10;
 	dep_base = cconf->data->ss_dep_base;
 	for (str_m = 1; str_m <= cconf->data->ss_str_m_max; str_m++) { //str_m
 		for (dep_sel = 1; dep_sel <= cconf->data->ss_dep_sel_max; dep_sel++) { //dep_sel
@@ -211,6 +213,16 @@ unsigned long long clk_vid_pll_div_calc(unsigned long long clk, unsigned int div
 	return clk_ret;
 }
 
+static inline unsigned long long lcd_pll_real_fvco_calc(unsigned long long pll_fvco,
+							struct lcd_pll_config_s *pll_config,
+							struct lcd_pll_data_s *pll_data)
+{
+	pll_fvco = lcd_do_div(pll_fvco, od_fb_table[pll_data->pll_od_fb]);
+	if (pll_data->pll_0_5_div_en)
+		pll_fvco = pll_fvco * 2;
+	return pll_fvco;
+}
+
 int lcd_pll_get_frac(struct lcd_clk_config_s *cconf, int pll_sel, unsigned long long pll_fvco)
 {
 	unsigned int frac_range, frac, offset;
@@ -220,7 +232,7 @@ int lcd_pll_get_frac(struct lcd_clk_config_s *cconf, int pll_sel, unsigned long 
 
 	frac_range = pll_data->pll_frac_range;
 
-	fvco_calc = lcd_do_div(pll_fvco, od_fb_table[pll_config->pll_od_fb]);
+	fvco_calc = lcd_pll_real_fvco_calc(pll_fvco, pll_config, pll_data);
 	temp = cconf->fin;
 	temp = lcd_do_div((temp * pll_config->pll_m), pll_config->pll_n);
 	if (fvco_calc >= temp) {
@@ -252,179 +264,13 @@ int lcd_pll_get_frac(struct lcd_clk_config_s *cconf, int pll_sel, unsigned long 
 	return 0;
 }
 
-/******* calculate 1od and 3od setting @pll_od_setting_generate *******/
-static int generate_pll_3od_setting(struct lcd_clk_config_s *cconf,
-					int pll_sel, unsigned long long pll_fout)
-{
-	struct lcd_pll_config_s *pll_config = &cconf->pll_config[pll_sel];
-	struct lcd_pll_data_s *pll_data = cconf->data->pll_data[pll_sel];
-	unsigned int m, n;
-	unsigned int od1_sel, od2_sel, od3_sel, od1, od2, od3;
-	unsigned long long pll_fod2_in, pll_fod3_in, pll_fvco, temp;
-	unsigned int od_fb = 0, pll_frac, frac_range;
-	int done;
-
-	done = 0;
-	if (pll_fout > pll_data->pll_out_fmax || pll_fout < pll_data->pll_out_fmin)
-		return done;
-
-	frac_range =  pll_data->pll_frac_range;
-	for (od3_sel =  pll_data->pll_od_sel_max; od3_sel > 0; od3_sel--) {
-		od3 = od_table[od3_sel - 1];
-		pll_fod3_in = pll_fout * od3;
-		for (od2_sel = od3_sel; od2_sel > 0; od2_sel--) {
-			od2 = od_table[od2_sel - 1];
-			pll_fod2_in = pll_fod3_in * od2;
-			for (od1_sel = od2_sel; od1_sel > 0; od1_sel--) {
-				od1 = od_table[od1_sel - 1];
-				pll_fvco = pll_fod2_in * od1;
-				if (pll_fvco < pll_data->pll_vco_fmin ||
-					pll_fvco > pll_data->pll_vco_fmax) {
-					continue;
-				}
-				pll_config->pll_od1_sel = od1_sel - 1;
-				pll_config->pll_od2_sel = od2_sel - 1;
-				pll_config->pll_od3_sel = od3_sel - 1;
-				pll_config->pll_fout = pll_fout;
-				if (lcd_debug_print_flag & LCD_DBG_PR_CLK) {
-					LCDPR("od1=%d, od2=%d, od3=%d, pll_fvco=%lld\n",
-						(od1_sel - 1), (od2_sel - 1),
-						(od3_sel - 1), pll_fvco);
-				}
-				pll_config->pll_fvco = pll_fvco;
-				n = 1;
-				od_fb = pll_config->pll_od_fb;
-				pll_fvco = lcd_do_div(pll_fvco, od_fb_table[od_fb]);
-				m = lcd_do_div(pll_fvco, cconf->fin);
-				temp = cconf->fin;
-				temp *= m;
-				temp = pll_fvco - temp;
-				pll_frac = lcd_do_div((temp * frac_range * 10), cconf->fin) + 5;
-				pll_frac /= 10;
-				if (cconf->pll_mode & LCD_PLL_MODE_FRAC_SHIFT) {
-					if ((pll_frac == (frac_range >> 1)) ||
-					    (pll_frac == (frac_range >> 2))) {
-						pll_frac |= 0x66;
-						pll_config->pll_frac_half_shift = 1;
-					} else {
-						pll_config->pll_frac_half_shift = 0;
-					}
-				}
-				pll_config->pll_m = m;
-				pll_config->pll_n = n;
-				pll_config->pll_frac = pll_frac;
-				if (lcd_debug_print_flag & LCD_DBG_PR_CLK)
-					LCDPR("m=%d, n=%d, frac=0x%x\n", m, n, pll_frac);
-				done = 1;
-				break;
-			}
-		}
-	}
-	return done;
-}
-
-static int generate_pll_1od_setting(struct lcd_clk_config_s *cconf,
-					int pll_sel, unsigned long long pll_fout)
-{
-	struct lcd_pll_config_s *pll_config = &cconf->pll_config[pll_sel];
-	struct lcd_pll_data_s *pll_data = cconf->data->pll_data[pll_sel];
-	unsigned int m, n, od_sel, od;
-	unsigned long long pll_fvco, temp;
-	unsigned int od_fb = 0, pll_frac;
-	int done = 0;
-
-	if (pll_fout > pll_data->pll_out_fmax || pll_fout < pll_data->pll_out_fmin)
-		return done;
-
-	for (od_sel = pll_data->pll_od_sel_max; od_sel > 0; od_sel--) {
-		od = od_table[od_sel - 1];
-		pll_fvco = pll_fout * od;
-		if (pll_fvco < pll_data->pll_vco_fmin || pll_fvco > pll_data->pll_vco_fmax)
-			continue;
-		pll_config->pll_od1_sel = od_sel - 1;
-		pll_config->pll_fout = pll_fout;
-		if (lcd_debug_print_flag & LCD_DBG_PR_CLK)
-			LCDPR("od_sel=%d, pll_fvco=%lld\n", (od_sel - 1), pll_fvco);
-
-		pll_config->pll_fvco = pll_fvco;
-		n = 1;
-		od_fb = pll_config->pll_od_fb;
-		pll_fvco = lcd_do_div(pll_fvco, od_fb_table[od_fb]);
-		m = lcd_do_div(pll_fvco, cconf->fin);
-		temp = cconf->fin;
-		temp *= m;
-		temp = pll_fvco - temp;
-		pll_frac = lcd_do_div((temp * pll_data->pll_frac_range * 10), cconf->fin) + 5;
-		pll_frac /= 10;
-		pll_config->pll_m = m;
-		pll_config->pll_n = n;
-		pll_config->pll_frac = pll_frac;
-		if (lcd_debug_print_flag & LCD_DBG_PR_CLK)
-			LCDPR("pll_m=%d, pll_n=%d, pll_frac=0x%x\n", m, n, pll_frac);
-		done = 1;
-		break;
-	}
-	return done;
-}
-
-static int generate_pll_0od_setting(struct lcd_clk_config_s *cconf,
-					int pll_sel, unsigned long long pll_fout)
-{
-	struct lcd_pll_config_s *pll_config = &cconf->pll_config[pll_sel];
-	struct lcd_pll_data_s *pll_data = cconf->data->pll_data[pll_sel];
-	unsigned int m, n;
-	unsigned long long pll_fvco, temp;
-	unsigned int pll_frac;
-	int done = 0;
-
-	if (pll_fout > pll_data->pll_out_fmax || pll_fout < pll_data->pll_out_fmin)
-		return done;
-
-	pll_fvco = pll_fout;
-	if (pll_fvco < pll_data->pll_vco_fmin || pll_fvco > pll_data->pll_vco_fmax)
-		return done;
-
-	pll_config->pll_fout = pll_fout;
-	pll_config->pll_fvco = pll_fvco;
-
-	n = 1;
-	m = lcd_do_div(pll_fvco, cconf->fin);
-	temp = cconf->fin;
-	temp *= m;
-	temp = pll_fvco - temp;
-	pll_frac = lcd_do_div((temp * pll_data->pll_frac_range * 10), cconf->fin) + 5;
-	pll_frac /= 10;
-	pll_config->pll_m = m;
-	pll_config->pll_n = n;
-	pll_config->pll_frac = pll_frac;
-	if (lcd_debug_print_flag & LCD_DBG_PR_CLK)
-		LCDPR("pll_m=%d, pll_n=%d, pll_frac=0x%x\n", m, n, pll_frac);
-	done = 1;
-
-	return done;
-}
-
-static int pll_od_setting_generate(struct lcd_clk_config_s *cconf,
-				int pll_sel, unsigned long long pll_fout)
-{
-	struct lcd_pll_data_s *pll_data = cconf->data->pll_data[pll_sel];
-
-	if (pll_data->od_cnt == 3)
-		return generate_pll_3od_setting(cconf, pll_sel, pll_fout);
-	else if (pll_data->od_cnt == 0)
-		return generate_pll_0od_setting(cconf, pll_sel, pll_fout);
-	else
-		return generate_pll_1od_setting(cconf, pll_sel, pll_fout);
-}
-
-#ifdef CONFIG_AML_LCD_TCON
-/***** calculate 1od and 3od setting @pll_od_setting_generate Done *****/
+/***** calculate pll_vco m,n,frac *****/
 static int check_vco(struct lcd_clk_config_s *cconf, int pll_sel, unsigned long long pll_fvco)
 {
 	struct lcd_pll_config_s *pll_config = &cconf->pll_config[pll_sel];
 	struct lcd_pll_data_s *pll_data = cconf->data->pll_data[pll_sel];
 	unsigned int m, n;
-	unsigned int od_fb = 0, pll_frac;
+	unsigned int pll_frac;
 	unsigned long long temp;
 	int done = 0;
 
@@ -436,8 +282,7 @@ static int check_vco(struct lcd_clk_config_s *cconf, int pll_sel, unsigned long 
 
 	pll_config->pll_fvco = pll_fvco;
 	n = 1;
-	od_fb = pll_config->pll_od_fb;
-	pll_fvco = lcd_do_div(pll_fvco, od_fb_table[od_fb]);
+	pll_fvco = lcd_pll_real_fvco_calc(pll_fvco, pll_config, pll_data);
 	m = lcd_do_div(pll_fvco, cconf->fin);
 	temp = cconf->fin;
 	temp *= m;
@@ -465,6 +310,108 @@ static int check_vco(struct lcd_clk_config_s *cconf, int pll_sel, unsigned long 
 	return done;
 }
 
+/******* calculate 1od and 3od setting @pll_od_setting_generate *******/
+static int generate_pll_3od_setting(struct lcd_clk_config_s *cconf,
+					int pll_sel, unsigned long long pll_fout)
+{
+	struct lcd_pll_config_s *pll_config = &cconf->pll_config[pll_sel];
+	struct lcd_pll_data_s *pll_data = cconf->data->pll_data[pll_sel];
+	unsigned int od1_sel, od2_sel, od3_sel, od1, od2, od3;
+	unsigned long long pll_fod2_in, pll_fod3_in, pll_fvco;
+	int done;
+
+	done = 0;
+	if (pll_fout > pll_data->pll_out_fmax || pll_fout < pll_data->pll_out_fmin)
+		return done;
+
+	for (od3_sel =  pll_data->pll_od_sel_max; od3_sel > 0; od3_sel--) {
+		od3 = od_table[od3_sel - 1];
+		pll_fod3_in = pll_fout * od3;
+		for (od2_sel = od3_sel; od2_sel > 0; od2_sel--) {
+			od2 = od_table[od2_sel - 1];
+			pll_fod2_in = pll_fod3_in * od2;
+			for (od1_sel = od2_sel; od1_sel > 0; od1_sel--) {
+				od1 = od_table[od1_sel - 1];
+				pll_fvco = pll_fod2_in * od1;
+				if (lcd_debug_print_flag & LCD_DBG_PR_CLK) {
+					LCDPR("od1=%d, od2=%d, od3=%d, pll_fvco=%lld\n",
+						(od1_sel - 1), (od2_sel - 1),
+						(od3_sel - 1), pll_fvco);
+				}
+				done = check_vco(cconf, pll_sel, pll_fvco);
+				if (done) {
+					pll_config->pll_od1_sel = od1_sel - 1;
+					pll_config->pll_od2_sel = od2_sel - 1;
+					pll_config->pll_od3_sel = od3_sel - 1;
+					pll_config->pll_fout = pll_fout;
+					break;
+				}
+			}
+		}
+	}
+	return done;
+}
+
+static int generate_pll_1od_setting(struct lcd_clk_config_s *cconf,
+					int pll_sel, unsigned long long pll_fout)
+{
+	struct lcd_pll_config_s *pll_config = &cconf->pll_config[pll_sel];
+	struct lcd_pll_data_s *pll_data = cconf->data->pll_data[pll_sel];
+	unsigned int od_sel, od;
+	unsigned long long pll_fvco;
+	int done = 0;
+
+	if (pll_fout > pll_data->pll_out_fmax || pll_fout < pll_data->pll_out_fmin)
+		return done;
+
+	for (od_sel = pll_data->pll_od_sel_max; od_sel > 0; od_sel--) {
+		od = od_table[od_sel - 1];
+		pll_fvco = pll_fout * od;
+		if (lcd_debug_print_flag & LCD_DBG_PR_CLK)
+			LCDPR("od_sel=%d, pll_fvco=%lld\n", (od_sel - 1), pll_fvco);
+		done = check_vco(cconf, pll_sel, pll_fvco);
+		if (done) {
+			pll_config->pll_od1_sel = od_sel - 1;
+			pll_config->pll_fout = pll_fout;
+			break;
+		}
+	}
+	return done;
+}
+
+static int generate_pll_0od_setting(struct lcd_clk_config_s *cconf,
+					int pll_sel, unsigned long long pll_fout)
+{
+	struct lcd_pll_config_s *pll_config = &cconf->pll_config[pll_sel];
+	struct lcd_pll_data_s *pll_data = cconf->data->pll_data[pll_sel];
+	unsigned long long pll_fvco;
+	int done = 0;
+
+	if (pll_fout > pll_data->pll_out_fmax || pll_fout < pll_data->pll_out_fmin)
+		return done;
+
+	pll_fvco = pll_fout;
+	done = check_vco(cconf, pll_sel, pll_fvco);
+	if (done)
+		pll_config->pll_fout = pll_fout;
+
+	return done;
+}
+
+static int pll_od_setting_generate(struct lcd_clk_config_s *cconf,
+				int pll_sel, unsigned long long pll_fout)
+{
+	struct lcd_pll_data_s *pll_data = cconf->data->pll_data[pll_sel];
+
+	if (pll_data->od_cnt == 3)
+		return generate_pll_3od_setting(cconf, pll_sel, pll_fout);
+	else if (pll_data->od_cnt == 0)
+		return generate_pll_0od_setting(cconf, pll_sel, pll_fout);
+	else
+		return generate_pll_1od_setting(cconf, pll_sel, pll_fout);
+}
+
+#ifdef CONFIG_AML_LCD_TCON
 static int check_3od(struct lcd_clk_config_s *cconf, int pll_sel, unsigned long long pll_fout)
 {
 	struct lcd_pll_config_s *pll_config = &cconf->pll_config[pll_sel];
@@ -874,18 +821,20 @@ static int lcd_pll_frac_generate_phy(struct aml_lcd_drv_s *pdrv)
 	if (lcd_debug_print_flag & LCD_DBG_PR_CLK)
 		LCDPR("%s enc_clk=%d\n", __func__, enc_clk);
 
-	clk_div_out = enc_clk * cconf->xd;
-	if (clk_div_out > cconf->data->pll_data[0]->div_out_fmax) {
-		LCDERR("%s: wrong clk_div_out value %uHz\n", __func__, clk_div_out);
+	pll_fvco = pconf->timing.bit_rate * tcon_div_table[cconf->pll_tcon_div_sel];
+	if (pll_fvco < cconf->data->pll_data[0]->pll_vco_fmin ||
+	    pll_fvco > cconf->data->pll_data[0]->pll_vco_fmax) {
+		LCDERR("%s: wrong pll_fvco value %lldHz\n", __func__, pll_fvco);
 		return -1;
 	}
+	if (lcd_debug_print_flag & LCD_DBG_PR_CLK)
+		LCDPR("%s pll_fvco=%lld\n", __func__, pll_fvco);
 
-	clk_div_in = clk_vid_pll_div_calc(clk_div_out, clk_div_sel, CLK_DIV_O2I);
+	clk_div_in = lcd_do_div(pll_fvco, od1 * od2 * od3);
 	if (clk_div_in > cconf->data->pll_data[0]->div_in_fmax) {
 		LCDERR("%s: wrong clk_div_in value %lldHz\n", __func__, clk_div_in);
 		return -1;
 	}
-
 	pll_fout = clk_div_in;
 	if (pll_fout > cconf->data->pll_data[0]->pll_out_fmax ||
 	    pll_fout < cconf->data->pll_data[0]->pll_out_fmin) {
@@ -895,17 +844,11 @@ static int lcd_pll_frac_generate_phy(struct aml_lcd_drv_s *pdrv)
 	if (lcd_debug_print_flag & LCD_DBG_PR_CLK)
 		LCDPR("%s pll_fout=%lld\n", __func__, pll_fout);
 
-	if (cconf->data->pll_data[0]->od_cnt == 3)
-		pll_fvco = pll_fout * od1 * od2 * od3;
-	else
-		pll_fvco = pll_fout * od1;
-	if (pll_fvco < cconf->data->pll_data[0]->pll_vco_fmin ||
-	    pll_fvco > cconf->data->pll_data[0]->pll_vco_fmax) {
-		LCDERR("%s: wrong pll_fvco value %lldHz\n", __func__, pll_fvco);
+	clk_div_out = clk_vid_pll_div_calc(clk_div_in, clk_div_sel, CLK_DIV_I2O);
+	if (clk_div_out > cconf->data->pll_data[0]->div_out_fmax) {
+		LCDERR("%s: wrong clk_div_out value %uHz\n", __func__, clk_div_out);
 		return -1;
 	}
-	if (lcd_debug_print_flag & LCD_DBG_PR_CLK)
-		LCDPR("%s pll_fvco=%lld\n", __func__, pll_fvco);
 
 	ret = lcd_pll_get_frac(cconf, LCD_PLL_SEL_PHY, pll_fvco);
 	if (ret == 0) {
@@ -1480,6 +1423,7 @@ void lcd_clk_generate_prbs_clk(struct aml_lcd_drv_s *pdrv,
 
 lcd_clk_generate_prbs_clk_done:
 	if (done) {
+		cconf->pll_mode &= ~LCD_PLL_MODE_DUAL_PLL;
 		cconf->pll_config[0].done = 1;
 	} else {
 		cconf->pll_config[0].done = 0;
@@ -1648,6 +1592,7 @@ void lcd_clk_config_init_print_dft(struct aml_lcd_drv_s *pdrv)
 			"pll_n_max:           %d\n"
 			"pll_n_min:           %d\n"
 			"pll_od_fb:           %d\n"
+			"pll_0_5_div_en:      %d\n"
 			"pll_frac_range:      %d\n"
 			"pll_od_sel_max:      %d\n"
 			"pll_ref_fmax:        %d\n"
@@ -1661,8 +1606,8 @@ void lcd_clk_config_init_print_dft(struct aml_lcd_drv_s *pdrv)
 			pdrv->index, pll_config->pll_id,
 			pll_data->pll_m_max, pll_data->pll_m_min,
 			pll_data->pll_n_max, pll_data->pll_n_min,
-			pll_data->pll_od_fb, pll_data->pll_frac_range,
-			pll_data->pll_od_sel_max,
+			pll_data->pll_od_fb, pll_data->pll_0_5_div_en,
+			pll_data->pll_frac_range, pll_data->pll_od_sel_max,
 			pll_data->pll_ref_fmax, pll_data->pll_ref_fmin,
 			pll_data->pll_vco_fmax, pll_data->pll_vco_fmin,
 			pll_data->pll_out_fmax, pll_data->pll_out_fmin,
@@ -1677,7 +1622,7 @@ void lcd_clk_config_print_dft(struct aml_lcd_drv_s *pdrv)
 	int pll_num = 1, i = 0;
 
 	cconf = get_lcd_clk_config(pdrv);
-	if (!cconf)
+	if (!cconf || !cconf->data)
 		return;
 
 	if (cconf->pll_mode & LCD_PLL_MODE_DUAL_PLL)
@@ -1719,8 +1664,8 @@ void lcd_clk_config_print_dft(struct aml_lcd_drv_s *pdrv)
 		pdrv->index, cconf->pll_mode,
 		cconf->pll_tcon_div_sel, cconf->phy_clk,
 		edp_div0_table[cconf->edp_div0], edp_div1_table[cconf->edp_div1],
-		cconf->xd, cconf->fout,cconf->data->vclk_sel);
-	if (cconf->data && cconf->data->ss_support) {
+		cconf->xd, cconf->fout, cconf->data->vclk_sel);
+	if (cconf->data->ss_support) {
 		LCDPR("  ss_level:   %d\n"
 			"  ss_dep_sel: %d\n"
 			"  ss_str_m:   %d\n"

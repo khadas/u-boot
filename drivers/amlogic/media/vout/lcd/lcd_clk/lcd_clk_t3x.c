@@ -48,12 +48,12 @@ static void lcd_pll_ss_enable(struct aml_lcd_drv_s *pdrv, int status)
 	lcd_ana_write(ANACTRL_TCON_PLL0_CNTL2 + offset, pll_ctrl2);
 }
 
-static void lcd_set_pll_ss_level(struct aml_lcd_drv_s *pdrv)
+static void lcd_set_pll_ss(struct aml_lcd_drv_s *pdrv, unsigned int ss_flag)
 {
 	struct lcd_clk_config_s *cconf;
 	unsigned int pll_ctrl2, offset;
-	int ret;
-
+	char prt_str[64] = "\0";
+	int len = 0, ret;
 
 	cconf = get_lcd_clk_config(pdrv);
 	if (!cconf)
@@ -61,48 +61,40 @@ static void lcd_set_pll_ss_level(struct aml_lcd_drv_s *pdrv)
 
 	offset = cconf->pll_config[0].pll_offset;
 	pll_ctrl2 = lcd_ana_read(ANACTRL_TCON_PLL0_CNTL2 + offset);
-	pll_ctrl2 &= ~((1 << 15) | (0xf << 16) | (0xf << 28));
 
-	if (cconf->ss_level > 0) {
-		ret = lcd_pll_ss_level_generate(cconf);
-		if (ret == 0) {
-			cconf->ss_en = 1;
-			pll_ctrl2 |= ((1 << 15) |
-				      (cconf->ss_dep_sel << 28) |
-				      (cconf->ss_str_m << 16));
-			LCDPR("[%d]: set pll spread spectrum: level %d, %dppm\n",
-				pdrv->index, cconf->ss_level, cconf->ss_ppm);
+	if (ss_flag & LCD_SSC_LEVEL) {
+		pll_ctrl2 &= ~((1 << 15) | (0xf << 16) | (0xf << 28));
+
+		if (cconf->ss_level > 0) {
+			ret = lcd_pll_ss_level_generate(cconf);
+			if (ret == 0) {
+				cconf->ss_en = 1;
+				pll_ctrl2 |= ((1 << 15) |
+					(cconf->ss_dep_sel << 28) |
+					(cconf->ss_str_m << 16));
+				len += sprintf(prt_str + len, "level %d, %dppm",
+						cconf->ss_level, cconf->ss_ppm);
+			}
+		} else {
+			cconf->ss_en = 0;
+			len += sprintf(prt_str + len, "disable");
 		}
-	} else {
-		cconf->ss_en = 0;
-		LCDPR("[%d]: set pll spread spectrum: disable\n", pdrv->index);
+	}
+
+	if (ss_flag & LCD_SSC_FREQ) {
+		pll_ctrl2 &= ~(0x7 << 24); /* ss_freq */
+		pll_ctrl2 |= (cconf->ss_freq << 24);
+		len += sprintf(prt_str + len, "%sfreq=%d", len ? ", " : "", cconf->ss_freq);
+	}
+
+	if (ss_flag & LCD_SSC_MODE) {
+		pll_ctrl2 &= ~(0x3 << 22); /* ss_mode */
+		pll_ctrl2 |= (cconf->ss_mode << 22);
+		len += sprintf(prt_str + len, "%smode=%d", len ? ", " : "", cconf->ss_mode);
 	}
 
 	lcd_ana_write(ANACTRL_TCON_PLL0_CNTL2 + offset, pll_ctrl2);
-}
-
-static void lcd_set_pll_ss_advance(struct aml_lcd_drv_s *pdrv)
-{
-	struct lcd_clk_config_s *cconf;
-	unsigned int pll_ctrl2, offset;
-	unsigned int freq, mode;
-
-	cconf = get_lcd_clk_config(pdrv);
-	if (!cconf)
-		return;
-
-	freq = cconf->ss_freq;
-	mode = cconf->ss_mode;
-	offset = cconf->pll_offset;
-	pll_ctrl2 = lcd_ana_read(ANACTRL_TCON_PLL0_CNTL2 + offset);
-	pll_ctrl2 &= ~(0x7 << 24); /* ss_freq */
-	pll_ctrl2 |= (freq << 24);
-	pll_ctrl2 &= ~(0x3 << 22); /* ss_mode */
-	pll_ctrl2 |= (mode << 22);
-	lcd_ana_write(ANACTRL_TCON_PLL0_CNTL2 + offset, pll_ctrl2);
-
-	LCDPR("[%d]: set pll spread spectrum: freq=%d, mode=%d\n",
-	      pdrv->index, freq, mode);
+	LCDPR("[%d]: set ssc: %s\n", pdrv->index, len ? prt_str : "none");
 }
 
 static void lcd_pll_frac_set(struct aml_lcd_drv_s *pdrv, unsigned int frac)
@@ -146,6 +138,8 @@ static int _lcd_set_pll_by_cconf(struct aml_lcd_drv_s *pdrv, int pll_sel)
 	unsigned int reg_ctrl0, reg_ctrl1, reg_ctrl2, reg_ctrl3, reg_ctrl4;
 	int ret, cnt = 0, done = 0;
 	struct lcd_clk_config_s *cconf = get_lcd_clk_config(pdrv);
+	if (!cconf)
+		return done;
 
 	pll_ctrl = ((0x3 << 17) | /* gate ctrl */
 		(cconf->pll_config[pll_sel].pll_n << LCD_PLL_N_TL1) |
@@ -228,10 +222,8 @@ static void lcd_set_pll_t3x(struct aml_lcd_drv_s *pdrv)
 	if (cconf->pll_mode & LCD_PLL_MODE_DUAL_PLL)
 		_lcd_set_pll_by_cconf(pdrv, 1);
 
-	if (cconf[0].ss_level > 0) {
-		lcd_set_pll_ss_level(pdrv);
-		lcd_set_pll_ss_advance(pdrv);
-	}
+	if (cconf[0].ss_level > 0)
+		lcd_set_pll_ss(pdrv, (LCD_SSC_LEVEL | LCD_SSC_FREQ | LCD_SSC_MODE));
 }
 
 static void lcd_set_phy_dig_div_t3x(struct aml_lcd_drv_s *pdrv)
@@ -430,17 +422,11 @@ static void lcd_set_vclk_crt(struct aml_lcd_drv_s *pdrv)
 	lcd_clk_setb(reg_vid2_clk_ctrl, 7, 16, 3);
 #else
 	/* setup the XD divider value */
-	if (cconf->pll_mode & LCD_PLL_MODE_DUAL_PLL)
-		lcd_clk_setb(reg_vid2_clk_div, (cconf[1].xd - 1), VCLK2_XD, 8);
-	else
-		lcd_clk_setb(reg_vid2_clk_div, (cconf->xd - 1), VCLK2_XD, 8);
+	lcd_clk_setb(reg_vid2_clk_div, (cconf->xd - 1), VCLK2_XD, 8);
 	udelay(5);
 
 	/* select vid_pll_clk */
-	if (cconf->pll_mode & LCD_PLL_MODE_DUAL_PLL)
-		lcd_clk_setb(reg_vid2_clk_ctrl, cconf[1].data->vclk_sel, 16, 3);
-	else
-		lcd_clk_setb(reg_vid2_clk_ctrl, cconf->data->vclk_sel, 16, 3);
+	lcd_clk_setb(reg_vid2_clk_ctrl, cconf->data->vclk_sel, 16, 3);
 #endif
 	lcd_clk_setb(reg_vid2_clk_ctrl, 1, VCLK2_EN, 1);
 	udelay(2);
@@ -817,7 +803,7 @@ static void lcd_clk_generate_t3x(struct aml_lcd_drv_s *pdrv)
 		LCDPR("[%d]: %s: dual pll config\n", pdrv->index, __func__);
 		if (cconf->pll_conf_num < 2) {
 			LCDERR("[%d]: %s: clk_conf_num %d error\n",
-			       pdrv->index, __func__, cconf->clk_conf_num);
+				pdrv->index, __func__, cconf->pll_conf_num);
 			return;
 		}
 		cconf->pll_mode |= LCD_PLL_MODE_DUAL_PLL;
@@ -832,6 +818,7 @@ static void lcd_clk_generate_t3x(struct aml_lcd_drv_s *pdrv)
 
 static struct lcd_pll_data_s lcd_pll_data_t3x = {
 	.pll_od_fb = 0,
+	.pll_0_5_div_en = 0,
 	.pll_m_max = 511,
 	.pll_m_min = 2,
 	.pll_n_max = 1,
@@ -849,11 +836,12 @@ static struct lcd_pll_data_s lcd_pll_data_t3x = {
 	.have_tcon_div = 0,
 	.div_in_fmax = 4100000000ULL,
 	.div_out_fmax = 820000000,
-	.div_sel_max = CLK_DIV_SEL_MAX,
+	.div_sel_max = CLK_DIV_SEL_2p33,
 };
 
 static struct lcd_pll_data_s lcd_pll_data_t3x_1 = {
 	.pll_od_fb = 0,
+	.pll_0_5_div_en = 0,
 	.pll_m_max = 511,
 	.pll_m_min = 2,
 	.pll_n_max = 1,
@@ -871,7 +859,7 @@ static struct lcd_pll_data_s lcd_pll_data_t3x_1 = {
 	.have_tcon_div = 0,
 	.div_in_fmax = 4100000000ULL,
 	.div_out_fmax = 820000000,
-	.div_sel_max = CLK_DIV_SEL_MAX,
+	.div_sel_max = CLK_DIV_SEL_2p33,
 };
 
 static struct lcd_clk_data_s lcd_clk_data_t3x = {
@@ -898,8 +886,7 @@ static struct lcd_clk_data_s lcd_clk_data_t3x = {
 	.clk_parameter_init = NULL,
 	.clk_generate_parameter = lcd_clk_generate_t3x,
 	.pll_frac_generate = lcd_pll_frac_generate_dft,
-	.set_ss_level = lcd_set_pll_ss_level,
-	.set_ss_advance = lcd_set_pll_ss_advance,
+	.set_ss = lcd_set_pll_ss,
 	.clk_ss_enable = lcd_pll_ss_enable,
 	.pll_frac_set = lcd_pll_frac_set,
 	.clk_set = lcd_clk_set_t3x,
@@ -935,8 +922,7 @@ static struct lcd_clk_data_s lcd_clk_data_t3x_1 = {
 	.clk_parameter_init = NULL,
 	.clk_generate_parameter = lcd_clk_generate_dft,
 	.pll_frac_generate = lcd_pll_frac_generate_dft,
-	.set_ss_level = lcd_set_pll_ss_level,
-	.set_ss_advance = lcd_set_pll_ss_advance,
+	.set_ss = lcd_set_pll_ss,
 	.clk_ss_enable = lcd_pll_ss_enable,
 	.pll_frac_set = lcd_pll_frac_set,
 	.clk_set = lcd_clk_set_t3x,
@@ -987,7 +973,6 @@ struct lcd_clk_config_s *lcd_clk_config_chip_init_t3x(struct aml_lcd_drv_s *pdrv
 	switch (pdrv->index) {
 	case 1:
 		cconf->data = &lcd_clk_data_t3x_1;
-		cconf->pll_config[0].pll_od_fb = lcd_pll_data_t3x_1.pll_od_fb;
 		cconf->pll_config[0].pll_id = 1;
 		cconf->pll_config[0].pll_offset = (0x5 << 2);
 		break;
@@ -995,13 +980,11 @@ struct lcd_clk_config_s *lcd_clk_config_chip_init_t3x(struct aml_lcd_drv_s *pdrv
 	default:
 		cconf->data = &lcd_clk_data_t3x;
 		cconf->pll_config[0].pll_id = 0;
-		cconf->pll_config[0].pll_od_fb = lcd_pll_data_t3x.pll_od_fb;
 		if (cconf->pll_conf_num > 1) {
 			// pll1 as pixel clock, mux to venc0_clk
 			cconf->pll_config[1].pll_id = 1;
 			cconf->data->vclk_sel = 4;
 			cconf->pll_config[1].pll_offset = (0x5 << 2);
-			cconf->pll_config[1].pll_od_fb = lcd_pll_data_t3x_1.pll_od_fb;
 			cconf->pll_mode |= LCD_PLL_MODE_DUAL_PLL;
 		}
 		break;

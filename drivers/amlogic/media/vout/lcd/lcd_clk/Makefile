@@ -1,5 +1,6 @@
 obj-$(CONFIG_AML_LCD) += lcd_clk_s6.o
 obj-$(CONFIG_AML_LCD) += lcd_clk_t3x.o
-obj-$(CONFIG_AML_LCD) += lcd_clk_t6d_t6w.o
+obj-$(CONFIG_AML_LCD) += lcd_clk_t6d.o
+obj-$(CONFIG_AML_LCD) += lcd_clk_t6w.o
 obj-$(CONFIG_AML_LCD) += lcd_clk_utils.o
 obj-$(CONFIG_AML_LCD) += lcd_clk_if.o

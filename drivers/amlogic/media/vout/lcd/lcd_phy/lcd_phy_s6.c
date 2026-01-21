@@ -110,6 +110,7 @@ static struct lcd_phy_ctrl_s lcd_phy_ctrl_s6 = {
 	.phy_reg_dump = lcd_phy_reg_dump,
 
 	.phy_reset = NULL,
+	.phy_output = NULL,
 	.phy_default_off = NULL,
 
 	.phy_set_lvds = NULL,
