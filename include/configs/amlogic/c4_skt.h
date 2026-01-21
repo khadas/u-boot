@@ -161,8 +161,10 @@
  * BIT(0) 1: enable BL22
  * BIT(1) 1: support A/B partition
  *		  0: support recovery
+ * BIT(3) 1: enable fastboot & firmware header
  */
-#define BL2_CONFIG (BIT(0))
+#define BL2_CONFIG (BIT(0) | BIT(3))
+//#define BL2_CONFIG (BIT(0))
 
 /* mtd device board config */
 #define BOARD_BOOT_LAYOUT_DISCRETE_BL2         1

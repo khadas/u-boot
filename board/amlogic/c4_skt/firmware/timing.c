@@ -160,6 +160,7 @@ bl2_reg_t __bl2_reg[] __attribute__ ((section(".generic_param"))) = {
 	/* bit0 in flag, 1: enable bl22, 0: disable bl22 */
 	/* bit1 in flag, 1: support AB boot, 0: no AB */
 	/* bit2 in flag, 1: support Recovery boot, 0: no Recovery */
+	/* bit3 in flag, 1: support fastboot & firmware header, 0: no fastboot */
 	{ 0, 16992, 0xffffffff, 0, BL2_CONFIG, 0 },
 };
 
