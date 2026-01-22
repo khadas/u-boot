@@ -45,6 +45,19 @@ typedef struct _register_ops {
 	uint8_t rsv_0;
 } __attribute__ ((packed)) register_ops_t;
 
+/* spinand & spiflash customer partition */
+typedef struct partition_info {
+	unsigned char part_name[16];
+	/* bit0-bit23: part size (unit: 4k) */
+	/* bit31-bit24: part flags */
+	uint32_t part_size;
+} __attribute__ ((packed)) partition_info_t;
+
+#define MAX_PART_COUNT		(10)
+typedef struct partition_info_table {
+	partition_info_t part_table[MAX_PART_COUNT];
+} __attribute__ ((packed)) partition_info_table_t;
+
 #define MAX_REG_OPS_ENTRIES     (32)
 typedef struct pin_pwm_parameter {
 	register_ops_t pin_pwm[MAX_REG_OPS_ENTRIES];
@@ -373,6 +386,9 @@ typedef struct dev_param_hdr {
 
 	char			opt_reg_magic[6];
 	unsigned short		opt_reg_length;
+
+	char			part_set_magic[6];
+	unsigned short		part_set_length;
 
 	char			sto_set_magic[6];
 	unsigned short		sto_set_length;

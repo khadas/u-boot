@@ -42,9 +42,14 @@ SECTIONS
 		*(.generic_param*)
 	}
 
-	.clk_param 0x0000200:
+	.clk_param 0x0000180:
 	{
 		*(.clk_param*)
+	}
+
+	.store_partition 0x0000200:
+	{
+		*(.store_partition*)
 	}
 
 	.misc_param 0x00000300:

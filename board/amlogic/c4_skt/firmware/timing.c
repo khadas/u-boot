@@ -192,6 +192,12 @@ __attribute__ ((section(".misc_param"))) = {
 	/* GPIOH_3 has an external pull-up, so disable the default internal pull-up */
 };
 
+partition_info_t __partition_info_t[MAX_PART_COUNT]
+__attribute__ ((section(".store_partition"))) = {
+	{"data1", 256},
+	{"data2", 256},
+};
+
 #define __section(x)    __attribute__((__section__(x)))
 /* for all the storage parameter */
 #ifdef CONFIG_MTD_SPI_NAND
