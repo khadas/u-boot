@@ -62,8 +62,10 @@ typedef struct common_storage_parameter {
 	uint32_t bl3_ree_container_size;
 	/* bl3 tee size*/
 	uint32_t bl3_tee_container_size;
+	/*rtos run finish*/
+	uint32_t rtos_finish;
 
-	uint8_t reserved[12];
+	uint8_t reserved[11];
 } __attribute__ ((packed)) common_storage_parameter_t;
 
 typedef struct nand_parameter {

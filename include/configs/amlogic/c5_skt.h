@@ -164,6 +164,13 @@ defined(CONFIG_STORE_COMPATIBLE)
 #error CONFIG_SPI_NAND/CONFIG_MTD_SPI_NAND/CONFIG_MESON_NFC can not support at the sametime;
 #endif
 
+/* acs __bl2_reg flag for enable bl22, support a/b
+ * BIT(0) 1: enable BL22
+ * BIT(1) 1: support A/B partition
+ *		  0: support recovery
+ */
+#define BL2_CONFIG ((1 << 0))
+
 /* mtd device board config */
 #define BOARD_BOOT_LAYOUT_DISCRETE_BL2         1
 #define CONFIG_BL2_COPY_NUM				8
