@@ -47,7 +47,7 @@ typedef struct _register_ops {
 
 /* spinand & spiflash customer partition */
 typedef struct partition_info {
-	unsigned char part_name[16];
+	const char part_name[16];
 	/* bit0-bit23: part size (unit: 4k) */
 	/* bit31-bit24: part flags */
 	uint32_t part_size;

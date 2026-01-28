@@ -9,6 +9,7 @@ acs_entry:
 	.word	__store_para
 	.word	__ddr_setting
 	.word	__ddr_parameter_reg_index
+	.word	__partition_info_t
 	.word	__bl2_ddr_reg_data
 	.rept	10
 	.word	0x0
