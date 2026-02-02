@@ -45,13 +45,11 @@
 #define PDID_AO_PWM_A  		31
 #define PDID_AO_PWM_B  		32
 #define PDID_AO_PSRAM  		33
-#define PDID_AO_SRAM   		34
-#define PDID_AO_AOCPU  		35
-#define PDID_AUDIO_TOP 		36
+#define PDID_AUDIO_TOP 		34
 
 #define PM_ETH			PDID_ETH
 
-#define PM_MAX			37
+#define PM_MAX			35
 
 unsigned long viu_init_psci_smc(void);
 unsigned long pwr_ctrl_psci_smc(unsigned int power_domain, bool power_control);
