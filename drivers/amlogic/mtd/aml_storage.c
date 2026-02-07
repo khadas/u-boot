@@ -569,8 +569,8 @@ static int mtd_store_read(const char *part_name,
 	}
 	if (retlen < size) {
 		ret = -EIO;
-		pr_info("%s %d mtd read err, size(%ld), retlen(%ld)\n",
-			__func__, __LINE__, size, retlen);
+		pr_info("%s %d mtd read err, size(%d), retlen(%d)\n",
+			__func__, __LINE__, (int)size, (int)retlen);
 		return ret;
 	}
 	return ret;
@@ -611,8 +611,8 @@ static int mtd_store_write(const char *part_name,
 	}
 	if (retlen < size) {
 		ret = -EIO;
-		pr_info("%s %d mtd write err, size(%ld), retlen(%ld)\n",
-			__func__, __LINE__, size, retlen);
+		pr_info("%s %d mtd write err, size(%d), retlen(%d)\n",
+			__func__, __LINE__, (int)size, (int)retlen);
 		return ret;
 	}
 	return ret;
@@ -627,8 +627,8 @@ static int _mtd_store_erase(struct mtd_info *mtd,
 	unsigned long chip_size;
 	int ret = 0;
 
-	printf("erasing from 0x%llx, length 0x%lx\n",
-			   offset, size);
+	printf("erasing from 0x%llx, length 0x%x\n",
+			   offset, (int)size);
 
 	chip_size = mtd_store_get(1)->size;
 	erase_len = lldiv(size + mtd->erasesize - 1,
@@ -816,7 +816,7 @@ static int mtd_store_spinand_bl2_read(loff_t offset, size_t size,
 	page_cnt = (size + mtd->writesize - 1) / mtd->writesize;
 	for (i = 0; i < page_cnt; i++) {
 		offset_pos = offset + i * mtd->writesize;
-		if (!page_info_is_page(mtd, offset_pos / mtd->writesize) &&
+		if (!page_info_is_page(mtd, (int)offset_pos / mtd->writesize) &&
 		    read_size < data_len) {
 			page_size = min_t(size_t, data_len - read_size, page_size);
 			ret = mtd_read(mtd, offset_pos, page_size, &retlen, source + read_size);
@@ -891,8 +891,8 @@ static int mtd_store_boot_read(const char *part_name,
 		good_threshold = DIV_ROUND_UP(mtd_store_boot_copy_num(BOOT_BL2) * 3, 4);
 
 	for (; offset < endoff; offset += size_per_copy) {
-		pr_info("read %lx bytes from %llx\n",
-			size, offset);
+		pr_info("read %x bytes from %llx\n",
+			(int)size, offset);
 
 		if (medium_type == BOOT_NAND_MTD && good_threshold)
 			limit = offset + ROUND(BL2_SIZE, mtd->erasesize);
@@ -962,7 +962,7 @@ static int mtd_store_spinand_bl2_write(loff_t offset, size_t size,
 	page_cnt = (size + mtd->writesize - 1) / mtd->writesize;
 	for (i = 0; i < page_cnt; i++) {
 		offset_pos = offset + i * mtd->writesize;
-		if (page_info_is_page(mtd, offset_pos / mtd->writesize)) {
+		if (page_info_is_page(mtd, (int)offset_pos / mtd->writesize)) {
 			printf("write infopage at 0x%llx\n", offset_pos);
 			ret = mtd_write(mtd, offset_pos, mtd->writesize, &retlen, buf);
 			if (ret) {
@@ -1054,8 +1054,8 @@ static int mtd_store_boot_write(const char *part_name,
 			page_info_len = mtd_store_get_page_info_size(medium_type);
 			page_info = page_info_post_init(mtd, mtd->dev);
 
-			pr_info("write %lx bytes to %llx\n",
-				page_info_len, offset);
+			pr_info("write %x bytes to %llx\n",
+				(int)page_info_len, offset);
 			ret = mtd_store_write_skip_bad(mtd,
 						       offset,
 						       &page_info_len,
@@ -1067,8 +1067,8 @@ static int mtd_store_boot_write(const char *part_name,
 				return ret;
 		}
 
-		pr_info("write %lx bytes to %llx\n",
-			len, offset + mtd_store_get_page_info_size(medium_type));
+		pr_info("write %x bytes to %llx\n",
+			(int)len, offset + mtd_store_get_page_info_size(medium_type));
 		ret = mtd_store_write_skip_bad(mtd,
 					       offset + mtd_store_get_page_info_size(medium_type),
 					       &len,
@@ -1208,8 +1208,8 @@ static int nor_rsv_read(const char *name, size_t size, void *buf)
 	mtd = mtd_store_get(0);
 	total = mtd_store_size(name);
 	if (length > total) {
-		pr_info("request 0x%lx over the rsv size 0x%lx\n",
-			length, total);
+		pr_info("request 0x%x over the rsv size 0x%x\n",
+			(int)length, (int)total);
 		return 1;
 	}
 	ret = mtd_store_get_offset(name, &offset, 0);
@@ -1255,8 +1255,8 @@ static int nor_rsv_write(const char *name, size_t size, void *buf)
 	mtd = mtd_store_get(0);
 	total = mtd_store_size(name);
 	if (length > total) {
-		pr_info("request 0x%lx over the rsv size 0x%lx\n",
-			length, total);
+		pr_info("request 0x%x over the rsv size 0x%x\n",
+			(int)length, (int)total);
 		return 1;
 	}
 

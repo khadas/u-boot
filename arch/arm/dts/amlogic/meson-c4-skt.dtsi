@@ -7,11 +7,10 @@
 / {
 
 
-	
 	aliases {
 		serial0 = &uart_a;
 		serial1 = &uart_b;
-		spi0 = &spifc;
+		spi0 = &spi_nfc;
 		spi1 = &spicc0;
 		i2c0 = &i2c0;
 		i2c1 = &i2c1;
@@ -252,19 +251,16 @@
 	uart-has-rtscts;
 };
 
-&spifc {
-	status = "okay";
+&spi_nfc {
+	status = "disabled";
 	pinctrl-names = "default";
-	pinctrl-0 = <&spifc_pins>;
-	max-frequency = <24000000>;
-	max-cs = <2>;
-	/* 512M */
-	//clocks = <&clkc CLKID_FCLK_DIV2>,
-	//	 <&clkc CLKID_SPIFC_MUX>,
-	//	 <&clkc CLKID_SPIFC_DIV>,
-	//	 <&clkc CLKID_SPIFC>,
-	//	 <&clkc CLKID_SYS_SPIFC>;
-	clock-names = "fclk_source", "spifc_mux", "spifc_div", "spifc_gate", "spifc_xtal_gate";
+	pinctrl-0 = <&spi_nfc_pins>;
+	spi-flash@0 {
+		status = "okay";
+	};
+	spi-nand@1 {
+		status = "disabled";
+	};
 };
 
 &spicc0 {

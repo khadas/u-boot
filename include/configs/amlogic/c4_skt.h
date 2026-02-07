@@ -163,7 +163,10 @@
  *		  0: support recovery
  * BIT(3) 1: enable fastboot & firmware header
  */
-// #define BL2_CONFIG (BIT(0) | BIT(3))
+#define BL2_FASTBOOT	BIT(3)
+/* fastboot */
+//#define BL2_CONFIG (BIT(0) | BL2_FASTBOOT)
+
 /* normal boot */
 #define BL2_CONFIG 0
 

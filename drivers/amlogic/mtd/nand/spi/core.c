@@ -829,7 +829,7 @@ static int spinand_erase(struct nand_device *nand, const struct nand_pos *pos)
 	int ret = 0;
 
 #if SPINAND_MESON_RSV
-	unsigned int block = nanddev_pos_to_offs(nand, pos) /
+	unsigned int block = (int)nanddev_pos_to_offs(nand, pos) /
 			(nand->memorg.pages_per_eraseblock * nand->memorg.pagesize);
 
 	/* meson rsv protect */

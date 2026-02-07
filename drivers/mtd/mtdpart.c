@@ -688,7 +688,7 @@ static struct mtd_info *allocate_partition(struct mtd_info *master,
 			slave->size = master->size - slave->offset
 							- slave->size;
 		} else {
-			debug("mtd partition \"%s\" doesn't have enough space: %#llx < %#llx, disabled\n",
+			pr_err("mtd partition \"%s\" doesn't have enough space: %#llx < %#llx, disabled\n",
 				part->name, master->size - slave->offset,
 				slave->size);
 			/* register to preserve ordering */
@@ -698,7 +698,7 @@ static struct mtd_info *allocate_partition(struct mtd_info *master,
 	if (slave->size == MTDPART_SIZ_FULL)
 		slave->size = master->size - slave->offset;
 
-	debug("0x%012llx-0x%012llx : \"%s\"\n", (unsigned long long)slave->offset,
+	pr_err("0x%012llx-0x%012llx : \"%s\"\n", (unsigned long long)slave->offset,
 		(unsigned long long)(slave->offset + slave->size), slave->name);
 
 	/* let's do some sanity checks */
@@ -947,10 +947,10 @@ int add_mtd_partitions(struct mtd_info *master,
 	int i;
 
 #ifdef CONFIG_AML_MTDPART
-	pr_info("%s, %d, master: %p, master->partitions: %p\n",
+	pr_err("%s, %d, master: %p, master->partitions: %p\n",
 			__func__, __LINE__, master, &master->partitions);
 	if (master->partitions.next == NULL) {
-		pr_info("%s, %d INIT partition\n", __func__, __LINE__);
+		pr_err("%s, %d INIT partition\n", __func__, __LINE__);
 		INIT_LIST_HEAD(&master->partitions);
 	}
 #endif

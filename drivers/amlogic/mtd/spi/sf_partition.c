@@ -27,6 +27,12 @@ int spinor_add_partitions(struct mtd_info *mtd)
 	struct mtd_partition *spiflash_partitions;
 	int partition_count;
 
+#ifdef STORE_PARAM_SRAM_ADDR
+	extern int mtd_add_fastboot_partitions(struct mtd_info *mtd);
+	if (BL2_CONFIG & BL2_FASTBOOT)
+		return mtd_add_fastboot_partitions(mtd);
+#endif
+
 	spiflash_partitions = get_spiflash_partition_table(&partition_count);
 
 	return mtd_spi_nor_add_partitions(mtd, spiflash_partitions,

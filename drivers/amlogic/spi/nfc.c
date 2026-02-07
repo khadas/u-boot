@@ -6,6 +6,7 @@
 #include <amlogic/nfc.h>
 #include <amlogic/page_info.h>
 #include <linux/delay.h>
+#include <linux/dma-mapping.h>
 
 struct nfc_clk_provider clk_provider[MAX_CLK_PROVIDER] = {
 	{OSC_CLK_24MHZ, CLK_6MHZ,	1, 4, 0, 1},

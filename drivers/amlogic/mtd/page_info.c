@@ -230,10 +230,6 @@ void page_info_init_from_mtd_and_dts(struct mtd_info *mtd,
 
 	if (medium_type == BOOT_SNAND) {
 		struct dm_spi_slave_plat *plat;
-		#ifdef CONFIG_DDR_PARAMETER_SUPPORT
-		struct spinand_device *spinand = mtd_to_spinand(mtd);
-		unsigned int pages_shift, ddr_param_page;
-		#endif
 		plat = dev_get_parent_plat(udev);
 		page_info->dev_cfg0.bus_width &= ~0x03;
 		if (plat->mode & SPI_RX_QUAD)

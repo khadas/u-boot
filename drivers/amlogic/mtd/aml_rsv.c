@@ -616,7 +616,7 @@ RE_RSV_INFO:
 				__func__, __LINE__, (u64)offset, error);
 			offset += rsv_info->size;
 			if ((scan_status++ > 6) ||
-			    (!(offset % mtd->erasesize))) {
+			    (!((int)offset % mtd->erasesize))) {
 				pr_info("ECC error, scan ONE block exit\n");
 				scan_status = 0;
 				continue;
@@ -935,7 +935,7 @@ int meson_modify_page_info_and_save(struct mtd_info *mtd)
 	if (!bl2_buf)
 		return -ENOMEM;
 
-	bl2_mem = (u64)bl2_buf;
+	bl2_mem = (u64)(uintptr_t)bl2_buf;
 	for (i = 0; i < 4; i++) {
 		sprintf(str, "store boot_read bl2 0x%llx %d 0x%llx", bl2_mem, i, bl2_size);
 		printf("command:    %s\n", str);

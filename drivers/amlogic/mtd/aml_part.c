@@ -11,15 +11,42 @@
 #include <linux/mtd/mtd.h>
 #include <linux/mtd/partitions.h>
 #include <linux/mtd/spinand.h>
+#include<asm/amlogic/arch/cpu_config.h>
 #include <amlogic/aml_mtd.h>
 #include <amlogic/storage.h>
 #include <amlogic/aml_rsv.h>
-#include <amlogic/meson_nand.h>
 #include <linux/sizes.h>
 
 /* Hard code, all partitions are aligned in block size, fast erasing */
 #define SPINOR_ALIGNED_SIZE		(64 * 1024)
+#ifdef STORE_PARAM_SRAM_ADDR
+#define FILE_ALIGN_SIZE		(4096)
+#define STORAGE_ROUND_UP_IF_UNALIGN(x, y) \
+    (((x) + (y) - 1) & (~((y) - 1)))
 
+struct storage_part {
+	char name[16];
+	unsigned int offset;
+	unsigned int size;
+	unsigned char flags;
+};
+
+struct storage_parts {
+#define STORAGE_PART_MAGIC "STO_PART"
+#define STORAGE_MAGIC_LEN (8)
+	char magic[STORAGE_MAGIC_LEN];
+	unsigned char version;
+	unsigned char reserved[3];
+	unsigned int count;
+#define STORAGE_PART_OFFSET (16)
+	struct storage_part *parts;
+};
+
+static int check_param_hrd(struct storage_parts *parts)
+{
+	return memcmp(parts->magic, STORAGE_PART_MAGIC, STORAGE_MAGIC_LEN);
+}
+#endif
 /* Bootloader: Bootloader + Pageinfo align with 4K */
 uint64_t spinor_bootloader_size(void)
 {
@@ -91,6 +118,45 @@ uint64_t mtd_get_normal_part_offset(struct mtd_info *mtd)
 	else
 		return meson_rsv_part_get_tpl_start(mtd) + meson_rsv_part_get_tpl_size(mtd);
 }
+
+#ifdef STORE_PARAM_SRAM_ADDR
+int mtd_add_fastboot_partitions(struct mtd_info *mtd)
+{
+	struct storage_parts *parts = (struct storage_parts *)STORE_PARAM_SRAM_ADDR;
+	struct storage_part *part = (struct storage_part *)(STORE_PARAM_SRAM_ADDR + STORAGE_PART_OFFSET);
+	struct mtd_partition *new_part;
+	int i, j, ret, nbparts, bootpart_num = 0;
+
+	if (check_param_hrd(parts)) {
+		pr_err("store param check failed!\n");
+		return -1;
+	}
+
+	if (mtd->type == MTD_NORFLASH)
+		bootpart_num = 2;	// add bl2 and firmware hdr
+
+	nbparts = parts->count + bootpart_num;
+	new_part = kcalloc(nbparts, sizeof(*new_part), GFP_KERNEL);
+	if (!new_part)
+		return -ENOMEM;
+
+	if (mtd->type == MTD_NORFLASH) {
+		set_part_info(&new_part[0], BOOT_BL2, 0, STORAGE_ROUND_UP_IF_UNALIGN(BL2_SIZE, FILE_ALIGN_SIZE));
+		set_part_info(&new_part[1], BOOT_HDR, new_part[0].size, FILE_ALIGN_SIZE);
+	}
+
+	for (i = bootpart_num, j = 0; i < nbparts; i++, j++) {
+		if (i == nbparts - 1)
+			set_part_info(&new_part[i], part[j].name, part[j].offset, mtd->size - part[j].offset);
+		else
+			set_part_info(&new_part[i], part[j].name, part[j].offset, part[j].size);
+	}
+	ret = add_mtd_partitions(mtd, new_part, nbparts);
+	kfree(new_part);
+
+	return ret;
+}
+#endif
 
 int mtd_add_partitions(struct mtd_info *mtd, const struct mtd_partition *parts,
 		       int nbparts, bool bl2_part_only, bool slc_nand)

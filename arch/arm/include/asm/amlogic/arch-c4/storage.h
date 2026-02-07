@@ -51,4 +51,14 @@
 
 #define CONFIG_DDR_PARAMETER_SUPPORT 1
 
+#ifndef CLKCTRL_NAND_CLK_CTRL
+#define CLKCTRL_NAND_CLK_CTRL	CLKCTRL_SD_EMMC_CLK_CTRL1
+#endif
+
+#ifdef BL2_CONFIG
+/*  store param for fastboot */
+#define	STORE_PARAM_SRAM_ADDR	(0xF3C23800)
+#define	STORE_PARAM_SRAM_SIZE	(0x800)
+#endif
+
 #endif /* _PLAT_STORAGE_H_ */
