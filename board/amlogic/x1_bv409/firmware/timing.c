@@ -12,14 +12,16 @@
 #define CPU_CLK                                 1200
 
 /* board vmin_value defines */
-#define VMIN_FF_VALUE                           740
-#define VMIN_TT_VALUE                           780
-#define VMIN_SS_VALUE                           820
+#define VMIN_FF2_VALUE                           770
+#define VMIN_FF1_VALUE                           790
+#define VMIN_TT_VALUE                           830
+#define VMIN_SS_VALUE                           870
 /* board vddee_value defines */
-/* FF/TT/SS=0.78/0.82/0.86 */
-#define VDDEE_FF_VALUE                          0x90009
-#define VDDEE_TT_VALUE                          0x90009
-#define VDDEE_SS_VALUE                          0x90009
+/* FF2/F1/TT/SS=0.82/0.84/0.88/0.94 */
+#define VDDEE_FF2_VALUE                          0x100002
+#define VDDEE_FF1_VALUE                          0xe0004
+#define VDDEE_TT_VALUE                          0xa0008
+#define VDDEE_SS_VALUE                          0x4000e
 
 board_clk_set_t __board_clk_setting
 __attribute__ ((section(".clk_param"))) = {
@@ -111,49 +113,47 @@ __attribute__ ((section(".clk_param"))) = {
 #endif
 
 /* VDDEE_VAL_REG */
-#if   (VDDEE_VAL == 810)
+#if   (VDDEE_VAL == 800)
 #define VDDEE_VAL_REG   0x120000
-#elif (VDDEE_VAL == 820)
+#elif (VDDEE_VAL == 810)
 #define VDDEE_VAL_REG   0x110001
-#elif (VDDEE_VAL == 830)
+#elif (VDDEE_VAL == 820)
 #define VDDEE_VAL_REG   0x100002
-#elif (VDDEE_VAL == 840)
+#elif (VDDEE_VAL == 830)
 #define VDDEE_VAL_REG   0xf0003
-#elif (VDDEE_VAL == 850)
+#elif (VDDEE_VAL == 840)
 #define VDDEE_VAL_REG   0xe0004
-#elif (VDDEE_VAL == 860)
+#elif (VDDEE_VAL == 850)
 #define VDDEE_VAL_REG   0xd0005
-#elif (VDDEE_VAL == 870)
+#elif (VDDEE_VAL == 860)
 #define VDDEE_VAL_REG   0xc0006
-#elif (VDDEE_VAL == 880)
+#elif (VDDEE_VAL == 870)
 #define VDDEE_VAL_REG   0xb0007
-#elif (VDDEE_VAL == 890)
+#elif (VDDEE_VAL == 880)
 #define VDDEE_VAL_REG   0xa0008
-#elif (VDDEE_VAL == 900)
+#elif (VDDEE_VAL == 890)
 #define VDDEE_VAL_REG   0x90009
-#elif (VDDEE_VAL == 910)
+#elif (VDDEE_VAL == 900)
 #define VDDEE_VAL_REG   0x8000a
-#elif (VDDEE_VAL == 920)
+#elif (VDDEE_VAL == 910)
 #define VDDEE_VAL_REG   0x7000b
-#elif (VDDEE_VAL == 930)
+#elif (VDDEE_VAL == 920)
 #define VDDEE_VAL_REG   0x6000c
-#elif (VDDEE_VAL == 940)
+#elif (VDDEE_VAL == 930)
 #define VDDEE_VAL_REG   0x5000d
-#elif (VDDEE_VAL == 950)
+#elif (VDDEE_VAL == 940)
 #define VDDEE_VAL_REG   0x4000e
-#elif (VDDEE_VAL == 960)
+#elif (VDDEE_VAL == 950)
 #define VDDEE_VAL_REG   0x3000f
-#elif (VDDEE_VAL == 970)
+#elif (VDDEE_VAL == 960)
 #define VDDEE_VAL_REG   0x20010
-#elif (VDDEE_VAL == 980)
+#elif (VDDEE_VAL == 970)
 #define VDDEE_VAL_REG   0x10011
-#elif (VDDEE_VAL == 990)
+#elif (VDDEE_VAL == 980)
 #define VDDEE_VAL_REG   0x12
 #else
 #error "VDDEE val out of range\n"
 #endif
-
-
 
 bl2_reg_t __bl2_reg[] __attribute__ ((section(".generic_param"))) = {
 	//need fine tune
@@ -166,12 +166,14 @@ __attribute__ ((section(".misc_param"))) = {
 	/* config vmin_ft value */
 	{ 0, VMIN_SS_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VMIN_FLAG_1, 0 },
 	{ 0, VMIN_TT_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VMIN_FLAG_2, 0 },
-	{ 0, VMIN_FF_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VMIN_FLAG_3, 0 },
+	{ 0, VMIN_FF1_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VMIN_FLAG_3, 0 },
+	{ 0, VMIN_FF2_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VMIN_FLAG_4, 0 },
 	/* config vddee and vcck pwm - pwm_a and pwm_b*/
 #ifdef CONFIG_PDVFS_ENABLE
 	{ PWM_PWM_A, VDDEE_SS_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VDDCORE_CONFIG_1, 0 },
 	{ PWM_PWM_A, VDDEE_TT_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VDDCORE_CONFIG_2, 0 },
-	{ PWM_PWM_A, VDDEE_FF_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VDDCORE_CONFIG_3, 0 },
+	{ PWM_PWM_A, VDDEE_FF1_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VDDCORE_CONFIG_3, 0 },
+	{ PWM_PWM_A, VDDEE_FF2_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VDDCORE_CONFIG_4, 0 },
 #else
 	{ PWM_PWM_A,		   VDDEE_VAL_REG, 0xffffffff, 0, 0, 0},
 #endif
