@@ -287,7 +287,7 @@ endif
 
 ifeq ($(CONFIG_AML_AARCH32),1)
 DEFINES += -DCONFIG_AML_AARCH32=1
-CROSS_COMPILE =/opt/arm-gnu-toolchain-13.3.rel1-x86_64-arm-none-linux-gnueabihf/bin/arm-none-linux-gnueabihf-
+CROSS_COMPILE ?=/opt/arm-gnu-toolchain-13.3.rel1-x86_64-arm-none-linux-gnueabihf/bin/arm-none-linux-gnueabihf-
 #CROSS_COMPILE =/opt/gcc-arm-none-eabi-6-2017-q2-update/bin/arm-none-eabi-
 else
 DIR_EXIST := $(shell [ -d $(prebuild_gcc)/arm-gnu-toolchain-13.3.rel1-x86_64-aarch64-none-elf ] && echo "1" || echo "0" )
