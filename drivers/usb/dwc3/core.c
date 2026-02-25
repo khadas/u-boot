@@ -988,6 +988,7 @@ MODULE_AUTHOR("Felipe Balbi <balbi@ti.com>");
 MODULE_LICENSE("GPL v2");
 MODULE_DESCRIPTION("DesignWare USB3 DRD Controller Driver");
 
+#ifndef CONFIG_USB_GADGET_DWC3
 #if !CONFIG_IS_ENABLED(DM_USB_GADGET)
 __weak int dwc3_uboot_interrupt_status(struct udevice *dev)
 {
@@ -1019,6 +1020,7 @@ int dm_usb_gadget_handle_interrupts(struct udevice *dev)
 
 	return 0;
 }
+#endif
 #endif
 
 #if CONFIG_IS_ENABLED(PHY) && CONFIG_IS_ENABLED(DM_USB)

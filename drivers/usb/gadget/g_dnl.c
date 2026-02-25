@@ -47,6 +47,10 @@ static const char product[] = "USB download gadget";
 static char g_dnl_serial[MAX_STRING_SERIAL];
 static const char manufacturer[] = CONFIG_USB_GADGET_MANUFACTURER;
 
+#ifdef CONFIG_USB_GADGET_DWC3
+void dwc3_meson_probe(void);
+#endif
+
 void g_dnl_set_serialnumber(char *s)
 {
 	memset(g_dnl_serial, 0, MAX_STRING_SERIAL);
@@ -289,6 +293,9 @@ int g_dnl_register(const char *name)
 {
 	int ret;
 
+#ifdef CONFIG_USB_GADGET_DWC3
+	dwc3_meson_probe();
+#endif
 	debug("%s: g_dnl_driver.name = %s\n", __func__, name);
 	g_dnl_driver.name = name;
 

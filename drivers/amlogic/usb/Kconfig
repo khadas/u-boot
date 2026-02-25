@@ -45,6 +45,13 @@ config USB_GADGET_CRG
 	  Say Y if the controller of the usb device is crg.
 	  Say N if the controller of the usb device is dwc_otg.
 
+config USB_GADGET_DWC3
+        bool "fastboot dwc3 usb driver support"
+        select USB_GADGET_DUALSPEED
+        help
+          Say Y if the controller of the usb device is dwc3.
+          Say N if the controller of the usb device is dwc_otg or crg.
+
 config FASTBOOT_DWC_PCD
 	bool "fastboot usb driver support"
 	select USB_DEVICE_V2

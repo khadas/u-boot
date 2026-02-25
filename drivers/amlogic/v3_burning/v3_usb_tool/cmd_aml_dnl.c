@@ -105,7 +105,7 @@ int aml_v3_usbburning(unsigned int timeout, unsigned int pcToolWaitTime)
 			}
 		}
 
-#if (defined CONFIG_USB_DEVICE_V2) && !defined(CONFIG_USB_GADGET_CRG)
+#if (defined CONFIG_USB_DEVICE_V2) && !defined(CONFIG_USB_GADGET_CRG) && !defined(CONFIG_USB_GADGET_DWC3)
 		if ((get_timer(curTime_sof) > 0x200) && (_sofintr)) {
 			_sofintr = 0;
 			//dwc_otg_power_off_phy_fb();

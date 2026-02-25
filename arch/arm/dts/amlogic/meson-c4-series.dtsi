@@ -426,8 +426,8 @@
 			};
 		};
 
-		crg: crg@fdd00000 {
-			compatible = "crg-xhci";
+		dwc30: dwc30@fe350000 {
+			compatible = "dwc3-xhci";
 			status = "disable";
 			reg = <0x0 0xfe340000 0x0 0x100000>;
 			phys = <&usb2_phy_v2>, <&usb3_phy_v2>;

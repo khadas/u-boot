@@ -34,6 +34,10 @@
 
 #include "linux-compat.h"
 
+#ifdef CONFIG_USB_GADGET_DWC3
+unsigned int _sofintr_not_occur;
+#endif
+
 /**
  * dwc3_gadget_set_test_mode - Enables USB2 Test Modes
  * @dwc: pointer to our context structure
@@ -1168,7 +1172,7 @@ static int dwc3_gadget_ep_dequeue(struct usb_ep *ep,
 			dwc3_stop_active_transfer(dwc, dep->number, true);
 			goto out1;
 		}
-		dev_err(dwc->dev, "request %p was not queued to %s\n",
+		dev_dbg(dwc->dev, "request %p was not queued to %s\n",
 				request, ep->name);
 		ret = -EINVAL;
 		goto out0;
@@ -1176,7 +1180,7 @@ static int dwc3_gadget_ep_dequeue(struct usb_ep *ep,
 
 out1:
 	/* giveback the request */
-	dwc3_gadget_giveback(dep, req, -ECONNRESET);
+	dwc3_gadget_giveback(dep, req, 0);
 
 out0:
 	spin_unlock_irqrestore(&dwc->lock, flags);
@@ -2465,6 +2469,12 @@ static void dwc3_gadget_interrupt(struct dwc3 *dwc,
 		break;
 	case DWC3_DEVICE_EVENT_CONNECT_DONE:
 		dwc3_gadget_conndone_interrupt(dwc);
+#ifdef CONFIG_USB_GADGET_DWC3
+		if (_sofintr_not_occur) {
+			printf("dwc3 cn\n");
+			_sofintr_not_occur = 0;
+		}
+#endif
 		break;
 	case DWC3_DEVICE_EVENT_WAKEUP:
 		dwc3_gadget_wakeup_interrupt(dwc);

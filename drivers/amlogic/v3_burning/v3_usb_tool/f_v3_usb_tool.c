@@ -434,7 +434,9 @@ static int fastboot_tx_write_str(const char *buffer)
 static void compl_do_reset(struct usb_ep *ep, struct usb_request *req)
 {
 #ifndef CONFIG_USB_GADGET_CRG
+#ifndef CONFIG_USB_GADGET_DWC3
 	f_dwc_otg_pullup(0);//disconnect before reboot/plugin to enhance pc compatibility
+#endif
 #endif
 	udelay(2 * 1000 * 1000);
 	do_reset(NULL, 0, 0, NULL);
@@ -448,7 +450,9 @@ static void compl_do_reboot_bootloader(struct usb_ep *ep, struct usb_request *re
 static void compl_do_reboot_bl1usb(struct usb_ep *ep, struct usb_request *req)
 {
 #ifndef CONFIG_USB_GADGET_CRG
+#ifndef CONFIG_USB_GADGET_DWC3
 	f_dwc_otg_pullup(0);//disconnect before reboot/plugin to enhance pc compatibility
+#endif
 #endif
 	udelay(2 * 1000 * 1000);
 	optimus_erase_bootloader("usb");//skip to bl1 usb rom driver

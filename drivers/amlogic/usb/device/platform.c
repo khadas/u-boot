@@ -10,6 +10,7 @@
 #include <command.h>
 
 #ifndef CONFIG_USB_GADGET_CRG
+#ifndef CONFIG_USB_GADGET_DWC3
 void dwc_write_reg32(unsigned int x, unsigned int v)
 {
 	unsigned int addr;
@@ -70,4 +71,5 @@ void close_usb_phy_clock(int cfg)
 
     return;
 }
+#endif
 #endif
