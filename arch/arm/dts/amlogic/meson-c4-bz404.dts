@@ -40,6 +40,14 @@
 	};
 };
 
+&sd_emmc_c {
+	status = "disabled";
+};
+
+&spi_nfc {
+        status = "okay";
+};
+
 /* This UART is brought out to the DB9 connector */
 &uart_a {
 	status = "okay";

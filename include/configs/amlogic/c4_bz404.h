@@ -165,10 +165,10 @@
  */
 #define BL2_FASTBOOT	BIT(3)
 /* fastboot */
-//#define BL2_CONFIG (BIT(0) | BL2_FASTBOOT)
+#define BL2_CONFIG (BIT(0) | BL2_FASTBOOT)
 
 /* normal boot */
-#define BL2_CONFIG 0
+//#define BL2_CONFIG 0
 
 /* mtd device board config */
 #define BOARD_BOOT_LAYOUT_DISCRETE_BL2         1

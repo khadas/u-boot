@@ -155,7 +155,7 @@ __attribute__ ((section(".clk_param"))) = {
 
 bl2_reg_t __bl2_reg[] __attribute__ ((section(".generic_param"))) = {
 	//need fine tune
-	{0, 0, 0xffffffff, 0, 0x1, 0},    //flag: 1=disable bl32 0=enable bl32
+	{0, 0, 0xffffffff, 0, 0, 0},    //flag: 1=disable bl32 0=enable bl32
 	/* value is bl22 size */
 	/* bit0 in flag, 1: enable bl22, 0: disable bl22 */
 	/* bit1 in flag, 1: support AB boot, 0: no AB */
