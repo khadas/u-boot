@@ -82,8 +82,8 @@ struct fopen_para {
     __u32       curclust;
     __u32       startclust;
     int         bytesperclust;
-    int64_t     fileOffset;
-    int64_t     filesize;
+    uintptr_t     fileOffset;
+    uintptr_t     filesize;
 };
 
 #define MAX_FILE_NUM    1
@@ -966,16 +966,16 @@ int optimus_fat_register_device(const char *ifname, const char *dev_part_str)
 {
 	int dev, part;
 	struct blk_desc *dev_desc;
-	disk_partition_t info;
+	disk_partition_t info[2];
 
-	part = blk_get_device_part_str(ifname, dev_part_str, &dev_desc, &info, 1);
+	part = blk_get_device_part_str(ifname, dev_part_str, &dev_desc, info, 1);
 	if (part < 0) {
 		DWN_ERR("fail in blk_get_device_part_str\n");
 		return -__LINE__;
 	}
 
 	dev = dev_desc->devnum;
-	if (_fat_set_blk_dev(dev_desc, &info) != 0) {
+	if (_fat_set_blk_dev(dev_desc, info) != 0) {
 		printf("\n** Unable to use %s %d:%d for fatinfo **\n",
 				ifname, dev, part);
 		return 1;
@@ -1035,7 +1035,7 @@ long do_fat_fopen(const char *filename)
 	//if (_hFile[index]) free(_hFile[index]); //close last opened, why crashed!!
 	_hFile[index] = hFile;
 	_hFile[index]->bytesperclust = do_fat_get_bytesperclust(index);
-	DWN_MSG("filesize 0x%llx\n", hFile->filesize);
+	DWN_MSG("filesize 0x%p\n", (void *)hFile->filesize);
 	DWN_MSG("startclust 0x%x\n", hFile->startclust);
 	return index;
 
@@ -1057,9 +1057,9 @@ void do_fat_fclose(int fd)
 int do_fat_fseek(int fd, const int64_t offset, int wherehence)
 {
 	struct fopen_para *hFile = _hFile[fd];
-	int64_t *filePos = &(hFile->fileOffset);
-	const int64_t oldFileOffset = *filePos;
-	int64_t pos = oldFileOffset;
+	uintptr_t *filePos = &(hFile->fileOffset);
+	const uintptr_t oldFileOffset = *filePos;
+	uintptr_t pos = oldFileOffset;
 	const unsigned int clusterSz = do_fat_get_bytesperclust(fd);
 	fsdata *mydata = &(hFile->fsdata);
 	unsigned int curclust = hFile->curclust;
@@ -1079,9 +1079,9 @@ int do_fat_fseek(int fd, const int64_t offset, int wherehence)
 		DWN_ERR("seek %lld err from wherehence %d\n", offset, wherehence);
 		return -__LINE__;
 	}
-	const int64_t newFileOffset = pos; ////////
+	const int newFileOffset = pos; ////////int enough as fat32
 					   ///
-	DWN_DBG("Seek 0x%llx from 0x%llx\n", pos, oldFileOffset);
+	DWN_DBG("Seek 0x%x from 0x%llx\n", newFileOffset, oldFileOffset);
 	if (newFileOffset == oldFileOffset)
 		return 0;
 

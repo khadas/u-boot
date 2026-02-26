@@ -666,7 +666,7 @@ static void rx_handler_command(struct usb_ep *ep, struct usb_request *req)
 	}
 
 	if (!func_cb) {
-		FB_MSG("unknown cmd: %s,%ld, %d\n", cmdbuf, strlen(cmdbuf), req->actual);
+		FB_MSG("unknown cmd: %s,%ld, %d\n", cmdbuf, (unsigned long)strlen(cmdbuf), req->actual);
 		fastboot_tx_write_str("FAILunknown command");
 	} else {
 		if (req->actual < req->length) {
@@ -725,8 +725,8 @@ static void rx_handler_mwrite(struct usb_ep *ep, struct usb_request *req)
 	    _mwriteInfo.dataCheckAlg > MWRITE_DATA_CHECK_ALG_NONE) {
 		req->length = 4;//rx addsum
 		req->buf   += transfer_size;//remove copy
-		if ((s64)req->buf & 7)//address not align 8
-			req->buf = (char *)((((s64)req->buf + 7) >> 3) << 3);
+		if ((uintptr_t)req->buf & 7)//address not align 8
+			req->buf = (char *)((((uintptr_t)req->buf + 7) >> 3) << 3);
 	} else if (_mwriteInfo.transferredBytes >= _mwriteInfo.totalBytes) {
 		fastboot_okay(NULL);
 		response_str[4] = 0;
@@ -738,7 +738,7 @@ static void rx_handler_mwrite(struct usb_ep *ep, struct usb_request *req)
 			const unsigned int dataLen = _mwriteInfo.totalBytes;
 			const unsigned int gensum = add_sum(dataBuf, dataLen);
 			const unsigned int orisum =
-				*(unsigned int *)(((s64)(dataBuf + dataLen + 7) >> 3) << 3);
+				*(unsigned int *)(((uintptr_t)(dataBuf + dataLen + 7) >> 3) << 3);
 
 			if (gensum != orisum) {
 				FB_MSG("dataLen 0x%x, origsum 0x%x, 0x%x\n",
@@ -844,8 +844,6 @@ static int v3tool_bl33_setvar_burnsteps(const int argc, char *const argv[])
 
 	if (argc != 3)
 		FB_EXIT("err setvar argc %d\n", argc);
-	if (reg2 >> 32)
-		FB_EXIT("argv[1](%s) too big for 32bits reg\n", argv[2]);
 	writel((unsigned int)reg2, P_PREG_STICKY_REG2);
 	return 0;
 }

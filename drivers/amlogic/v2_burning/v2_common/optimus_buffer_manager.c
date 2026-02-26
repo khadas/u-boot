@@ -62,7 +62,7 @@ static BufManager _bufManager = {
 
 int optimus_buf_manager_init(const unsigned int mediaAlignSz)
 {
-	if (OPTIMUS_DOWNLOAD_TRANSFER_BUF_ADDR != (uint64_t)_bufManager.transferBuf) {
+	if (OPTIMUS_DOWNLOAD_TRANSFER_BUF_ADDR != (uintptr_t)_bufManager.transferBuf) {
 		DWN_ERR("Fatal fail in init-express, init here instead!\n");
 		return OPT_DOWN_FAIL;
 	}
@@ -177,7 +177,7 @@ int optimus_buf_manager_get_buf_for_bulk_transfer(char **pBuf, const unsigned in
 	const int isLastTransfer         = (leftPktSz == wantSz);//totalTransferSz + wantSz >= _bufManager.tplcmdTotalSz;
 	const u32 bufSzNotDisposed       = ((u32)totalTransferSz)% _bufManager.writeBackUnitSz;//buffer data not disposed, bufSz is always writeBackUnitSz
 	const u8 *BufBase = (OPTIMUS_MEDIA_TYPE_MEM != _bufManager.destMediaType)  ? _bufManager.transferBuf :
-		(u8 *)(u64)_bufManager.partBaseOffset ;
+		(u8 *)(uintptr_t)_bufManager.partBaseOffset ;
 
 	if (wantSz < _bufManager.transferUnitSz && !isLastTransfer) {
 		DWN_ERR("only last transfer can less 64K, this index %d at size 0x%x illegal\n", totalSlotNum + 1, wantSz);
@@ -222,7 +222,7 @@ int optimus_buf_manager_report_transfer_complete(const u32 transferSz, char *err
 					   _bufManager.writeBackUnitSz :
 					   ((u32)totalTransferSz % _bufManager.writeBackUnitSz);
 	const u8 *BufBase = (OPTIMUS_MEDIA_TYPE_MEM != _bufManager.destMediaType)  ? _bufManager.transferBuf :
-		(u8 *)(u64)_bufManager.partBaseOffset ;
+		(u8 *)(uintptr_t)_bufManager.partBaseOffset ;
 
 	DWN_DBG("[%d]transferSz=0x%x\n", _bufManager.totalSlotNum, transferSz);
 	//state fields to update

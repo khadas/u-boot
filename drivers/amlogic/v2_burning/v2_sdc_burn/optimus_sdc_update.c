@@ -121,14 +121,14 @@ int sdc_burn_buf_manager_init(const char *partName, s64 imgItemSz, const char *f
 	return rcode;
 }
 
-int sdc_burn_verify(const char *verifyFile)
+int sdc_burn_verify(const char *verifyFile, char *verifyCmd)
 {
 	int rcode = 0;
 	char *argv[CONFIG_SYS_MAXARGS + 1];
-	char  verifyCmd[64] = "";
 	char cmdBuf[64];
 	char *usb_update = getenv("usb_update");
 
+	memset(verifyCmd, 0, 512);
 	run_command("mmcinfo", 0);
 	if (!strcmp(usb_update, "1"))
 		sprintf(cmdBuf, "%s 0x%p %s",  "fatload usb 0 ", verifyCmd, verifyFile);
@@ -224,7 +224,7 @@ int optimus_burn_partition_image(const char *partName, const char *imgItemPath,
 _finish:
 	opt_file_close(hImgItem);
 	if (!rcode && verifyFile)
-		rcode = sdc_burn_verify(verifyFile);
+		rcode = sdc_burn_verify(verifyFile, downTransBuf);
 	printf("=====>Burn part %s in fmt %s %s<======\n\n",
 	       partName, fileFmt, rcode ? "FAILED!!" : "OK");
 	return rcode;

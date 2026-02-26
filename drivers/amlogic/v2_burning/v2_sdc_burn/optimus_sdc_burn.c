@@ -389,7 +389,7 @@ static int optimus_sdc_burn_sheader_load(HIMAGE hImg, int cpy_index)
 {
 	int rc = 0;
 	u64 partBaseOffset = V2_PAYLOAD_LOAD_ADDR;
-	char *transferBuf  = (char *)partBaseOffset;
+	char *transferBuf  = (char *)(uintptr_t)partBaseOffset;
 	int bufsz = 0x4<<20;
 
 	rc = optimus_img_item2buf(hImg, "PARTITION", "bootloader", transferBuf, &bufsz);
@@ -414,7 +414,7 @@ static int _optimus_sdc_burn_dtb_load(HIMAGE hImg, int is_gpt)
 	int rc = 0;
 	const char *partName = is_gpt ? "gpt" : "dtb";
 	u64 partBaseOffset = OPTIMUS_DOWNLOAD_TRANSFER_BUF_ADDR;
-	unsigned char *dtbTransferBuf     = (unsigned char *)partBaseOffset;
+	unsigned char *dtbTransferBuf     = (unsigned char *)(uintptr_t)partBaseOffset;
 	const char *main = is_gpt ? "bin" : "dtb";
 	const char *sub = is_gpt ? "gpt" : "meson1";
 

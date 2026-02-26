@@ -86,8 +86,6 @@ int parse_ini_cfg_from_item(HIMAGE hImg);
 int check_cfg_burn_parts(const ConfigPara_t *burnPara);
 int print_burn_parts_para(const BurnParts_t *pBurnParts);
 
-int sdc_burn_verify(const char *verifyFile);
-
 //burn a partition with a image file
 int optimus_burn_partition_image(const char *partName, const char *imgItemPath,
 				 const char *fileFmt, const char *verifyFile, const unsigned int itemSizeNotAligned);

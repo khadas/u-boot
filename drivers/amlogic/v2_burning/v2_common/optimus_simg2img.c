@@ -78,7 +78,7 @@ int optimus_simg_parser_init(const u8 *source)
 	//for verify
 	_spPacketStates.chunkInfoBackAddr = OPTIMUS_DOWNLOAD_SPARSE_INFO_FOR_VERIFY;
 	_spPacketStates.backChunkNum      = 0;
-	memcpy((void *)(u64)_spPacketStates.chunkInfoBackAddr, header, sizeof(sparse_header_t));
+	memcpy((void *)(uintptr_t)_spPacketStates.chunkInfoBackAddr, header, sizeof(sparse_header_t));
 	spmsg("back header addr 0x%x\n", _spPacketStates.chunkInfoBackAddr);
 
 	return OPT_DOWN_OK;
@@ -262,7 +262,7 @@ int optimus_simg_to_media(char *simgPktHead, const u32 pktLen, u32 *unParsedData
 		++_spPacketStates.backChunkNum;
 		++backChunkHead;
 
-		pChunk                           =  (chunk_header_t *)((u64)pChunk + pChunk->total_sz);
+		pChunk                           =  (chunk_header_t *)((uintptr_t)pChunk + pChunk->total_sz);
 	}
 
 	spmsg("leftChunkNum %d, bak num %d\n", _spPacketStates.leftChunkNum, _spPacketStates.backChunkNum);
@@ -280,7 +280,7 @@ int optimus_sparse_back_info_probe(void)
 		return OPT_DOWN_FALSE;
 	}
 
-	ret = optimus_simg_probe((u8 *)(u64)_spPacketStates.chunkInfoBackAddr, FILE_HEAD_SIZE);
+	ret = optimus_simg_probe((u8 *)(uintptr_t)_spPacketStates.chunkInfoBackAddr, FILE_HEAD_SIZE);
 	DWN_DBG("back h addr 0x%x\n", _spPacketStates.chunkInfoBackAddr);
 
 	return ret;
@@ -297,7 +297,7 @@ int optimus_sparse_get_chunk_data(u8 **head, u32 *headSz, u32 *dataSz, u64 *data
 
 	if (!_spPacketStates.leftChunkNum) {//file header
 		*headSz = FILE_HEAD_SIZE;
-		*head   = (u8 *)(u64)_spPacketStates.chunkInfoBackAddr;
+		*head   = (u8 *)(uintptr_t)_spPacketStates.chunkInfoBackAddr;
 	} else {
 		*head = (u8 *)pChunk;
 	}

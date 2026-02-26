@@ -197,7 +197,7 @@ int v3tool_buffman_img_init(ImgTransPara *imgPara, const int isDownload)
 
 	switch (commonInf->mediaType) {
 	case V3TOOL_MEDIA_TYPE_MEM: {//check mem address is able to access yourself if media is mem
-		_imgTransferInfo.dataBuf = (char *)commonInf->partStartOff;
+		_imgTransferInfo.dataBuf = (char *)(uintptr_t)commonInf->partStartOff;
 		_imgTransferInfo.dataBufCap = imgSize;
 		_imgTransferInfo.verifyInfo = NULL;
 	} break;
@@ -478,7 +478,7 @@ int v3tool_buffman_next_upload_info(UsbUpInf **uploadInfo)
 
 	switch (cmnInf->mediaType) {
 	case V3TOOL_MEDIA_TYPE_MEM: {
-		_usbUpInf.dataBuf = (char *)cmnInf->partStartOff + _rawImgFileOffset;
+		_usbUpInf.dataBuf = (char *)(uintptr_t)(cmnInf->partStartOff + _rawImgFileOffset);
 	} break;
 	case V3TOOL_MEDIA_TYPE_STORE: {
 		if (!strcmp("bootloader", partName)  ||

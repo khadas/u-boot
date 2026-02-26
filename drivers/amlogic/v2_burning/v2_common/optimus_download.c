@@ -12,6 +12,7 @@
 #include <asm/io.h>
 #include <asm/amlogic/arch/mailbox.h>
 #include <asm/amlogic/arch/cpu_config.h>
+#include <cpu_func.h>
 
 extern unsigned int get_multi_dt_entry(unsigned int long fdt_addr);
 int is_optimus_storage_inited(void);
@@ -414,7 +415,7 @@ static u32 optimus_storage_write(struct ImgBurnInfo *pDownInfo, u64 addrOrOffset
 		}
 	} break;
 	case OPTIMUS_MEDIA_TYPE_MEM: {
-		u8 *buf = (u8 *)addrOrOffsetInBy;
+		u8 *buf = (u8 *)(uintptr_t)addrOrOffsetInBy;
 
 		if (buf != data) {
 			DWN_ERR("buf(%llx) != data(%p)\n", addrOrOffsetInBy, data);
@@ -484,7 +485,7 @@ static int optimus_storage_read(struct ImgBurnInfo *pDownInfo, u64 addrOrOffsetI
 		ret = v2_key_read(pDownInfo->partName, buff, readSzInBy, errInfo, &fmtLen);
 	} break;
 	case OPTIMUS_MEDIA_TYPE_MEM: {
-		u8 *buf = (u8 *)addrOrOffsetInBy;
+		u8 *buf = (u8 *)(uintptr_t)addrOrOffsetInBy;
 
 		if (addrOrOffsetInBy >> 32) {
 			DWN_ERR("mem addr 0x%llx too large\n", addrOrOffsetInBy);
