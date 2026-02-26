@@ -75,6 +75,9 @@
 #include <amlogic/pm.h>
 #include <amlogic/aml_profile.h>
 #endif
+#ifdef CONFIG_AMLOGIC_ENV_ENCRYPT
+#include <amlogic/env_encrypt.h>
+#endif
 
 DECLARE_GLOBAL_DATA_PTR;
 
@@ -474,6 +477,12 @@ static int initr_env(void)
 
 	/* Initialize from environment */
 	image_load_addr = env_get_ulong("loadaddr", 16, image_load_addr);
+
+#ifdef CONFIG_AMLOGIC_ENV_ENCRYPT
+	check_envsave();
+#endif
+
+	PUSH_TIME_TE(__func__, BL33_ENV_e);
 
 	return 0;
 }

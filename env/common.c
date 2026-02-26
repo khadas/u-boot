@@ -24,6 +24,9 @@
 #include <net.h>
 #include <watchdog.h>
 
+#ifdef CONFIG_AMLOGIC_ENV_ENCRYPT
+#include <amlogic/env_encrypt.h>
+#endif
 DECLARE_GLOBAL_DATA_PTR;
 
 /************************************************************************
@@ -422,24 +425,53 @@ int env_set_default_vars(int nvars, char * const vars[], int flags)
 int env_import(const char *buf, int check, int flags)
 {
 	env_t *ep = (env_t *)buf;
+#ifdef CONFIG_AMLOGIC_ENV_ENCRYPT
+	int ret;
+#endif
 
 	if (check) {
 		uint32_t crc;
 
 		memcpy(&crc, &ep->crc, sizeof(crc));
 
+	#ifdef CONFIG_AMLOGIC_ENV_ENCRYPT
+		if (crc32(0, ep->iv, ENV_SIZE) != crc) {
+	#else
 		if (crc32(0, ep->data, ENV_SIZE) != crc) {
+	#endif
 			env_set_default("bad CRC", 0);
 			return -ENOMSG; /* needed for env_load() */
 		}
 	}
+#ifdef CONFIG_AMLOGIC_ENV_ENCRYPT
+	/* Decrypt the env*/
+	ret = aml_env_aes_crypt(ep, 0);
+	if (ret) {
+		pr_err("Failed to decrypt env!\n");
+		env_set_default("!import failed", 0);
+		return ret;
+	}
 
-	if (himport_r(&env_htab, (char *)ep->data, ENV_SIZE, '\0', flags, 0,
+	if (env_needsave) {
+		if (himport_r(&env_htab, (char *)ep->iv, ENV_SIZE, '\0', flags, 0,
+		0, NULL)) {
+			gd->flags |= GD_FLG_ENV_READY;
+			return 0;
+		}
+	} else {
+		if (himport_r(&env_htab, (char *)ep->data, sizeof(ep->data), '\0', flags, 0,
+			0, NULL)) {
+		gd->flags |= GD_FLG_ENV_READY;
+		return 0;
+		}
+	}
+#else
+	if (himport_r(&env_htab, (char *)ep->data, sizeof(ep->data), '\0', flags, 0,
 			0, NULL)) {
 		gd->flags |= GD_FLG_ENV_READY;
 		return 0;
 	}
-
+#endif
 	pr_err("Cannot import environment: errno = %d\n", errno);
 
 	env_set_default("import failed", 0);
@@ -468,10 +500,18 @@ int env_check_redund(const char *buf1, int buf1_read_fail,
 	}
 
 	if (!buf1_read_fail)
+	#ifdef CONFIG_AMLOGIC_ENV_ENCRYPT
+		crc1_ok = crc32(0, tmp_env1->iv, ENV_SIZE) ==
+	#else
 		crc1_ok = crc32(0, tmp_env1->data, ENV_SIZE) ==
+	#endif
 				tmp_env1->crc;
 	if (!buf2_read_fail)
+		#ifdef CONFIG_AMLOGIC_ENV_ENCRYPT
+		crc2_ok = crc32(0, tmp_env2->iv, ENV_SIZE) ==
+	#else
 		crc2_ok = crc32(0, tmp_env2->data, ENV_SIZE) ==
+	#endif
 				tmp_env2->crc;
 
 	if (!crc1_ok && !crc2_ok) {
@@ -531,15 +571,29 @@ int env_export(env_t *env_out)
 {
 	char *res;
 	ssize_t	len;
+#ifdef CONFIG_AMLOGIC_ENV_ENCRYPT
+	int ret;
+#endif
 
 	res = (char *)env_out->data;
-	len = hexport_r(&env_htab, '\0', 0, &res, ENV_SIZE, 0, NULL);
+	len = hexport_r(&env_htab, '\0', 0, &res, sizeof(env_out->data), 0, NULL);
 	if (len < 0) {
 		pr_err("Cannot export environment: errno = %d\n", errno);
 		return 1;
 	}
+#ifdef CONFIG_AMLOGIC_ENV_ENCRYPT
+	/* Encrypt the env*/
+	ret = aml_env_aes_crypt(env_out, 1);
+	if (ret) {
+		return ret;
+	}
+#endif
 
+#ifdef CONFIG_AMLOGIC_ENV_ENCRYPT
+	env_out->crc = crc32(0, env_out->iv, ENV_SIZE);
+#else
 	env_out->crc = crc32(0, env_out->data, ENV_SIZE);
+#endif
 
 #ifdef CONFIG_SYS_REDUNDAND_ENVIRONMENT
 	env_out->flags = ++env_flags; /* increase the serial */
