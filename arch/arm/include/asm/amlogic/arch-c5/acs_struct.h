@@ -65,7 +65,7 @@ typedef struct common_storage_parameter {
 	/*rtos run finish*/
 	uint32_t rtos_finish;
 
-	uint8_t reserved[11];
+	uint8_t reserved[8];
 } __attribute__ ((packed)) common_storage_parameter_t;
 
 typedef struct nand_parameter {
