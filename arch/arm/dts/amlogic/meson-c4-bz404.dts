@@ -5,12 +5,12 @@
 
 /dts-v1/;
 
-#include "amlogic/meson-c4-skt.dtsi"
-#include "amlogic/meson-c4_skt-panel.dtsi"
+#include "amlogic/meson-c4-bz404.dtsi"
+#include "amlogic/meson-c4_bz404-panel.dtsi"
 
 / {
-	compatible = "amlogic,c4-skt", "amlogic,c4-txxx", "amlogic,meson-c4";
-	model = "Amlogic Meson C4 SKT Board";
+	compatible = "amlogic,c4-bz404", "amlogic,c4-txxx", "amlogic,meson-c4";
+	model = "Amlogic Meson C4 BZ404 Board";
 
 	cvbsout {
 		compatible = "amlogic, cvbsout-c4";

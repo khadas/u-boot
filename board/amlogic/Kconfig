@@ -463,7 +463,7 @@ config DDRFW_TYPE
 
 config CHIPSET_NAME
 	string "C4 CHIPSET NAME"
-	default ""
+	default "c302x2"
 
 config CHIPSET_VARIANT
 	string "C4 CHIPSET VARIANT"
@@ -471,7 +471,7 @@ config CHIPSET_VARIANT
 
 config AMLOGIC_KEY_TYPE
 	string "C4 AMLOGIC KEY TYPE"
-	default ""
+	default "dev-keys"
 
 choice
 	prompt "C4 Board"
@@ -494,6 +494,12 @@ config C4_BZ404
 	help
 		Select C4 BZ404 config
 
+config C4_BZ409
+	bool "C4_BZ409"
+	select TARGET_C4_BZ409
+	help
+		Select C4 BZ409 config
+
 endchoice
 
 config TARGET_C4_SKT
@@ -507,6 +513,10 @@ config TARGET_C4_BZ400
 config TARGET_C4_BZ404
 	bool "C4 BZ404 board"
 	depends on C4_BZ404
+
+config TARGET_C4_BZ409
+	bool "C4 BZ409 board"
+	depends on C4_BZ409
 endif
 
 
@@ -527,3 +537,5 @@ source "board/amlogic/c4_skt/Kconfig"
 source "board/amlogic/c4_bz400/Kconfig"
 
 source "board/amlogic/c4_bz404/Kconfig"
+
+source "board/amlogic/c4_bz409/Kconfig"

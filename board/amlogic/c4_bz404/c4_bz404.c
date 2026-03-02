@@ -346,13 +346,13 @@ int checkhw(char *name)
 
 	switch (ddr_size) {
 		case 0x40000000UL:
-			strcpy(dtb_name, "t6d_t950d5_br301-1g\0");
+			strcpy(dtb_name, "c4_c302x2_bz404\0");
 			break;
 		case 0x60000000UL:
-			strcpy(dtb_name, "t6d_t950d5_br301-1.5g\0");
+			strcpy(dtb_name, "c4_c302x2_bz404\0");
 			break;
 		default:
-			strcpy(dtb_name, "t6d_t950d5_br301\0");
+			strcpy(dtb_name, "c4_c302x2_bz404\0");
 			break;
 	}
 
