@@ -118,6 +118,7 @@
 
 /*oscring efuse value get */
 #define OSCRING_EFUSE_GET       0x8200004D
+#define DOLBY_FW_AUDIO_ID_CHECK		0x8200005B
 #ifndef ABANDON_SECURE_UNIFY_KEY
 /* Security Key*/
 #define SECURITY_KEY_QUERY	0x82000060
@@ -209,4 +210,8 @@ int bl31_get_cornerinfo(uint8_t *outbuf, int size);
 int32_t set_boot_params(const keymaster_boot_params *boot_params);
 int32_t get_avbkey_from_fip(uint8_t *buf, uint32_t buflen);
 int32_t aml_get_bootloader_version(uint8_t *outbuf);
+#ifdef CONFIG_EFUSE_AUDIO_ID_CHECKNUM
+int efuse_audio_id_get_checknum(void *out, int len);
+int meson_efuse_audio_id_get_checknum(void *out, int len);
+#endif
 #endif
