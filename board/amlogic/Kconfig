@@ -164,6 +164,13 @@ config AMLOGIC_TIME_PROFILE
 		catch and dump function/commands which cost long time
 		This option should be done with env "setenv time_profile 1"
 
+config SPLIT_BOOT
+	bool "Suppot split uboot boot"
+	default n
+	help
+		Adapt small volume emmc boot
+		Load bl40/bl31/bl32 from spl, load bl30/bl33 from tpl
+
 config SYS_VENDOR
 	string "Vendor name"
 	default "amlogic"
