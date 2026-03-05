@@ -43,6 +43,10 @@
 
 #define DRIVER_VERSION		"aml dnl 1.0"
 
+#ifdef CONFIG_USB_GADGET_DWC3
+void dwc3_meson_probe(void);
+#endif
+
 static const char product[] = "DNL";
 static char g_dnl_serial[MAX_STRING_SERIAL];
 static const char manufacturer[] = CFG_USB_GADGET_MANUFACTURER;
@@ -235,6 +239,10 @@ static struct usb_composite_driver g_dnl_driver = {
 int aml_dnl_register(const char *name)
 {
 	int ret;
+
+#ifdef CONFIG_USB_GADGET_DWC3
+	dwc3_meson_probe();
+#endif
 
 	debug("%s: g_dnl_driver.name = %s\n", __func__, name);
 	g_dnl_driver.name = name;
