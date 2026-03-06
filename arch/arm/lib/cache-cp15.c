@@ -135,11 +135,15 @@ void mmu_map_update(void)
 		rsv_size = (((reg_size & ~0xffff) >> 16) << 16) + ((reg_size & 0xffff) << 16);
 	else
 		rsv_size = (((reg_size & ~0xffff) >> 16) << 10) + ((reg_size & 0xffff) << 10);
-
+#if 0
 	for (i = 1; i < (rsv_ddr >> MMU_SECTION_SHIFT); i++)
 		set_section_dcache(i, DCACHE_DEFAULT_OPTION);
 
 	for (i = (((rsv_ddr + rsv_size) + 0xfffff) >> MMU_SECTION_SHIFT); i < (gd->bd->bi_dram[0].size >> MMU_SECTION_SHIFT); i++)
+		set_section_dcache(i, DCACHE_DEFAULT_OPTION);
+#endif
+
+	for (i = 1; i < (gd->bd->bi_dram[0].size >> MMU_SECTION_SHIFT); i++)
 		set_section_dcache(i, DCACHE_DEFAULT_OPTION);
 
 	for (i = (0xe0000000 >> MMU_SECTION_SHIFT); i < (0x100000000>> MMU_SECTION_SHIFT); i++)
