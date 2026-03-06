@@ -20,4 +20,8 @@ char *domain_name[] = {
 	"PDID_AO_PWM_J",
 	"PDID_AO_PWM_K",
 	"PDID_AO_SED",
+	"PDID_AUDIO_TOP",
+	"PDID_DMC",
+	"PDID_AXI_SRAM",
+	"PDID_DDRPHY",
 };
