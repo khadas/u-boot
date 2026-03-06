@@ -73,7 +73,11 @@ enum {
 	V3TOOL_WORK_MODE_SYS_RECOVERY,
 };
 
-#define V3_DTB_LOAD_ADDR    0x1000
+#ifdef CONFIG_DTB_MEM_ADDR
+#define V3_DTB_LOAD_ADDR    CONFIG_DTB_MEM_ADDR
+#else
+#define V3_DTB_LOAD_ADDR    (0x10<<20)
+#endif
 
 #define EP_BUFFER_SIZE          4096//temp buffer for command 'Download'
 #define V3_DOWNLOAD_EP_DATA     (0x02 << 20)//V3_DTB_LOAD_ADDR + 2M
