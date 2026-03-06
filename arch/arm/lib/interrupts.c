@@ -29,6 +29,26 @@
 
 DECLARE_GLOBAL_DATA_PTR;
 
+void print_symbol(unsigned long addr, unsigned long offset)
+{
+	const char *sym;
+	unsigned long base;
+	unsigned long end;
+	unsigned long size;
+	unsigned long faddr = addr - offset;
+
+	extern const char *symbol_lookup(unsigned long addr, unsigned long *caddr,
+				unsigned long *naddr);
+	sym = symbol_lookup(faddr, &base, &end);
+	if (sym) {
+		size = end - base;
+		printf("[<%016lx>] %s+0x%lx/0x%lx\n", addr, sym,
+			addr - (base + offset), size);
+	} else {
+		printf("[<%016lx>] %s\n", addr, "N/A");
+	}
+}
+
 int interrupt_init(void)
 {
 	/*
@@ -85,6 +105,52 @@ static void dump_instr(struct pt_regs *regs)
 	printf("\n");
 }
 
+
+static void dump_backtrace(unsigned long fp)
+{
+	struct stack_frame {
+		unsigned long fp;
+		unsigned long lr;
+	};
+	struct stack_frame *frame;
+	unsigned long offset;
+
+	offset = gd->reloc_off;
+	printf("ARM 32-bit Backtrace: \n");
+
+	if (fp & 0x3) {
+		printf("  fp fp pointer (not 4-byte aligned)\n");
+		return;
+	}
+
+	frame = (struct stack_frame *)(fp - 4);
+	int level = 0;
+
+	while (1) {
+		if ((long)frame < (long)CONFIG_SYS_SDRAM_BASE ||
+			(long)frame > (long)(CONFIG_SYS_SDRAM_BASE + gd->ram_size)) {
+			printf("  [Stack out of SDRAM range]\n");
+			break;
+		}
+
+		unsigned long where = frame->lr;
+
+		debug("  #%d: LR = 0x%08lx ", level++, frame->lr);
+		print_symbol(where, offset);
+
+		if (frame->fp == (ulong)frame) {
+			break;
+		}
+
+		frame = (struct stack_frame *)(frame->fp - 4);
+
+		if (level > 32) {
+			printf("  [Max backtrace level reached]\n");
+			break;
+		}
+	}
+}
+
 void show_regs (struct pt_regs *regs)
 {
 	unsigned long __maybe_unused flags;
@@ -125,7 +191,23 @@ void show_regs (struct pt_regs *regs)
 		fast_interrupts_enabled (regs) ? "on" : "off",
 		processor_modes[processor_mode (regs)],
 		thumb_mode (regs) ? " (T)" : "");
+#if (IS_ENABLED(CONFIG_KALLSYMS))
+	dump_backtrace(regs->ARM_fp);
+#else
+	printf("\n\n !!! enable CONFIG_KALLSYMS to show call trace !!!\n");
+#endif
 	dump_instr(regs);
+}
+
+void stack_dump(void)
+{
+#define GET_CURRENT_FP() ({ \
+		unsigned long __fp; \
+		__asm__ __volatile__("mov %0, fp" : "=r"(__fp)); \
+		__fp; \
+})
+	unsigned long fp = GET_CURRENT_FP();
+	dump_backtrace(fp);
 }
 
 /* fixup PC to point to the instruction leading to the exception */
