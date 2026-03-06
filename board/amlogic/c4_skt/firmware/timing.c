@@ -188,8 +188,11 @@ __attribute__ ((section(".misc_param"))) = {
 	/* set pwm a and pwm b clock rate to 24M, enable them */
 	{ CLKCTRL_PWM_CLK_AB_CTRL, (0x1 << 24) | (0x1 << 8), 0xffffffff, 0, 0, 0 },
 	/* set GPIOE_0 GPIOE_1 mux to pwma pwmb */
-	{ PADCTRL_PIN_MUX_REGI,	   (0x11 << 24), 0xff000000, 0, 0, 0 },
+	{ PADCTRL_PIN_MUX_REG9,	   (0x11), 0xff, 0, 0, 0 },
 	{ PADCTRL_GPIOD_PULL_UP,   (0x1 << 2),	  (0x1 << 2), 0, 0, 0 },
+	{ PWM_OPEN_A,	   (0x1 << 0),	  (0x1 << 0), 0, 0, 0 },
+	{ PWM_OPEN_B,	   (0x1 << 0),	  (0x1 << 0), 0, 0, 0 },
+	{ PWM_OPEN_D,	   (0x1 << 0),	  (0x1 << 0), 0, 0, 0 },
 	/* GPIOH_3 has an external pull-up, so disable the default internal pull-up */
 };
 
