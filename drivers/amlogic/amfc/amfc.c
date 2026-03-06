@@ -4,6 +4,7 @@
  */
 
 #include <asm/types.h>
+#include <cpu_func.h>
 #include <asm/io.h>
 #include <stdio.h>
 #include <malloc.h>
@@ -15,14 +16,14 @@
 #include <linux/errno.h>
 #include <vsprintf.h>
 
-#define CONFIG_AMFC_TEST	1
-
-#ifdef CONFIG_AMFC_TEST
-#include <linux/zstd.h>
-#include <abuf.h>
+#define CONFIG_AMFC_TEST	0
 
 #define TABLE_SRC		0
 #define TABLE_DST		1
+
+#if CONFIG_AMFC_TEST
+#include <linux/zstd.h>
+#include <abuf.h>
 
 static unsigned long total_sw_compressed_size;
 static unsigned long total_hw_compressed_size;
@@ -139,7 +140,9 @@ static void set_up_addr(struct amfc_cmd_list *acl, unsigned long addr, int type)
 	unsigned int low, high = 0;
 
 	low  = addr & 0xffffffff;
+#ifdef CONFIG_64BIT
 	high = (addr >> 32) & 0xf;
+#endif
 
 	switch (type) {
 	case ADDR_SRC:
@@ -177,7 +180,7 @@ int amfc_decompress(void *src, void *dst, ssize_t src_size, ssize_t dst_size)
 
 	if (log_en)
 		printf("%s, acl:%p, src:%p, dst:%p, src size:%ld, dst size:%ld\n",
-			__func__, &acl, src, dst, src_size, dst_size);
+			__func__, &acl, src, dst, (long)src_size, (long)dst_size);
 	/* setup command list */
 	memset(&acl, 0, sizeof(acl));
 	acl.src_size = src_size;
@@ -261,7 +264,7 @@ int amfc_decompress(void *src, void *dst, ssize_t src_size, ssize_t dst_size)
 
 	status = readl(AMFC_GL_CMD1_STATUS);
 	if (!(status & AMFC_ERROR_MASK)) {
-	#ifdef CONFIG_AMFC_TEST
+	#if CONFIG_AMFC_TEST
 		if (self)
 			total_hw_self_decompress_time += readl(AMFC_CMD1_TIME_MEASURE);
 		else
@@ -277,7 +280,7 @@ int amfc_decompress(void *src, void *dst, ssize_t src_size, ssize_t dst_size)
 		printf("decompress failed:%x %x, time:%d us, acl:%p, src:%p, dst:%p, src_size:%ld, dst_size:%ld, timeout:%d\n",
 			acl.status, readl(AMFC_GL_CMD1_STATUS),
 			readl(AMFC_CMD1_TIME_MEASURE),
-			&acl, src, dst, src_size, dst_size, timeout);
+			&acl, src, dst, (long)src_size, (long)dst_size, timeout);
 		dump_addr((void *)0xfe024000, 300);
 		dump_addr((void *)&acl, 32);
 		dump_addr((void *)src, 32);
@@ -289,6 +292,7 @@ int amfc_decompress(void *src, void *dst, ssize_t src_size, ssize_t dst_size)
 
 int amfc_compress(void *src, void *dst, ssize_t src_size, ssize_t dst_size)
 {
+#ifdef CONFIG_AMFC_COMPRESS
 	unsigned int *src_table = NULL, *dst_table = NULL, *tmp;
 	int table_size;
 	unsigned int status;
@@ -331,7 +335,7 @@ int amfc_compress(void *src, void *dst, ssize_t src_size, ssize_t dst_size)
 		build_tables(tmp, (unsigned long)dst, dst_size, TABLE_DST);
 		set_up_addr(&acl, virt_to_phys(tmp), ADDR_DST);
 		acl.dst_scatter = 1;
-	#ifdef CONFIG_AMFC_TEST
+	#if CONFIG_AMFC_TEST
 		if (table_test_mask)
 			tmp[2] = 0;
 	#endif
@@ -381,7 +385,7 @@ int amfc_compress(void *src, void *dst, ssize_t src_size, ssize_t dst_size)
 
 	status = readl(AMFC_GL_CMD0_STATUS);
 	if (!(status & AMFC_ERROR_MASK)) {
-	#ifdef CONFIG_AMFC_TEST
+	#if CONFIG_AMFC_TEST
 		total_hw_compress_time += readl(AMFC_CMD0_TIME_MEASURE);
 	#endif
 		writel(0x01, AMFC_GL_CMD0_IRQCLR);
@@ -398,9 +402,12 @@ int amfc_compress(void *src, void *dst, ssize_t src_size, ssize_t dst_size)
 		writel(0x03, AMFC_GL_CMD0_IRQCLR);
 		return -EINVAL;
 	}
+#else
+	return -ENODEV;
+#endif
 }
 
-#ifdef CONFIG_AMFC_TEST
+#if CONFIG_AMFC_TEST
 #define EROFS_MAX_SIZE		(PAGE_SIZE * 64)
 
 struct pack_file {
@@ -1420,7 +1427,7 @@ static int do_amfc(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 		return 0;
 	}
 
-#ifdef CONFIG_AMFC_TEST
+#if CONFIG_AMFC_TEST
 	if (!strcmp(argv[1], "pack_test")) {
 		if (argc != 5)
 			return -1;
