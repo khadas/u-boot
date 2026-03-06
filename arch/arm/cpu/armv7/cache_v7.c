@@ -222,7 +222,7 @@ void __weak enable_caches(void)
 /*  Stub implementations for outer cache operations */
 __weak void v7_outer_cache_enable(void) {}
 __weak void v7_outer_cache_disable(void) {}
-__weak void v7_outer_cache_flush_all(void) {}
+__weak __attribute__((optimize("O2","omit-frame-pointer")))  void v7_outer_cache_flush_all(void) {}
 __weak void v7_outer_cache_inval_all(void) {}
 __weak void v7_outer_cache_flush_range(u32 start, u32 end) {}
 __weak void v7_outer_cache_inval_range(u32 start, u32 end) {}
