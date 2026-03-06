@@ -588,7 +588,10 @@ static void dwc3_remove_requests(struct dwc3 *dwc, struct dwc3_ep *dep)
 
 	while (!list_empty(&dep->request_list)) {
 		req = next_request(&dep->request_list);
-
+#ifdef CONFIG_USB_GADGET_DWC3
+		if (!req->trb)
+			return;
+#endif
 		dwc3_gadget_giveback(dep, req, -ESHUTDOWN);
 	}
 }
