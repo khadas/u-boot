@@ -112,14 +112,6 @@ int board_init(void)
 	aml_set_bootsequence(0);
 	//Please keep try usb boot first in board_init,
 	//as other init before usb may cause burning failure
-#if defined(CONFIG_AML_V3_FACTORY_BURN) && defined(CONFIG_AML_V3_USB_TOOl)
-	if ((readl(SYSCTRL_SEC_STICKY_REG2) != 0x1b8ec003) &&
-	    (readl(SYSCTRL_SEC_STICKY_REG2) != 0x1b8ec004)) {
-		aml_v3_factory_usb_burning(0, gd->bd);
-		//
-	}
-#endif //#if defined(CONFIG_AML_V3_FACTORY_BURN) && defined(CONFIG_AML_V3_USB_TOOl)
-
 #if 0
 	active_clk();
 #endif
@@ -128,6 +120,13 @@ int board_init(void)
 #ifdef CONFIG_AMLOGIC_AMFC
 	amfc_init();
 #endif
+#if defined(CONFIG_AML_V3_FACTORY_BURN) && defined(CONFIG_AML_V3_USB_TOOl)
+	if ((readl(SYSCTRL_SEC_STICKY_REG2) != 0x1b8ec003) &&
+	    (readl(SYSCTRL_SEC_STICKY_REG2) != 0x1b8ec004)) {
+		aml_v3_factory_usb_burning(0, gd->bd);
+		//
+	}
+#endif //#if defined(CONFIG_AML_V3_FACTORY_BURN) && defined(CONFIG_AML_V3_USB_TOOl)
 	return 0;
 }
 
