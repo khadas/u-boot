@@ -426,10 +426,10 @@
 			};
 		};
 
-		dwc30: dwc30@fe350000 {
+		dwc30: dwc30@f4000000 {
 			compatible = "dwc3-xhci";
 			status = "disable";
-			reg = <0x0 0xfe340000 0x0 0x100000>;
+			reg = <0x0 0xf4000000 0x0 0x100000>;
 			phys = <&usb2_phy_v2>, <&usb3_phy_v2>;
 			phy-names = "usb2-phy", "usb3-phy";
 		};

@@ -15,6 +15,13 @@ config USB_XHCI_CRG
           Say Y or if your system has a Dual Role SuperSpeed
           USB controller based on the Corgine USB3 IP Core.
 
+config USB_XHCI_MESON_DWC3
+	bool "DWC3 DRD Core Support"
+	depends on USB_XHCI_HCD
+	help
+		Say Y or if your system has a Dual Role SuperSpeed
+		USB controller based on the DWC3 IP Core.
+
 config AMLOGIC_USB_POWER
 		bool "Uboot USB Power Management Support"
 		default y

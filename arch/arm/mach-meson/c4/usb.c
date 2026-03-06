@@ -246,8 +246,6 @@ int usb2_phy_init(struct phy *phy)
 	u2p_r1_t dev_u2p_r1;
 	int i, cnt;
 
-	printf("############################### usb2_phy_init\n");
-
 	usb_save_phy_dev(0, phy);
 	usb_enable_phy_pll(priv->base_addr);
 
