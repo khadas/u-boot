@@ -28,6 +28,8 @@
 #define	PDID_AO_PWM_K	14
 #define	PDID_AO_SED	15
 
+#define PM_ETH			PDID_ETH
+
 #define PM_MAX		16
 
 unsigned long pwr_ctrl_psci_smc(unsigned int power_domain, bool power_control);

@@ -272,7 +272,7 @@
 /* net */
 /* #define CONFIG_CMD_NET   1 */
 #if defined(CONFIG_CMD_NET)
-	//#define CONFIG_DESIGNWARE_ETH 1
+	#define CONFIG_ETH_DESIGNWARE 1
 	#define CONFIG_PHYLIB	1
 	//#define CONFIG_NET_MULTI 1
 	#define CONFIG_CMD_PING 1
