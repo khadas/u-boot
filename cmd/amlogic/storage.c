@@ -72,6 +72,21 @@ static struct device_node_t device_list[] = {
 
 };
 
+#ifdef BL2_CONFIG
+int store_is_fastboot(void)
+{
+	if (BL2_CONFIG & BL2_FASTBOOT)
+		return 1;
+	else
+		return 0;
+}
+#else
+int store_is_fastboot(void)
+{
+	return 0;
+}
+#endif
+
 int store_register(struct storage_t *store_dev)
 {
 	if (!store_dev)

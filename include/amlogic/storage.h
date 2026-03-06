@@ -486,5 +486,6 @@ int store_boot_copy_enable(int index);
 
 u8 mtd_store_boot_copy_num(const char *part_name);
 int store_send_param(u32 mem_dtb);
+int store_is_fastboot(void);
 
 #endif/* __STORAGE_H__ */

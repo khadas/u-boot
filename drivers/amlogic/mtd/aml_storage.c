@@ -793,6 +793,13 @@ static u64 mtd_store_boot_copy_size(const char *part_name)
 {
 	struct mtd_info *mtd = mtd_store_get(0);
 
+	if (store_is_fastboot() && (store_get_type() == BOOT_SNOR)) {
+		if (!strcmp(part_name, "bootloader"))
+			return mtd_store_size(BOOT_BL2) + mtd_store_size(BOOT_TPL);
+
+		return mtd_store_size(part_name);
+	}
+
 	if (!strcmp(part_name, BOOT_BL2) || !strcmp(part_name, BOOT_SPL))
 		return meson_rsv_part_get_bl2_copy_size(mtd);
 
@@ -1054,7 +1061,7 @@ static int mtd_store_boot_write(const char *part_name,
 			page_info_len = mtd_store_get_page_info_size(medium_type);
 			page_info = page_info_post_init(mtd, mtd->dev);
 
-			pr_info("write %x bytes to %llx\n",
+			pr_info("write %x bytes page info to %llx\n",
 				(int)page_info_len, offset);
 			ret = mtd_store_write_skip_bad(mtd,
 						       offset,
@@ -1067,10 +1074,15 @@ static int mtd_store_boot_write(const char *part_name,
 				return ret;
 		}
 
+		page_info_len = mtd_store_get_page_info_size(medium_type);
+		if (store_is_fastboot() &&
+			store_get_type() == BOOT_SNOR &&
+			strcmp(part_name, BOOT_BL2))
+			page_info_len = 0;
 		pr_info("write %x bytes to %llx\n",
-			(int)len, offset + mtd_store_get_page_info_size(medium_type));
+			(int)len, offset + page_info_len);
 		ret = mtd_store_write_skip_bad(mtd,
-					       offset + mtd_store_get_page_info_size(medium_type),
+					       offset + page_info_len,
 					       &len,
 					       &retlen,
 					       limit,
@@ -1110,8 +1122,10 @@ static int mtd_store_boot_erase(const char *part_name, u8 cpy)
 	enum boot_type_e medium_type = store_get_type();
 	int ret, i;
 
-	if (medium_type != BOOT_SNOR &&
-	    !strcmp(part_name, BOOT_LOADER)) {
+	if (!strcmp(part_name, BOOT_LOADER)) {
+		if (medium_type == BOOT_SNOR && !store_is_fastboot())
+			return _mtd_store_boot_erase(part_name, cpy);
+
 		if (cpy != BOOT_OPS_ALL) {
 			pr_info("unsupport single(%d) bootloader erase\n", cpy);
 			return 1;
@@ -1512,6 +1526,9 @@ int mtd_store_param_partition(u32 mem_dtb)
 int mtd_store_param_ops(u32 mem_dtb)
 {
 	int ret = 0;
+
+	if (store_is_fastboot())
+		return 0;
 
 	pr_err("do mtd store param send!\n");
 	ret = mtd_store_param_partition(mem_dtb);

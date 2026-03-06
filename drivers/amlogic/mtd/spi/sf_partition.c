@@ -29,7 +29,7 @@ int spinor_add_partitions(struct mtd_info *mtd)
 
 #ifdef STORE_PARAM_SRAM_ADDR
 	extern int mtd_add_fastboot_partitions(struct mtd_info *mtd);
-	if (BL2_CONFIG & BL2_FASTBOOT)
+	if (store_is_fastboot())
 		return mtd_add_fastboot_partitions(mtd);
 #endif
 
