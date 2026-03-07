@@ -3039,6 +3039,7 @@ static int mmc_complete_init(struct mmc *mmc)
 	return err;
 }
 
+#ifndef CONFIG_AMLOGIC_MODIFY
 static void __maybe_unused mmc_cyclic_cd_poll(struct cyclic_info *c)
 {
 	struct mmc *m = CONFIG_IS_ENABLED(CYCLIC, (container_of(c, struct mmc, cyclic)), (NULL));
@@ -3052,6 +3053,7 @@ static void __maybe_unused mmc_cyclic_cd_poll(struct cyclic_info *c)
 	mmc_deinit(m);
 	m->has_init = 0;
 }
+#endif
 
 int mmc_init(struct mmc *mmc)
 {
@@ -3075,6 +3077,7 @@ int mmc_init(struct mmc *mmc)
 	if (err)
 		pr_info("%s: %d, time %lu\n", __func__, err, get_timer(start));
 
+#ifndef CONFIG_AMLOGIC_MODIFY
 	if (CONFIG_IS_ENABLED(CYCLIC, (!mmc->cyclic.func), (NULL))) {
 		/* Register cyclic function for card detect polling */
 		CONFIG_IS_ENABLED(CYCLIC, (cyclic_register(&mmc->cyclic,
@@ -3082,6 +3085,7 @@ int mmc_init(struct mmc *mmc)
 							   100 * 1000,
 							   mmc->cfg->name)));
 	}
+#endif
 
 	return err;
 }
@@ -3090,8 +3094,10 @@ int mmc_deinit(struct mmc *mmc)
 {
 	u32 caps_filtered;
 
+#ifndef CONFIG_AMLOGIC_MODIFY
 	if (CONFIG_IS_ENABLED(CYCLIC, (mmc->cyclic.func), (NULL)))
 		CONFIG_IS_ENABLED(CYCLIC, (cyclic_unregister(&mmc->cyclic)));
+#endif
 
 	if (!CONFIG_IS_ENABLED(MMC_UHS_SUPPORT) &&
 	    !CONFIG_IS_ENABLED(MMC_HS200_SUPPORT) &&

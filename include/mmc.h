@@ -760,7 +760,9 @@ struct mmc {
 
 	enum bus_mode user_speed_mode; /* input speed mode from user */
 
+#ifndef CONFIG_AMLOGIC_MODIFY
 	CONFIG_IS_ENABLED(CYCLIC, (struct cyclic_info cyclic));
+#endif
 };
 
 #if CONFIG_IS_ENABLED(DM_MMC)
