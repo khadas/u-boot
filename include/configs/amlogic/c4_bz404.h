@@ -12,8 +12,8 @@
  * platform power init config
  */
 
-#define AML_VCCK_INIT_VOLTAGE	  1029	    //VCCK power up voltage
-#define AML_VDDEE_INIT_VOLTAGE    900       // VDDEE power up voltage
+#define AML_VCCK_INIT_VOLTAGE	  1009	    //VCCK power up voltage
+#define AML_VDDEE_INIT_VOLTAGE    850       // VDDEE power up voltage
 
 /*Distinguish whether to use efuse to adjust vddee*/
 #define CONFIG_PDVFS_ENABLE
