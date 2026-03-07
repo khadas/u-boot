@@ -124,7 +124,7 @@ static int meson_saradc_clk_init(struct udevice *dev)
 	}
 
 	ret = clk_set_rate(&priv->adc_div, priv->data->clock_rate);
-	if (ret) {
+	if (ret < 0) {
 		pr_err("%s: failed to set rate\n", dev->name);
 		return ret;
 	}

@@ -202,7 +202,7 @@
 };
 
 &saradc {
-	compatible = "amlogic,meson-a5-saradc", "amlogic,meson-saradc";
+	compatible = "amlogic,meson-s7-saradc", "amlogic,meson-saradc";
 	clocks = <&xtal>,
 		 <&clkc CLKID_SAR_ADC_SEL>,
 		 <&clkc CLKID_SAR_ADC_DIV>,
