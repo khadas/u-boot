@@ -8,8 +8,8 @@
 #include <amlogic/clk-core.h>
 
 static const struct pll_params_table c4_gp0_pll_table[] = {
-	PLL_RATE_PARAMS(1536000000, 128, 0, 0),
-	PLL_RATE_PARAMS(1152000000, 192, 0, 1)
+	PLL_RATE_PARAMS(1536000000, 256, 1, 1),
+	PLL_RATE_PARAMS(1152000000, 192, 1, 1)
 };
 
 static const struct reg_sequence c4_gp0_init_regs[] = {
@@ -19,7 +19,7 @@ static const struct reg_sequence c4_gp0_init_regs[] = {
 };
 
 static const struct pll_params_table c4_hifi_pll_table[] = {
-	PLL_RATE_PARAMS_FRAC(491520000, 163, 0, 2, 84000)
+	PLL_RATE_PARAMS_FRAC(491520000, 163, 1, 2, 84000)
 };
 
 static const struct reg_sequence c4_hifi_init_regs[] = {
