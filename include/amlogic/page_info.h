@@ -280,6 +280,8 @@ struct boot_info {
 }))
 
 void page_info_set_addr(unsigned long pi_addr);
+void page_info_set_frequency_index(unsigned char frequency_index);
+void page_info_set_adj_index(unsigned char mode_rx_adj);
 unsigned char page_info_get_data_lanes_mode(void);
 unsigned char page_info_get_cmd_lanes_mode(void);
 unsigned char page_info_get_addr_lanes_mode(void);

@@ -13,9 +13,9 @@ struct nfc_clk_provider clk_provider[MAX_CLK_PROVIDER] = {
 	{OSC_CLK_24MHZ, CLK_12MHZ,	1, 2, 0, 2},
 	{FIX_PLL_DIV2,	CLK_20MHZ,	12, 4, 0, 3},
 	{FIX_PLL_DIV2,	CLK_41MHZ,	6, 4, 0, 5},
-	{FIX_PLL_DIV2,	CLK_83MHZ,	3, 4, 0, 7},
+	{FIX_PLL_DIV2,	CLK_83MHZ,	3, 4, 1, 7},
 	{FIX_PLL_DIV2P5, CLK_100MHZ_400, 2, 4, 0, 11},
-	{FIX_PLL_DIV2,	CLK_100MHZ_500,	2, 5, 0, 11},
+	{FIX_PLL_DIV2,	CLK_100MHZ_500,	2, 5, 2, 11},
 	{FIX_PLL_DIV2,	CLK_125MHZ,	2, 4, 0, 13},
 	{FIX_PLL_DIV2P5, CLK_133MHZ,	2, 3, 0, 13},
 	{FIX_PLL_DIV2,	CLK_166MHZ_333,	3, 2, 0, 15},
@@ -165,6 +165,12 @@ static struct nfc_clk_provider *nfc_get_clock_provider(int init_stage,
 		else
 			clk_info = &clk_provider[CLK_20MHZ];
 
+		if (store_is_fastboot()) {
+			clk_info = &clk_provider[CLK_100MHZ_500];
+			clk_info->adj = 2;
+			page_info_set_frequency_index(clk_info->clk_rate);
+			page_info_set_adj_index(clk_info->adj);
+		}
 		//otp_get_nfc_rxadj(&clk_info->adj);
 	} else {
 		line_delay1 = page_info_get_line_delay1();
@@ -201,7 +207,7 @@ void nfc_set_clock_and_timing(int init_stage, enum NFC_STORAGE_TYPE storage_type
 		     CTRL_SDEMMC_CLK_CTRL_ON_BIT);
 
 	clk_info = nfc_get_clock_provider(init_stage, storage_type);
-	NFC_Print("clock_index", clk_info->clk_rate);
+	printf("clock_index %d\n", clk_info->clk_rate);
 	value = CLK_DEF_CORE_PHASE | CLK_ALWAYS_ON | CLK_SELECT_NAND;
 	value |= clk_info->div1;
 	if (clk_info->clk_src_type == FIX_PLL_DIV2) {

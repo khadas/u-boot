@@ -14,6 +14,20 @@ extern unsigned char disable_host_ecc;
 
 extern struct mtd_info *mtd_store_get(int dev);
 
+void page_info_set_frequency_index(unsigned char frequency_index)
+{
+	page_info->host_cfg.frequency_index = frequency_index;
+}
+
+void page_info_set_adj_index(unsigned char mode_rx_adj)
+{
+	unsigned char temp = page_info->host_cfg.mode_rx_adj;
+
+	temp &= 0xC0;
+	temp |= mode_rx_adj & 0x3f;
+	page_info->host_cfg.mode_rx_adj = mode_rx_adj;
+}
+
 unsigned char page_info_get_data_lanes_mode(void)
 {
 	return page_info->dev_cfg0.bus_width & 0x0f;
@@ -246,6 +260,20 @@ void page_info_init_from_mtd_and_dts(struct mtd_info *mtd,
 	}
 #endif
 
+#ifdef CONFIG_MTD_SPI_FLASH
+	if (store_get_type() == BOOT_SNOR) {
+		struct dm_spi_slave_plat *plat;
+		plat = dev_get_parent_plat(udev);
+		page_info->dev_cfg0.bus_width &= ~0x03;
+		if (plat->mode & SPI_RX_QUAD)
+			page_info->dev_cfg0.bus_width |= 2;
+		else if (plat->mode & SPI_RX_DUAL)
+			page_info->dev_cfg0.bus_width |= 1;
+		//NFC_Print("bus_width", page_info->dev_cfg0.bus_width);
+		printf("bus_width 0x%x\n", page_info->dev_cfg0.bus_width);
+	}
+#endif
+
 #ifdef BOARD_BOOT_LAYOUT_DISCRETE_BL2
 	boot_layout = BOOT_DISCRETE_BL2;
 #else
@@ -284,7 +312,7 @@ void page_info_init_from_mtd_and_dts(struct mtd_info *mtd,
 	calc_checksum(page_info);
 }
 
-#ifdef __PXP_DEBUG__
+//#ifdef __PXP_DEBUG__
 static void page_info_dump_info(void)
 {
 	unsigned char planes_per_lun, plane_shift, bus_width, cache_plane_shift;
@@ -335,14 +363,14 @@ static void page_info_dump_info(void)
 	pr_info("layout_method: 0x%x\n", page_info->boot_layout.layout_method);
 	pr_info("boot size: 0x%x\n", page_info->boot_layout.boot_size);
 }
-#endif
+//#endif
 
 unsigned char *page_info_post_init(struct mtd_info *mtd, struct udevice *dev)
 {
 	page_info_init_from_mtd_and_dts(mtd, dev);
-#ifdef __PXP_DEBUG__
+//#ifdef __PXP_DEBUG__
 	page_info_dump_info();
-#endif
+//#endif
 	return (unsigned char *)page_info;
 }
 

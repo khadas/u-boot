@@ -3063,11 +3063,13 @@ static int spi_nor_init_params(struct spi_nor *nor,
 		/* Default to Fast Read for DT and non-DT platform devices. */
 		params->hwcaps.mask |= SNOR_HWCAPS_READ_FAST;
 
+#ifndef CONFIG_AMLOGIC_MODIFY
 		/* Mask out Fast Read if not requested at DT instantiation. */
 #if CONFIG_IS_ENABLED(DM_SPI)
 		if (!ofnode_read_bool(dev_ofnode(nor->spi->dev),
 				      "m25p,fast-read"))
 			params->hwcaps.mask &= ~SNOR_HWCAPS_READ_FAST;
+#endif
 #endif
 	}
 
@@ -4615,6 +4617,11 @@ int spi_nor_scan(struct spi_nor *nor)
 	print_size(nor->erase_size, ", total ");
 	print_size(nor->size, "");
 	puts("\n");
+#endif
+#ifdef CONFIG_AMLOGIC_MODIFY
+	printf("read cmd 0x%x\n", nor->read_opcode);
+	printf("program cmd 0x%x\n", nor->program_opcode);
+	printf("erase cmd 0x%x\n", nor->erase_opcode);
 #endif
 
 	return 0;
