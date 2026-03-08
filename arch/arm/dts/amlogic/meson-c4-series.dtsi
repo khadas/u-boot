@@ -21,25 +21,6 @@
 		#size-cells = <2>;
 		ranges;
 
-		/* 16 MiB reserved for Hardware ROM Firmware */
-		hwrom_reserved: hwrom@0 {
-			reg = <0x0 0x0 0x0 0x1000000>;
-			no-map;
-		};
-
-		/* 2 MiB reserved for ARM Trusted Firmware (BL31) */
-		secmon_reserved: secmon@10000000 {
-			reg = <0x0 0x10000000 0x0 0x200000>;
-			no-map;
-		};
-
-		linux,cma {
-			compatible = "shared-dma-pool";
-			reusable;
-			size = <0x0 0xbc00000>;
-			alignment = <0x0 0x400000>;
-			linux,cma-default;
-		};
 	};
 
 	cpus {
@@ -247,12 +228,12 @@
 			};
 		};
 
-		periphs: periphs@ff634000 {
+		periphs: periphs@0xfe440700 {
 			compatible = "simple-bus";
-			reg = <0x0 0xff634000 0x0 0x2000>;
+			reg = <0x0 0xfe440700 0x0 0x2000>;
 			#address-cells = <2>;
 			#size-cells = <2>;
-			ranges = <0x0 0x0 0x0 0xff634000 0x0 0x2000>;
+			ranges = <0x0 0x0 0x0 0xfe440700 0x0 0x2000>;
 
 			hwrng: rng {
 				compatible = "amlogic,meson-rng";

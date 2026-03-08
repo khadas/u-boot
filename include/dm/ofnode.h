@@ -88,6 +88,10 @@ static inline void *ofnode_to_fdt(ofnode node)
 	if (of_live_active())
 		return NULL;
 #endif
+#ifdef CONFIG_OF_EMBED
+	if (gd->flags & GD_FLG_RELOC)
+		return (void *)gd->fdt_blob + gd->reloc_off;
+#endif
 	/* Use the control FDT by default */
 	return (void *)gd->fdt_blob;
 }
