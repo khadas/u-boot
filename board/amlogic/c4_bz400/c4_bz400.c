@@ -139,11 +139,11 @@ int board_late_init(void)
 #ifdef CONFIG_PXP_EMULATOR
 	return 0;
 #endif
-	get_stick_reboot_flag_mbx();
+	//get_stick_reboot_flag_mbx();
 
 	PUSH_TIME_TE("vpu vpp init", BL33_VPUVPP_INIT_s);
 
-	aml_board_display_init(0x01);
+	//aml_board_display_init(0x01);
 
 	PUSH_TIME_TE("vpu vpp init", BL33_VPUVPP_INIT_e);
 

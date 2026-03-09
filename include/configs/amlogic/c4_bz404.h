@@ -61,7 +61,7 @@
 //for common env list, please maintain it in board/amlogic/env/linux.env
 #define CFG_EXTRA_ENV_SETTINGS \
 	"scramble_reg=0xfe02e030\0"\
-	"uart_base=0xfe078000\0"\
+	"uart_base=0xfe07a000\0"\
 	"baudrate=921600\0"\
 	"usb_burning=" CONFIG_USB_TOOL_ENTRY "\0"\
 	"qms_en=1\0"\
@@ -79,13 +79,7 @@
 
 #ifndef CONFIG_PXP_EMULATOR
 #define CONFIG_PREBOOT  \
-		"run bcb_cmd; "\
-		"run upgrade_check;"\
-		"run check_console_onoff;"\
-		"run storeargs;"\
-		"run upgrade_key;" \
-		"bcb uboot-command;"\
-		"run switch_bootmode;"
+		"run storeargs;"
 #else
 #define CONFIG_PREBOOT  "echo preboot"
 #endif
