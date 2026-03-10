@@ -18,7 +18,7 @@
 #define BOOT_DEVFIP                     "devfip"
 #define BOOT_TPL			"tpl"
 #define BOOT_FIP			"fip"
-#define BOOT_HDR			"header"
+#define BOOT_HDR			"fwhdr"
 #define MAX_MTD_CNT			2
 
 struct mtd_info;
