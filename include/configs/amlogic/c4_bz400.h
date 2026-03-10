@@ -347,6 +347,13 @@
 
 #define CONFIG_DIS_MMU
 
+#define L2_PAGETABLE_NUM    0x02
+
+#define MMU_USE_PAGE_TABLE
+#ifdef MMU_USE_PAGE_TABLE
+#define MMU_PAGE_TABLE_SIZE  (1024 * 4)
+#endif
+
 //#define CONFIG_AML_KASLR_SEED
 
 #endif

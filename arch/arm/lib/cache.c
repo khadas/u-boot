@@ -140,7 +140,11 @@ __weak int arm_reserve_mmu(void)
 {
 #if !(CONFIG_IS_ENABLED(SYS_ICACHE_OFF) && CONFIG_IS_ENABLED(SYS_DCACHE_OFF))
 	/* reserve TLB table */
+#ifdef MMU_PAGE_TABLE_SIZE
+	gd->arch.tlb_size = PGTABLE_SIZE + MMU_PAGE_TABLE_SIZE;
+#else
 	gd->arch.tlb_size = PGTABLE_SIZE;
+#endif
 	gd->start_addr_sp -= gd->arch.tlb_size;
 
 	/* round down to next 64 kB limit */

@@ -42,6 +42,8 @@
 /* SMC Identifiers for non-secure world functions */
 #define CALL_TRUSTZONE_HAL_API                  0x5
 #define GET_SHARE_MEM_INFORMATION		0x8200002a
+	#define GET_SHM_IN_SIZE                  0x1
+	#define GET_SHM_OUT_SIZE                 0x2
 	#define GET_SHARE_VERSION_ADDR		 0x3	//for secure use
 	#define GET_SHARE_VERSION_DATA		 0x4	//for none secure use
 
@@ -173,6 +175,7 @@ void aml_set_bootsequence(uint32_t val);
 void aml_set_reboot_reason(uint64_t function_id, uint64_t arg0, uint64_t arg1, uint64_t arg2);
 unsigned long aml_sec_boot_check(unsigned long ,unsigned long ,unsigned long,unsigned long );
 long get_sharemem_info(unsigned long);
+long get_share_inout_size(uint32_t id);
 void set_usb_boot_function(unsigned long command);
 void aml_system_off(void);
 

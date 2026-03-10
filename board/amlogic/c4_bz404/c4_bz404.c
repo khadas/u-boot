@@ -44,6 +44,16 @@ int serial_set_pin_port(unsigned long port_base)
 	return 0;
 }
 
+int get_page_region(long* region_info, u32 max_region)
+{
+	region_info[0] = get_sharemem_info(GET_SHARE_MEM_INPUT_BASE);
+	region_info[1] = get_share_inout_size(GET_SHM_IN_SIZE);
+	region_info[2] = get_sharemem_info(GET_SHARE_MEM_OUTPUT_BASE);
+	region_info[3] = get_share_inout_size(GET_SHM_OUT_SIZE);
+
+	return 2;
+}
+
 int dram_init(void)
 {
 	gd->ram_size = (readl(SYSCTRL_SEC_STATUS_REG4) & ~0xffffUL) << 4;

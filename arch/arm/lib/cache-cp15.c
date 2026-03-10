@@ -49,6 +49,88 @@ static void set_section_phys(int section, phys_addr_t phys,
 	page_table[section] = value;
 }
 
+#ifdef CONFIG_ARMV7_LPAE
+static void set_page_dcache(phys_addr_t phys, enum dcache_option option)
+{
+}
+#else
+#define L1_SECTION_TYPE		0x02
+#define L1_PAGETABLE_TYPE	0x01
+#define L2_MMU_PAGE_SHIFT	12
+u32 used_page = 0;
+static u32 find_l2_page_addr(phys_addr_t phys, u32* page_addr)
+{
+	u32 l1idx, l2table_sum;
+	u32 *section_table = (u32 *)gd->arch.tlb_addr;
+	u32 attr, ret;
+	u32 l2_start = gd->arch.tlb_addr + PGTABLE_SIZE;
+
+	l2table_sum = (gd->arch.tlb_size - PGTABLE_SIZE) >> 10;  //L2 table is 1K
+	l1idx = phys >> MMU_SECTION_SHIFT;
+	attr = section_table[l1idx];
+
+	if ((attr & 0x3) == L1_PAGETABLE_TYPE) {
+		*page_addr = attr >> 3 << 3;
+		ret = 1;  //existed page
+		return ret;
+	}
+
+	if (used_page < l2table_sum) {
+		l2_start +=  used_page * 0x400;
+		*page_addr = l2_start;
+		ret = 2;	//new page
+	} else {
+		ret = 0;  //not found
+		printf("no free memory for l2 page table\n");
+	}
+	used_page++;
+
+	return ret;
+}
+
+static void set_page_phys(u32 *base_table, phys_addr_t phys, u32 size, enum dcache_option option)
+{
+	u32 i, end_idx, value;
+	phys_addr_t addr = phys;
+
+	end_idx = (size >> L2_MMU_PAGE_SHIFT);
+
+	if (option == 0) {
+		memset((void *)base_table, 0, size);
+	} else {
+		for (i = 0; i < end_idx; i++) {
+			value =  TTB_PAGE_ATTR | addr | option;
+			base_table[i] = value;
+			addr += (1 << L2_MMU_PAGE_SHIFT);
+		}
+	}
+}
+
+int set_page_dcache(phys_addr_t phys, u32 size, enum dcache_option option, enum dcache_option def_option)
+{
+	u32 l1idx, l2idx, ret;
+	u32 *section_table = (u32 *)gd->arch.tlb_addr;
+	u32 page_table = 0;
+
+	ret = find_l2_page_addr(phys, &page_table);
+	if (ret == 0)
+		return -1; //no free page
+
+	l1idx = phys >> MMU_SECTION_SHIFT;
+	if (ret == 2) {
+		section_table[l1idx] = page_table | L1_PAGETABLE_TYPE; //set L1
+		set_page_phys((u32*)page_table, l1idx << MMU_SECTION_SHIFT, 1 << L2_MMU_PAGE_SHIFT, def_option);
+	}
+
+	l2idx =  (phys - (l1idx << MMU_SECTION_SHIFT)) >> L2_MMU_PAGE_SHIFT;
+	page_table += (l2idx << 2);
+	set_page_phys((u32*)page_table, phys, size, option);
+
+	return 0;
+}
+
+#endif
+
 void set_section_dcache(int section, enum dcache_option option)
 {
 	set_section_phys(section, (u32)section << MMU_SECTION_SHIFT, option);
@@ -117,12 +199,38 @@ __weak void dram_bank_mmu_setup(int bank)
 
 #ifdef CONFIG_AMLOGIC_MODIFY
 /* update mmu map from bl2 ddr auto detect size */
+
+__weak int get_page_region(long* page, u32 max_region)
+{
+	return -1;
+}
+
+void mmu_set_page_table(void)
+{
+#ifdef MMU_USE_PAGE_TABLE
+	long page_table[16]; //max region is 8
+	u32 region_num;
+	int i, ret;
+
+	region_num = get_page_region(page_table, 8);
+	if ((region_num == 0) || (region_num > 8))
+		return;
+
+	for (i = 0; i< (region_num * 2); i += 2) {
+		ret = set_page_dcache(page_table[i], page_table[i+1], DCACHE_DEFAULT_OPTION, 0);
+		if (ret)
+			break;
+	}
+#endif
+}
+
 void mmu_map_update(void)
 {
 	u32 rsv_ddr;
 	u32 rsv_size;
 	u32 reg_size;
 	u32 i;
+
 #if defined(P_AO_SEC_GP_CFG3)
 	rsv_ddr = readl(P_AO_SEC_GP_CFG5);
 	rsv_size = readl(P_AO_SEC_GP_CFG3);
@@ -130,24 +238,21 @@ void mmu_map_update(void)
 	rsv_ddr = readl(SYSCTRL_SEC_STATUS_REG17);//bl31_start
 	reg_size = readl(SYSCTRL_SEC_STATUS_REG15);
 #endif
-
 	if ((reg_size >> 16) & 0xff)
 		rsv_size = (((reg_size & ~0xffff) >> 16) << 16) + ((reg_size & 0xffff) << 16);
 	else
 		rsv_size = (((reg_size & ~0xffff) >> 16) << 10) + ((reg_size & 0xffff) << 10);
-#if 0
+
 	for (i = 1; i < (rsv_ddr >> MMU_SECTION_SHIFT); i++)
 		set_section_dcache(i, DCACHE_DEFAULT_OPTION);
 
 	for (i = (((rsv_ddr + rsv_size) + 0xfffff) >> MMU_SECTION_SHIFT); i < (gd->bd->bi_dram[0].size >> MMU_SECTION_SHIFT); i++)
 		set_section_dcache(i, DCACHE_DEFAULT_OPTION);
-#endif
-
-	for (i = 1; i < (gd->bd->bi_dram[0].size >> MMU_SECTION_SHIFT); i++)
-		set_section_dcache(i, DCACHE_DEFAULT_OPTION);
 
 	for (i = (0xe0000000 >> MMU_SECTION_SHIFT); i < (0x100000000>> MMU_SECTION_SHIFT); i++)
 		set_section_dcache(i, DCACHE_OFF);
+
+	mmu_set_page_table();
 }
 #endif
 
@@ -169,6 +274,7 @@ static inline void mmu_setup(void)
 		dram_bank_mmu_setup(i);
 	}
 #endif
+
 #if defined(CONFIG_ARMV7_LPAE) && __LINUX_ARM_ARCH__ != 4
 	/* Set up 4 PTE entries pointing to our 4 1GB page tables */
 	for (i = 0; i < 4; i++) {
@@ -185,7 +291,6 @@ static inline void mmu_setup(void)
 #else
 	reg |= TTBCR_ORGN0_WBNWA | TTBCR_IRGN0_WBNWA;
 #endif
-
 	if (is_hyp()) {
 		/* Set HTCR to enable LPAE */
 		asm volatile("mcr p15, 4, %0, c2, c0, 2"
@@ -259,7 +364,6 @@ static int mmu_enabled(void)
 static void cache_enable(uint32_t cache_bit)
 {
 	uint32_t reg;
-
 	/* The data cache is not active unless the mmu/mpu is enabled too */
 #ifdef CONFIG_SYS_ARM_MMU
 	if ((cache_bit == CR_C) && !mmu_enabled())

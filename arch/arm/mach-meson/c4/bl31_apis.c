@@ -22,6 +22,14 @@ extern void flush_dcache_range(unsigned long start, unsigned long stop);
 static long sharemem_input_base;
 static long sharemem_output_base;
 
+long get_share_inout_size(uint32_t id)
+{
+	struct arm_smccc_res res;
+
+	arm_smccc_smc(GET_SHARE_MEM_INFORMATION, id, 0, 0, 0, 0, 0, 0, &res);
+	return res.a0;
+}
+
 long get_sharemem_info(unsigned long function_id)
 {
 	struct arm_smccc_res res;

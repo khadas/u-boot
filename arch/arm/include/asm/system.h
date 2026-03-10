@@ -515,7 +515,7 @@ enum dcache_option {
 #define TTB_SECT_C_MASK		(1 << 3)
 #define TTB_SECT_B_MASK		(1 << 2)
 #define TTB_SECT		(2 << 0)
-
+#define TTB_PAGE_ATTR           (1 << 4) | (1 << 6)
 /*
  * Short-descriptor format memory region attributes, without TEX remap
  * (ARM Architecture Reference Manual section G5.7.2 [DDI0487E.a])
