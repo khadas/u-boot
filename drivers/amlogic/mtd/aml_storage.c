@@ -916,7 +916,7 @@ static int mtd_store_boot_read(const char *part_name,
 		}
 		#endif
 		if (medium_type == BOOT_SNOR &&
-		    !strcmp(part_name, BOOT_LOADER))
+		    (!strcmp(part_name, BOOT_LOADER) || !strcmp(part_name, BOOT_BL2)))
 			page_info_offset = mtd_store_get_page_info_size(medium_type);
 
 		ret = mtd_store_read_skip_bad(mtd,
