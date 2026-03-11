@@ -42,13 +42,13 @@ int thermal_cali_data_read(uint32_t type, uint32_t *outbuf, int32_t size)
 
 int r1p1_codetotemp(unsigned long value, unsigned int u_efuse)
 {
-	int64_t temp;
+	int temp;
 
-	temp = (value * ts_m) * (1 << 16) / (100 * (1 << 16) + ts_n * value);
+	temp = ((value * ts_m ) << 7) / ((100 << 7) + ((ts_n * value) >> 9));
 	if (u_efuse & 0x8000) {
-		temp = ((temp - (u_efuse & 0x7fff)) * ts_a / (1 << 16) - ts_b) / 10;
+		temp = (int)((temp - (u_efuse & 0x7fff)) * ts_a / (1 << 16) - ts_b) / 10;
 	} else {
-		temp = ((temp + (u_efuse & 0x7fff)) * ts_a / (1 << 16) - ts_b) / 10;
+		temp = (int)((temp + (u_efuse & 0x7fff)) * ts_a / (1 << 16) - ts_b) / 10;
 	}
 	return temp;
 }
