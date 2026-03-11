@@ -396,6 +396,9 @@ int store_send_param(u32 mem_dtb)
 {
 	struct storage_t *store = store_get_current();
 
+	if (!store)
+		return 0;
+
 	return store->param_ops ? store->param_ops(mem_dtb) : 0;
 }
 
