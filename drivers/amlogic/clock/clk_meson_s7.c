@@ -4,6 +4,7 @@
  */
 
 #include <asm/amlogic/arch-s7/clock.h>
+#include <asm/amlogic/arch-s7/register.h>
 #include <asm/io.h>
 #include <linux/clk-provider.h>
 #include <div64.h>
@@ -77,50 +78,50 @@ static const struct pll_params_table gp0_pll_table[] = {
 };
 
 static const struct reg_sequence gp0_pll_init_regs[] = {
-	{ .reg_off = S7_ANACTRL_GP0PLL_CTRL0, .def = 0x02520000 },
-	{ .reg_off = S7_ANACTRL_GP0PLL_CTRL1, .def = 0x09900322 },
-	{ .reg_off = S7_ANACTRL_GP0PLL_CTRL2, .def = 0x0 },
-	{ .reg_off = S7_ANACTRL_GP0PLL_CTRL3, .def = 0x00000006 }
+	{ .reg = ANACTRL_GP0PLL_CTRL0, .def = 0x02520000 },
+	{ .reg = ANACTRL_GP0PLL_CTRL1, .def = 0x09900322 },
+	{ .reg = ANACTRL_GP0PLL_CTRL2, .def = 0x0 },
+	{ .reg = ANACTRL_GP0PLL_CTRL3, .def = 0x00000006 }
 };
 
-static const struct aml_pll_data gp0_pll_data = {
+static struct aml_clk_pll gp0_pll_data = {
 	.en = {
-		.reg_off = S7_ANACTRL_GP0PLL_CTRL0,
+		.reg = ANACTRL_GP0PLL_CTRL0,
 		.shift   = 28,
 		.width   = 1,
 	},
 	.m = {
-		.reg_off = S7_ANACTRL_GP0PLL_CTRL0,
+		.reg = ANACTRL_GP0PLL_CTRL0,
 		.shift   = 0,
 		.width   = 9,
 	},
 	.n = {
-		.reg_off = S7_ANACTRL_GP0PLL_CTRL0,
+		.reg = ANACTRL_GP0PLL_CTRL0,
 		.shift   = 11,
 		.width   = 5,
 	},
 	.frac = {
-		.reg_off = S7_ANACTRL_GP0PLL_CTRL2,
+		.reg = ANACTRL_GP0PLL_CTRL2,
 		.shift   = 0,
 		.width   = 17,
 	},
 	.od = {
-		.reg_off = S7_ANACTRL_GP0PLL_CTRL0,
+		.reg = ANACTRL_GP0PLL_CTRL0,
 		.shift   = 9,
 		.width   = 2,
 	},
 	.l = {
-		.reg_off = S7_ANACTRL_GP0PLL_CTRL0,
+		.reg = ANACTRL_GP0PLL_CTRL0,
 		.shift   = 31,
 		.width   = 1,
 	},
 	.rst = {
-		.reg_off = S7_ANACTRL_GP0PLL_CTRL0,
+		.reg = ANACTRL_GP0PLL_CTRL0,
 		.shift   = 29,
 		.width   = 1,
 	},
-	.l_rst = {
-		.reg_off = S7_ANACTRL_GP0PLL_CTRL0,
+	.l_detect_en = {
+		.reg = ANACTRL_GP0PLL_CTRL0,
 		.shift   = 16,
 		.width   = 1,
 	},
@@ -128,8 +129,7 @@ static const struct aml_pll_data gp0_pll_data = {
 	.table_count = ARRAY_SIZE(gp0_pll_table),
 	.init_regs = gp0_pll_init_regs,
 	.init_count = ARRAY_SIZE(gp0_pll_init_regs),
-	.flags = CLK_AML_PLL_FIXED_EN0P5 |
-		 CLK_AML_PLL_NOINIT_ENABLED,
+	.flags = CLK_AML_PLL_M_EN0P5,
 };
 
 static const struct pll_params_table hifi_pll_table[] = {
@@ -137,50 +137,50 @@ static const struct pll_params_table hifi_pll_table[] = {
 };
 
 static const struct reg_sequence hifi_pll_init_regs[] = {
-	{ .reg_off = S7_ANACTRL_HIFI0PLL_CTRL0, .def = 0x02520000 },
-	{ .reg_off = S7_ANACTRL_HIFI0PLL_CTRL1, .def = 0x09900322 },
-	{ .reg_off = S7_ANACTRL_HIFI0PLL_CTRL2, .def = 0x00004e20 },
-	{ .reg_off = S7_ANACTRL_HIFI0PLL_CTRL3, .def = 0x00000006 }
+	{ .reg = ANACTRL_HIFI0PLL_CTRL0, .def = 0x02520000 },
+	{ .reg = ANACTRL_HIFI0PLL_CTRL1, .def = 0x09900322 },
+	{ .reg = ANACTRL_HIFI0PLL_CTRL2, .def = 0x00004e20 },
+	{ .reg = ANACTRL_HIFI0PLL_CTRL3, .def = 0x00000006 }
 };
 
-static const struct aml_pll_data hifi_pll_data = {
+static struct aml_clk_pll hifi_pll_data = {
 	.en = {
-		.reg_off = S7_ANACTRL_HIFI0PLL_CTRL0,
+		.reg = ANACTRL_HIFI0PLL_CTRL0,
 		.shift   = 28,
 		.width   = 1,
 	},
 	.m = {
-		.reg_off = S7_ANACTRL_HIFI0PLL_CTRL0,
+		.reg = ANACTRL_HIFI0PLL_CTRL0,
 		.shift   = 0,
 		.width   = 9,
 	},
 	.n = {
-		.reg_off = S7_ANACTRL_HIFI0PLL_CTRL0,
+		.reg = ANACTRL_HIFI0PLL_CTRL0,
 		.shift   = 11,
 		.width   = 5,
 	},
 	.frac = {
-		.reg_off = S7_ANACTRL_HIFI0PLL_CTRL2,
+		.reg = ANACTRL_HIFI0PLL_CTRL2,
 		.shift   = 0,
 		.width   = 17,
 	},
 	.od = {
-		.reg_off = S7_ANACTRL_HIFI0PLL_CTRL0,
+		.reg = ANACTRL_HIFI0PLL_CTRL0,
 		.shift   = 9,
 		.width   = 2,
 	},
 	.l = {
-		.reg_off = S7_ANACTRL_HIFI0PLL_CTRL0,
+		.reg = ANACTRL_HIFI0PLL_CTRL0,
 		.shift   = 31,
 		.width   = 1,
 	},
 	.rst = {
-		.reg_off = S7_ANACTRL_HIFI0PLL_CTRL0,
+		.reg = ANACTRL_HIFI0PLL_CTRL0,
 		.shift   = 29,
 		.width   = 1,
 	},
-	.l_rst = {
-		.reg_off = S7_ANACTRL_HIFI0PLL_CTRL0,
+	.l_detect_en = {
+		.reg = ANACTRL_HIFI0PLL_CTRL0,
 		.shift   = 16,
 		.width   = 1,
 	},
@@ -188,9 +188,8 @@ static const struct aml_pll_data hifi_pll_data = {
 	.table_count = ARRAY_SIZE(hifi_pll_table),
 	.init_regs = hifi_pll_init_regs,
 	.init_count = ARRAY_SIZE(hifi_pll_init_regs),
-	.flags = CLK_AML_PLL_FIXED_EN0P5 |
-		 CLK_AML_PLL_FIXED_FRAC_WEIGHT_PRECISION |
-		 CLK_AML_PLL_NOINIT_ENABLED,
+	.flags = CLK_AML_PLL_M_EN0P5 |
+		 CLK_AML_PLL_FIXED_FRAC_WEIGHT_PRECISION,
 };
 
 static int meson_clk_enable(struct clk *clk)
@@ -369,10 +368,10 @@ static int meson_clk_probe(struct udevice *dev)
 
 	debug("meson-clk: probed at addr %p\n", priv->addr);
 
-	gp0_pll = aml_clk_register_pll("gp0_pll", "xtal-clk", 0, priv->addr,
+	gp0_pll = aml_clk_register_pll("gp0_pll", "xtal-clk", 0,
 				       &gp0_pll_data);
 	clk_dm(CLKID_GP0_PLL, gp0_pll);
-	hifi_pll = aml_clk_register_pll("hifi_pll", "xtal-clk", 0, priv->addr,
+	hifi_pll = aml_clk_register_pll("hifi_pll", "xtal-clk", 0,
 					&hifi_pll_data);
 	clk_dm(CLKID_HIFI_PLL, hifi_pll);
 
