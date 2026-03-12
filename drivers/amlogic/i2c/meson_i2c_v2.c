@@ -7,6 +7,7 @@
 #include <clk.h>
 #include <dm.h>
 #include <i2c.h>
+#include <dm/device_compat.h>
 
 #define I2C_TIMEOUT_MS		100
 
@@ -281,7 +282,7 @@ static int meson_i2c_xfer_msg(struct meson_i2c *i2c, struct i2c_msg *msg,
 
 static int meson_i2c_set_speed(struct meson_i2c *i2c)
 {
-	unsigned long clk_rate = MESON_I2C_CLK_RATE;
+	unsigned long clk_rate = i2c->data->clkin_rate;
 	unsigned int div;
 
 	div = DIV_ROUND_UP(clk_rate, i2c->speed);
@@ -297,10 +298,12 @@ static int meson_i2c_set_speed(struct meson_i2c *i2c)
 #ifdef I2C_PXP
 	div = 0x40;
 #endif
+	/*
 	if (i2c->speed > 100000)
 		clrbits_le32(&i2c->regs->cfg_bus, BUS_SPEED_MODE);
 	else
-		clrsetbits_le32(&i2c->regs->cfg_bus, BUS_SPEED_MODE, BUS_SPEED_MODE);
+	*/
+	clrsetbits_le32(&i2c->regs->cfg_bus, BUS_SPEED_MODE, BUS_SPEED_MODE);
 	/*CFG_BUS reg:11 - 0 bits*/
 	clrsetbits_le32(&i2c->regs->cfg_bus, BUS_RATIO_MASK, div);
 	debug(" meson i2c %s: clk %lu, freq %u, div %u\n",
@@ -354,8 +357,21 @@ static int meson_i2c_xfer(struct udevice *bus, struct i2c_msg *msg,
 static int meson_i2c_probe(struct udevice *bus)
 {
 	struct meson_i2c *i2c = dev_get_priv(bus);
+	int ret;
 
 	i2c->data = (struct meson_i2c_data *)dev_get_driver_data(bus);
+	ret = clk_get_by_name(bus, "gate", &i2c->clk);
+	if (ret) {
+		dev_info(bus, "clock 'gate' not found, use default clock rate\n");
+	} else {
+		clk_enable(&i2c->clk);
+		i2c->data->clkin_rate = clk_get_rate(&i2c->clk);
+	}
+
+	if (i2c->data->clkin_rate == 0) {
+		dev_err(bus, "failed to get clk rate\n");
+		return -EINVAL;
+	}
 
 	return 0;
 }

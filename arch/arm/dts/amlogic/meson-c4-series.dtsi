@@ -268,6 +268,8 @@
 
 		i2c0: i2c@fe066000 {
 			compatible = "amlogic,meson-i2c-v2";
+			clocks = <&clkc CLKID_SYS_CLK>;
+			clock-names = "gate";
 			reg = <0x0 0xfe066000 0x0 0x3c>;
 			#address-cells = <1>;
 			#size-cells = <0>;
@@ -276,6 +278,8 @@
 
 		i2c1: i2c@fe066400 {
 			compatible = "amlogic,meson-i2c-v2";
+			clocks = <&clkc CLKID_SYS_CLK>;
+			clock-names = "gate";
 			reg = <0x0 0xfe066400 0x0 0x3c>;
 			#address-cells = <1>;
 			#size-cells = <0>;
@@ -284,6 +288,8 @@
 
 		i2c2: i2c@fe066800 {
 			compatible = "amlogic,meson-i2c-v2";
+			clocks = <&clkc CLKID_SYS_CLK>;
+			clock-names = "gate";
 			reg = <0x0 0xfe066800 0x0 0x3c>;
 			#address-cells = <1>;
 			#size-cells = <0>;
@@ -292,6 +298,8 @@
 
 		i2c3: i2c@fe066c00 {
 			compatible = "amlogic,meson-i2c-v2";
+			clocks = <&clkc CLKID_SYS_CLK>;
+			clock-names = "gate";
 			reg = <0x0 0xfe066c00 0x0 0x3c>;
 			#address-cells = <1>;
 			#size-cells = <0>;
@@ -300,6 +308,8 @@
 
 		i2c4: i2c@fe064000 {
 			compatible = "amlogic,meson-i2c-v2";
+			clocks = <&clkc CLKID_SYS_CLK>;
+			clock-names = "gate";
 			reg = <0x0 0xfe064000 0x0 0x3c>;
 			#address-cells = <1>;
 			#size-cells = <0>;
