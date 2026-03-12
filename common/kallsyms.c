@@ -39,7 +39,6 @@ const char *symbol_lookup(unsigned long addr, unsigned long *caddr, unsigned lon
 	char sym_addr_tmp[16] = {0};
 	unsigned long text_start;
 	unsigned long text_end;
-	int sym_length = 16;
 
 	sym = system_map;
 	csym = NULL;
@@ -47,9 +46,6 @@ const char *symbol_lookup(unsigned long addr, unsigned long *caddr, unsigned lon
 	*naddr = 0;
 	text_start = (ulong)&__image_copy_start - gd->reloc_off;
 	text_end = (ulong)&__rodata_start - gd->reloc_off;
-#if (IS_ENABLED(CONFIG_AML_AARCH32))
-	sym_length = 8;
-#endif
 
 	/*
 	 * within text section?
@@ -58,9 +54,9 @@ const char *symbol_lookup(unsigned long addr, unsigned long *caddr, unsigned lon
 		return NULL;
 
 	while (*sym) {
-		memcpy(sym_addr_tmp, sym, sym_length);
+		memcpy(sym_addr_tmp, sym, 16);
 		sym_addr = simple_strtoul(sym_addr_tmp, NULL, 16);
-		sym = sym + sym_length;
+		sym = sym + 16;
 		if (sym_addr > addr) {
 			*naddr = sym_addr;
 			break;

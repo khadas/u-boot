@@ -457,9 +457,6 @@ KBUILD_CPPFLAGS := -D__KERNEL__ -D__UBOOT__
 KBUILD_CFLAGS   := -Wall -Wstrict-prototypes -Werror \
 		   -Wno-format-security \
 		   -fno-builtin -ffreestanding $(CSTD_FLAG) $(DEFINES)
-ifeq ($(CONFIG_AML_AARCH32),1)
-KBUILD_CFLAGS	+= -fno-omit-frame-pointer
-endif
 KBUILD_CFLAGS	+= -fshort-wchar -fno-strict-aliasing
 KBUILD_AFLAGS   := -D__ASSEMBLY__
 KBUILD_LDFLAGS  :=
