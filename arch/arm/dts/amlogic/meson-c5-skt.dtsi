@@ -159,16 +159,16 @@
 /* SD card */
 &sd_emmc_b {
 	status = "okay";
-	//pinctrl-0 = <&sdcard_pins>;
-	//pinctrl-1 = <&sdcard_pins &to_sduart_pins>;
-	//pinctrl-names = "sd_all_pins", "sd_uart";
+	pinctrl-0 = <&sdcard_pins>;
+	pinctrl-1 = <&sdcard_pins &to_sduart_pins>;
+	pinctrl-names = "sd_all_pins", "sd_uart";
 
 	bus-width = <4>;
 	cap-sd-highspeed;
 	max-frequency = <100000000>;
 	disable-wp;
 
-	//cd-gpios = <&gpio GPIOC_6 GPIO_ACTIVE_HIGH>;
+	cd-gpios = <&gpio GPIOC_6 GPIO_ACTIVE_HIGH>;
 	cd-inverted;
 
 	card_type = <5>;
@@ -191,12 +191,11 @@
 
 	bus-width = <8>;
 	cap-mmc-highspeed;
-	mmc-hs200-1_8v;
-	//mmc-hs400-enhanced-strobe;
+	// mmc-ddr-1_8v;
+	// mmc-hs200-1_8v;
 	max-frequency = <200000000>;
 	non-removable;
 	disable-wp;
-	/* mmc-ddr-1_8v; */
 	card_type = <1>;
 
 	init_co_phase = <2>;
@@ -207,9 +206,6 @@
 
 	hs2_co_phase = <2>;
 	hs2_to_phase = <0>;
-
-	//hs4es_co_phase = <0>;
-	//hs4es_tx_delay = <17>;
 
 	hw_reset = <&gpio GPIOB_9 GPIO_ACTIVE_HIGH>;
 
