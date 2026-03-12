@@ -253,7 +253,7 @@
 
 &spicc0 {
 	clocks = <&clkc CLKID_SPICC_0_DIV>, <&clkc CLKID_SPICC_0>;
-	clock-names = "async", "async-gate";
+	clock-names = "spi_clk", "sys_clk";
 	assigned-clocks = <&clkc CLKID_SPICC_0_SEL>, <&clkc CLKID_SPICC_0_DIV>;
 	assigned-clock-parents = <&clkc CLKID_FCLK_DIV2>;
 	assigned-clock-rates = <0>, <500000000>;
@@ -261,7 +261,7 @@
 
 &spicc1 {
 	clocks = <&clkc CLKID_SPICC_1_DIV>, <&clkc CLKID_SPICC_1>;
-	clock-names = "async", "async-gate";
+	clock-names = "spi_clk", "sys_clk";
 	assigned-clocks = <&clkc CLKID_SPICC_1_SEL>, <&clkc CLKID_SPICC_1_DIV>;
 	assigned-clock-parents = <&clkc CLKID_FCLK_DIV2>;
 	assigned-clock-rates = <0>, <500000000>;
@@ -544,43 +544,99 @@
 		};
 	};
 
+	spicc0_pins_b: spicc0_pins_b {
+		mux {
+			groups = "spi_a_mosi",
+				 "spi_a_miso",
+				 "spi_a_ss0",
+				 //"spi_a_ss1",
+				 //"spi_a_ss2",
+				 "spi_a_sclk";
+			function = "spi_a";
+			drive-strength-microamp = <3000>;
+		};
+	};
+
+	spicc0_pins_c: spicc0_pins_c {
+		mux {
+			groups = "spi_a_mosi_c",
+				 "spi_a_miso_c",
+				 "spi_a_ss0_c",
+				 //"spi_a_ss1_c",
+				 "spi_a_sclk_c";
+			function = "spi_a";
+			drive-strength-microamp = <3000>;
+		};
+	};
+
 	spicc0_pins_x: spicc0_pins_x {
 		mux {
 			groups = "spi_a_mosi_x",
 				 "spi_a_miso_x",
-				 "spi_a_clk_x";
+				 "spi_a_ss0_x",
+				 //"spi_a_ss1_x",
+				 //"spi_a_ss2_x",
+				 "spi_a_sclk_x";
 			function = "spi_a";
-			drive-strength = <2>;
+			drive-strength-microamp = <3000>;
 		};
 	};
 
-	spicc0_pins_h: spicc0_pins_h {
+	spicc0_pins_m: spicc0_pins_m {
 		mux {
-			groups = "spi_a_mosi_h",
-				 "spi_a_miso_h",
-				 "spi_a_clk_h";
+			groups = "spi_a_mosi_m5",
+				 "spi_a_miso_m4",
+				 //"spi_a_mosi_m",
+				 //"spi_a_miso_m",
+				 "spi_a_ss0_m",
+				 "spi_a_sclk_m";
 			function = "spi_a";
-			drive-strength = <2>;
+			drive-strength-microamp = <3000>;
 		};
 	};
 
-	spicc0_pins_t: spicc0_pins_t {
+	spicc0_pins_ao: spicc0_pins_ao {
 		mux {
-			groups = "spi_a_mosi_t",
-				 "spi_a_miso_t",
-				 "spi_a_clk_t";
+			groups = "spi_a_mosi_ao4",
+				 "spi_a_miso_ao5",
+				 "spi_a_ss0_ao7",
+				 "spi_a_sclk_ao6";
 			function = "spi_a";
-			drive-strength = <2>;
+			drive-strength-microamp = <3000>;
 		};
 	};
 
-	spicc1_pins_t: spicc1_pins_t {
+	spicc1_pins_d: spicc1_pins_d {
 		mux {
-			groups = "spi_b_mosi_t",
-				 "spi_b_miso_t",
-				 "spi_b_clk_t";
+			groups = "spi_b_mosi",
+				 "spi_b_miso",
+				 "spi_b_ss0",
+				 "spi_b_ss1",
+				 "spi_b_sclk";
 			function = "spi_b";
-			drive-strength = <2>;
+			drive-strength-microamp = <3000>;
+		};
+	};
+
+	spicc1_pins_x: spicc1_pins_x {
+		mux {
+			groups = "spi_b_mosi_x",
+				 "spi_b_miso_x",
+				 "spi_b_ss1_x",
+				 "spi_b_sclk_x";
+			function = "spi_b";
+			drive-strength-microamp = <3000>;
+		};
+	};
+
+	spicc1_pins_ao: spicc1_pins_ao {
+		mux {
+			groups = "spi_b_mosi_ao12",
+				 "spi_b_miso_ao10",
+				 "spi_b_ss0_ao13",
+				 "spi_b_sclk_ao11";
+			function = "spi_b";
+			drive-strength-microamp = <3000>;
 		};
 	};
 

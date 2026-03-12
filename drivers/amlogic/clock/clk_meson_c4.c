@@ -132,7 +132,7 @@ static struct aml_clk_data c4_clks[] = {
 		    "spicc_0_sel", /* pname */
 		    0 /* _flags */),
 	CLK_GATE(CLKID_SPICC_0, "spicc_0", /* clkid, name */
-		 CLKCTRL_SPISG_CLK_CTRL, 5, /* reg, mask, shift */
+		 CLKCTRL_SPISG_CLK_CTRL, 6, /* reg, mask, shift */
 		 "spicc_0_div", /* pname */
 		 0 /* flags */),
 	CLK_MUX(CLKID_SPICC_1_SEL, "spicc_1_sel", /* clkid, name */

@@ -20,6 +20,7 @@
 #include <asm/amlogic/arch/pwr_ctrl.h>
 #endif
 #include <mapmem.h>
+#include <cpu_func.h>
 #include <display_options.h>
 
 /* Register Map */
@@ -158,8 +159,8 @@ struct spicc_sg_link {
 struct spicc_descriptor {
 	union spicc_cfg_start		cfg_start;
 	union spicc_cfg_bus		cfg_bus;
-	struct spicc_sg_link		*tx_sg;
-	struct spicc_sg_link		*rx_sg;
+	u64				tx_paddr;
+	u64				rx_paddr;
 };
 
 struct spicc_xfer {
@@ -217,12 +218,12 @@ struct spicc_device {
 #define SPI_XFER_LEADING_GAP	GENMASK(25, 21)
 #define SPI_XFER_TRAILING_GAP	GENMASK(30, 26)
 
-static inline void spicc_flush_dcache(u64 addr, int sz)
+static inline void spicc_flush_dcache(unsigned long addr, int sz)
 {
 	flush_dcache_range(addr, addr + sz);
 }
 
-static inline void spicc_invalidate_dcache(u64 addr, int sz)
+static inline void spicc_invalidate_dcache(unsigned long addr, int sz)
 {
 	invalidate_dcache_range(addr, addr + sz);
 }
@@ -262,19 +263,19 @@ static void spicc_dump(struct spicc_device *spicc, struct spicc_descriptor *desc
 		memcpy(buf, (void *)desc, sizeof(*desc));
 		print_buffer((ulong)desc, buf, 4, sizeof(*desc) / sizeof(u32), 0);
 
-		if (!desc->tx_sg)
+		if (!desc->tx_paddr)
 			printf("no tx\n");
 		else if (desc->cfg_start.b.tx_data_mode == SPICC_DATA_MODE_SG)
-			spicc_dump_sg(desc->tx_sg, 1);
+			spicc_dump_sg((struct spicc_sg_link *)(unsigned long)desc->tx_paddr, 1);
 		else
-			printf("tx_mem@%p\n", desc->tx_sg);
+			printf("tx_mem@%llu\n", desc->tx_paddr);
 
-		if (!desc->rx_sg)
+		if (!desc->rx_paddr)
 			printf("no rx\n");
 		else if (desc->cfg_start.b.rx_data_mode == SPICC_DATA_MODE_SG)
-			spicc_dump_sg(desc->rx_sg, 0);
+			spicc_dump_sg((struct spicc_sg_link *)(unsigned long)desc->rx_paddr, 0);
 		else
-			printf("rx_mem@%p\n", desc->rx_sg);
+			printf("rx_mem@%llu\n", desc->rx_paddr);
 
 		if (desc->cfg_start.b.eoc)
 			break;
@@ -301,10 +302,10 @@ static inline void spicc_sem_up_write(struct spicc_device *spicc)
 
 static int spicc_wait_complete(struct spicc_device *spicc, u32 flags, int len)
 {
-	unsigned long long time;
+	unsigned long time;
 	u32 sts;
 
-	time = 8LL * 1000LL * len / spicc->real_speed_hz; /* unit ms */
+	time = 8 * len / (spicc->real_speed_hz / 1000); /* unit ms */
 	time += time + 20; /* some tolerance */
 	time *= 1000; /* unit us */
 
@@ -488,7 +489,7 @@ static int spicc_xfer_pio(struct spicc_device *spicc, const void *tx_buf,
 	return ret;
 }
 
-static struct spicc_sg_link *spicc_map_buf(u64 *addr_table, int *len_table, int nents)
+static struct spicc_sg_link *spicc_map_buf(unsigned long *addr_table, int *len_table, int nents)
 {
 	struct spicc_sg_link *sg_table, *sg;
 	int i;
@@ -572,7 +573,7 @@ static void spicc_sg_flush_dache(struct spicc_sg_link *sg_table)
 	if (!sg_table)
 		return;
 
-	spicc_flush_dcache((u64)sg_table,
+	spicc_flush_dcache((unsigned long)sg_table,
 			sizeof(*sg) * spicc_get_sg_num(sg_table));
 
 	sg = sg_table;
@@ -600,7 +601,7 @@ static void spicc_sg_invalidate_dcache(struct spicc_sg_link *sg_table)
 			break;
 		sg++;
 	}
-	spicc_invalidate_dcache((u64)sg_table,
+	spicc_invalidate_dcache((unsigned long)sg_table,
 			sizeof(*sg) * spicc_get_sg_num(sg_table));
 }
 
@@ -612,7 +613,7 @@ static void spicc_desc_flush_dcache(struct spicc_descriptor *desc_table)
 	if (!desc_table)
 		return;
 
-	spicc_flush_dcache((u64)desc_table,
+	spicc_flush_dcache((unsigned long)desc_table,
 			sizeof(*desc) * spicc_get_desc_num(desc_table));
 
 	desc = desc_table;
@@ -620,13 +621,13 @@ static void spicc_desc_flush_dcache(struct spicc_descriptor *desc_table)
 		len = (desc->cfg_start.b.block_size | 0x8) & 0x7;
 		len *= desc->cfg_start.b.block_num;
 		if (desc->cfg_start.b.tx_data_mode == SPICC_DATA_MODE_SG)
-			spicc_sg_flush_dache(desc->tx_sg);
+			spicc_sg_flush_dache((struct spicc_sg_link *)(unsigned long)desc->tx_paddr);
 		else if (desc->cfg_start.b.tx_data_mode == SPICC_DATA_MODE_MEM)
-			spicc_flush_dcache((u64)desc->tx_sg, len);
+			spicc_flush_dcache((unsigned long)desc->tx_paddr, len);
 		if (desc->cfg_start.b.rx_data_mode == SPICC_DATA_MODE_SG)
-			spicc_sg_flush_dache(desc->rx_sg);
+			spicc_sg_flush_dache((struct spicc_sg_link *)(unsigned long)desc->rx_paddr);
 		else if (desc->cfg_start.b.rx_data_mode == SPICC_DATA_MODE_MEM)
-			spicc_flush_dcache((u64)desc->rx_sg, len);
+			spicc_flush_dcache((unsigned long)desc->rx_paddr, len);
 
 		if (desc->cfg_start.b.eoc)
 			break;
@@ -647,18 +648,18 @@ static void spicc_desc_invalidate_dcache(struct spicc_descriptor *desc_table)
 		len = (desc->cfg_start.b.block_size | 0x8) & 0x7;
 		len *= desc->cfg_start.b.block_num;
 		if (desc->cfg_start.b.tx_data_mode == SPICC_DATA_MODE_SG)
-			spicc_sg_invalidate_dcache(desc->tx_sg);
+			spicc_sg_invalidate_dcache((struct spicc_sg_link *)(unsigned long)desc->tx_paddr);
 		else if (desc->cfg_start.b.tx_data_mode == SPICC_DATA_MODE_MEM)
-			spicc_invalidate_dcache((u64)desc->tx_sg, len);
+			spicc_invalidate_dcache((unsigned long)desc->tx_paddr, len);
 		if (desc->cfg_start.b.rx_data_mode == SPICC_DATA_MODE_SG)
-			spicc_sg_invalidate_dcache(desc->rx_sg);
+			spicc_sg_invalidate_dcache((struct spicc_sg_link *)(unsigned long)desc->rx_paddr);
 		else if (desc->cfg_start.b.rx_data_mode == SPICC_DATA_MODE_MEM)
-			spicc_invalidate_dcache((u64)desc->rx_sg, len);
+			spicc_invalidate_dcache((unsigned long)desc->rx_paddr, len);
 		if (desc->cfg_start.b.eoc)
 			break;
 		desc++;
 	}
-	spicc_invalidate_dcache((u64)desc_table,
+	spicc_invalidate_dcache((unsigned long)desc_table,
 			sizeof(*desc) * spicc_get_desc_num(desc_table));
 }
 
@@ -666,8 +667,8 @@ static int spicc_config_desc_one_transfer(struct spicc_device *spicc,
 			struct spicc_descriptor *desc,
 			struct spicc_xfer *xfer)
 {
-	u64 tx_addr = (u64)xfer->tx_buf;
-	u64 rx_addr = (u64)xfer->rx_buf;
+	unsigned long tx_addr = (unsigned long)xfer->tx_buf;
+	unsigned long rx_addr = (unsigned long)xfer->rx_buf;
 	int xfer_blocks = xfer->len / spicc->bytes_per_word;
 	int blocks, len, desc_used_num = 0;
 	bool first_desc = 1;
@@ -685,11 +686,11 @@ static int spicc_config_desc_one_transfer(struct spicc_device *spicc,
 			desc->cfg_start.b.op_mode = SPICC_OP_MODE_WRITE;
 			desc->cfg_start.b.tx_data_mode = spicc->config_data_mode;
 			if (spicc->config_data_mode == SPICC_DATA_MODE_SG)
-				desc->tx_sg = spicc_map_buf(&tx_addr, &len, 1);
+				desc->tx_paddr = (u64)(unsigned long)spicc_map_buf(&tx_addr, &len, 1);
 			else if (first_desc)
-				desc->tx_sg = (struct spicc_sg_link *)tx_addr;
+				desc->tx_paddr = tx_addr;
 			else
-				desc->tx_sg = 0;
+				desc->tx_paddr = 0;
 			tx_addr += len;
 		}
 
@@ -698,11 +699,11 @@ static int spicc_config_desc_one_transfer(struct spicc_device *spicc,
 			desc->cfg_start.b.rx_data_mode = spicc->config_data_mode;
 			desc->cfg_bus.b.read_turn_around = SPICC_READ_TURN_AROUND_DEFAULT;
 			if (spicc->config_data_mode == SPICC_DATA_MODE_SG)
-				desc->rx_sg = spicc_map_buf(&rx_addr, &len, 1);
+				desc->rx_paddr = (u64)(unsigned long)spicc_map_buf(&rx_addr, &len, 1);
 			else if (first_desc)
-				desc->rx_sg = (struct spicc_sg_link *)rx_addr;
+				desc->rx_paddr = rx_addr;
 			else
-				desc->rx_sg = 0;
+				desc->rx_paddr = 0;
 			rx_addr += len;
 		}
 
@@ -766,10 +767,10 @@ static void spicc_destroy_desc_table(struct spicc_descriptor *desc_table)
 
 	desc = desc_table;
 	while (1) {
-		if (desc->tx_sg && desc->cfg_start.b.tx_data_mode == SPICC_DATA_MODE_SG)
-			free(desc->tx_sg);
-		if (desc->rx_sg && desc->cfg_start.b.rx_data_mode == SPICC_DATA_MODE_SG)
-			free(desc->rx_sg);
+		if (desc->tx_paddr && desc->cfg_start.b.tx_data_mode == SPICC_DATA_MODE_SG)
+			free((void *)(unsigned long)desc->tx_paddr);
+		if (desc->rx_paddr && desc->cfg_start.b.rx_data_mode == SPICC_DATA_MODE_SG)
+			free((void *)(unsigned long)desc->rx_paddr);
 
 		if (desc->cfg_start.b.eoc)
 			break;
@@ -782,15 +783,15 @@ static void spicc_destroy_desc_table(struct spicc_descriptor *desc_table)
 static int spicc_xfer_desc(struct spicc_device *spicc,
 			 struct spicc_descriptor *desc_table)
 {
+	u64 paddr = (u64)(unsigned long)desc_table;
 	int ret;
 
 	spicc_desc_flush_dcache(desc_table);
 	spicc_writel(spicc, spicc->cfg_spi.d32, SPICC_REG_CFG_SPI);
 	spicc_writel(spicc, 0, SPICC_REG_CFG_BUS);
 	spicc_writel(spicc, 0, SPICC_REG_CFG_START);
-	spicc_writel(spicc, (u64)desc_table & 0xffffffff,
-		     SPICC_REG_DESC_LIST_L);
-	spicc_writel(spicc, ((u64)desc_table >> 32) | SPICC_DESC_PENDING,
+	spicc_writel(spicc, paddr & 0xffffffff, SPICC_REG_DESC_LIST_L);
+	spicc_writel(spicc, (paddr >> 32) | SPICC_DESC_PENDING,
 		     SPICC_REG_DESC_LIST_H);
 	ret = spicc_wait_complete(spicc, SPICC_DESC_CHAIN_DONE,
 		spicc_get_desc_blocks(desc_table) * spicc->bytes_per_word);
@@ -930,8 +931,12 @@ static int spicc_probe(struct udevice *bus)
 static int spicc_nor_read_id(struct spi_slave *slave, u8 *id_buf)
 {
 	u8 cmd = NOR_CMD_RDID;
+	int ret;
 
-	spi_xfer(slave, 8, &cmd, 0, SPI_XFER_BEGIN);
+	ret = spi_xfer(slave, 8, &cmd, 0, SPI_XFER_BEGIN);
+	if (ret < 0)
+		return ret;
+
 	return spi_xfer(slave, 24, 0, id_buf, SPI_XFER_END);
 }
 
