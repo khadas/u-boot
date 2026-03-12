@@ -71,7 +71,7 @@
 #define A9_TRANS_DONE		(A9_PHY_DONE | A9_NCK_ERROR)
 #define A9_TRANS_ERROR		(A9_NCK_ERROR)
 
-#define I2C_PXP
+// #define I2C_PXP
 // #define M_DEBUG
 struct i2c_regs {
 	u32 cfg_rdy;
