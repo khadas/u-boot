@@ -473,6 +473,14 @@ config AMLOGIC_KEY_TYPE
 	string "C4 AMLOGIC KEY TYPE"
 	default "dev-keys"
 
+config BOOT_FASTBOOT
+        bool "Bootloader start with fastboot flow"
+	default n
+        help
+          Enable bootloader to start using the fastboot boot flow.
+          When enabled, the bootloader will enter fastboot mode during boot
+          instead of the normal boot process.
+
 choice
 	prompt "C4 Board"
 

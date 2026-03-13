@@ -158,11 +158,11 @@
  * BIT(3) 1: enable fastboot & firmware header
  */
 #define BL2_FASTBOOT	BIT(3)
-/* fastboot */
+#if defined(CONFIG_BOOT_FASTBOOT)  /* fastboot */
 #define BL2_CONFIG (BIT(0) | BL2_FASTBOOT)
-
-/* normal boot */
-//#define BL2_CONFIG 0
+#else /* normal boot */
+#define BL2_CONFIG 0
+#endif
 
 /* mtd device board config */
 #define BOARD_BOOT_LAYOUT_DISCRETE_BL2         1
