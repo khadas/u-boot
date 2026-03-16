@@ -14,6 +14,7 @@
 #include <amlogic/aml_crypto.h>
 #include <crypto_internal.h>
 #include <cpu_func.h>
+#include <asm/cache.h>
 
 //#define CRYPTO_DEBUG
 
@@ -237,7 +238,7 @@ int32_t sha2_update_internal(sha2_ctx *ctx, const uint8_t *input,
 	struct dma_dsc dsc[2] = {0};
 	uint32_t blocks = ilen / DMA_BLOCK_SIZE;
 	uint32_t residues = ilen & (DMA_BLOCK_SIZE - 1);
-	uint8_t hash_tmp[SHA256_BLOCK_SIZE * 2] = {0};
+	uint8_t hash_tmp[SHA256_BLOCK_SIZE * 2] __aligned(ARCH_DMA_MINALIGN) = {0};
 	int32_t ret = 0;
 #ifdef CRYPTO_DEBUG
 	uint32_t i = 0;
@@ -387,7 +388,7 @@ int32_t sha3_update_internal(sha3_ctx *ctx, const uint8_t *input,
 	struct dma_dsc dsc[2] = {0};
 	uint32_t blocks = ilen / DMA_BLOCK_SIZE;
 	uint32_t residues = ilen & (DMA_BLOCK_SIZE - 1);
-	uint8_t hash_tmp[SHA3_TMP_SIZE] = {0};
+	uint8_t hash_tmp[SHA3_TMP_SIZE] __aligned(ARCH_DMA_MINALIGN) = {0};
 	int32_t ret = 0;
 #ifdef CRYPTO_DEBUG
 	uint32_t i = 0;
@@ -541,7 +542,7 @@ int32_t sha3_shake_squeeze_internal(sha3_ctx *ctx, uint8_t *digest, uint32_t has
 	struct dma_dsc dsc[3] = {0};
 	uint32_t blocks = hash_len / DMA_BLOCK_SIZE;
 	uint32_t residues = hash_len & (DMA_BLOCK_SIZE - 1);
-	uint8_t hash_tmp[SHA3_TMP_SIZE] = {0};
+	uint8_t hash_tmp[SHA3_TMP_SIZE] __aligned(ARCH_DMA_MINALIGN) = {0};
 	int32_t ret = 0;
 #ifdef CRYPTO_DEBUG
 	uint32_t i = 0;
