@@ -115,6 +115,8 @@ then
     fi
 	if [[ $cfg =~ ^c4_ ]]; then
 		export CONFIG_AML_AARCH32=1
+	else
+		export CONFIG_AML_AARCH32=0
 	fi
 	LOOP_NUM=$LOOP_NUM+1
     RESULT=$RESULT' '
