@@ -593,6 +593,7 @@ static struct aml_lcd_drv_s *lcd_driver_add(int index)
 	pdrv->config.pinmux_set[0][1] = 0x0;
 	pdrv->config.pinmux_clr[0][0] = LCD_PINMUX_END;
 	pdrv->config.pinmux_clr[0][1] = 0x0;
+	strlcpy(pdrv->config.cus_pinmux_name, "null", CUS_PINMUX_NAME_MAX);
 	pdrv->config.backlight_index = 0xff;
 
 	/* default setting */
@@ -648,13 +649,11 @@ void lcd_update_ctrl_bootargs(struct aml_lcd_drv_s *pdrv)
 	}
 	switch (pdrv->config.basic.lcd_type) {
 	case LCD_P2P:
-		pdrv->boot_ctrl.advanced_flag =
-			pdrv->config.control.p2p_cfg.p2p_type;
+		pdrv->boot_ctrl.advanced_flag = pdrv->config.control.p2p_cfg.p2p_type;
 		break;
 	default:
 		break;
 	}
-	pdrv->boot_ctrl.custom_pinmux = pdrv->config.custom_pinmux ? 1 : 0;
 	if (env_get("lcd_debug_init"))
 		pdrv->boot_ctrl.init_level = env_get_ulong("lcd_debug_init", 10, 0);
 	else
@@ -662,12 +661,12 @@ void lcd_update_ctrl_bootargs(struct aml_lcd_drv_s *pdrv)
 	pdrv->boot_ctrl.dccd_flag = is_dccd_flow(pdrv);
 
 	/*
-	 *bit[31:23]: base frame rate
+	 *bit[31:23]: frame rate bit[7:0]
 	 *bit[23:22]: clk_mode
 	 *bit[21:20]: ppc
 	 *bit[19:18]: lcd_init_level
 	 *bit[17]: dccd flag
-	 *bit[16]: custom pinmux flag
+	 *bit[16]: frame_rate bit[8]
 	 *bit[15:8]: advanced flag(p2p_type when lcd_type=p2p)
 	 *bit[7:4]: lcd bits
 	 *bit[3:0]: lcd_type
@@ -675,12 +674,12 @@ void lcd_update_ctrl_bootargs(struct aml_lcd_drv_s *pdrv)
 	val |= (pdrv->boot_ctrl.lcd_type & 0xf);
 	val |= (pdrv->boot_ctrl.lcd_bits & 0xf) << 4;
 	val |= (pdrv->boot_ctrl.advanced_flag & 0xff) << 8;
-	val |= (pdrv->boot_ctrl.custom_pinmux & 0x1) << 16;
 	val |= (pdrv->boot_ctrl.dccd_flag & 0x1) << 17;
 	val |= (pdrv->boot_ctrl.init_level & 0x3) << 18;
 	val |= (pdrv->boot_ctrl.ppc & 0x3) << 20;
 	val |= (pdrv->boot_ctrl.clk_mode & 0x3) << 22;
 	val |= (pdrv->boot_ctrl.frame_rate & 0xff) << 24;
+	val |= ((pdrv->boot_ctrl.frame_rate >> 8) & 0x1) << 16;
 	lcd_venc_save_bootctrl_to_regs(pdrv);
 
 	if (pdrv->index == 0)
@@ -691,7 +690,7 @@ void lcd_update_ctrl_bootargs(struct aml_lcd_drv_s *pdrv)
 
 	sprintf(env_str, "lcd%d_attr", pdrv->index);
 	sprintf(ctrl_str, "0x%08x,%s,%s", val,
-		pdrv->boot_ctrl.custom_pinmux ? pdrv->config.basic.model_name : "",
+		strcmp(pdrv->config.cus_pinmux_name, "null") ? pdrv->config.cus_pinmux_name : "",
 		type_str ? type_str : "");
 	env_set(env_str, ctrl_str);
 
@@ -723,10 +722,10 @@ static void lcd_init_ctrl_bootargs(struct aml_lcd_drv_s *pdrv)
 		return;
 
 	//for lcd reserved memory transmit parameters
-	if (pdrv->config.custom_pinmux) {
-		size = strlen(pdrv->config.basic.model_name) + 1; //include '\0' for string
+	if (strcmp(pdrv->config.cus_pinmux_name, "null")) {
 		sprintf(arg_name, "panel%d_name", pdrv->index);
-		lrm_bootargs_put_data((unsigned char *)pdrv->config.basic.model_name,
+		size = strlen(pdrv->config.cus_pinmux_name) + 1; //include '\0' for string
+		lrm_bootargs_put_data((unsigned char *)pdrv->config.cus_pinmux_name,
 				       arg_name, size);
 	}
 

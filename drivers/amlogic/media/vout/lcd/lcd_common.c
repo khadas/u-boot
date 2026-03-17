@@ -1109,53 +1109,6 @@ int lcd_frame_rate_change(struct aml_lcd_drv_s *pdrv)
 	return 0;
 }
 
-void lcd_pinmux_set(struct aml_lcd_drv_s *pdrv, int status)
-{
-	struct lcd_config_s *pconf;
-	int i;
-
-	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-		LCDPR("[%d]: %s: %d\n", pdrv->index, __func__, status);
-
-	pconf = &pdrv->config;
-	if (status) {
-		i = 0;
-		while (i < LCD_PINMUX_NUM) {
-			if (pconf->pinmux_clr[i][0] == LCD_PINMUX_END)
-				break;
-			if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-				LCDPR("pinmux_clr: 0x%x, 0x%08x\n",
-				      pconf->pinmux_clr[i][0], pconf->pinmux_clr[i][1]);
-			}
-			lcd_pinmux_clr_mask(pconf->pinmux_clr[i][0], pconf->pinmux_clr[i][1]);
-			i++;
-		}
-		i = 0;
-		while (i < LCD_PINMUX_NUM) {
-			if (pconf->pinmux_set[i][0] == LCD_PINMUX_END)
-				break;
-			if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-				LCDPR("pinmux_set: 0x%x, 0x%08x\n",
-				      pconf->pinmux_set[i][0], pconf->pinmux_set[i][1]);
-			}
-			lcd_pinmux_set_mask(pconf->pinmux_set[i][0], pconf->pinmux_set[i][1]);
-			i++;
-		}
-	} else {
-		i = 0;
-		while (i < LCD_PINMUX_NUM) {
-			if (pconf->pinmux_clr[i][0] == LCD_PINMUX_END)
-				break;
-			if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-				LCDPR("pinmux_clr: 0x%x, 0x%08x\n",
-				      pconf->pinmux_clr[i][0], pconf->pinmux_clr[i][1]);
-			}
-			lcd_pinmux_clr_mask(pconf->pinmux_clr[i][0], pconf->pinmux_clr[i][1]);
-			i++;
-		}
-	}
-}
-
 unsigned int str_add_vmode(char *buf, struct lcd_vmode_info_s *vm_info, unsigned short framerate)
 {
 	unsigned char i, use_short = 0;

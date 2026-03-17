@@ -77,3 +77,52 @@ unsigned int lcd_gpio_input_get(int gpio)
 	return value;
 }
 
+void lcd_pinmux_set(struct aml_lcd_drv_s *pdrv, int status)
+{
+	struct lcd_config_s *pconf;
+	int i, index = 0;
+
+	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
+		LCDPR("[%d]: pinmux_set: %d\n", pdrv->index, status);
+
+	pconf = &pdrv->config;
+	if (status) {
+		i = 0;
+		while (i < LCD_PINMUX_NUM) {
+			if (pconf->pinmux_clr[i][0] == LCD_PINMUX_END)
+				break;
+			if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
+				LCDPR("pinmux_clr: 0x%x, 0x%08x\n",
+				      pconf->pinmux_clr[i][0], pconf->pinmux_clr[i][1]);
+			}
+			lcd_pinmux_clr_mask(pconf->pinmux_clr[i][0], pconf->pinmux_clr[i][1]);
+			i++;
+		}
+		i = 0;
+		while (i < LCD_PINMUX_NUM) {
+			if (pconf->pinmux_set[i][0] == LCD_PINMUX_END)
+				break;
+			if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
+				LCDPR("pinmux_set: 0x%x, 0x%08x\n",
+				      pconf->pinmux_set[i][0], pconf->pinmux_set[i][1]);
+			}
+			lcd_pinmux_set_mask(pconf->pinmux_set[i][0], pconf->pinmux_set[i][1]);
+			i++;
+		}
+		index = 1;
+	} else {
+		i = 0;
+		while (i < LCD_PINMUX_NUM) {
+			if (pconf->pinmux_clr[i][0] == LCD_PINMUX_END)
+				break;
+			if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
+				LCDPR("pinmux_clr: 0x%x, 0x%08x\n",
+				      pconf->pinmux_clr[i][0], pconf->pinmux_clr[i][1]);
+			}
+			lcd_pinmux_clr_mask(pconf->pinmux_clr[i][0], pconf->pinmux_clr[i][1]);
+			i++;
+		}
+		index = 2;
+	}
+	pconf->pinmux_flag = index;
+}

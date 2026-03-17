@@ -142,8 +142,8 @@ static void lcd_config_load_print(struct aml_lcd_drv_s *pdrv)
 			i += snprintf(pr_buf + i, 128 - i, "pre_de:%d,%d, ",
 					pconf->timing.pre_de_h, pconf->timing.pre_de_v);
 		}
-		snprintf(pr_buf + i, 128 - i, "cfg_chk:0x%x, cus_pinmux:%d",
-			pconf->basic.config_check, pconf->custom_pinmux);
+		snprintf(pr_buf + i, 128 - i, "cfg_chk:0x%x, cus_pinmux:%s",
+			 pconf->basic.config_check, pconf->cus_pinmux_name);
 
 		LCDPR("[%d]: load %s config: %s, %s, %dbit, %dx%d, %s\n",
 			pdrv->index, get_lcd_config_load(pdrv->config_load),
@@ -169,7 +169,7 @@ static void lcd_config_load_print(struct aml_lcd_drv_s *pdrv)
 	LCDPR("asf_mode = %d\n", ptiming->asf_mode);
 	LCDPR("ufr_mode = %d\n", ptiming->ufr_mode);
 	LCDPR("pixel_clk = %d\n", ptiming->pixel_clk);
-	LCDPR("custom_pinmux = %d\n", pconf->custom_pinmux);
+	LCDPR("custom_pinmux = %s\n", pconf->cus_pinmux_name);
 
 	printf("\nphy_config:\n");
 	lcd_phy_cfg_print(phy_cfg);
@@ -525,11 +525,11 @@ static int lcd_pinmux_load_rgb(struct lcd_pinmux_ctrl_s *pinmux, struct lcd_conf
 static int lcd_custom_pinmux_load_config(struct lcd_pinmux_ctrl_s *pinmux,
 					 struct lcd_config_s *pconf)
 {
-	char propname[35];
+	char *propname;
 	int set_cnt = 0, clr_cnt = 0;
 	int i, j;
 
-	sprintf(propname, "%s", pconf->basic.model_name);
+	propname = pconf->cus_pinmux_name;
 	for (i = 0; i < LCD_PINMX_MAX; i++) {
 		if (!pinmux)
 			break;
@@ -597,7 +597,7 @@ static int lcd_pinmux_load_config(struct aml_lcd_drv_s *pdrv)
 		goto lcd_pinmux_load_config_next;
 	}
 
-	if (pconf->custom_pinmux) {
+	if (strcmp(pconf->cus_pinmux_name, "null")) {
 		ret = lcd_custom_pinmux_load_config(pinmux, pconf);
 		if (ret)
 			return -1;
@@ -1791,6 +1791,7 @@ static int lcd_panel_parse_basic(struct json_parse_s *jsp, struct aml_lcd_drv_s 
 	struct json_s *json, *child;
 	const char *str = NULL;
 	struct lcd_basic_s *cfg = &pdrv->config.basic;
+	unsigned char custom_pinmux;
 
 	json = json_path_to_node(jsp, jsp->root, "/basic");
 	if (!json) {
@@ -1806,7 +1807,16 @@ static int lcd_panel_parse_basic(struct json_parse_s *jsp, struct aml_lcd_drv_s 
 
 	cfg->config_check = json_get_obj_u32(jsp, json, "config_check", 0xff);
 	cfg->config_check = cfg->config_check == 0xff ? 0x0 : cfg->config_check ? 0x3 : 0x2;
-	pdrv->config.custom_pinmux = json_get_obj_u32(jsp, json, "custom_pinmux", 0);
+	custom_pinmux = json_get_obj_u32(jsp, json, "custom_pinmux", 0);
+	if (custom_pinmux) {
+		if (custom_pinmux == CUS_PINMUX_MODE_MODEL_NAME) {
+			strlcpy(pdrv->config.cus_pinmux_name, cfg->model_name, CUS_PINMUX_NAME_MAX);
+		} else {
+			str = json_get_obj_str(jsp, json, "custom_pinmux_name", NULL);
+			if (str)
+				strlcpy(pdrv->config.cus_pinmux_name, str, CUS_PINMUX_NAME_MAX);
+		}
+	}
 
 	child = json_get_object_child(jsp, json, "screen_size");
 	cfg->screen_width = json_get_arr_u32(jsp, child, 0, 16);
@@ -2696,7 +2706,7 @@ static int lcd_config_load_from_ini(struct aml_lcd_drv_s *pdrv)
 	struct phy_config_s *phy_cfg = &pdrv->config.phy_cfg;
 	struct phy_attr_s *phy = NULL;
 	void *inip, *psec;
-	unsigned char version;
+	unsigned char version, custom_pinmux;
 	const char *str;
 	unsigned int lcd_bits, temp;
 	int ret;
@@ -2768,7 +2778,17 @@ static int lcd_config_load_from_ini(struct aml_lcd_drv_s *pdrv)
 	ptiming->frame_rate_max = lcd_ini_get_val(inip, psec, "frame_rate_max", 0);
 
 	pconf->timing.ppc = lcd_ini_get_val(inip, psec, "ppc_mode", 1);
-	pconf->custom_pinmux = lcd_ini_get_val(inip, psec, "custom_pinmux", 0);
+	custom_pinmux = lcd_ini_get_val(inip, psec, "custom_pinmux", 0);
+	if (custom_pinmux) {
+		if (custom_pinmux == CUS_PINMUX_MODE_MODEL_NAME) {
+			strlcpy(pconf->cus_pinmux_name, pconf->basic.model_name,
+				CUS_PINMUX_NAME_MAX);
+		} else {
+			str = lcd_ini_get_str(inip, psec, "custom_pinmux_name", NULL);
+			if (str)
+				strlcpy(pconf->cus_pinmux_name, str, CUS_PINMUX_NAME_MAX);
+		}
+	}
 
 	pconf->fr_auto_cus = lcd_ini_get_val(inip, psec, "fr_auto_custom", 0);
 	ptiming->switch_type = LCD_VMODE_SWITCH_NONE;
