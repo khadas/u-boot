@@ -200,7 +200,7 @@ partition_info_t __partition_info_t[MAX_PART_COUNT]
 __attribute__ ((section(".store_partition"))) = {
 	/* partname & partsize unit 4kB */
 	{"env", 2},
-	{"vendor", 1280},
+	{"vendor", 896},
 	{"data", 156},
 };
 
