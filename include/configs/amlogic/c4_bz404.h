@@ -69,7 +69,7 @@
 	"reset_high_addr=0x03000000\0"\
 	"hdmichecksum=0x00000000\0"\
 	"fb_addr=0x00300000\0"\
-	"boot_part=boot\0"\
+	"boot_part=kernel\0"\
 	"recovery_part=recovery\0"\
 	"Irq_check_en=0\0"\
 	"upgrade_key="\
@@ -194,7 +194,11 @@
 
 #define BOOTLOADER_MODE_NAND			ADVANCE_BOOTLOADER
 #define BOOTLOADER_MODE_SNAND			ADVANCE_BOOTLOADER
+#if defined(CONFIG_BOOT_FASTBOOT)
 #define BOOTLOADER_MODE_SNOR			ADVANCE_BOOTLOADER
+#else
+#define BOOTLOADER_MODE_SNOR			COMPACT_BOOTLOADER
+#endif
 #define BOOTLOADER_MODE_ADVANCE_INIT		1
 #define BOOTLOADER_DDR_FIP_SIZE				0x40000
 

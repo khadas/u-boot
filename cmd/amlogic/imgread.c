@@ -99,7 +99,7 @@ typedef struct{
 COMPILE_TYPE_ASSERT(2048 >= sizeof(AmlSecureBootImgHeader), _cc);
 
 static const char * const white_list_boot_part[] = {
-	"boot", "boot_a", "boot_b", "recovery", "recovery_a", "recovery_b"
+	"kernel","boot", "boot_a", "boot_b", "recovery", "recovery_a", "recovery_b"
 };
 
 static int is_andr_9_image(void* pBuffer)
