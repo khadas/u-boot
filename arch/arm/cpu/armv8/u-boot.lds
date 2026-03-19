@@ -157,7 +157,7 @@ SECTIONS
 		__rel_dyn_end = .;
 	}
 
-#ifdef CONFIG_FULL_RAMDUMP
+#if CONFIG_IS_ENABLED(AMLOGIC_RAMDUMP)
 	. = ALIGN(4096);
 #endif
 	_end = .;

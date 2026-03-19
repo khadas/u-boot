@@ -111,7 +111,6 @@ struct ram_compress_full ram_compress_data = {
 	},
 };
 
-unsigned char debug_enable = 1;
 /*******************************************************************************
  * The only thing to do in BL33Z is to load ramdump images and pass control to
  * BL33. The memory occupied by BL33Z will be reclaimed by BL33 stages. BL33Z runs

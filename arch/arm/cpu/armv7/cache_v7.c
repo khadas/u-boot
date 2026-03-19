@@ -7,6 +7,9 @@
 #include <cpu_func.h>
 #include <asm/cache.h>
 #include <linux/types.h>
+#if CONFIG_IS_ENABLED(AMLOGIC_RAMDUMP)
+#include <asm/sections.h>
+#endif
 #include <asm/armv7.h>
 #include <asm/utils.h>
 
@@ -216,6 +219,16 @@ void __weak enable_caches(void)
 {
 	icache_enable();
 	dcache_enable();
+}
+#endif
+
+#if CONFIG_IS_ENABLED(AMLOGIC_RAMDUMP)
+void load_bl33z(void)
+{
+	uintptr_t bl33z_entry = (uintptr_t)_end;
+	void (*func_tpl)(void) = (void (*)(void))bl33z_entry;
+
+	func_tpl();
 }
 #endif
 

@@ -15,26 +15,22 @@
 #include <string.h>
 #include <io.h>
 #include <cache_v8.h>
+#include <md5.h>
 
 /* a must be order of 2 */
 #define __ALIGN(x, mask)		(((x) + (mask)) & ~(mask))
 #define ALIGN(x, a)			__ALIGN(x, a - 1)
 typedef void (*cb)(unsigned long processed, unsigned long total);
 
-extern unsigned char debug_enable;
+#define MD5_DIGEST_LENGTH 16
+static unsigned char md5_hex[MD5_DIGEST_LENGTH + 1] = {0};
+static char md5_str[MD5_DIGEST_LENGTH * 2 + 1] = {0};
+
+unsigned int bl3x_secure_start;
+unsigned int bl3x_secure_end;
+unsigned char debug_enable = 1;
 typedef unsigned int  u32;
 typedef unsigned long u64;
-u64 bl2e_ttbr = 0, bl2e_tcr = 0, bl2e_mair = 0;
-static inline u64 readq(void *reg)
-{
-	return ((u64)readl((u64)reg + 0x4UL) << 32) | (u64)readl((u64)reg);
-}
-
-static inline void writeq(u64 val, void *reg)
-{
-	writel(val & 0xffffffff, (u64)reg);
-	writel(val >> 32, (u64)reg + 0x4UL);
-}
 
 static void run_callback(cb cbf, unsigned long processed, unsigned long total)
 {
@@ -74,7 +70,7 @@ static int check_over_flow(struct ram_compress_info    *rci,
 	return 0;
 }
 
-static unsigned char *get_stride(unsigned long *stride,
+static unsigned char *get_stride(size_t  *stride,
 				 struct ram_compress_info *rci,
 				 struct ram_compress_section *rcs,
 				 unsigned int *avail)
@@ -151,11 +147,11 @@ static int zip_one_section(struct ram_compress_info *rci,
 
 		if (debug_enable) {
 			serial_puts("compressing address:0x");
-			serial_put_hex((unsigned long)srcaddr, 64);
+			serial_put_hex((unsigned long)srcaddr, 48);
 			serial_puts(", free space:0x");
 			serial_put_hex(mem_avail, 32);
 			serial_puts(", out_buf:0x");
-			serial_put_hex((unsigned long)out_buf, 64);
+			//serial_put_hex((unsigned long)out_buf, 48);
 			serial_puts(" ,stride:0x");
 			serial_put_hex(stride, 32);
 		}
@@ -374,6 +370,18 @@ unsigned long ram_compress_all(struct ram_compress_full *rcf,
 			serial_puts(" done!\n");
 		}
 
+		/* fix up DMA-copy on panic */
+		if (i == 1 && rcs->phy_addr != 0x0 &&
+			rcs->compress_type == RAM_COMPRESS_NORMAL &&
+			rcs->phy_addr < rcf->store_phy_addr) {
+			memset(rcs->phy_addr, 0, rcs->section_size);
+			serial_puts("memset Panic-DMA-copy area, addr=0x");
+			serial_put_hex((unsigned long)rcs->phy_addr, 32);
+			serial_puts(", size=0x");
+			serial_put_hex(rcs->section_size, 32);
+			serial_puts("\n");
+		}
+
 		/* update progress bar */
 		run_callback(rci.rcwi->progress_update,
 			     rci.total_processed,
@@ -471,9 +479,11 @@ int check_reboot_reason(unsigned long *mem_size)
 	if (!(cfg & AMLOGIC_KERNEL_BOOTED))
 		return 0;
 
-	unsigned long nTotal = cfg & AMLOGIC_USERAM_MASK;
+	unsigned long nTotal = cfg & (AMLOGIC_USERAM_MASK & ~RAMDUMP_STICKY_DMA_MASK);
 	*mem_size = (((nTotal - 1) / 64 + 1) * 64) << 20;
-	serial_puts("mem size:0x");
+	serial_puts("nTotal:0x");
+	serial_put_hex(nTotal, 16);
+	serial_puts(", mem size:0x");
 	serial_put_hex(*mem_size, 64);
 	serial_puts("\n");
 
@@ -488,21 +498,49 @@ int check_reboot_reason(unsigned long *mem_size)
 	return reboot_reason;
 }
 
-void save_ramp_dump(unsigned long addr, long size)
+void calculate_ramdump_md5(u64 ramdump_base, u64 ramdump_size)
+{
+	static const char hex_table[] = "0123456789abcdef";
+	int i;
+
+	serial_puts("\n[debug] get RAMDUMP md5sum: ");
+
+	/* calculate raw md5 */
+	md5((unsigned char *)ramdump_base, ramdump_size, md5_hex);
+
+	/* convert md5 to hex string (no sprintf) */
+	for (i = 0; i < MD5_DIGEST_LENGTH; i++) {
+		md5_str[i * 2]     = hex_table[(md5_hex[i] >> 4) & 0xF];
+		md5_str[i * 2 + 1] = hex_table[md5_hex[i] & 0xF];
+	}
+	md5_str[MD5_DIGEST_LENGTH * 2] = '\0';
+
+	serial_puts(md5_str);
+	serial_puts("\n");
+
+	/* save to BL33Z area */
+	memcpy((void *)MD5_BL33Z_RAMDUMP_STR,
+	       md5_str,
+	       MD5_DIGEST_LENGTH * 2 + 1);
+}
+
+void fix_up_big_store_addr(unsigned long addr, unsigned long size)
 {
 	unsigned long addr_tmp, size_tmp;
 
+	serial_puts("compress size:0x");
+	serial_put_hex(size, 32);
+	serial_puts("\n");
 	if (size > 0) {
-		if (addr >= REG_SPACE_END_ADDR) {
-			/* real size = size[31:0] + addr[6:0]<<32, size should be less than 128G. */
-			size_tmp = size & 0xffffffff;
-			/* real addr = addr[31:8]<<8, addr should be aligned with 256B at least. */
-			addr_tmp = ((addr >> 8) & 0xffffff00) | REG_BIG_ADDR_FLAG | (size >> 32);
-		} else {
-			/* if addr < 4G, then size < 4G */
-			addr_tmp = addr;
-			size_tmp = size;
-		}
+		/* Calculate md5sum of crash file before updating ramdump_base register */
+		calculate_ramdump_md5(addr, size);
+		/*
+		 * ramdump_base(store_addr) register can only hold a 32-bit value.
+		 * Update the handling to support physical addresses above 4GB.
+		 */
+		addr_tmp = addr;
+		size_tmp = size;
+
 		serial_puts("\n==> RAM COMPRESS OK, ADDR:0x");
 		serial_put_hex(addr, 64);
 		serial_puts(", SIZE:0x");
@@ -511,7 +549,7 @@ void save_ramp_dump(unsigned long addr, long size)
 	} else {
 		addr_tmp = 0;
 		size_tmp = 0;
-		serial_puts("\n==> RAM COMPRESS Failed, set 0.");
+		serial_puts("\n==> RAM COMPRESS Failed, set 0.\n");
 	}
 
 	writel(addr_tmp, REG_MDUMP_COMPRESS_BASE);
@@ -534,6 +572,8 @@ static struct ram_compress_work_info rcwi = {
 static void fix_up_ddr_size(struct ram_compress_full *rcf,
 			    unsigned long size)
 {
+	unsigned int ddr_hole_count = 1;
+
 	if (size <= CONFIG_DDR_SIZE_128MB) {
 		/* 0 ~ 128MB, use 5 sections */
 		serial_puts("ddr size range 0: 0 ~ 128MB\n");
@@ -541,7 +581,10 @@ static void fix_up_ddr_size(struct ram_compress_full *rcf,
 		rcf->full_memsize   = size;
 		rcf->sections[0].phy_addr = (void *)CONFIG_128MB_COMPRESS_ADDR;
 		rcf->sections[0].section_size = size - CONFIG_128MB_COMPRESS_ADDR;
+		rcf->sections[3].phy_addr = (void *)0x2000000;
 		rcf->sections[3].section_size = 0x200000;
+		rcf->sections[2].section_size = (unsigned long)rcf->sections[3].phy_addr -
+						(unsigned long)rcf->sections[2].phy_addr;
 		rcf->sections[4].phy_addr = (void *)((unsigned long)rcf->sections[3].phy_addr + 0x200000);
 		rcf->sections[4].section_size = CONFIG_128MB_COMPRESS_ADDR - (unsigned long)rcf->sections[4].phy_addr;
 		rcf->sections[5].section_size = 0;
@@ -561,9 +604,18 @@ static void fix_up_ddr_size(struct ram_compress_full *rcf,
 	} else if (size < CONFIG_DDR_SIZE_RANGE1) {
 		/* 0 ~ 3.5G, use 5 sections */
 		serial_puts("ddr size range 1: 0 ~ 3.5G\n");
+#if defined(SOC_C4) || defined(SOC_C5)
+		/*
+		 * On C4/C5, BL32 reserved memory is located below 256MB.
+		 * Set compression physical address beyond the 256MB boundary.
+		 */
+		rcf->store_phy_addr = (void *)CONFIG_COMPRESS_AFTER_256MB;
+#else
 		rcf->store_phy_addr = (void *)CONFIG_SMALL_COMPRESS_ADDR;
+#endif
 		rcf->full_memsize   = size;
-		rcf->sections[0].section_size = size - CONFIG_SMALL_COMPRESS_ADDR;
+		rcf->sections[0].phy_addr = rcf->store_phy_addr;
+		rcf->sections[0].section_size = size - (unsigned long)rcf->sections[0].phy_addr;
 		rcf->sections[5].section_size = 0;
 		rcf->sections[6].section_size = 0;
 	} else if (size < CONFIG_DDR_SIZE_RANGE3) {
@@ -571,17 +623,37 @@ static void fix_up_ddr_size(struct ram_compress_full *rcf,
 		serial_puts("ddr size range 2: 3.5 ~ 7.0G\n");
 		rcf->store_phy_addr = (void *)CONFIG_SMALL_COMPRESS_ADDR;
 		rcf->full_memsize   = size + REG_SPACE_RANGE_SIZE;
+		rcf->store_phy_addr = rcf->store_phy_addr;
 		rcf->sections[0].section_size = REG_SPACE_START_ADDR - CONFIG_SMALL_COMPRESS_ADDR;
 		rcf->sections[5].section_size = REG_SPACE_RANGE_SIZE;
-		rcf->sections[6].section_size = size - CONFIG_BIG_COMPRESS_ADDR;
+		rcf->sections[6].section_size = rcf->full_memsize - CONFIG_BIG_COMPRESS_ADDR;
 	} else {
 		/* > 7.0G ~, use 7 sections */
-		serial_puts("ddr size range 3: 7.0G ~\n");
+		serial_puts("ddr size range 3: > 7.0G\n");
+#ifdef SYSCTRL_CHIP_ID
+		if ((readl((void __iomem *)SYSCTRL_CHIP_ID) & 0xFF) == 0x36) {
+			ddr_hole_count = 2;
+			serial_puts("Info: T7c have 2 ddr holes.\n");
+		}
+#endif
+		/* 8GB DDR layout:
+		 * 1 holes: 3.5G + 0.5G + 4.5G = 8.5GB
+		 * 2 holes: 3.5G + 0.5G + 3.5G + 0.5G + 1G = 9GB (only for T7C)
+		 */
+		rcf->full_memsize   = size + REG_SPACE_RANGE_SIZE * ddr_hole_count;
 		rcf->store_phy_addr = (void *)CONFIG_BIG_COMPRESS_ADDR;
-		rcf->full_memsize   = size + REG_SPACE_RANGE_SIZE;
-		rcf->sections[0].section_size = REG_SPACE_START_ADDR - CONFIG_SMALL_COMPRESS_ADDR;
-		rcf->sections[5].section_size = REG_SPACE_RANGE_SIZE;
-		rcf->sections[6].section_size = size - CONFIG_BIG_COMPRESS_ADDR;
+		// overwrite rcf->sections[0] to index 7
+		rcf->sections[0].phy_addr       = (void *)CONFIG_SECTION7_ADDR;
+		rcf->sections[0].section_size   = rcf->full_memsize - CONFIG_BIG_COMPRESS_ADDR;
+		rcf->sections[0].section_index  = 7;
+		rcf->sections[0].compress_type  = RAM_COMPRESS_NORMAL;
+		rcf->sections[0].copy_dest_addr = (void *)0;
+		// overwrite rcf->sections[6] to index 5
+		rcf->sections[6].phy_addr       = (void *)CONFIG_SECTION5_ADDR;
+		rcf->sections[6].section_size   = CONFIG_SECTION5_SIZE;
+		rcf->sections[6].section_index  = 5;
+		rcf->sections[6].compress_type  = RAM_COMPRESS_NORMAL;
+		rcf->sections[6].copy_dest_addr = (void *)0;
 	}
 
 	if (debug_enable) {
@@ -593,7 +665,7 @@ static void fix_up_ddr_size(struct ram_compress_full *rcf,
 	}
 }
 
-static int fix_up_bl32_size(struct ram_compress_full *rcf)
+static void get_bl3x_secure_meminfo(void)
 {
 #ifdef REG_MDUMP_RSVMEM_SIZE
 	unsigned int data = 0;
@@ -623,27 +695,78 @@ static int fix_up_bl32_size(struct ram_compress_full *rcf)
 	serial_puts(", size:0x");
 	serial_put_hex(bl32_rsvmem_size, 32);
 	serial_puts("+1MB\n");
+	bl3x_secure_start = bl31_rsvmem_start;
+	if (bl32_rsvmem_start) {
+		bl3x_secure_end = bl32_rsvmem_start + bl32_rsvmem_size + 0x100000;
+	} else {
+		bl3x_secure_end = bl31_rsvmem_start
+				+ bl31_rsvmem_size + bl32_rsvmem_size + 0x100000;
+	}
+#else
+	bl3x_secure_start = 0;
+	bl3x_secure_end = 0;
+#endif
+}
 
-	rcf->sections[3].phy_addr = (void *)(unsigned long)bl31_rsvmem_start;
-	rcf->sections[4].phy_addr = (void *)(unsigned long)(bl32_rsvmem_start
-				+ bl32_rsvmem_size + 0x100000);
+static int fix_up_bl32_size(struct ram_compress_full *rcf)
+{
+#ifdef REG_MDUMP_RSVMEM_SIZE
+	if (bl3x_secure_end > (unsigned long)rcf->store_phy_addr) {
+		serial_puts("Err: bl3x secure region conflicts with ramdump. exit.\n");
+		return -1;
+	}
+	rcf->sections[3].phy_addr = (void *)(unsigned long)bl3x_secure_start;
+	rcf->sections[2].section_size =
+				(unsigned long)(rcf->sections[3].phy_addr) -
+				(unsigned long)(rcf->sections[2].phy_addr);
+	rcf->sections[4].phy_addr = (void *)(unsigned long)bl3x_secure_end;
 	rcf->sections[3].section_size = (unsigned long)(rcf->sections[4].phy_addr)
 				- (unsigned long)(rcf->sections[3].phy_addr);
-	rcf->sections[4].section_size = (unsigned long)(rcf->sections[0].phy_addr)
-				- (unsigned long)(rcf->sections[4].phy_addr);
+#else
+	serial_puts("REG_RSVMEM_SIZE is not defined. set bl31 bl32 size = 0.\n");
+	rcf->sections[3].section_size = 0;
+	rcf->sections[4].phy_addr = rcf->sections[3].phy_addr;
+#endif
+	if ((unsigned long)rcf->store_phy_addr < CONFIG_BIG_COMPRESS_ADDR) {
+		rcf->sections[4].section_size =
+				(unsigned long)(rcf->sections[0].phy_addr) -
+				(unsigned long)(rcf->sections[4].phy_addr);
+	} else {
+		serial_puts("Big DDR: section[0] moved to section[6]\n");
+		rcf->sections[4].section_size =
+				(unsigned long)(rcf->sections[6].phy_addr) -
+				(unsigned long)(rcf->sections[4].phy_addr);
+	}
 
 	if (debug_enable) {
 		serial_puts("Fix up sections[3].phy_addr:0x");
-		serial_put_hex(bl31_rsvmem_start, 32);
-		serial_puts(", sections[4].phy_addr:0x:");
-		serial_put_hex(bl32_rsvmem_start + bl32_rsvmem_size + 0x100000, 32);
-		serial_puts(", sections[4].section_size:0x:");
-		serial_put_hex((unsigned int)rcf->sections[4].section_size, 32);
-		serial_puts("\n");
+		serial_put_hex((unsigned long)(rcf->sections[3].phy_addr), 32);
+		serial_puts(", size:0x:");
+		serial_put_hex(rcf->sections[3].section_size, 32);
+		serial_puts("; sections[4].phy_addr:0x:");
+		serial_put_hex((unsigned long)rcf->sections[4].phy_addr, 32);
+		serial_puts(", size:0x:");
+		serial_put_hex(rcf->sections[4].section_size, 32);
+		serial_puts(".\n");
 	}
-#else
-	serial_puts("REG_RSVMEM_SIZE is not defined. skip.\n");
-#endif
+	return 0;
+}
+
+static int fix_up_panic_dma_copy(struct ram_compress_full *rcf)
+{
+	unsigned long cfg;
+
+	cfg = readl(REG_MDUMP_CPUBOOT_STATUS) & RAMDUMP_STICKY_DMA_MASK;
+	if (cfg) {
+		serial_puts("Fix up DMA-copy sections[1].phy_addr: 0x");
+		serial_put_hex(cfg * RAMDUMP_DMA_ALIGNED_4MB, 32);
+		serial_puts(" (0x");
+		serial_put_hex(cfg, 8);
+		serial_puts(")\n");
+		rcf->sections[1].phy_addr = (void *)(cfg * RAMDUMP_DMA_ALIGNED_4MB);
+		rcf->sections[1].compress_type = RAM_COMPRESS_NORMAL;
+	}
+
 	return 0;
 }
 
@@ -726,7 +849,10 @@ unsigned long ramdump_compress_all(struct ram_compress_full *rcf,
 		fix_up_ddr_size(rcf, size);
 	}
 	/* update rcf with rsvmem bl31/bl32 */
-	fix_up_bl32_size(rcf);
+	if (fix_up_bl32_size(rcf) < 0)
+		return -1;
+	/* update rcf 0-24MB area with DMA-copy addr. */
+	fix_up_panic_dma_copy(rcf);
 	/* these parameters are not configured by bl33 */
 	serial_puts("rcf->full_memsize: 0x");
 	serial_put_hex((unsigned long)(rcf->full_memsize), 64);
@@ -760,27 +886,6 @@ unsigned long ramdump_compress_all(struct ram_compress_full *rcf,
 	return ret;
 }
 
-void get_bl2e_ttbr_tcr_mair(void)
-{
-	bl2e_ttbr = __asm_get_ttbr();
-	bl2e_tcr  = __asm_get_tcr();
-	bl2e_mair = __asm_get_mair();
-
-	serial_puts("Get bl2e mmu table. TTBR0_EL2:0x");
-	serial_put_hex(bl2e_ttbr, 32);
-	serial_puts(", TCR_EL2:0x");
-	serial_put_hex(bl2e_tcr, 32);
-	serial_puts(", MAIR_EL2:0x");
-	serial_put_hex(bl2e_mair, 32);
-	serial_puts("\n");
-}
-
-void set_bl2e_ttbr_tcr_mair(void)
-{
-	__asm_set_ttbr_tcr_mair(bl2e_ttbr, bl2e_tcr, bl2e_mair);
-	serial_puts("Overwrite bl2e mmu table for bl33 board_f.");
-}
-
 static int ramdump_save_ddr_md5_info(unsigned long ddr_size,
 						unsigned int block_size,
 						unsigned int *store_addr,
@@ -808,21 +913,8 @@ static int ramdump_save_ddr_md5_info(unsigned long ddr_size,
 #endif
 
 #ifdef REG_MDUMP_RSVMEM_SIZE
-	unsigned int data = 0;
-
-	/* bl31/32 rsvmem start */
-	skip2_start = readl(REG_MDUMP_RSVMEM_BL31_START);
-	skip2_end = readl(REG_MDUMP_RSVMEM_BL32_START);
-
-	/* bl32_start + bl32_rsvmem_size = skip2_end */
-	data = readl(REG_MDUMP_RSVMEM_SIZE);
-	if ((data >> 16) & 0xff)
-		skip2_end +=  (data & 0x0000ffff) << 16;
-	else
-		skip2_end +=  (data & 0x0000ffff) << 10;
-
-	/* + bl32 stack reserved 1MB */
-	skip2_end += (1 << 20);
+	skip2_start	= bl3x_secure_start;
+	skip2_end	= bl3x_secure_end;
 #else
 	serial_puts("ramdump md5 use default bl32 size.\n");
 	skip2_start	= 0x05000000;
@@ -863,7 +955,7 @@ static int ramdump_save_ddr_md5_info(unsigned long ddr_size,
 		store_addr++;
 	}
 
-	serial_puts("ramdump save md5sum in BL33Z ok.");
+	serial_puts("ramdump save md5sum in BL33Z ok.\n");
 
 	return 0;
 }
@@ -885,7 +977,7 @@ void aml_ramdump_compress(struct ram_compress_full *rcf,
 		watchdog_disable();
 		serial_puts("aml log : watch dog is disabled!\n");
 		serial_puts("STACK ADDR:0x");
-		serial_put_hex(PLATFORM_STACK_POSI, 32);
+		serial_put_hex(PLATFORM_STACK_TOP, 32);
 		serial_puts("\n");
 
 		/* show args */
@@ -895,7 +987,7 @@ void aml_ramdump_compress(struct ram_compress_full *rcf,
 			return;
 		}
 
-		get_bl2e_ttbr_tcr_mair();
+		get_bl2e_mmu_state();
 
 		serial_puts("DDR compress in 3 seconds ...\n\n");
 		_udelay(3000000);
@@ -904,6 +996,7 @@ void aml_ramdump_compress(struct ram_compress_full *rcf,
 		timer_start();
 		enable_caches(size);
 
+		get_bl3x_secure_meminfo();
 		ramdump_save_ddr_md5_info(size, MD5_BLOCK_SIZE,
 					(unsigned int *)MD5_BL33Z_1_BASE_ADDR, "BL33Z-1");
 
@@ -914,7 +1007,8 @@ void aml_ramdump_compress(struct ram_compress_full *rcf,
 		}
 
 		ret = ramdump_compress_all(rcf, arg, flag, ctrl, size);
-		save_ramp_dump((unsigned long)rcf->store_phy_addr, ret);
+		if (ret > 0)
+			fix_up_big_store_addr((unsigned long)rcf->store_phy_addr, ret);
 
 		ramdump_save_ddr_md5_info(size, MD5_BLOCK_SIZE,
 					(unsigned int *)MD5_BL33Z_2_BASE_ADDR, "BL33Z-2");
@@ -923,7 +1017,7 @@ void aml_ramdump_compress(struct ram_compress_full *rcf,
 		enable_icache();
 		timer_end("\nMEM DUMP USED");
 
-		set_bl2e_ttbr_tcr_mair();
+		set_bl2e_mmu_state();
 
 		if (0) {
 			serial_puts("\ncompress end, get SCTLR_EL2:0x");

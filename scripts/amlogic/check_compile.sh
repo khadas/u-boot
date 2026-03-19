@@ -202,7 +202,7 @@ then
 fi
 
 # check bl33z for kernel ramdump
-if [ -d "./bl33z" ] && [ $cfg != "c4" ]; then
+if [ -d "./bl33z" ]; then
   cd ./bl33z
   ./check.sh $cfg
   cd -

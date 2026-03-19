@@ -125,9 +125,8 @@ static int aml_misc_confirm_yesno(const int tm/*timeout in ms*/)
 int misc_init_r(void)
 {
 	printf("board common misc_init\n");
-#if defined(CONFIG_MDUMP_COMPRESS) || \
-	((defined CONFIG_SUPPORT_BL33Z) && \
-	(defined CONFIG_FULL_RAMDUMP))
+#if defined(CONFIG_SUPPORT_BL33Z) && \
+	CONFIG_IS_ENABLED(AMLOGIC_RAMDUMP)
 	extern void ramdump_init(void);
 	ramdump_init();
 #endif

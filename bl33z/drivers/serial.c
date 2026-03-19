@@ -183,18 +183,39 @@ void serial_put_hex(unsigned long data, unsigned int bitlen)
 	}
 }
 
+static inline unsigned long div10(unsigned long *n)
+{
+	unsigned long q = 0;
+	unsigned long r = 0;
+	unsigned long v = *n;
+
+	while (v >= 10) {
+		v -= 10;
+		q++;
+	}
+
+	r = v;
+	*n = q;
+
+	return r;
+}
+
 void serial_put_dec(unsigned long data)
 {
+	char buf[32];
 	int i = 0;
-	char buff[32];
 
-	do {
-		buff[i++] = (data % 10) + 0x30;
-		data = data / 10;
-	} while (data && (i < (sizeof(buff) / sizeof(buff[0]))));
+	if (data == 0) {
+		serial_putc('0');
+		return;
+	}
 
-	for (--i; i >= 0; --i)
-		serial_putc(buff[i]);
+	while (data) {
+		buf[i++] = div10(&data) + '0';
+	}
+
+	while (--i >= 0)
+		serial_putc(buf[i]);
 }
 
 void bl2_print(const char *info, unsigned int value, unsigned int is_dec, const char *info2)

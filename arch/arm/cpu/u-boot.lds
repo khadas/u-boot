@@ -166,7 +166,7 @@ SECTIONS
 		__rel_dyn_end = .;
 	}
 
-#ifdef CONFIG_FULL_RAMDUMP
+#if CONFIG_IS_ENABLED(AMLOGIC_RAMDUMP)
 	. = ALIGN(4096);
 #endif
 	_end = .;
@@ -192,6 +192,15 @@ SECTIONS
 		. = ALIGN(4);
 		__bss_end = .;
 	}
+
+#if CONFIG_IS_ENABLED(AMLOGIC_RAMDUMP)
+	.bl33z_stack (NOLOAD) : ALIGN(4096)
+	{
+		__bl33z_stack_base = .;
+		. = . + 0x1000;
+		__bl33z_stack_top = .;
+	}
+#endif
 
 	.dynsym _image_binary_end : { *(.dynsym) }
 	.dynstr : { *(.dynstr*) }

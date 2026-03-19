@@ -26,6 +26,12 @@
 
 #include <dm.h>
 #include <dm/device-internal.h>
+
+#if defined(CONFIG_SUPPORT_BL33Z) && \
+	CONFIG_IS_ENABLED(AMLOGIC_RAMDUMP)
+#include <amlogic/ramdump.h>
+#endif
+
 //DECLARE_GLOBAL_DATA_PTR;
 #ifndef CONFIG_DTB_MEM_ADDR
 #define CONFIG_DTB_MEM_ADDR     0x01000000
@@ -838,6 +844,14 @@ int lcd_probe(struct udevice *dev)
 {
 	int ret = 0;
 	unsigned int index = 0;
+
+#if defined(CONFIG_SUPPORT_BL33Z) && \
+	CONFIG_IS_ENABLED(AMLOGIC_RAMDUMP)
+	if (g_ramdump_skip_osd_lcd) {
+		printf("ramdump: save to data, skip %s.\n", __func__);
+		return 0;
+	}
+#endif
 
 	lcd_debug_print_flag = env_get_ulong("lcd_debug_print", 16, 0);
 	if (lcd_debug_print_flag)

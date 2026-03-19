@@ -25,7 +25,8 @@ static bool _read_in_bootconfig(struct andr_vnd_boot_img_hdr *boot_info, uint32_
 		(((val)  <<  8) & 0x00FF0000) | \
 		(((val)  << 24) & 0xFF000000))
 
-#if (defined CONFIG_SUPPORT_BL33Z) && (defined CONFIG_FULL_RAMDUMP)
+#if defined(CONFIG_SUPPORT_BL33Z) && \
+	CONFIG_IS_ENABLED(AMLOGIC_RAMDUMP)
 #define KNLIMG_DEC_ADDR	0x1A00000
 #else
 #define KNLIMG_DEC_ADDR	0x1800000
@@ -149,7 +150,7 @@ static ulong android_image_get_kernel_addr(const struct andr_boot_img_hdr_v0 *hd
 	}
 
 	pr_info("It is not arm32 legacy_hdr, try using KNLIMG_DEC_ADDR=0x%08x.\n", KNLIMG_DEC_ADDR);
-#if defined(CONFIG_SUPPORT_BL33Z) && defined(CONFIG_FULL_RAMDUMP)
+#if defined(CONFIG_SUPPORT_BL33Z) && CONFIG_IS_ENABLED(AMLOGIC_RAMDUMP)
 	return KNLIMG_DEC_ADDR;
 #endif
 	/*

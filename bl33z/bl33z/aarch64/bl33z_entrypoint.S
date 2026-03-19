@@ -49,7 +49,7 @@ bl33z_entry:
 	 * allow implement other functions if needed.
 	 * ---------------------------------------------
 	 */
-	ldr	x9, =PLATFORM_STACK_POSI
+	ldr	x9, =PLATFORM_STACK_TOP
 	sub	x9, x9, #(14 * 8)
 
 	stp	x19, x20, [x9, #0]
@@ -129,3 +129,33 @@ z_loop1:
 	strb	wzr, [x0], #1
 	b	z_loop1
 z_end:	ret
+
+/* -------------------------------------------------------- */
+/* uart_put for print 'A' (AArch64 version)                 */
+/*     mov w0, #0x41                                        */
+/*     bl uart_put                                          */
+/* -------------------------------------------------------- */
+	.global uart_put
+uart_put:
+	cmp	w0, #0xa
+	b.ne	loop
+loop_r:
+	mov	x16, #0xa00c
+	movk	x16, #0xfe07, lsl #16
+	ldr	w16, [x16]
+	tbnz	w16, #21, loop_r
+
+	mov	x16, #0xa000
+	mov	w17, #0xd
+	movk	x16, #0xfe07, lsl #16
+	str	w17, [x16]
+loop:
+	mov	x16, #0xa00c
+	movk	x16, #0xfe07, lsl #16
+	ldr	w16, [x16]
+	tbnz	w16, #21, loop
+	mov	x16, #0xa000
+	movk	x16, #0xfe07, lsl #16
+	str	w0, [x16]
+
+	ret

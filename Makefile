@@ -1391,7 +1391,7 @@ OBJCOPYFLAGS_u-boot-nodtb.bin := -O binary \
 		$(if $(CONFIG_MPC85XX_HAVE_RESET_VECTOR),$(if $(CONFIG_OF_SEPARATE),-R .bootpg -R .resetvec))
 binary_size_check: u-boot-nodtb.bin FORCE
 	@file_size=$(shell wc -c u-boot-nodtb.bin | awk '{ print $$1 }') ; \
-	if [ "$(CONFIG_FULL_RAMDUMP)" = "y" ]; then \
+	if [ "$(CONFIG_AMLOGIC_RAMDUMP)" = "y" ]; then \
 		file_size=$$(( (file_size + 4095) / 4096 * 4096 )); \
 	fi;\
 	map_size=$(shell cat u-boot.map | \

@@ -19,7 +19,7 @@ uint32_t get_time(void)
 
 void _udelay(unsigned int us)
 {
-#ifndef CONFIG_PXP_EMULATOR
+#ifndef CONFIG_PXP_DDR
 	uint32_t t0 = get_time();
 
 	while (get_time() - t0 <= us)

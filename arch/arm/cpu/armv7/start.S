@@ -38,6 +38,11 @@
 
 reset:
 /* Allow the board to save important registers */
+#if CONFIG_IS_ENABLED(AMLOGIC_RAMDUMP)
+	/* jump to bl33z */
+	ldr sp, =__bl33z_stack_base
+	bl      load_bl33z
+#endif
 	b	save_boot_params
 
 save_boot_params_ret:

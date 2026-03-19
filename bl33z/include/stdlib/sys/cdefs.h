@@ -396,9 +396,9 @@
 	((__size_t)(__uintptr_t)((const volatile void *)&((type *)0)->field))
 #else
 #define __offsetof(type, field)					\
-	(__offsetof__ (reinterpret_cast <__size_t>			\
-	(&reinterpret_cast <const volatile char & > \
-	(static_cast<type *> (0)->field))))
+	( __offsetof__ (reinterpret_cast < __size_t >			\
+					(&reinterpret_cast < const volatile char & > \
+					(static_cast < type * > (0)->field) )))
 #endif
 #endif
 #define	__rangeof(type, start, end) \

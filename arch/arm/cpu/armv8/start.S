@@ -64,7 +64,7 @@ _bss_end_ofs:
 
 reset:
 	/* Allow the board to save important registers */
-#if (defined CONFIG_SUPPORT_BL33Z) && (defined CONFIG_FULL_RAMDUMP)
+#if CONFIG_IS_ENABLED(AMLOGIC_RAMDUMP)
 	/* jump to bl33z */
 	bl	load_bl33z
 #endif

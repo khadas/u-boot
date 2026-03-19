@@ -38,7 +38,7 @@ V			:= 0
 DEBUG			?= 0
 BUILD_TYPE		:= release
 # Build architecture
-ARCH 			:= aarch64
+ARCH 			:= $(AARCH)
 # Build platform
 #DEFAULT_PLAT		:= gx
 PLAT			:= ${SOC}
@@ -98,6 +98,7 @@ BL_COMMON_SOURCES	:=	\
 				lib/stdlib/mem.c					\
 				lib/ram_compress/lz4_compress.c		\
 				lib/ram_compress/ram_compress.c		\
+				lib/md5/md5.c			\
 				drivers/serial.c		\
 				drivers/timer.c			\
 				drivers/watchdog.c
@@ -106,7 +107,7 @@ BL33Z_SOURCES		+=	\
 				bl33z/bl33z_main.c		\
 				bl33z/${ARCH}/bl33z_entrypoint.S
 
-BL33Z_LINKERFILE	:=	bl33z/bl33z.ld.S
+BL33Z_LINKERFILE	:=	bl33z/${ARCH}/bl33z.ld.S
 
 BUILD_BASE		:=	build
 BUILD_PLAT		:=	${BUILD_BASE}/${PLAT}/${BUILD_TYPE}
@@ -127,12 +128,15 @@ endef
 
 ifeq (${PLAT},)
   $(error "Error: Unknown platform. Please use PLAT=<platform name> to specify the platform.")
+else
+PLAT_UPPER := $(shell echo $(PLAT) | tr a-z A-Z)
+CFLAGS += -DSOC_$(PLAT_UPPER)
 endif
 
 all: msg_start
 
 msg_start:
-	@echo "Building ${PLAT}"
+	@echo "Building ${PLAT}, enable config: SOC_$(PLAT_UPPER)"
 
 ifeq ($(MINCRYPT),y)
 CFLAGS	+= 	-DCONFIG_AML_MINCRYPT_RSA
@@ -220,7 +224,7 @@ ASFLAGS_aarch64			+= 	-nostdinc -ffreestanding -Wa,--fatal-warnings	\
 				${DEFINES} ${INCLUDES}
 
 CFLAGS_aarch64			+= 	-nostdinc -pedantic -ffreestanding -Wall	\
-				-Werror -mgeneral-regs-only -std=c99 -c -Os	\
+				-Werror -mgeneral-regs-only -std=gnu99 -Wno-pedantic -c -Os	\
 				${DEFINES} ${INCLUDES}
 CFLAGS_aarch64			+=	-ffunction-sections -fdata-sections
 CFLAGS_aarch64			+=	${FIRMWARE_CPPFLAGS}
@@ -232,18 +236,17 @@ LDFLAGS_aarch64			+=	--gc-sections
 ###########################################
 # aarch32 compiler
 ###########################################
-ASFLAGS_aarch32			+= 	-nostdinc -ffreestanding -Wa,--fatal-warnings	-mcpu=cortex-a9 -mfpu=neon \
+ASFLAGS_aarch32			+= 	-nostdinc -ffreestanding -Wa,--fatal-warnings	-mcpu=cortex-a53 -mfpu=neon -marm \
 				-D__ASSEMBLY__		\
 				${DEFINES} ${INCLUDES}
 CFLAGS_aarch32 		+= -g -Os -fno-builtin -ffreestanding -nostdinc
-CFLAGS_aarch32 		+= -pipe -DCONFIG_ARM -D__ARM__ -mthumb -mabi=aapcs-linux -mthumb-interwork -mcpu=cortex-a9
-CFLAGS_aarch32 		+= -mfpu=neon  -mno-long-calls -fno-stack-protector -MD -Wno-unused-function -mno-long-calls
-CFLAGS_aarch32 		+= -Wall -Werror -std=c99 -c -Os
+CFLAGS_aarch32		+= -pipe -std=gnu99 -Wall -Werror -Wno-pedantic -Wno-unused-function -DCONFIG_ARM -D__ARM__
+CFLAGS_aarch32 		+= -mfpu=neon  -mno-long-calls -fno-stack-protector -fno-omit-frame-pointer
+CFLAGS_aarch32 		+= -marm -mabi=aapcs-linux -mcpu=cortex-a53  -fpie -MD -c
 CFLAGS_aarch32			+= 	${DEFINES} ${INCLUDES}
 CFLAGS_aarch32			+= 	${FIRMWARE_CPPFLAGS}
 
-LDFLAGS_aarch32			+=	--fatal-warnings -O1
-LDFLAGS_aarch32			+=	--gc-sections
+LDFLAGS_aarch32			+=	--gc-sections -pie
 
 ###########################################
 # final compiler
@@ -279,7 +282,7 @@ T32_CROSS_COMPILE_VERSION=6.3.1
 VER=$(sort ${CC_VER} ${T32_CROSS_COMPILE_VERSION})
 VER_MIN=$(shell echo ${VER} | cut -d ' ' -f 1)
 ifneq ($(VER_MIN), $(T32_CROSS_COMPILE_VERSION))
-$(error You should use GCC version is greater than or equal to $(T32_CROSS_COMPILE_VERSION))
+#$(error You should use GCC version is greater than or equal to $(T32_CROSS_COMPILE_VERSION))
 endif
 endif
 
@@ -430,6 +433,8 @@ define MAKE_BL
 	$(eval DUMP       := $(BUILD_DIR)/bl$(1).dump)
 	$(eval BIN        := $(BUILD_PLAT)/bl$(1).bin)
 
+	$(shell mkdir -p $(sort $(dir $(OBJS) $(LINKERFILE) $(MAPFILE) $(DUMP))))
+
 	$(eval $(call MAKE_OBJS,$(BUILD_DIR),$(SOURCES)))
 	$(eval $(call MAKE_LD,$(LINKERFILE),$(BL33Z_LINKERFILE)))
 
@@ -438,6 +443,7 @@ $(BUILD_DIR) :
 
 $(ELF) : $(OBJS) $(LINKERFILE)
 	@echo "  LD      $$@"
+	@mkdir -p $(dir $$@)
 	@echo 'const char build_message[] = "Built : "${BUILD_MESSAGE_TIMESTAMP}". ${PLAT} ${GIT_BRANCH} g${GIT_VERSION}${GIT_DIRTY} - ${BUILDER}";' | \
 		$$(CC) $$(CFLAGS) -xc - -o $(BUILD_DIR)/build_message.o
 	$$(Q)$$(LD) -o $$@ $$(LDFLAGS) -Map=$(MAPFILE) --script $(LINKERFILE) \
@@ -445,10 +451,12 @@ $(ELF) : $(OBJS) $(LINKERFILE)
 
 $(DUMP) : $(ELF)
 	@echo "  OD      $$@"
+	@mkdir -p $(dir $$@)
 	$${Q}$${OD} -dxS $$< > $$@
 
 $(BIN) : $(ELF)
 	@echo "  BIN     $$@"
+	@mkdir -p $(dir $$@)
 	$$(Q)$$(OC) -O binary $$< $$@
 	@echo
 	@echo "Built $$@ successfully."
@@ -458,9 +466,6 @@ $(BIN) : $(ELF)
 .PHONY : bl$(1)
 bl$(1) : $(BUILD_DIR) $(ELF) $(DUMP) $(BIN)
 # update __acs_set symbol value in bin
-ifeq (${ARCH},aarch32)
-	@python tools/t32_tool/t32_tool.py $(DUMP) __acs_set $(BIN) 4
-endif
 
 all : bl$(1)
 

@@ -33,13 +33,24 @@
 #
 current_dir := $(realpath $(dir $(lastword $(MAKEFILE_LIST))))
 prebuild_gcc :=  $(current_dir)/../../../prebuild/
-DIR_EXIST := $(shell [ -d $(prebuild_gcc)/gcc-arm-10.2-2020.11-x86_64-aarch64-none-linux-gnu ] && echo "1" || echo "0" )
+$(info bl33z ARCH=$(AARCH))
+ifeq ($(AARCH),aarch64)
+DIR_EXIST := $(shell [ -d $(prebuild_gcc)/arm-gnu-toolchain-13.3.rel1-x86_64-aarch64-none-elf ] && echo "1" || echo "0" )
 ifeq ($(DIR_EXIST),1)
-CROSS_COMPILE :=$(prebuild_gcc)/gcc-arm-10.2-2020.11-x86_64-aarch64-none-linux-gnu/bin/aarch64-none-linux-gnu-
+CROSS_COMPILE :=$(prebuild_gcc)/arm-gnu-toolchain-13.3.rel1-x86_64-aarch64-none-elf/bin/aarch64-none-elf-
 else
-CROSS_COMPILE ?=/opt/gcc-linaro-7.3.1-2018.05-i686_aarch64-elf/bin/aarch64-elf-
+CROSS_COMPILE ?=/opt/arm-gnu-toolchain-13.3.rel1-x86_64-aarch64-none-elf/bin/aarch64-none-elf-
 endif
+endif
+ifeq ($(AARCH),aarch32)
+CROSS_COMPILE ?=/opt/arm-gnu-toolchain-13.3.rel1-x86_64-arm-none-linux-gnueabihf/bin/arm-none-linux-gnueabihf-
+endif
+
 export CROSS_COMPILE
+$(info CROSS_COMPILE=$(CROSS_COMPILE))
+ifeq ($(strip $(CROSS_COMPILE)),)
+$(error ### error ### CROSS_COMPILE is empty, please check toolchain configuration.)
+endif
 ################################################################################
 # Toolchain
 ################################################################################

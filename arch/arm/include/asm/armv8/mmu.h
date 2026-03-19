@@ -266,9 +266,10 @@ struct mm_region bd_mem_map[] = {
 struct mm_region *mem_map = bd_mem_map;
 #endif
 
-#ifdef CONFIG_FULL_RAMDUMP
+#if CONFIG_IS_ENABLED(AMLOGIC_RAMDUMP)
 void load_bl33z(void);
 #endif
+
 extern struct mm_region *mem_map;
 void setup_pgtables(void);
 u64 get_tcr(u64 *pips, u64 *pva_bits);

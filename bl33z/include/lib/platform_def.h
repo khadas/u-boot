@@ -11,9 +11,6 @@
 /*******************************************************************************
  * Platform binary types for linking
  ******************************************************************************/
-#define PLATFORM_LINKER_FORMAT		"elf64-littleaarch64"
-#define PLATFORM_LINKER_ARCH		aarch64
-
 #define CONFIG_DEBUG_BL33Z			1
 #define CONFIG_ENABLE_CACHE			0
 #define CONFIG_HAVE_EFFICIENT_UNALIGNED_ACCESS
@@ -73,21 +70,27 @@
 /********************************************************************************
  * For ramdump section info
  ********************************************************************************/
-#define CONFIG_DDR_TOTAL_SIZE		(1UL << 32)			/* get from cpu reg */
+#ifdef __arm__
+#define DDR_4GB						(0xffffffff)
+#else
+#define DDR_4GB						(1UL << 32)
+#endif
+#define CONFIG_DDR_TOTAL_SIZE		(DDR_4GB)			/* get from cpu reg */
 
 /* 1. bl33z will get the DDR SIZE again from kernel REG_MDUMP_CPUBOOT_STATUS.*/
 /* 2. bl33z will update the ramdump section addr with new DDR SIZE.*/
 #define	CONFIG_DDR_SIZE_128MB		(0x08000000)	/* RANGE 1: 0.0M - 128M */
 #define	CONFIG_DDR_SIZE_256MB		(0x10000000)	/* RANGE 1: 0.0M - 256M */
 #define	CONFIG_DDR_SIZE_512MB		(0x20000000)	/* RANGE 1: 0.0M - 512M */
-#define	CONFIG_DDR_SIZE_RANGE1		((1UL << 32) - 0x20000000)	/* RANGE 1: 0.0G - 3.5G */
-#define	CONFIG_DDR_SIZE_RANGE2		(1UL << 32)			/* RANGE 2: 4.0G - 7.0G */
-#define	CONFIG_DDR_SIZE_RANGE3		((1UL << 32) + 0xC0000000)	/* RANGE 3: 7.0G - end  */
+#define	CONFIG_DDR_SIZE_RANGE1		((DDR_4GB) - 0x20000000)	/* RANGE 1: 0.0G - 3.5G */
+#define	CONFIG_DDR_SIZE_RANGE2		(DDR_4GB)		/* RANGE 2: 4.0G - 7.0G */
+#define	CONFIG_DDR_SIZE_RANGE3		((DDR_4GB) + 0xC0000000)	/* RANGE 3: 7.0G - end  */
 
 #define	CONFIG_128MB_COMPRESS_ADDR	(0x02800000)		/* 40MB for 128MB ddr */
 #define	CONFIG_256MB_COMPRESS_ADDR	(0x05800000)		/* 88MB for 256MB ddr */
 #define CONFIG_SMALL_COMPRESS_ADDR	(0x0c000000)		/* 192MB for 512MB ddr */
-#define CONFIG_BIG_COMPRESS_ADDR	(1UL << 32)
+#define CONFIG_BIG_COMPRESS_ADDR	(DDR_4GB)
+#define CONFIG_COMPRESS_AFTER_256MB	(0x12000000)		/* 288MB for c4 512MB ddr, bl32 is at 256MB */
 #if (CONFIG_DDR_TOTAL_SIZE <= CONFIG_DDR_SIZE_RANGE3)
 #define CONFIG_COMPRESSED_DATA_ADDR	(CONFIG_SMALL_COMPRESS_ADDR)/* section6 start addr */
 #else
@@ -107,9 +110,9 @@
 #define	CONFIG_ACS_DDR_LOAD_SIZE	(0x00000200)		/* 512 Bytes */
 
 #define	CONFIG_DDR_REG_SPACE_ADDR	(0xE0000000)		/* ADDR: 3.5G */
-#define	CONFIG_DDR_REG_SPACE_END	(1UL << 32)		    /* ADDR: 4.0G */
+#define	CONFIG_DDR_REG_SPACE_END	(DDR_4GB)		    /* ADDR: 4.0G */
 #define	CONFIG_DDR_EXTEND_FLAG		((0X1C0000000)UL)	/* ADDR: 7.0G */
-#define CONFIG_COMPRESSED_2_DATA_ADDR	(1UL << 32)		/* ADDR: 4.0G, (4.0G ~ end)  */
+#define CONFIG_COMPRESSED_2_DATA_ADDR	(DDR_4GB)		/* ADDR: 4.0G, (4.0G ~ end)  */
 
 //#define CONFIG_SECTION0_ADDR		(CONFIG_COMPRESSED_DATA_ADDR) /* compress begin here */
 //#define CONFIG_SECTION0_SIZE		(CONFIG_DDR_TOTAL_SIZE - CONFIG_COMPRESSED_DATA_ADDR)
@@ -143,7 +146,7 @@
  ********************************************************************************/
 #define REG_SPACE_START_ADDR		(0xE0000000)	/* reg space: 3.5g ~ 4.0g */
 #define REG_SPACE_RANGE_SIZE		(0x20000000)	/* reg space: 3.5g ~ 4.0g */
-#define REG_SPACE_END_ADDR			(1UL << 32)
+#define REG_SPACE_END_ADDR			(DDR_4GB)
 #define REG_BIG_ADDR_FLAG			(0x00000080)
 #define REG_BIG_ADDR_MASE			(0xFFFFFF00)
 #define REG_BIG_SIZE_MASK			(0x0000007F)
@@ -166,26 +169,29 @@
  * --> 0x00000000  --> code start
  * --> 0x00004000  --> code end
  * --> 0x005F0000  --> stack bottom
- * --> 0x00600000  --> stack top / mmu base
- * --> 0x00620000  --> mmu end / compress scrach buffer
+ * --> 0x00600000  --> stack top
+ * --> 0x00620000  --> compress scrach buffer
  * --> 0x00680000  --> compress scrach end / first compress out buffer
  * --> 0x006E0000  --> first compress out end
  * --> 0x00B00000  --> ramdump md5sum info start. bl2e1/ble2/bl33z/bl33x
  * --> 0x00B60000  --> ramdump md5sum info end.
+ * --> 0x00C00000  --> mmu base ~. Reuse the storage_init region from BL2E.
  */
 
 /* CODE space */
-#define BL33Z_LOAD_ADDR				0x00400000	/* code start */
-#define BL33Z_LOAD_SIZE				0x00004000	/* 16KB code */
+//#define BL33Z_RELOCATE_SELF
+//#define BL33Z_C4_RUN_ADDR			0x00365000	/* run start */
+#define BL33Z_LOAD_ADDR				0x00500000	/* code start */
+#define BL33Z_LOAD_SIZE				0x00005000	/* 16KB code */
 #define BL33Z_LIMIT					(BL33Z_LOAD_ADDR + BL33Z_LOAD_SIZE) //16KB
 
 /* STACK space */
-#define PLATFORM_STACK_BOTTOM		(PLATFORM_STACK_POSI - PLATFORM_STACK_SIZE)
+#define PLATFORM_STACK_BOTTOM		(PLATFORM_STACK_TOP - PLATFORM_STACK_SIZE)
 #define PLATFORM_STACK_SIZE			0x00010000	/* 64KB stack size */
-#define PLATFORM_STACK_POSI			0x00600000	/* skip bl2e area 0x00880000 */
+#define PLATFORM_STACK_TOP			0x00C00000	/* skip bl2e mmu area 0x00880000 */
 
 /* MMU space */
-#define CONFIG_AML_MMU_ADDR			(PLATFORM_STACK_POSI)
+#define CONFIG_AML_MMU_ADDR			(PLATFORM_STACK_TOP)
 #define COMFIG_AML_MMU_SIZE			(128 << 10)	/* 128KB mmu */
 #define BL33Z_LIMIT_MMU				(CONFIG_AML_MMU_ADDR + COMFIG_AML_MMU_SIZE)
 
@@ -209,6 +215,7 @@
 #define MD5_BL33Z_2_BASE_ADDR       (0x00B30000)
 #define MD5_BL33X_1_BASE_ADDR       (0x00B40000)
 #define MD5_BL33X_2_BASE_ADDR       (0x00B50000)
+#define MD5_BL33Z_RAMDUMP_STR       (0x00B60000)
 #define MD5_MAGIC                   "RAMDUMPMD5"
 
 #endif /* __PLATFORM_DEF_H__ */

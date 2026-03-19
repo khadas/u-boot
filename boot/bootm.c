@@ -40,6 +40,12 @@
 #include <image-android-dt.h>
 #endif
 
+#include <version.h>
+#if defined(CONFIG_SUPPORT_BL33Z) && \
+	CONFIG_IS_ENABLED(AMLOGIC_RAMDUMP)
+#include <amlogic/ramdump.h>
+#endif
+
 #define MAX_CMDLINE_SIZE	SZ_4K
 
 #define IH_INITRD_ARCH IH_ARCH_DEFAULT
@@ -1216,6 +1222,10 @@ int bootm_run_states(struct bootm_info *bmi, int states)
 				       bmi->conf_fdt);
 	}
 
+#if defined(CONFIG_SUPPORT_BL33Z) && \
+	CONFIG_IS_ENABLED(AMLOGIC_RAMDUMP)
+	check_ramdump();
+#endif
 	if (IS_ENABLED(CONFIG_MEASURED_BOOT) && !ret &&
 	    (states & BOOTM_STATE_MEASURE))
 		bootm_measure(images);

@@ -36,6 +36,29 @@
 #include "platform_def.h"
 #include "regs.h"
 
+u64 bl2e_ttbr = 0, bl2e_tcr = 0, bl2e_mair = 0;
+
+void get_bl2e_mmu_state(void)
+{
+	bl2e_ttbr = __asm_get_ttbr();
+	bl2e_tcr  = __asm_get_tcr();
+	bl2e_mair = __asm_get_mair();
+
+	serial_puts("Get bl2e mmu table. bl2e_ttbr_EL2:0x");
+	serial_put_hex(bl2e_ttbr, 32);
+	serial_puts(", tcr_EL2:0x");
+	serial_put_hex(bl2e_tcr, 32);
+	serial_puts(", mair_EL2:0x");
+	serial_put_hex(bl2e_mair, 32);
+	serial_puts("\n");
+}
+
+void set_bl2e_mmu_state(void)
+{
+	__asm_set_ttbr_tcr_mair(bl2e_ttbr, bl2e_tcr, bl2e_mair);
+	serial_puts("Overwrite bl2e mmu table for bl33 board_f.");
+}
+
 void set_pgtable_section(u64 *page_table, u64 index, u64 section,
 						 u64 memory_type)
 {
