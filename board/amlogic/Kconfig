@@ -185,6 +185,12 @@ config NEED_BL32
 	help
 		"Support bl32 function"
 
+config BL32_FASTBOOT
+	bool "Enable bl32 fastboot"
+	default n
+	help
+		"Support bl32 fastboot"
+
 config RAMDISK_MEM_ADDR
 	hex
 	default 0x0a000000
