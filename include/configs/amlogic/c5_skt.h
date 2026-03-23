@@ -34,6 +34,16 @@
 /*low console baudrate*/
 #define CONFIG_LOW_CONSOLE_BAUD			0
 
+/* acs __bl2_reg flag for enable bl22, support a/b
+ * BIT(0) 1: enable BL22
+ * BIT(1) 1: support A/B partition
+ *		  0: support recovery
+ * BIT(3) 1: enable fastboot & firmware header
+ */
+#define BL2_FASTBOOT	BIT(3)
+/* fastboot */
+//#define BL2_CONFIG (BIT(0) | BL2_FASTBOOT)
+
 /* Enable ir remote wake up for bl30 */
 #define AML_IR_REMOTE_POWER_UP_KEY_VAL1 0xef10fe01 //amlogic tv ir --- power
 #define AML_IR_REMOTE_POWER_UP_KEY_VAL2 0XBB44FB04 //amlogic tv ir --- ch+

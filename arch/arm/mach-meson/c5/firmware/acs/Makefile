@@ -383,28 +383,6 @@ $(ELF) : $(OBJS) $(LINKERFILE) $(VENDOR_PUB_OBJ)
 					$(VENDOR_PUB_OBJ) \
 					$(OBJS)
 
-ifeq ($(CONFIG_AMPK),y)
-$(VENDOR_PUB_OBJ): $(VENDOR_PUB_KEY)
-	@echo "Embedding AMPK vendor pub key"
-ifeq ($(wildcard $(VENDOR_PUB_KEY)),)
-	@echo Error: file does not exist "$$(VENDOR_PUB_KEY)"
-	false
-else
-	@echo '#include <asm/amlogic/arch/acs.h>' > "$$(BUILD_DIR)/vendor_pub.c"
-	@echo 'vendor_key_t __vendor_key __attribute__ ((section(".vendor_key"))) = { \
-			.magic = 0x6b706d61, \
-			.flags = 0x1, \
-			.pubkey = { ' >> "$$(BUILD_DIR)/vendor_pub.c"
-	@openssl ec -in "$$(VENDOR_PUB_KEY)" -pubin -noout -text | \
-		grep -Pzo ' 04:( *[[:xdigit:]]{2}:?\n?){64}' | \
-		sed -e 's/^ 04://'  | \
-		xxd -r -p | xxd -i -c16 >> "$$(BUILD_DIR)/vendor_pub.c"
-	@echo ' }, };' >> "$$(BUILD_DIR)/vendor_pub.c"
-	@echo "  CC      vendor_pub.o"
-	$$(Q)$$(CC) $$(CFLAGS) "$$(BUILD_DIR)/vendor_pub.c" -o $(VENDOR_PUB_OBJ)
-endif
-endif
-
 $(DUMP) : $(ELF)
 	@echo "  OD      $$@"
 	$${Q}$${OD} -D -x $$< > $$@

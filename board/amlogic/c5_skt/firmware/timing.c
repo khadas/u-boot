@@ -193,6 +193,12 @@ __attribute__ ((section(".misc_param"))) = {
 	{ PADCTRL_GPIOH_PULL_EN,   (0x0 << 3),	  (0x1 << 3), 0, 0, 0 },
 };
 
+partition_info_t __partition_info_t[MAX_PART_COUNT]
+__attribute__ ((section(".store_partition"))) = {
+	/* partname & partsize unit 4kB */
+	{"data1", 16},
+};
+
 #define __section(x)    __attribute__((__section__(x)))
 /* for all the storage parameter */
 #ifdef CONFIG_MTD_SPI_NAND

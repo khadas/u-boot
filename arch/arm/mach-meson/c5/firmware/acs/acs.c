@@ -22,6 +22,9 @@ dev_param_hdr_t __param_hdr __attribute__ ((section(".dev_header"))) = {
 	.opt_reg_magic = "ops__",
 	.opt_reg_length = sizeof(__bl2_ops_reg),
 
+	.part_set_magic = "part_",
+	.part_set_length = sizeof(__partition_info_t),
+
 	.sto_set_magic = "store",
 	.sto_set_length = sizeof(__store_para),
 
@@ -29,10 +32,4 @@ dev_param_hdr_t __param_hdr __attribute__ ((section(".dev_header"))) = {
 	.ddr_set_length = sizeof(__ddr_setting),
 	.ddr_2acs_length = sizeof(__bl2_ddr_reg_data),
 	.ddr_2acs_data_p = (unsigned int *)__bl2_ddr_reg_data,
-};
-
-__attribute__ ((__weak__)) vendor_key_t __vendor_key __attribute__ ((section(".vendor_key"))) = {
-	.magic = 0x6b706d61,
-	.flags = 0x0,
-	.pubkey = {0},
 };
