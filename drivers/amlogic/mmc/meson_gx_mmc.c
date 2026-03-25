@@ -5,7 +5,6 @@
 
 //#define DEBUG
 #include <config.h>
-#include <clk.h>
 #include <cpu_func.h>
 #include <dm.h>
 #include <fdtdec.h>
@@ -14,7 +13,6 @@
 #include <mmc.h>
 #include <amlogic/mmc_private.h>
 #include <asm/io.h>
-#include <asm/gpio.h>
 #include <linux/delay.h>
 #include <linux/log2.h>
 #include <dm/pinctrl.h>

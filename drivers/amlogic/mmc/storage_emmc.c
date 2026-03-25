@@ -11,12 +11,15 @@
 #include <asm/amlogic/arch/bl31_apis.h>
 #include <linux/compat.h>
 #include <amlogic/aml_mmc.h>
+#include <amlogic/aml_efuse.h>
 #include <linux/compat.h>
 #include <asm/global_data.h>
 #include <asm/amlogic/arch/efuse.h>
+#include <asm/amlogic/arch/sd_emmc.h>
 #include <amlogic/aml_model.h>
 #include <rand.h>
 #include <dm/pinctrl.h>
+#include "meson_gx_mmc.h"
 
 #if IS_ENABLED(CONFIG_EFUSE_OBJ_API)
 extern efuse_obj_field_t efuse_field;
@@ -615,7 +618,9 @@ static int fill_mask8_part(struct part_property *mask8)
 
 static int amlmmc_write_info_sector(struct mmc *mmc)
 {
-	struct storage_emmc_boot_info *boot_info;
+	struct meson_mmc_plat *pdata = mmc->priv;
+	struct storage_emmc_boot_info *boot_rsv_info;
+	struct boot_info *boot_mode_info;
 	struct virtual_partition *ddr_part;
 	struct partitions *part;
 	/* partitions with mask = 8 need to fill to bootinfo */
@@ -623,37 +628,64 @@ static int amlmmc_write_info_sector(struct mmc *mmc)
 	int mask8_partition_count;
 	u8 *buffer;
 	int ret = 0, i;
+	unsigned int checksum = 0, reg;
 
 	buffer = malloc(MMC_BLOCK_SIZE);
 	if (!buffer)
 		return -ENOMEM;
 
-	memset(buffer, 0, sizeof(*boot_info));
-	boot_info = (struct storage_emmc_boot_info *)buffer;
-	part = aml_get_partition_by_name(MMC_RESERVED_NAME);
-	boot_info->rsv_base_addr = part->offset / MMC_BLOCK_SIZE;
-	ddr_part =  aml_get_virtual_partition_by_name(MMC_DDR_PARAMETER_NAME);
-	boot_info->ddr.addr = ddr_part->offset / MMC_BLOCK_SIZE;
-	boot_info->ddr.size = ddr_part->size / MMC_BLOCK_SIZE;
+	ret = efuse_obj_get_data("FEAT_ENABLE_HS_EMMC");
+	if (ret == EFUSE_OBJ_SUCCESS && *efuse_field.data == 1) {
+		memset(buffer, 0, MMC_BLOCK_SIZE);
 
-	mask8 = boot_info->parts;
-	mask8_partition_count = fill_mask8_part(mask8);
+		boot_mode_info = (struct boot_info *)buffer;
+		memcpy(boot_mode_info->magic, BOOTINFO_MAGIC, 8);
+		boot_mode_info->version = BOOTINFO_INFO_VER;
 
-	boot_info->version = 1;
-	boot_info->checksum = _calc_boot_info_checksum(boot_info);
+		boot_mode_info->emmc.ehost_cfg.src_index = 1;
+		boot_mode_info->emmc.ehost_cfg.clk_div = 20;
+		boot_mode_info->emmc.ehost_cfg.co_phase = 2;
+		reg = readl(pdata->regbase + MESON_SD_EMMC_ADJUST);
+		boot_mode_info->emmc.ehost_cfg.rx_adj = 0;
 
-	printf("boot_info.rsv_base_addr:\t%04x\n", boot_info->rsv_base_addr);
-	printf("boot_info.ddr.addr:%04x\n", boot_info->ddr.addr);
-	printf("boot_info.ddr.size:%04x\n", boot_info->ddr.size);
-	printf("boot info: parts %d\n", mask8_partition_count);
-	for (i = 0; i < mask8_partition_count; i++) {
-		printf("boot_info.part[%d]\n", i);
-		printf("\t.name:%s\n", boot_info->parts[i].name);
-		printf("\t.addr:%04x\n", boot_info->parts[i].addr);
-		printf("\t.size:%04x\n", boot_info->parts[i].size);
+		boot_mode_info->emmc.dev_cfg.speed_mode = 1;
+		boot_mode_info->emmc.dev_cfg.width_mode = 2;
+
+		for (i = 0; i < 512; i++) {
+			checksum += buffer[i];
+		}
+		boot_mode_info->checksum = checksum;
+
+		printf("boot_info.version:%04x\n", boot_mode_info->version);
+		printf("boot_info.checksum:%04x\n", boot_mode_info->checksum);
+	} else {
+		memset(buffer, 0, sizeof(*boot_rsv_info));
+		boot_rsv_info = (struct storage_emmc_boot_info *)buffer;
+		part = aml_get_partition_by_name(MMC_RESERVED_NAME);
+		boot_rsv_info->rsv_base_addr = part->offset / MMC_BLOCK_SIZE;
+		ddr_part =  aml_get_virtual_partition_by_name(MMC_DDR_PARAMETER_NAME);
+		boot_rsv_info->ddr.addr = ddr_part->offset / MMC_BLOCK_SIZE;
+		boot_rsv_info->ddr.size = ddr_part->size / MMC_BLOCK_SIZE;
+
+		mask8 = boot_rsv_info->parts;
+		mask8_partition_count = fill_mask8_part(mask8);
+
+		boot_rsv_info->version = 1;
+		boot_rsv_info->checksum = _calc_boot_info_checksum(boot_rsv_info);
+
+		printf("boot_info.rsv_base_addr:\t%04x\n", boot_rsv_info->rsv_base_addr);
+		printf("boot_info.ddr.addr:%04x\n", boot_rsv_info->ddr.addr);
+		printf("boot_info.ddr.size:%04x\n", boot_rsv_info->ddr.size);
+		printf("boot info: parts %d\n", mask8_partition_count);
+		for (i = 0; i < mask8_partition_count; i++) {
+			printf("boot_info.part[%d]\n", i);
+			printf("\t.name:%s\n", boot_rsv_info->parts[i].name);
+			printf("\t.addr:%04x\n", boot_rsv_info->parts[i].addr);
+			printf("\t.size:%04x\n", boot_rsv_info->parts[i].size);
+		}
+		printf("boot_info.version:%04x\n", boot_rsv_info->version);
+		printf("boot_info.checksum:%04x\n", boot_rsv_info->checksum);
 	}
-	printf("boot_info.version:%04x\n", boot_info->version);
-	printf("boot_info.checksum:%04x\n", boot_info->checksum);
 
 	if (blk_dwrite(mmc_get_blk_desc(mmc), 0, 1, buffer) != 1)
 		ret = -EIO;

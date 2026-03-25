@@ -144,6 +144,54 @@ struct storage_emmc_boot_info {
 	u32 checksum;
 };
 
+struct boot_info_emmc {
+	struct {
+		/*
+		 * we provide a array of fixed clock providers in
+		 * ROM, such as GP0, FCLK_DIV2 source clock.
+		 */
+		unsigned char src_index;
+		/* clock divider */
+		unsigned char clk_div;
+		unsigned char co_phase;
+		/* rx adjust index, to adjust the sampling point */
+		unsigned char rx_adj;
+		unsigned char reserved0[4];
+        } ehost_cfg;
+
+	struct {
+		/* emmc work mode */
+		unsigned char speed_mode;
+		unsigned char width_mode;
+		/* reserved */
+		unsigned char reserved1[2];
+	} dev_cfg;
+};
+
+struct boot_info {
+#define BOOTINFO_MAGIC		"BOOTINFO"
+#define BOOTINFO_INFO_VER	1
+	char magic[8];
+	unsigned char version;		/* need to greater than or equal to 2 */
+	unsigned char reserved[3];	/* reserve zero */
+
+	/* 8 Bytes for only nand/spinand,  eMMC skip */
+	struct {
+		/* from SPI NAND datasheet */
+		unsigned int page_size;
+		/* bit0~3: planes_per_lun bit4~7: plane_shift */
+		unsigned char planes_per_lun;
+		/* bit0~3: bus_width bit4~7: cache_plane_shift */
+		/* 0, 1, 2, 3 buswidth, 2: 4 wires; 3: 8 wires */
+		unsigned char bus_width;
+	} dev_cfg0;
+
+	/* the checksum of the whole boot_info struct  */
+	unsigned int checksum;
+
+	struct boot_info_emmc emmc;
+};
+
 #define stamp_after(a,b)   ((int)(b) - (int)(a)  < 0)
 
 int amlmmc_write_bootloader(int dev, int map,

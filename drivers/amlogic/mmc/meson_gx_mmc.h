@@ -7,6 +7,8 @@
 #define __MESON_GX_MMC_H__
 
 #include <mmc.h>
+#include <clk.h>
+#include <asm/gpio.h>
 #include <linux/bitops.h>
 #include <linux/dma-mapping.h>
 

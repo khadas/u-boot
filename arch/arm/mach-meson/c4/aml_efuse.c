@@ -31,6 +31,7 @@
 #define OTP_BIT_CHECK(feat) (OTP_BIT_LOAD((feat)) ? 1 : 0)
 
 /* OTP_LIC block#3 ...*/
+#define FEAT_ENABLE_HS_EMMC                      (384+40)
 #define FEAT_DISABLE_NBL2_SNOR                   (384+44)
 #define FEAT_DISABLE_NBL2_SNAND                  (384+45)
 #define FEAT_ENABLE_4BL2_SNOR                    (384+46)
@@ -50,6 +51,11 @@ int  IS_FEAT_BOOT_VERIFY(void)
 int  IS_FEAT_BOOT_ENCRYPT(void)
 {
 	return IS_FEAT_EN_DEVICE_PROT();
+}
+
+int IS_FEAT_EN_HS_EMMC(void)
+{
+	return OTP_BIT_CHECK(FEAT_ENABLE_HS_EMMC);
 }
 
 int IS_FEAT_DIS_EMMC_USER(void)
