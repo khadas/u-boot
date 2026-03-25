@@ -31,6 +31,7 @@
 #include <amlogic/pm.h>
 #include <amlogic/aml_ir.h>
 #include <amlogic/aml_cec.h>
+#include <amlogic/aml_hdmirx.h>
 //#include <asm/arch/bl31_apis.h>
 #include <stdio.h>
 #include <malloc.h>
@@ -86,6 +87,10 @@ void pm_initialize(void)
 		dev_register_pm("meson_cec_pm", meson_cec_suspend, meson_cec_resume,
 				meson_cec_poweroff);
 	}
+	if (IS_ENABLED(CONFIG_CMD_HDMIRX))
+		dev_register_pm("meson_hdmirx_pm",
+				meson_hdmirx_suspend, meson_hdmirx_resume,
+				meson_hdmirx_poweroff);
 }
 
 extern int cpu_suspend(unsigned long arg);

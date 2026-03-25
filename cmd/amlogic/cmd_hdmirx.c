@@ -12,8 +12,11 @@
 #include <amlogic/aml_hdmirx.h>
 //#include "../cmd/amlogic/ini/ini_platform.h"
 #include <vsprintf.h>
+#include <linux/string.h>
 
 #define HDMIRX_VERSION "Ver 2022/03/21\n"
+/* for t5m,t6d,t6w */
+#define TOP_EDID_RAM_OVR0_DATA	(0xfe398000 + (0x016 << 2))
 
 static int hdmirx_hpd(cmd_tbl_t *cmdtp, int flag, int argc, char *const argv[])
 {
@@ -21,6 +24,42 @@ static int hdmirx_hpd(cmd_tbl_t *cmdtp, int flag, int argc, char *const argv[])
 		return cmd_usage(cmdtp);
 
 	return CMD_RET_SUCCESS;
+}
+
+int meson_hdmirx_suspend(void *dev_info)
+{
+	int ret = 0;
+	char *hdmi_5v_wakeup_val_str = NULL;
+	unsigned int hdmi_5v_wakeup_val;
+
+	//Get hdmirx 5v wakeup status from dtb
+	ret = run_command("fdt get value rx_5v_wake_up_value /hdmirx rx_5v_wake_up_en", 0);
+	if (ret) {
+		printf("get cmd buf error\n");
+		return 0;
+	}
+	hdmi_5v_wakeup_val_str = env_get("rx_5v_wake_up_value");
+	if (!hdmi_5v_wakeup_val_str) {
+		printf("get 5v wakeup value fail\n");
+	} else {
+		hdmi_5v_wakeup_val = ustrtoul(hdmi_5v_wakeup_val_str, NULL, 16);
+		printf("5v wakeup value = %d\n", hdmi_5v_wakeup_val);
+	}
+	if (hdmi_5v_wakeup_val) {
+		if (IS_ENABLED(CONFIG_MESON_T6D))
+			writel(0x1, TOP_EDID_RAM_OVR0_DATA);
+	}
+	return 0;
+}
+
+int meson_hdmirx_resume(void *dev_info)
+{
+	return 0;
+}
+
+int meson_hdmirx_poweroff(void *dev_info)
+{
+	return 0;
 }
 
 int hdmirx_read_edid(const char *filename,
