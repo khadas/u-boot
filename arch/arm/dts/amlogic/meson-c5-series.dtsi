@@ -259,33 +259,71 @@
 			clock-names = "xtal";
 		};
 
-		i2c0: i2c@fe404000 {
-			compatible = "amlogic,meson-i2c-v2";
-			reg = <0x0 0xfe404000 0x0 0x3c>;
+		i2c0: i2c@ffa0e000 {
+			compatible = "amlogic,meson-i2c-v2-1";
+			reg = <0x0 0xffa0e000 0x0 0x3c>;
+			clocks = <&clkc CLKID_SYS_CLK>;
+			clock-names = "gate";
 			#address-cells = <1>;
 			#size-cells = <0>;
 			status = "disabled";
 		};
 
-		i2c1: i2c@fe404100 {
-			compatible = "amlogic,meson-i2c-v2";
-			reg = <0x0 0xfe404100 0x0 0x3c>;
-			#address-cells = <1>;
-			#size-cells = <0>;
-			status = "okay";
-		};
-
-		i2c2: i2c@fe404200 {
-			compatible = "amlogic,meson-i2c-v2";
-			reg = <0x0 0xfe404200 0x0 0x3c>;
+		i2c1: i2c@ffa0e100 {
+			compatible = "amlogic,meson-i2c-v2-1";
+			reg = <0x0 0xffa0e100 0x0 0x3c>;
+			clocks = <&clkc CLKID_SYS_CLK>;
+			clock-names = "gate";
 			#address-cells = <1>;
 			#size-cells = <0>;
 			status = "disabled";
 		};
 
-		i2c3: i2c@fe404300 {
-			compatible = "amlogic,meson-i2c-v2";
-			reg = <0x0 0xfe404300 0x0 0x3c>;
+		i2c2: i2c@fe3a4000 {
+			compatible = "amlogic,meson-i2c-v2-1";
+			reg = <0x0 0xfe3a4000 0x0 0x3c>;
+			clocks = <&clkc CLKID_SYS_CLK>;
+			clock-names = "gate";
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+		};
+
+		i2c3: i2c@fe3a4100 {
+			compatible = "amlogic,meson-i2c-v2-1";
+			reg = <0x0 0xfe3a4100 0x0 0x3c>;
+			clocks = <&clkc CLKID_SYS_CLK>;
+			clock-names = "gate";
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+		};
+
+		i2c4: i2c@fe3a4200 {
+			compatible = "amlogic,meson-i2c-v2-1";
+			reg = <0x0 0xfe3a4200 0x0 0x3c>;
+			clocks = <&clkc CLKID_SYS_CLK>;
+			clock-names = "gate";
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+		};
+
+		i2c5: i2c@fe3a4300 {
+			compatible = "amlogic,meson-i2c-v2-1";
+			reg = <0x0 0xfe3a4300 0x0 0x3c>;
+			clocks = <&clkc CLKID_SYS_CLK>;
+			clock-names = "gate";
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+		};
+
+		i2c6: i2c@3a4400 {
+			compatible = "amlogic,meson-i2c-v2-1";
+			reg = <0x0 0xfe3a4400 0x0 0x3c>;
+			clocks = <&clkc CLKID_SYS_CLK>;
+			clock-names = "gate";
 			#address-cells = <1>;
 			#size-cells = <0>;
 			status = "disabled";

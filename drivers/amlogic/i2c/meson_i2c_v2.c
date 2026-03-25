@@ -25,6 +25,7 @@
 #define I2C_JOIN_TX		BIT(0)
 
 /* CFG BUS fields */
+#define BUS_NO_STOP		BIT(18)//after soc c5 support this bit. others invalid.
 #define BUS_SPEED_MODE		BIT(17)
 #define BUS_SLAVE_MODE		BIT(16)
 #define BUS_FILTLE_MASK		GENMASK(15, 12)
@@ -72,7 +73,7 @@
 #define A9_TRANS_DONE		(A9_PHY_DONE | A9_NCK_ERROR)
 #define A9_TRANS_ERROR		(A9_NCK_ERROR)
 
-// #define I2C_PXP
+#define I2C_PXP
 // #define M_DEBUG
 struct i2c_regs {
 	u32 cfg_rdy;
@@ -100,6 +101,7 @@ struct meson_i2c_data {
 
 struct meson_i2c {
 	struct clk clk;
+	u32 clk_rate;
 	struct i2c_regs *regs;
 	struct i2c_msg *msg;	/* Current I2C message */
 	bool last;		/* Whether the message is the last */
@@ -199,6 +201,11 @@ static void meson_i2c_reset_fifo(struct meson_i2c *i2c)
 	writel(0x00, &i2c->regs->rx_wr_addr);
 }
 
+static void meson_i2c_add_stop(struct meson_i2c *i2c)
+{
+	clrbits_le32(&i2c->regs->cfg_bus, BUS_NO_STOP);
+}
+
 static int meson_i2c_xfer_msg(struct meson_i2c *i2c, struct i2c_msg *msg,
 			      int last)
 {
@@ -213,6 +220,8 @@ static int meson_i2c_xfer_msg(struct meson_i2c *i2c, struct i2c_msg *msg,
 	i2c->last = last;
 	i2c->pos = 0;
 	i2c->count = 0;
+	if (last)
+		meson_i2c_add_stop(i2c);
 	//fill trans len, slave addr and R/W cmd for this msg
 	meson_i2c_do_start(i2c, msg);
 	/* start the transfer */
@@ -282,7 +291,7 @@ static int meson_i2c_xfer_msg(struct meson_i2c *i2c, struct i2c_msg *msg,
 
 static int meson_i2c_set_speed(struct meson_i2c *i2c)
 {
-	unsigned long clk_rate = i2c->data->clkin_rate;
+	unsigned long clk_rate = i2c->clk_rate;
 	unsigned int div;
 
 	div = DIV_ROUND_UP(clk_rate, i2c->speed);
@@ -325,7 +334,7 @@ static int meson_i2c_set_bus_speed(struct udevice *bus, unsigned int speed)
 static void meson_i2c_init(struct meson_i2c *i2c)
 {
 	clrbits_le32(&i2c->regs->cfg_start, START_STRAT);
-	clrsetbits_le32(&i2c->regs->cfg_bus, BUS_FILTLE_MASK, 1 << 12);
+	clrsetbits_le32(&i2c->regs->cfg_bus, BUS_FILTLE_MASK | BUS_NO_STOP, 1 << 12 | BUS_NO_STOP);
 	writel(0xffff, &i2c->regs->cfg_irq_state);//clr irq, specific code.
 	/*
 	 * enable irq, we must enable phy done irq at least.
@@ -362,13 +371,13 @@ static int meson_i2c_probe(struct udevice *bus)
 	i2c->data = (struct meson_i2c_data *)dev_get_driver_data(bus);
 	ret = clk_get_by_name(bus, "gate", &i2c->clk);
 	if (ret) {
-		dev_info(bus, "clock 'gate' not found, use default clock rate\n");
+		debug("clock 'gate' not found, use default clock rate\n");
+		i2c->clk_rate = i2c->data->clkin_rate;
 	} else {
-		clk_enable(&i2c->clk);
-		i2c->data->clkin_rate = clk_get_rate(&i2c->clk);
+		i2c->clk_rate = clk_get_rate(&i2c->clk);
 	}
 
-	if (i2c->data->clkin_rate == 0) {
+	if (i2c->clk_rate == 0) {
 		dev_err(bus, "failed to get clk rate\n");
 		return -EINVAL;
 	}
