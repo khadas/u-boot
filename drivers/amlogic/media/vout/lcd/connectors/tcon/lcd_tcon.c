@@ -1845,14 +1845,28 @@ int lcd_tcon_is_dccd_flow(void)
 	return tcon_local->is_dccd_flow;
 }
 
-unsigned int lcd_tcon_get_vfp_tail(struct aml_lcd_drv_s *pdrv)
+unsigned int lcd_tcon_get_vfp_tail(void)
 {
-	struct lcd_tcon_config_s *tcon_conf = get_lcd_tcon_config();
-
-	if (!pdrv || !tcon_conf)
+	if (!lcd_tcon_conf)
 		return 0;
 
-	return tcon_conf->vfp_tail;
+	return lcd_tcon_conf->vfp_tail;
+}
+
+unsigned int lcd_tcon_get_default_prede_v(void)
+{
+	if (!lcd_tcon_conf)
+		return 0;
+
+	return lcd_tcon_conf->prede_v_dft;
+}
+
+unsigned int lcd_tcon_get_default_prede_h(void)
+{
+	if (!lcd_tcon_conf)
+		return 0;
+
+	return lcd_tcon_conf->prede_h_dft;
 }
 
 static void lcd_tcon_update_dccd_flow(void)
@@ -2011,6 +2025,8 @@ static struct lcd_tcon_config_s tcon_data_t3x = {
 	.secure_cfg_size = 0x00000040, /* 64byte */
 
 	.vfp_tail = 5,
+	.prede_v_dft = 16,
+	.prede_h_dft = 6,
 
 	.init_pre_setting = lcd_tcon_init_pre_setting_uhd,
 	.init_post_setting = lcd_tcon_init_post_setting,
@@ -2046,6 +2062,8 @@ static struct lcd_tcon_config_s tcon_data_t6d = {
 	.secure_cfg_size = 0x00000040, /* 64byte */
 
 	.vfp_tail = 3,
+	.prede_v_dft = 8,
+	.prede_h_dft = 8,
 
 	.init_pre_setting = lcd_tcon_init_pre_setting_fhd,
 	.init_post_setting = lcd_tcon_init_post_setting,
@@ -2064,13 +2082,12 @@ static struct lcd_tcon_config_s tcon_data_t6d = {
 	.tcon_check = lcd_tcon_setting_check_fhd,
 };
 
-int lcd_tcon_probe(char *dt_addr, struct aml_lcd_drv_s *pdrv, int load_id)
+void lcd_tcon_chip_init(struct aml_lcd_data_s *pdata)
 {
-	int ret = 0;
-	struct lcd_config_s *pconf = &pdrv->config;
+	if (!pdata)
+		return;
 
-	lcd_tcon_conf = NULL;
-	switch (pdrv->data->chip_type) {
+	switch (pdata->chip_type) {
 	case LCD_CHIP_T3X:
 		lcd_tcon_conf = &tcon_data_t3x;
 		break;
@@ -2078,8 +2095,16 @@ int lcd_tcon_probe(char *dt_addr, struct aml_lcd_drv_s *pdrv, int load_id)
 		lcd_tcon_conf = &tcon_data_t6d;
 		break;
 	default:
+		lcd_tcon_conf = NULL;
 		break;
 	}
+}
+
+int lcd_tcon_probe(char *dt_addr, struct aml_lcd_drv_s *pdrv, int load_id)
+{
+	int ret = 0;
+	struct lcd_config_s *pconf = &pdrv->config;
+
 	if (!lcd_tcon_conf)
 		return 0;
 

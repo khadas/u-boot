@@ -690,6 +690,15 @@ static int lcd_config_load_from_dts(char *dt_addr, struct aml_lcd_drv_s *pdrv)
 		pconf->timing.pre_de_h = (unsigned char)(be32_to_cpup((u32 *)propdata));
 		pconf->timing.pre_de_v = (unsigned char)(be32_to_cpup((((u32 *)propdata) + 1)));
 	}
+#ifdef CONFIG_AML_LCD_TCON
+	if (pdrv->config.basic.lcd_type == LCD_MLVDS ||
+			pdrv->config.basic.lcd_type == LCD_P2P) {
+		if (!pconf->timing.pre_de_h)
+			pconf->timing.pre_de_h = lcd_tcon_get_default_prede_h();
+		if (!pconf->timing.pre_de_v)
+			pconf->timing.pre_de_v = lcd_tcon_get_default_prede_v();
+	}
+#endif
 
 	propdata = (char *)fdt_getprop(dt_addr, child_offset, "clk_attr", NULL);
 	if (!propdata) {
@@ -1202,6 +1211,15 @@ static int lcd_panel_parse_timing(struct json_parse_s *jsp, struct aml_lcd_drv_s
 	parent         = json_get_object_child(jsp, parent, "pre_de");
 	tims->pre_de_h = json_get_arr_u32(jsp, parent, 0, 0);
 	tims->pre_de_v = json_get_arr_u32(jsp, parent, 1, 0);
+#ifdef CONFIG_AML_LCD_TCON
+	if (pdrv->config.basic.lcd_type == LCD_MLVDS ||
+			pdrv->config.basic.lcd_type == LCD_P2P) {
+		if (!tims->pre_de_h)
+			tims->pre_de_h = lcd_tcon_get_default_prede_h();
+		if (!tims->pre_de_v)
+			tims->pre_de_v = lcd_tcon_get_default_prede_v();
+	}
+#endif
 
 	parent = json_path_to_node(jsp, jsp->root, "/timing/timing");
 	cnt = json_get_array_size(jsp, parent);
@@ -2116,6 +2134,15 @@ static int lcd_config_load_from_ini(struct aml_lcd_drv_s *pdrv)
 			ptiming->vsync_width - ptiming->vsync_bp;
 	pconf->timing.pre_de_h = lcd_ini_get_val(inip, psec, "pre_de_h", 0);
 	pconf->timing.pre_de_v = lcd_ini_get_val(inip, psec, "pre_de_v", 0);
+#ifdef CONFIG_AML_LCD_TCON
+	if (pdrv->config.basic.lcd_type == LCD_MLVDS ||
+			pdrv->config.basic.lcd_type == LCD_P2P) {
+		if (!pconf->timing.pre_de_h)
+			pconf->timing.pre_de_h = lcd_tcon_get_default_prede_h();
+		if (!pconf->timing.pre_de_v)
+			pconf->timing.pre_de_v = lcd_tcon_get_default_prede_v();
+	}
+#endif
 
 	/* customer: 31byte */
 	ptiming->fr_adjust_type = lcd_ini_get_val(inip, psec, "fr_adjust_type", 0);
