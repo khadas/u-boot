@@ -39,6 +39,7 @@
 
 unsigned int lcd_debug_print_flag;
 static unsigned int lcd_debug_test_flag;
+static unsigned int lcd_global_init_flag;
 struct aml_lcd_data_s *lcd_data;
 static struct aml_lcd_drv_s *lcd_driver[LCD_MAX_DRV];
 static struct lcd_debug_ctrl_s debug_ctrl;
@@ -792,13 +793,6 @@ static int lcd_config_probe(struct udevice *dev, unsigned int index)
 	char node_extern[12];
 #endif
 
-	g_dt_addr = (char *)env_get_ulong("dtb_mem_addr", 16, CONFIG_DTB_MEM_ADDR);
-#ifdef CONFIG_AML_LCD_PXP
-	g_dt_addr = (char *)0x0a000000;
-#endif
-
-	lcd_reserved_memory_init(g_dt_addr);
-
 	kernel_dts_exist = lcd_kernel_dts_exist(g_dt_addr, index);
 	if (!kernel_dts_exist) {
 		LCDPR("not find /lcd node\n");
@@ -835,7 +829,7 @@ static int lcd_config_probe(struct udevice *dev, unsigned int index)
 	return 0;
 }
 
-void lcd_power_domain_off(struct aml_lcd_data_s *lcd_data_p)
+static void lcd_power_domain_off(struct aml_lcd_data_s *lcd_data_p)
 {
 #ifdef CONFIG_SECURE_POWER_CONTROL
 	switch (lcd_data_p->chip_type) {
@@ -861,18 +855,27 @@ void lcd_power_domain_off(struct aml_lcd_data_s *lcd_data_p)
 #endif
 }
 
-int lcd_probe(struct udevice *dev)
+static void lcd_global_init_once(void)
 {
-	int ret = 0;
-	unsigned int index = 0;
+	if (lcd_global_init_flag++)
+		return;
 
-#if defined(CONFIG_SUPPORT_BL33Z) && \
-	CONFIG_IS_ENABLED(AMLOGIC_RAMDUMP)
-	if (g_ramdump_skip_osd_lcd) {
-		printf("ramdump: save to data, skip %s.\n", __func__);
-		return 0;
-	}
+	g_dt_addr = (char *)env_get_ulong("dtb_mem_addr", 16, CONFIG_DTB_MEM_ADDR);
+#ifdef CONFIG_AML_LCD_PXP
+	g_dt_addr = (char *)0x0a000000;
 #endif
+	lcd_reserved_memory_init(g_dt_addr);
+
+	lcd_chip_detect();
+#ifdef CONFIG_AML_LCD_TCON
+	lcd_tcon_chip_init(lcd_data);
+#endif
+	lcd_phy_config_init(lcd_data);
+	lcd_venc_probe(lcd_data);
+#ifdef CONFIG_AML_LCD_BACKLIGHT
+	aml_bl_pwm_reg_config_init(lcd_data);
+#endif
+	lcd_power_domain_off(lcd_data);
 
 	lcd_debug_print_flag = env_get_ulong("lcd_debug_print", 16, 0);
 	if (lcd_debug_print_flag)
@@ -885,7 +888,23 @@ int lcd_probe(struct udevice *dev)
 	debug_ctrl.debug_para_source = env_get_ulong("lcd_debug_para", 10, 0);
 	debug_ctrl.debug_lcd_mode = env_get_ulong("lcd_debug_mode", 10, 0);
 
-	lcd_chip_detect();
+	lcd_init_debug_bootargs();
+}
+
+static int lcd_probe(struct udevice *dev)
+{
+	int ret = 0;
+	unsigned int index = 0;
+
+#if defined(CONFIG_SUPPORT_BL33Z) && \
+	CONFIG_IS_ENABLED(AMLOGIC_RAMDUMP)
+	if (g_ramdump_skip_osd_lcd) {
+		printf("ramdump: save to data, skip %s.\n", __func__);
+		return 0;
+	}
+#endif
+
+	lcd_global_init_once();
 	if (!lcd_data) {
 		LCDERR("%s: invalid lcd data\n", __func__);
 		return -1;
@@ -905,15 +924,9 @@ int lcd_probe(struct udevice *dev)
 	aml_bl_init(index);
 #endif
 
-	lcd_phy_config_init(lcd_data);
-	lcd_venc_probe(lcd_data);
 	ret = lcd_config_probe(dev, index);
 	if (ret)
 		return -1;
-
-	lcd_power_domain_off(lcd_data);
-
-	lcd_init_debug_bootargs();
 
 	panel_file_parse_mem_save();
 	lrm_handle_mem_info_to_kernel();
@@ -928,13 +941,14 @@ int lcd_remove(void)
 	if (!lcd_data)
 		return 0;
 
-	aml_bl_remove_all();
-#ifdef CONFIG_AML_LCD_EXTERN
-	lcd_extern_remove();
-#endif
-
 	for (i = 0; i < LCD_MAX_DRV; i++) {
 		if (lcd_driver[i]) {
+#ifdef CONFIG_AML_LCD_BACKLIGHT
+			bl_driver_remove(i);
+#endif
+#ifdef CONFIG_AML_LCD_EXTERN
+			lcd_extern_remove(i);
+#endif
 #ifdef CONFIG_CPU_PM
 			if (lcd_driver[i]->dev_pm_ops)
 				dev_unregister_pm(lcd_driver[i]->dev_pm_ops);

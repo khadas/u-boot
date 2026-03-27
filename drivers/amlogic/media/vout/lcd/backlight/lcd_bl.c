@@ -640,7 +640,7 @@ static void bl_power_init_off(struct aml_bl_drv_s *bdrv)
 		BLPR("%s finish\n", __func__);
 }
 
-static struct aml_bl_drv_s *bl_driver_add_single(unsigned char index)
+static struct aml_bl_drv_s *bl_driver_add(unsigned char index)
 {
 	struct aml_bl_drv_s *bdrv = bl_driver[index];
 
@@ -673,13 +673,16 @@ static struct aml_bl_drv_s *bl_driver_add_single(unsigned char index)
 	return bdrv;
 }
 
-static void bl_driver_remove_single(unsigned char index)
+void bl_driver_remove(unsigned char index)
 {
+	if (!bl_driver[index])
+		return;
+	memset(bl_driver[index], 0, sizeof(struct aml_bl_drv_s));
 	free(bl_driver[index]);
 	bl_driver[index] = NULL;
 }
 
-int aml_bl_probe_single(struct udevice *dev)
+static int aml_bl_probe(struct udevice *dev)
 {
 	struct aml_bl_drv_s *bdrv;
 	unsigned int index;
@@ -691,21 +694,23 @@ int aml_bl_probe_single(struct udevice *dev)
 			BLPR("%s: no index exist, default to 0\n", __func__);
 		index = 0;
 	}
-	bdrv = bl_driver_add_single(index);
+	bl_driver_remove(index);
+
+	bdrv = bl_driver_add(index);
 	if (!bdrv)
 		return -1;
 	bdrv->udev = dev;
 
 	ret = aml_bl_load_config(bdrv, lcd_get_dt_addr());
 	if (ret) {
-		bl_driver_remove_single(index);
+		bl_driver_remove(index);
 		return -1;
 	}
 	bl_power_init_off(bdrv);
 	return 0;
 }
 
-int aml_bl_reprobe_single(unsigned int index, char *dt_addr, unsigned char load_id)
+int aml_bl_reprobe(unsigned int index, char *dt_addr, unsigned char load_id)
 {
 	int ret;
 	struct aml_bl_drv_s *bdrv = bl_driver[index];
@@ -714,27 +719,19 @@ int aml_bl_reprobe_single(unsigned int index, char *dt_addr, unsigned char load_
 	if (!bdrv)
 		return -1;
 	dev = bdrv->udev;
-	bl_driver_remove_single(index);
-	bdrv = bl_driver_add_single(index);
+	bl_driver_remove(index);
+	bdrv = bl_driver_add(index);
 	if (!bdrv)
 		return -1;
 	bdrv->udev = dev;
 
 	ret = aml_bl_reload_config(bdrv, dt_addr, load_id);
 	if (ret) {
-		bl_driver_remove_single(index);
+		bl_driver_remove(index);
 		return -1;
 	}
 	bl_power_init_off(bdrv);
 	return 0;
-}
-
-void aml_bl_remove_all(void)
-{
-	int i;
-
-	for (i = 0; i < LCD_MAX_DRV; i++)
-		bl_driver_remove_single(i);
 }
 
 int aml_bl_index_add(int drv_index, int conf_index)
@@ -752,27 +749,12 @@ int aml_bl_index_add(int drv_index, int conf_index)
 	return 0;
 }
 
-int aml_bl_index_remove(int drv_index)
-{
-	if (drv_index >= LCD_MAX_DRV) {
-		BLERR("%s: invalid drv_index: %d\n", __func__, drv_index);
-		return -1;
-	}
-
-	bl_index_lut[drv_index] = BL_INDEX_INVALID;
-	if (lcd_debug_print_flag & LCD_DBG_PR_BL_NORMAL)
-		BLPR("%s: drv_index %d\n", __func__, drv_index);
-
-	return 0;
-}
-
 int aml_bl_init(int index)
 {
-	struct aml_lcd_data_s *lcd_data = aml_lcd_get_data();
+	if (index >= LCD_MAX_DRV)
+		return -1;
 
-	aml_bl_pwm_reg_config_init(lcd_data);
-
-	bl_driver_remove_single(index);
+	bl_driver_remove(index);
 	bl_index_lut[index] = BL_INDEX_INVALID;
 
 	return 0;
@@ -917,6 +899,6 @@ U_BOOT_DRIVER(backlight) = {
 	.name = "backlight",
 	.id = UCLASS_MISC,
 	.of_match = of_match_ptr(backlight_match_table),
-	.probe = aml_bl_probe_single,
+	.probe = aml_bl_probe,
 };
 

@@ -530,18 +530,18 @@ int lcd_extern_probe(struct udevice *dev)
 	return 0;
 }
 
-int lcd_extern_remove(void)
+int lcd_extern_remove(unsigned int index)
 {
-	int i, j;
+	int j;
 
-	for (i = 0; i < LCD_MAX_DRV; i++) {
-		for (j = 0; j < LCD_EXTERN_DEV_MAX; j++)
-			lcd_ext_index_lut[i][j] = LCD_EXTERN_INDEX_INVALID;
-		if (ext_driver[i])
-			free(ext_driver[i]);
-		ext_driver[i] = NULL;
-		lcd_ext_dev_cnt[i] = 0;
+	for (j = 0; j < LCD_EXTERN_DEV_MAX; j++)
+		lcd_ext_index_lut[index][j] = LCD_EXTERN_INDEX_INVALID;
+	if (ext_driver[index]) {
+		memset(ext_driver[index], 0, sizeof(struct lcd_extern_driver_s));
+		free(ext_driver[index]);
 	}
+	ext_driver[index] = NULL;
+	lcd_ext_dev_cnt[index] = 0;
 
 	return 0;
 }

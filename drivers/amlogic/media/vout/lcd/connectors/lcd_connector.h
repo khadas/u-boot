@@ -34,9 +34,12 @@ int lcd_tcon_top_init(struct aml_lcd_drv_s *pdrv);
 int lcd_tcon_enable(struct aml_lcd_drv_s *pdrv);
 void lcd_tcon_disable(struct aml_lcd_drv_s *pdrv);
 void lcd_tcon_dbg_check(struct aml_lcd_drv_s *pdrv, struct lcd_detail_timing_s *ptiming);
+void lcd_tcon_chip_init(struct aml_lcd_data_s *pdata);
 int lcd_tcon_probe(char *dt_addr, struct aml_lcd_drv_s *pdrv, int load_id);
 int lcd_tcon_is_dccd_flow(void);
-unsigned int lcd_tcon_get_vfp_tail(struct aml_lcd_drv_s *pdrv);
+unsigned int lcd_tcon_get_vfp_tail(void);
+unsigned int lcd_tcon_get_default_prede_v(void);
+unsigned int lcd_tcon_get_default_prede_h(void);
 #endif
 
 /* MIPI_DSI */
