@@ -83,6 +83,36 @@ void lcd_debug_test(struct aml_lcd_drv_s *pdrv, unsigned int num)
 		LCDPR("[%d]: disable test pattern\n", pdrv->index);
 }
 
+void lcd_debug_window(struct aml_lcd_drv_s *pdrv, struct lcd_window_attr_s *window_attr)
+{
+	int ret;
+
+	if (!pdrv)
+		return;
+	if (!lcd_venc_op.venc_debug_test) {
+		LCDERR("[%d]: %s: invalid\n", pdrv->index, __func__);
+		return;
+	}
+
+	ret = lcd_venc_op.window_attr_set(pdrv, window_attr);
+	if (ret) {
+		LCDERR("[%d]: %s: window attr set failed\n", pdrv->index, __func__);
+		return;
+	}
+}
+void lcd_probe_cursor(struct aml_lcd_drv_s *pdrv, struct lcd_cursor_attr_s *cursor_attr)
+{
+	if (!pdrv)
+		return;
+	if (!lcd_venc_op.venc_probe_cursor) {
+		LCDERR("[%d]: %s: invalid\n", pdrv->index, __func__);
+		return;
+	}
+
+	lcd_venc_op.venc_probe_cursor(pdrv, cursor_attr);
+
+}
+
 static void lcd_gamma_init(struct aml_lcd_drv_s *pdrv)
 {
 #ifdef CONFIG_AML_LCD_PXP
@@ -229,6 +259,11 @@ int lcd_venc_probe(struct aml_lcd_data_s *pdata)
 #ifdef CONFIG_MESON_T3X
 	case LCD_CHIP_T3X:
 		ret = lcd_venc_op_init_t3x(&lcd_venc_op);
+		break;
+#endif
+#ifdef CONFIG_MESON_A9
+	case LCD_CHIP_A9:
+		ret = lcd_venc_op_init_a9(&lcd_venc_op);
 		break;
 #endif
 	case LCD_CHIP_S6:

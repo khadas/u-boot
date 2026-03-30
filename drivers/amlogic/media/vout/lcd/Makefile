@@ -18,7 +18,7 @@ bl_ldim    = LDIM[$(call config_status,CONFIG_AML_LCD_BL_LDIM)]
 bl_mcu     = LDIM-BLMCU[$(call config_status,CONFIG_AMLOGIC_BL_LDIM_BLMCU)]
 bl_info    = $(bl)($(bl_extern) $(bl_ldim) $(bl_mcu))
 
-$(info * Compile Amlogic LCD Module With $(connector_info), $(feature_info), $(bl_info) *):wq
+$(info * Compile Amlogic LCD Module With $(connector_info), $(feature_info), $(bl_info) *)
 
 obj-$(CONFIG_AML_LCD) += lcd_vout.o
 obj-$(CONFIG_AML_LCD) += lcd_common.o

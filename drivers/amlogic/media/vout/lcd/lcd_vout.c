@@ -96,6 +96,17 @@ __maybe_unused static struct aml_lcd_data_s lcd_data_t6w = {
 	.dft_conf = {NULL, NULL, NULL},
 };
 
+__maybe_unused static struct aml_lcd_data_s lcd_data_a9 = {
+	.chip_type = LCD_CHIP_A9,
+	.chip_name = "a9",
+	.rev_type = 0,
+	.drv_max = 2,
+	.offset_venc = {0x0, (0x600 << 2)},
+	.offset_venc_if = {0x0, (0x600 << 2)},
+	.offset_venc_data = {0x0, (0x100 << 2)},
+	.dft_conf = {NULL, NULL, NULL},
+};
+
 static void lcd_chip_detect(void)
 {
 #if 1
@@ -119,8 +130,10 @@ static void lcd_chip_detect(void)
 	case MESON_CPU_MAJOR_ID_T6W:
 		lcd_data = &lcd_data_t6w;
 		break;
+	case MESON_CPU_MAJOR_ID_A9:
+		lcd_data = &lcd_data_a9;
+		break;
 	default:
-		lcd_data = NULL;
 		return;
 	}
 	lcd_data->rev_type = rev_type;
@@ -781,7 +794,7 @@ static int lcd_config_probe(struct udevice *dev, unsigned int index)
 
 	g_dt_addr = (char *)env_get_ulong("dtb_mem_addr", 16, CONFIG_DTB_MEM_ADDR);
 #ifdef CONFIG_AML_LCD_PXP
-	g_dt_addr = (char *)0x06000000;
+	g_dt_addr = (char *)0x0a000000;
 #endif
 
 	lcd_reserved_memory_init(g_dt_addr);
@@ -826,12 +839,20 @@ void lcd_power_domain_off(struct aml_lcd_data_s *lcd_data_p)
 {
 #ifdef CONFIG_SECURE_POWER_CONTROL
 	switch (lcd_data_p->chip_type) {
+#if defined(CONFIG_MESON_T7)
 	case LCD_CHIP_T7:
 		pwr_ctrl_psci_smc(PM_MIPI_DSI0, 0);
 		pwr_ctrl_psci_smc(PM_MIPI_DSI1, 0);
 		pwr_ctrl_psci_smc(PM_EDP0, 0);
 		pwr_ctrl_psci_smc(PM_EDP1, 0);
 		break;
+#endif
+#if defined(CONFIG_MESON_A9)
+	case LCD_CHIP_A9:
+		pwr_ctrl_psci_smc(PDID_DSI0, 0);
+		pwr_ctrl_psci_smc(PDID_DSI1, 0);
+		break;
+#endif
 	default:
 		return;
 	}
@@ -1181,6 +1202,54 @@ void aml_lcd_driver_test(int index, int num)
 	}
 
 	lcd_debug_test(pdrv, num);
+}
+
+void aml_lcd_driver_window(int index, struct lcd_window_attr_s *window_attr)
+{
+	struct aml_lcd_drv_s *pdrv;
+
+	pdrv = lcd_driver_check_valid(index);
+	if (!pdrv)
+		return;
+
+	//if (num == 20) {
+	//	lcd_display_init_test(pdrv);
+	//	return;
+	//} else if (num == 21) {
+	//	lcd_display_init_reg_dump(pdrv);
+	//	return;
+	//}
+
+	if ((pdrv->status & LCD_STATUS_IF_ON) == 0) {
+		LCDPR("[%d]: already disabled\n", pdrv->index);
+		return;
+	}
+
+	lcd_debug_window(pdrv, window_attr);
+}
+
+void aml_lcd_driver_cursor(int index, struct lcd_cursor_attr_s *cursor_attr)
+{
+	struct aml_lcd_drv_s *pdrv;
+
+	pdrv = lcd_driver_check_valid(index);
+	if (!pdrv)
+		return;
+
+	//if (num == 20) {
+	//	lcd_display_init_test(pdrv);
+	//	return;
+	//} else if (num == 21) {
+	//	lcd_display_init_reg_dump(pdrv);
+	//	return;
+	//}
+
+	if ((pdrv->status & LCD_STATUS_IF_ON) == 0) {
+		LCDPR("[%d]: already disabled\n", pdrv->index);
+		return;
+	}
+
+	lcd_probe_cursor(pdrv, cursor_attr);
 }
 
 void aml_lcd_driver_clk_info(int index)
@@ -1593,6 +1662,12 @@ static const struct udevice_id lcd_match_table[] = {
 	{
 		.compatible = "amlogic, lcd-t6w",
 		.data = (long)&lcd_data_t6w,
+	},
+#endif
+#if defined(CONFIG_MESON_A9)
+	{
+		.compatible = "amlogic, lcd-a9",
+		.data = (long)&lcd_data_a9,
 	},
 #endif
 	{}

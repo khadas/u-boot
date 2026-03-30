@@ -19,6 +19,8 @@ struct lcd_venc_op_s {
 	void (*wait_vsync)(struct aml_lcd_drv_s *pdrv);
 	unsigned int (*get_max_lcnt)(struct aml_lcd_drv_s *pdrv);
 	int (*venc_debug_test)(struct aml_lcd_drv_s *pdrv, unsigned int num);
+	int (*window_attr_set)(struct aml_lcd_drv_s *pdrv, struct lcd_window_attr_s *window_attr);
+	void (*venc_probe_cursor)(struct aml_lcd_drv_s *pdrv, struct lcd_cursor_attr_s *cursor_attr);
 	void (*venc_set_timing)(struct aml_lcd_drv_s *pdrv);
 	void (*venc_set)(struct aml_lcd_drv_s *pdrv);
 	void (*venc_enable)(struct aml_lcd_drv_s *pdrv, int flag);
@@ -31,5 +33,6 @@ struct lcd_venc_op_s {
 int lcd_venc_op_init_dft(struct lcd_venc_op_s *venc_op);
 int lcd_venc_op_init_t6d(struct lcd_venc_op_s *venc_op);
 int lcd_venc_op_init_t3x(struct lcd_venc_op_s *venc_op);
+int lcd_venc_op_init_a9(struct lcd_venc_op_s *venc_op);
 
 #endif

@@ -227,6 +227,8 @@ void lcd_wait_vsync(struct aml_lcd_drv_s *pdrv);
 unsigned int lcd_get_encl_line_cnt(struct aml_lcd_drv_s *pdrv);
 unsigned int lcd_get_max_line_cnt(struct aml_lcd_drv_s *pdrv);
 void lcd_debug_test(struct aml_lcd_drv_s *pdrv, unsigned int num);
+void lcd_debug_window(struct aml_lcd_drv_s *pdrv, struct lcd_window_attr_s *window_attr);
+void lcd_probe_cursor(struct aml_lcd_drv_s *pdrv, struct lcd_cursor_attr_s *cursor_attr);
 void lcd_set_venc_timing(struct aml_lcd_drv_s *pdrv);
 void lcd_set_venc(struct aml_lcd_drv_s *pdrv);
 void lcd_venc_enable(struct aml_lcd_drv_s *pdrv, int flag);

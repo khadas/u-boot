@@ -103,6 +103,7 @@ enum lcd_chip_e {
 	LCD_CHIP_S6,
 	LCD_CHIP_T6D,
 	LCD_CHIP_T6W,
+	LCD_CHIP_A9,
 	LCD_CHIP_MAX,
 };
 
@@ -766,6 +767,35 @@ struct aml_lcd_cma_mem {
 #define LCD_CONFIG_BSP  4
 #define LCD_CONFIG_ERR  0xff
 
+struct lcd_window_pos_s {
+	unsigned short start_x;
+	unsigned short start_y;
+	unsigned short end_x;
+	unsigned short end_y;
+};
+
+struct lcd_window_color_s {
+	unsigned short red;
+	unsigned short green;
+	unsigned short blue;
+};
+
+struct lcd_window_attr_s {
+	struct lcd_window_pos_s pos;
+	struct lcd_window_color_s color_in;
+	struct lcd_window_color_s color_out;
+};
+
+struct lcd_cursor_attr_s {
+	unsigned char status;
+	unsigned char mode;
+	unsigned short x;
+	unsigned short y;
+	unsigned short red;
+	unsigned short green;
+	unsigned short blue;
+};
+
 struct aml_lcd_drv_s {
 	unsigned int index;
 	unsigned int status;
@@ -857,6 +887,8 @@ void aml_lcd_mipi_dsi_cmd(int index, unsigned char *payload);
 int aml_lcd_mipi_dsi_read(int index,
 		unsigned char *payload, unsigned char *rd_data, unsigned char rd_byte_len);
 void aml_lcd_driver_test(int index, int num);
+void aml_lcd_driver_window(int index, struct lcd_window_attr_s *window_attr);
+void aml_lcd_driver_cursor(int index, struct lcd_cursor_attr_s *cursor_attr);
 int aml_lcd_driver_prbs(int index, unsigned int s, unsigned int prbs_freq, unsigned int mode_flag);
 void aml_lcd_panel_dump(int index, const char *path);
 void aml_lcd_panel_mem_debug(const char *name);

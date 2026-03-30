@@ -395,19 +395,22 @@ void lcd_clk_config_probe(struct aml_lcd_drv_s *pdrv)
 		cconf = lcd_clk_config_chip_init_t6w(pdrv);
 		break;
 #endif
+#ifdef CONFIG_MESON_A9
+	case LCD_CHIP_A9:
+		cconf = lcd_clk_config_chip_init_a9(pdrv);
+		break;
+#endif
 	default:
 		LCDPR("[%d]: %s: invalid chip type\n", pdrv->index, __func__);
-		return;
+		break;
 	}
 
-	if (!cconf)
-		return;
-
-	cconf->fin = FIN_FREQ;
-
-	pdrv->clk_conf = (void *)cconf;
-	if (lcd_debug_print_flag & LCD_DBG_PR_CLK) {
-		if (cconf->data->clk_config_init_print)
-			cconf->data->clk_config_init_print(pdrv);
+	if (cconf) {
+		cconf->fin = FIN_FREQ;
+		pdrv->clk_conf = (void *)cconf;
+		if (lcd_debug_print_flag & LCD_DBG_PR_CLK) {
+			if (cconf->data->clk_config_init_print)
+				cconf->data->clk_config_init_print(pdrv);
+		}
 	}
 }

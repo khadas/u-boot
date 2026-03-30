@@ -63,6 +63,8 @@ struct lcd_clk_config_s *lcd_clk_config_chip_init_t6d(struct aml_lcd_drv_s *pdrv
 #if defined(CONFIG_MESON_T6W)
 struct lcd_clk_config_s *lcd_clk_config_chip_init_t6w(struct aml_lcd_drv_s *pdrv);
 #endif
-
+#if defined(CONFIG_MESON_A9)
+struct lcd_clk_config_s *lcd_clk_config_chip_init_a9(struct aml_lcd_drv_s *pdrv);
+#endif
 unsigned long long lcd_abs(unsigned long long a, unsigned long long b);
 #endif

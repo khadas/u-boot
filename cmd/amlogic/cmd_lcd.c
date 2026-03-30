@@ -336,6 +336,59 @@ static int do_lcd_test(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[]
 	return 0;
 }
 
+static int do_lcd_window(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
+{
+	struct lcd_window_attr_s window_attr;
+
+	if (argc != 11)
+		return -1;
+
+	window_attr.pos.start_x =
+			(unsigned short)simple_strtoul(argv[1], NULL, 10);
+	window_attr.pos.start_y =
+			(unsigned short)simple_strtoul(argv[2], NULL, 10);
+	window_attr.pos.end_x =
+			(unsigned short)simple_strtoul(argv[3], NULL, 10);
+	window_attr.pos.end_y =
+			(unsigned short)simple_strtoul(argv[4], NULL, 10);
+	window_attr.color_in.red =
+			(unsigned short)simple_strtoul(argv[5], NULL, 10);
+	window_attr.color_in.green =
+			(unsigned short)simple_strtoul(argv[6], NULL, 10);
+	window_attr.color_in.blue =
+			(unsigned short)simple_strtoul(argv[7], NULL, 10);
+	window_attr.color_out.red =
+			(unsigned short)simple_strtoul(argv[8], NULL, 10);
+	window_attr.color_out.green =
+			(unsigned short)simple_strtoul(argv[9], NULL, 10);
+	window_attr.color_out.blue =
+			(unsigned short)simple_strtoul(argv[10], NULL, 10);
+	aml_lcd_driver_window(0, &window_attr);
+	return 0;
+}
+
+static int do_lcd_cursor(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
+{
+	struct lcd_cursor_attr_s cursor_attr;
+
+	if (argc != 8 && argc != 2)
+		return -1;
+	cursor_attr.status = (unsigned char)simple_strtoul(argv[1], NULL, 10);
+	if (cursor_attr.status && argc != 8)
+		return -1;
+	if (argc == 8) {
+		cursor_attr.mode = (unsigned char)simple_strtoul(argv[2], NULL, 10);
+		cursor_attr.x = (unsigned short)simple_strtoul(argv[3], NULL, 10);
+		cursor_attr.y = (unsigned short)simple_strtoul(argv[4], NULL, 10);
+
+		cursor_attr.red = (unsigned short)simple_strtoul(argv[5], NULL, 10);
+		cursor_attr.green = (unsigned short)simple_strtoul(argv[6], NULL, 10);
+		cursor_attr.blue = (unsigned short)simple_strtoul(argv[7], NULL, 10);
+	}
+	aml_lcd_driver_cursor(0, &cursor_attr);
+	return 0;
+}
+
 static int do_lcd_check(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 {
 	aml_lcd_config_check(0);
@@ -1184,7 +1237,9 @@ static cmd_tbl_t cmd_lcd_sub[] = {
 	U_BOOT_CMD_MKENT(dsi,    32, 0, do_lcd_dsi,      "", ""),
 	U_BOOT_CMD_MKENT(reg,     2, 0, do_lcd_reg,      "", ""),
 	U_BOOT_CMD_MKENT(test,    3, 0, do_lcd_test,     "", ""),
+	U_BOOT_CMD_MKENT(window,  3, 0, do_lcd_window,   "", ""),
 	U_BOOT_CMD_MKENT(check,   2, 0, do_lcd_check,    "", ""),
+	U_BOOT_CMD_MKENT(cursor,  4, 0, do_lcd_cursor,   "", ""),
 	U_BOOT_CMD_MKENT(prbs,    2, 0, do_lcd_prbs,     "", ""),
 	U_BOOT_CMD_MKENT(panel_dump,    3, 0, do_lcd_panel_dump,      "", ""),
 	U_BOOT_CMD_MKENT(mem,     4, 0, do_lcd_mem,     "", ""),

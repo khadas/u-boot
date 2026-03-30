@@ -910,6 +910,7 @@ static void mipi_dsi_config_post(struct aml_lcd_drv_s *pdrv)
 	mipi_dsi_phy_config(pdrv, pdrv->config.timing.bit_rate);
 }
 
+#if defined(CONFIG_MESON_T7)
 static void mipi_dsi_init_t7(u8 drv_idx, u8 port)
 {
 	if (drv_idx == 0) {
@@ -948,6 +949,49 @@ static void mipi_dsi_init_t7(u8 drv_idx, u8 port)
 #endif
 	}
 }
+#endif
+
+#if defined(CONFIG_MESON_A9)
+static void mipi_dsi_init_a9(u8 drv_idx, u8 port)
+{
+	if (drv_idx == 0) {
+		// //host reset
+		// lcd_reset_setb(RESETCTRL_RESET1_MASK, 0, 30, 1);
+		// lcd_reset_setb(RESETCTRL_RESET1_LEVEL, 0, 30, 1);
+		// udelay(1);
+		// lcd_reset_setb(RESETCTRL_RESET1_LEVEL, 1, 30, 1);
+		// udelay(1);
+		// //phy reset
+		// lcd_reset_setb(RESETCTRL_RESET1_MASK, 0, 29, 1);
+		// lcd_reset_setb(RESETCTRL_RESET1_LEVEL, 0, 29, 1);
+		// udelay(1);
+		// lcd_reset_setb(RESETCTRL_RESET1_LEVEL, 1, 29, 1);
+		// udelay(1);
+#ifdef CONFIG_SECURE_POWER_CONTROL
+		pwr_ctrl_psci_smc(PDID_DSI0, 1);
+#endif
+	}
+
+	if (drv_idx == 1 || (drv_idx == 0 && (port & BIT(1)))) {
+		//host reset
+		// lcd_reset_setb(RESETCTRL_RESET1_MASK, 0, 31, 1);
+		// lcd_reset_setb(RESETCTRL_RESET1_LEVEL, 0, 31, 1);
+		// udelay(1);
+		// lcd_reset_setb(RESETCTRL_RESET1_LEVEL, 1, 31, 1);
+		// udelay(1);
+		// //phy reset
+		// lcd_reset_setb(RESETCTRL_RESET1_MASK, 0, 28, 1);
+		// lcd_reset_setb(RESETCTRL_RESET1_LEVEL, 0, 28, 1);
+		// udelay(1);
+		// lcd_reset_setb(RESETCTRL_RESET1_LEVEL, 1, 28, 1);
+		// udelay(1);
+#ifdef CONFIG_SECURE_POWER_CONTROL
+		pwr_ctrl_psci_smc(PDID_DSI1, 1);
+#endif
+	}
+}
+#endif
+
 
 static void dsi_host_on_pre(struct aml_lcd_drv_s *pdrv)
 {
@@ -960,8 +1004,14 @@ static void dsi_host_on_pre(struct aml_lcd_drv_s *pdrv)
 			port_mask = BIT(0) | BIT(1);
 	}
 
+#if defined(CONFIG_MESON_T7)
 	if (pdrv->data->chip_type == LCD_CHIP_T7)
 		mipi_dsi_init_t7(pdrv->index, port_mask);
+#endif
+#if defined(CONFIG_MESON_A9)
+		if (pdrv->data->chip_type == LCD_CHIP_A9)
+			mipi_dsi_init_a9(pdrv->index, port_mask);
+#endif
 
 	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
 		LCDPR("[%d]: %s, DSI[0x%x]\n", pdrv->index, __func__, port_mask);
