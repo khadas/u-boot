@@ -1262,6 +1262,9 @@ int bootm_run_states(struct bootm_info *bmi, int states)
 		}
 	}
 #endif
+#ifdef CONFIG_AMLOGIC_MODIFY
+	run_command("secinfo", 0);
+#endif
 
 	/* From now on, we need the OS boot function */
 	if (ret)

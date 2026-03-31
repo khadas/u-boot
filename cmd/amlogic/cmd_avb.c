@@ -1336,6 +1336,50 @@ int avb_verify(AvbSlotVerifyData** out_data)
 	return result;
 }
 
+int avb_verify_no_partitions(AvbSlotVerifyData **out_data)
+{
+	/* The last slot must be NULL */
+	const char *requested_partitions[1] = {NULL};
+	AvbSlotVerifyResult result = AVB_SLOT_VERIFY_RESULT_OK;
+	char *s1 = NULL;
+	char *ab_suffix = NULL;
+
+	AvbHashtreeErrorMode hashtree_error_mode =
+		AVB_HASHTREE_ERROR_MODE_RESTART_AND_INVALIDATE;
+
+	s1 = env_get("active_slot");
+	if (!s1) {
+		run_command("get_valid_slot;", 0);
+		s1 = env_get("active_slot");
+	}
+	if (s1) {
+		printf("active_slot is %s\n", s1);
+		if (!strcmp(s1, "normal"))
+			ab_suffix = "";
+		else
+			ab_suffix = env_get("active_slot");
+	}
+
+	if (!ab_suffix)
+		ab_suffix = "";
+	debug("ab_suffix is %s\n", ab_suffix);
+
+	AvbSlotVerifyFlags flags = AVB_SLOT_VERIFY_FLAGS_NONE;
+
+	avb_init();
+
+	if (is_device_unlocked())
+		flags |= AVB_SLOT_VERIFY_FLAGS_ALLOW_VERIFICATION_ERROR;
+
+	hashtree_error_mode =
+		AVB_HASHTREE_ERROR_MODE_RESTART_AND_INVALIDATE;
+
+	result = avb_slot_verify(&avb_ops_, requested_partitions, ab_suffix,
+				 flags, hashtree_error_mode, out_data);
+
+	return result;
+}
+
 static int do_avb_verify(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 {
 	AvbSlotVerifyResult result = AVB_SLOT_VERIFY_RESULT_OK;

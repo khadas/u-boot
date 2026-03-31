@@ -48,6 +48,7 @@
 #undef AVB_INSIDE_LIBAVB_H
 
 int avb_verify(AvbSlotVerifyData** out_data);
+int avb_verify_no_partitions(AvbSlotVerifyData **out_data);
 int is_device_unlocked(void);
 uint32_t avb_get_boot_patchlevel_from_vbmeta(AvbSlotVerifyData *data);
 uint32_t create_csrs(void);
@@ -55,4 +56,16 @@ int set_successful_boot(void);
 void set_avb_parts(const char *partname, uint8_t *addr, size_t length);
 u64 get_size_avb_footer(const char *partname);
 int avb_verify_single(const char *part_name);
+
+extern int pubrsa_keysize;
+int pubrsa_keysize __weak;
+static inline void set_pubrsa_keysize(int keysize)
+{
+	pubrsa_keysize = keysize;
+}
+
+static inline int get_pubrsa_keysize(void)
+{
+	return pubrsa_keysize;
+}
 #endif /* LIBAVB_H_ */

@@ -251,4 +251,11 @@ config PARTITION_ENCRYPTION_LOCAL
 
 #prduct mode end<----
 
+config CMD_SECINFO
+	bool "enable secinfo cmd"
+	default n
+	help
+	Enable secinfo cmd
+	Pass secinfo through bootargs.
+
 endmenu
