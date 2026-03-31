@@ -502,6 +502,12 @@ config C4_BZ400
 	help
 		Select C4 BZ400 config
 
+config C4_BZ401
+	bool "C4_BZ401"
+	select TARGET_C4_BZ401
+	help
+		Select C4 BZ400 config
+
 config C4_BZ404
 	bool "C4_BZ404"
 	select TARGET_C4_BZ404
@@ -523,6 +529,10 @@ config TARGET_C4_SKT
 config TARGET_C4_BZ400
 	bool "C4 BZ400 board"
 	depends on C4_BZ400
+
+config TARGET_C4_BZ401
+	bool "C4 BZ400 board"
+	depends on C4_BZ401
 
 config TARGET_C4_BZ404
 	bool "C4 BZ404 board"
@@ -549,6 +559,8 @@ source "board/amlogic/x1_bv409/Kconfig"
 source "board/amlogic/c4_skt/Kconfig"
 
 source "board/amlogic/c4_bz400/Kconfig"
+
+source "board/amlogic/c4_bz401/Kconfig"
 
 source "board/amlogic/c4_bz404/Kconfig"
 
