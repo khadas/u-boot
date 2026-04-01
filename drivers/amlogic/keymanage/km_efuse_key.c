@@ -34,7 +34,7 @@ int keymanage_efuse_init(const char *buf, int len)
     ret = efuse_usr_api_init_dtb(dtbLoadAddr);
     if (ret) {
         KM_ERR("efuse init failed\n");
-        return __LINE__;
+        return 0;
     }
 
     ver = unifykey_get_efuse_version();
