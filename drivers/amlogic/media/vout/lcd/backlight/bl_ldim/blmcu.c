@@ -28,14 +28,20 @@ struct blmcu_s {
 	struct spi_slave *spi;
 	unsigned int rbuf_size;
 	unsigned int tbuf_size;
-	unsigned int header;	/*command */
-	unsigned char adim;	/*1byte 0xff */
-	unsigned char pdim;	/*1byte 0x4d 30%duty */
-	unsigned char type;	/*0:4+3, 1: 4+6, 2:6+6, 3:6+8 */
+	unsigned char header_cnt;
+	unsigned char *header_data;
+	unsigned char extend_cnt;
+	unsigned char *extend_data;
+	unsigned char adim_width;
+	unsigned char pdim_width;
+	unsigned short adim;	/*1byte 0x4d 30%duty */
+	unsigned short pdim;	/*1byte 0xff */
 	unsigned char datawidth;	/*0:8bit, 1:12bit, 2:16bit */
 	unsigned char ext_len;
 	unsigned char bl_pwm_en;	/*0:default uboot have pwm, 1: uboot without pwm*/
 	unsigned int apl;
+	unsigned int duty_size;
+	unsigned int zone_num;
 
 	/* local dimming driver smr api usage */
 	unsigned char *rbuf;
@@ -63,15 +69,13 @@ static int blmcu_hw_init_on(struct ldim_dev_driver_s *dev_drv)
 	/* step 1: system power_on */
 	ldim_gpio_set(dev_drv, dev_drv->en_gpio, dev_drv->en_gpio_on);
 
-	if (((dev_drv->mcu_dim >> 20) & 0x1) == 0) {
-		/* step 2: delay for internal logic stable */
-		mdelay(500);
+	/* step 2: delay for internal logic stable */
+	mdelay(dev_drv->hw_on_delay); // default 500ms
 
-		/* step 3: Generate external VSYNC to VSYNC/PWM pin */
-		ldim_set_duty_pwm(&dev_drv->ldim_pwm_config);
-		ldim_set_duty_pwm(&dev_drv->analog_pwm_config);
-		dev_drv->pinmux_ctrl(dev_drv, 1);
-	}
+	/* step 3: Generate external VSYNC to VSYNC/PWM pin */
+	ldim_set_duty_pwm(&dev_drv->ldim_pwm_config);
+	ldim_set_duty_pwm(&dev_drv->analog_pwm_config);
+	dev_drv->pinmux_ctrl(dev_drv, 1);
 
 	return 0;
 }
@@ -91,22 +95,19 @@ static inline void ldim_data_mapping(unsigned short *duty_buf,
 				     unsigned int zone_num)
 {
 	unsigned int i, j, val, apl, k;
-	unsigned char header_cnt = 0;
 
 	j = 0;
 	apl = 0;
 	for (i = 0; i < zone_num; i++) {
 		val = duty_buf[i];
 		apl += val;
-		if (bl_mcu->datawidth == 0x03) {
-			//16bits (6+10)
+		if (bl_mcu->datawidth == 16) { //16bits (6+10)
 			//bl_mcu->rbuf[j + 1] = (val >> 8) & 0xff;
 			//bl_mcu->rbuf[j] = val & 0xff;
 			bl_mcu->rbuf[j] = ((bl_mcu->adim << 2) | (val >> 10)) & 0xff;
 			bl_mcu->rbuf[j + 1] = (val >> 2) & 0xff;
 			j += 2;
-		} else if (bl_mcu->datawidth == 0x02) {
-			//12bits
+		} else if (bl_mcu->datawidth == 12) { //12bits
 			if (i % 2 == 0) {
 				bl_mcu->rbuf[j] = (val >> 4) & 0xff;
 				bl_mcu->rbuf[j + 1] = ((val & 0xf) << 4) & 0xff;
@@ -123,69 +124,35 @@ static inline void ldim_data_mapping(unsigned short *duty_buf,
 
 	bl_mcu->apl = apl / zone_num;
 
-	if (bl_mcu->datawidth == 0x03)
-		k = zone_num * 2;
-	else if (bl_mcu->datawidth == 0x02)
-		k = (3 * zone_num + 1) / 2;
-	else
-		k = zone_num;
-
-	if (bl_mcu->type > 1) {
-		header_cnt = 6;
-		bl_mcu->tbuf[0] = 0x55;
-		bl_mcu->tbuf[1] = 0xaa;
-		bl_mcu->tbuf[2] = (bl_mcu->header >> 24) & 0xff;
-		bl_mcu->tbuf[3] = (bl_mcu->header >> 16) & 0xff;
-		bl_mcu->tbuf[4] = (bl_mcu->header >> 8) & 0xff;
-		bl_mcu->tbuf[5] = bl_mcu->header & 0xff;
-	} else {
-		header_cnt = 4;
-		bl_mcu->tbuf[0] = (bl_mcu->header >> 24) & 0xff;
-		bl_mcu->tbuf[1] = (bl_mcu->header >> 16) & 0xff;
-		bl_mcu->tbuf[2] = (bl_mcu->header >> 8) & 0xff;
-		bl_mcu->tbuf[3] = bl_mcu->header & 0xff;
+	if (bl_mcu->header_data) {
+		for (i = 0; i < bl_mcu->header_cnt; i++)
+			bl_mcu->tbuf[i] = bl_mcu->header_data[i];
 	}
 
-	for (i = 0; i < k; i++)
-		bl_mcu->tbuf[i + header_cnt] = bl_mcu->rbuf[i];
+	for (i = 0; i < bl_mcu->duty_size; i++)
+		bl_mcu->tbuf[i + bl_mcu->header_cnt] = bl_mcu->rbuf[i];
 
-	switch (bl_mcu->type) {
-	case 0:// 3byte tail
-		bl_mcu->tbuf[k + 4] = bl_mcu->pdim;
-		bl_mcu->tbuf[k + 5] = bl_mcu->adim;
-		bl_mcu->tbuf[k + 6] = (bl_mcu->apl >> 4) & 0xff;  //apl
+	k = bl_mcu->duty_size + bl_mcu->header_cnt;
+	switch (bl_mcu->extend_cnt) {
+	case 3:// 3byte tail
+		bl_mcu->tbuf[k + 0] = bl_mcu->pdim;
+		bl_mcu->tbuf[k + 1] = bl_mcu->adim;
+		bl_mcu->tbuf[k + 2] = (bl_mcu->apl >> 4) & 0xff;  //apl
 		break;
-	case 1:// 6byte tail
-		bl_mcu->tbuf[k + 4] = bl_mcu->pdim;
-		bl_mcu->tbuf[k + 5] = bl_mcu->adim;
-		bl_mcu->tbuf[k + 6] = (bl_mcu->apl >> 8) & 0xff;  //apl
-		bl_mcu->tbuf[k + 7] = bl_mcu->apl & 0xff;  //apl
-		bl_mcu->tbuf[k + 8] = 0xff;  //reseve
-		bl_mcu->tbuf[k + 9] = 0xff;  //reserve
-		break;
-	case 2:// 6byte tail
-		bl_mcu->tbuf[k + 6] = 0;
-		bl_mcu->tbuf[k + 7] = 0;
-		bl_mcu->tbuf[k + 8] = 0;
-		bl_mcu->tbuf[k + 9] = 0;
-		bl_mcu->tbuf[k + 10] = 0;
-		bl_mcu->tbuf[k + 11] = 0;
-		break;
-	case 3:// 8byte tail
-		bl_mcu->tbuf[k + 6] = 0;
-		bl_mcu->tbuf[k + 7] = 0;
-		bl_mcu->tbuf[k + 8] = 0;
-		bl_mcu->tbuf[k + 9] = 0;
-		bl_mcu->tbuf[k + 10] = 0;
-		bl_mcu->tbuf[k + 11] = 0;
-		bl_mcu->tbuf[k + 12] = 0;
-		bl_mcu->tbuf[k + 13] = 0;
+	case 6:// 6byte tail
+		bl_mcu->tbuf[k + 0] = bl_mcu->pdim;
+		bl_mcu->tbuf[k + 1] = bl_mcu->adim;
+		bl_mcu->tbuf[k + 2] = (bl_mcu->apl >> 8) & 0xff;  //apl
+		bl_mcu->tbuf[k + 3] = bl_mcu->apl & 0xff;  //apl
+		bl_mcu->tbuf[k + 4] = 0xff;  //reseve
+		bl_mcu->tbuf[k + 5] = 0xff;  //reserve
 		break;
 	default:
 		break;
 	}
 
-	for (i = k + bl_mcu->ext_len; i < bl_mcu->tbuf_size; i++)
+	k = bl_mcu->duty_size + bl_mcu->ext_len;
+	for (i = k; i < bl_mcu->tbuf_size; i++)
 		bl_mcu->tbuf[i] = 0;
 
 	/*for 2nd spi*/
@@ -301,47 +268,33 @@ int ldim_dev_blmcu_probe(struct aml_ldim_driver_s *ldim_drv)
 	bl_mcu->spi = dev_drv->spi_info.spi[0];
 	bl_mcu->dev_on_flag = 0;
 	bl_mcu->vsync_cnt = 0;
+	bl_mcu->zone_num = dev_drv->zone_num;
 
-	bl_mcu->header = dev_drv->mcu_header;
-	bl_mcu->adim = (dev_drv->mcu_dim >> 8) & 0xff;
-	bl_mcu->pdim = dev_drv->mcu_dim & 0xff;
-	bl_mcu->type = (dev_drv->mcu_dim >> 16) & 0xf;
-	if (bl_mcu->type > 1)
-		bl_mcu->datawidth = (dev_drv->mcu_dim >> 21) & 0x7;
-	else
-		bl_mcu->datawidth = (bl_mcu->header >> 3) & 0x03;
-	bl_mcu->bl_pwm_en = (dev_drv->mcu_dim >> 20) & 0x1;
+	bl_mcu->header_cnt = dev_drv->header_cnt;
+	bl_mcu->header_data = dev_drv->header_data;
+	bl_mcu->extend_cnt = dev_drv->extend_cnt;
+	bl_mcu->extend_data = dev_drv->extend_data;
+	bl_mcu->adim_width = dev_drv->adim_width;
+	bl_mcu->pdim_width = dev_drv->pdim_width;
+	bl_mcu->adim = dev_drv->adim;
+	bl_mcu->pdim = dev_drv->pdim;
+	bl_mcu->ext_len = bl_mcu->header_cnt + bl_mcu->extend_cnt;
+	bl_mcu->datawidth = bl_mcu->adim_width + bl_mcu->pdim_width;
 
-	/* header + data + suffix */
-	/* according custom backlight mcu spi spec to set tbuf_size */
-	switch (bl_mcu->type) {
-	case 0:
-		bl_mcu->ext_len = 7;//4+3
-		break;
-	case 1:
-		bl_mcu->ext_len = 10;//4+6
-		break;
-	case 2:
-		bl_mcu->ext_len = 12;//6+6
-		break;
-	case 3:
-		bl_mcu->ext_len = 14;//6+8
-		break;
-	default:
-		break;
-	}
-
-	if (bl_mcu->datawidth == 3)	//16bit
-		bl_mcu->tbuf_size = 2 * dev_drv->zone_num;
-	else if (bl_mcu->datawidth == 2)	//12bit
-		bl_mcu->tbuf_size = (dev_drv->zone_num * 3 + 1) / 2;
-	else	//8bit
-		bl_mcu->tbuf_size = dev_drv->zone_num;
+	if (bl_mcu->datawidth == 16)
+		bl_mcu->duty_size = 2 * bl_mcu->zone_num;
+	else if (bl_mcu->datawidth == 12)
+		bl_mcu->duty_size = (bl_mcu->zone_num * 3 + 1) / 2;
+	else //8bit
+		bl_mcu->tbuf_size = bl_mcu->zone_num;
 
 	/*packet length*/
-	bl_mcu->tbuf_size += bl_mcu->ext_len;
-	LDIMPR("%s: bl_mcu type=%d,datawidth=%d, tbuf_size=%d\n",
-		__func__, bl_mcu->type, bl_mcu->datawidth, bl_mcu->tbuf_size);
+	bl_mcu->tbuf_size = bl_mcu->duty_size + bl_mcu->ext_len;
+
+	LDIMPR("%s: bl_mcu zone_num=%d,header_cnt=%d, extend_cnt=%d,\n"
+		"adim_width=%d, pdim_width=%d, duty_size=%d, tbuf_size=%d\n",
+		__func__, bl_mcu->zone_num, bl_mcu->header_cnt, bl_mcu->extend_cnt,
+		bl_mcu->adim_width, bl_mcu->pdim_width, bl_mcu->duty_size, bl_mcu->tbuf_size);
 
 	/* each zone 2 bytes */
 	bl_mcu->rbuf_size = bl_mcu->tbuf_size;

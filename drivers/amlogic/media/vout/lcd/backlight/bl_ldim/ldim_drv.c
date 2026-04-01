@@ -167,13 +167,13 @@ static int ldim_config_load_from_json(struct aml_ldim_driver_s *ldim_drv)
 		return -1;
 	}
 
-	parent = json_path_to_node(jsp, jsp->root,  "/backlight/basic_info");
+	parent = json_path_to_node(jsp, jsp->root,  "/backlight/ldim_dev/basic_info");
 	if (!parent) {
-		LDIMERR("failed find /backlight/basic_info\n");
+		LDIMERR("failed find /backlight/ldim_dev/basic_info\n");
 		return -1;
 	}
 
-	parent = json_get_object_child(jsp, parent, "ldim_row_col");
+	parent = json_get_object_child(jsp, parent, "row_col");
 	if (!parent)
 		return -1;
 

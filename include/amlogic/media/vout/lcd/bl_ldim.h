@@ -37,11 +37,11 @@ struct ldim_spi_dev_info_s {
 	int mode;
 	int max_speed_hz;
 	int spi_dev_num;
-	int bus_num[2];
-	int chip_select[2];
+	int bus_num[3];
+	int chip_select[3];
 	int wordlen;
 
-	struct spi_slave *spi[2];
+	struct spi_slave *spi[3];
 };
 
 #define LDIM_DEV_NAME_MAX    30
@@ -58,8 +58,8 @@ struct ldim_dev_driver_s {
 	unsigned char probe_flag;
 
 	int use_ctrl_cs;/*1:ctrl-cs, 0:gpio-cs*/
-	int cs_hold_delay;
-	int cs_clk_delay;
+	int cs2clk_delay;
+	int clk2cs_delay;
 	int en_gpio;
 	int en_gpio_on;
 	int en_gpio_off;
@@ -78,12 +78,30 @@ struct ldim_dev_driver_s {
 	unsigned int mcu_header;
 	unsigned int mcu_dim;
 
+	unsigned char pkt_type;
+	unsigned char header_cnt;
+	unsigned char *header_data;
+	unsigned char extend_cnt;
+	unsigned char *extend_data;
+	unsigned char adim_width;
+	unsigned char pdim_width;
+	unsigned short adim;
+	unsigned short pdim;
+	unsigned char datamapping_en;
+	unsigned char uboot_ld_en;
+
 	unsigned char init_loaded;
 	unsigned char cmd_size;
 	unsigned char *init_on;
 	unsigned char *init_off;
 	unsigned int init_on_cnt;
 	unsigned int init_off_cnt;
+
+	unsigned int hw_on_delay;
+	unsigned int hw_off_delay;
+
+	unsigned int *custom_params;
+	unsigned int custom_params_cnt;
 
 	struct bl_pwm_config_s ldim_pwm_config;
 	struct bl_pwm_config_s analog_pwm_config;

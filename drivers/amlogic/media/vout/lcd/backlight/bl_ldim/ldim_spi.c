@@ -16,9 +16,9 @@
 
 #ifdef CONFIG_DM_SPI
 
-static unsigned int cs_hold_delay;
+static unsigned int cs2clk_delay;
 #ifdef LDIM_SPI_CUSTOM_DELAY
-static unsigned int cs_clk_delay;
+static unsigned int clk2cs_delay;
 #endif
 
 int ldim_spi_write(struct spi_slave *spi, unsigned char *tbuf, int tlen)
@@ -31,18 +31,18 @@ int ldim_spi_write(struct spi_slave *spi, unsigned char *tbuf, int tlen)
 		goto wreg_end;
 	}
 
-	if (cs_hold_delay)
-		udelay(cs_hold_delay);
+	if (cs2clk_delay)
+		udelay(cs2clk_delay);
 #ifdef LDIM_SPI_CUSTOM_DELAY
 	spi_cs_activate(spi);
-	if (cs_clk_delay)
-		udelay(cs_clk_delay);
+	if (clk2cs_delay)
+		udelay(clk2cs_delay);
 #endif
 	bitlen = tlen * 8;
 	ret = spi_xfer(spi, bitlen, tbuf, NULL, SPI_XFER_BEGIN | SPI_XFER_END);
 #ifdef LDIM_SPI_CUSTOM_DELAY
-	if (cs_clk_delay)
-		udelay(cs_clk_delay);
+	if (clk2cs_delay)
+		udelay(clk2cs_delay);
 	spi_cs_deactivate(spi);
 #endif
 	if (ret)
@@ -64,20 +64,20 @@ int ldim_spi_read(struct spi_slave *spi, unsigned char *tbuf, int tlen,
 		goto rreg_end;
 	}
 
-	if (cs_hold_delay)
-		udelay(cs_hold_delay);
+	if (cs2clk_delay)
+		udelay(cs2clk_delay);
 #ifdef LDIM_SPI_CUSTOM_DELAY
 	spi_cs_activate(spi);
-	if (cs_clk_delay)
-		udelay(cs_clk_delay);
+	if (clk2cs_delay)
+		udelay(clk2cs_delay);
 #endif
 	bitlen = (tlen + rlen) * 8;
 	ret = spi_xfer(spi, bitlen, tbuf, rbuf, SPI_XFER_BEGIN | SPI_XFER_END);
 	if (ret)
 		goto rreg_end;
 #ifdef LDIM_SPI_CUSTOM_DELAY
-	if (cs_clk_delay)
-		udelay(cs_clk_delay);
+	if (clk2cs_delay)
+		udelay(clk2cs_delay);
 	spi_cs_deactivate(spi);
 #endif
 	if (ret)
@@ -99,20 +99,20 @@ int ldim_spi_read_sync(struct spi_slave *spi, unsigned char *tbuf,
 		goto rreg_end;
 	}
 
-	if (cs_hold_delay)
-		udelay(cs_hold_delay);
+	if (cs2clk_delay)
+		udelay(cs2clk_delay);
 #ifdef LDIM_SPI_CUSTOM_DELAY
 	spi_cs_activate(spi);
-	if (cs_clk_delay)
-		udelay(cs_clk_delay);
+	if (clk2cs_delay)
+		udelay(clk2cs_delay);
 #endif
 	bitlen = len * 8;
 	ret = spi_xfer(spi, bitlen, tbuf, rbuf, SPI_XFER_BEGIN | SPI_XFER_END);
 	if (ret)
 		goto rreg_end;
 #ifdef LDIM_SPI_CUSTOM_DELAY
-	if (cs_clk_delay)
-		udelay(cs_clk_delay);
+	if (clk2cs_delay)
+		udelay(clk2cs_delay);
 	spi_cs_deactivate(spi);
 #endif
 	if (ret)
@@ -153,12 +153,12 @@ int ldim_spi_driver_add(struct ldim_dev_driver_s *dev_drv)
 		}
 		dev_drv->spi_info.spi[i]->wordlen = dev_drv->spi_info.wordlen;
 		dev_drv->spi_info.spi[i]->use_ctrl_cs = dev_drv->use_ctrl_cs;
-		dev_drv->spi_info.spi[i]->ss_leading_gap = dev_drv->cs_hold_delay;
-		dev_drv->spi_info.spi[i]->ss_trailing_gap = dev_drv->cs_clk_delay;
+		dev_drv->spi_info.spi[i]->ss_leading_gap = dev_drv->cs2clk_delay;
+		dev_drv->spi_info.spi[i]->ss_trailing_gap = dev_drv->clk2cs_delay;
 
-		cs_hold_delay = dev_drv->cs_hold_delay;
+		cs2clk_delay = dev_drv->cs2clk_delay;
 #ifdef LDIM_SPI_CUSTOM_DELAY
-		cs_clk_delay = dev_drv->cs_clk_delay;
+		clk2cs_delay = dev_drv->clk2cs_delay;
 
 		spi_cs_deactivate(dev_drv->spi_info.spi[i]);
 #endif

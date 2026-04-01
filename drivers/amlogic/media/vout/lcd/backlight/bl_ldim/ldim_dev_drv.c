@@ -264,8 +264,8 @@ static void ldim_device_config_print(struct ldim_dev_driver_s *dev_drv)
 			"spi_dev_num       = %d\n"
 			"spi_bus_num            = %d : %d\n"
 			"spi_chip_select        = %d : %d\n"
-			"cs_hold_delay          = %d\n"
-			"cs_clk_delay           = %d\n"
+			"cs2clk_delay          = %d\n"
+			"clk2cs_delay           = %d\n"
 			"write_check            = %d\n\n",
 			dev_drv->spi_info.spi[0], dev_drv->spi_info.spi[1],
 			dev_drv->spi_info.modalias,
@@ -274,8 +274,8 @@ static void ldim_device_config_print(struct ldim_dev_driver_s *dev_drv)
 			dev_drv->spi_info.spi_dev_num,
 			dev_drv->spi_info.bus_num[0], dev_drv->spi_info.bus_num[1],
 			dev_drv->spi_info.chip_select[0], dev_drv->spi_info.chip_select[1],
-			dev_drv->cs_hold_delay,
-			dev_drv->cs_clk_delay,
+			dev_drv->cs2clk_delay,
+			dev_drv->clk2cs_delay,
 			dev_drv->write_check);
 		break;
 	default:
@@ -455,12 +455,15 @@ int aml_ldim_device_probe(char *dt_addr, struct aml_ldim_driver_s *ldim_drv)
 	dev_drv->spi_info.max_speed_hz = 1000000; /* 1MHz */
 	dev_drv->spi_info.bus_num[0] = 0; /* SPI bus No. */
 	dev_drv->spi_info.bus_num[1] = 0; /* SPI bus No. */
+	dev_drv->spi_info.bus_num[2] = 0; /* SPI bus No. */
 	dev_drv->spi_info.chip_select[0] = 0; /* the device index on the spi bus */
 	dev_drv->spi_info.chip_select[1] = 0; /* the device index on the spi bus */
+	dev_drv->spi_info.chip_select[2] = 0; /* the device index on the spi bus */
 	dev_drv->spi_info.wordlen = 8;
 	dev_drv->spi_info.spi_dev_num = 1; /*default 1 spi dev*/
 	dev_drv->spi_info.spi[0] = NULL;
 	dev_drv->spi_info.spi[1] = NULL;
+	dev_drv->spi_info.spi[2] = NULL;
 
 	dev_drv->index = ldim_drv->config.dev_index;
 	dev_drv->bl_row = ldim_drv->config.row;

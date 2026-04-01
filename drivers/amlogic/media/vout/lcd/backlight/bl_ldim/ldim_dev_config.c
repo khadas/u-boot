@@ -332,8 +332,8 @@ static int ldim_dev_get_config_from_dts(struct ldim_dev_driver_s *dev_drv,
 		if (!propdata) {
 			LDIMERR("failed to get spi_cs_delay\n");
 		} else {
-			dev_drv->cs_hold_delay = be32_to_cpup((u32 *)propdata);
-			dev_drv->cs_clk_delay = be32_to_cpup((((u32 *)propdata) + 1));
+			dev_drv->cs2clk_delay = be32_to_cpup((u32 *)propdata);
+			dev_drv->clk2cs_delay = be32_to_cpup((((u32 *)propdata) + 1));
 		}
 		propdata = (char *)fdt_getprop(dt_addr, child_offset, "spi_line_n", NULL);
 		if (!propdata) {
@@ -347,9 +347,9 @@ static int ldim_dev_get_config_from_dts(struct ldim_dev_driver_s *dev_drv,
 				dev_drv->use_ctrl_cs = 0;
 		}
 		if (lcd_debug_print_flag & LCD_DBG_PR_BL_NORMAL) {
-			LDIMPR("cs_hold_delay=%dus, cs_clk_delay=%dus, use_ctrl_cs=%d\n",
-			       dev_drv->cs_hold_delay,
-			       dev_drv->cs_clk_delay,
+			LDIMPR("cs2clk_delay=%dus, clk2cs_delay=%dus, use_ctrl_cs=%d\n",
+			       dev_drv->cs2clk_delay,
+			       dev_drv->clk2cs_delay,
 				   dev_drv->use_ctrl_cs);
 		}
 		break;
@@ -623,6 +623,7 @@ int ldim_dev_get_config_from_json(struct ldim_dev_driver_s *dev_drv)
 	dev_drv->chip_cnt = json_get_obj_u32(jsp, child, "chip_count", 1);
 	dev_drv->dim_min  = json_get_obj_u32(jsp, child, "dim_min", 0);
 	dev_drv->dim_max  = json_get_obj_u32(jsp, child, "dim_max", 4095);
+	dev_drv->uboot_ld_en  = json_get_obj_u32(jsp, child, "uboot_ld_en", 0);
 
 //interface
 	child = json_get_object_child(jsp, parent, "interface");
@@ -642,26 +643,30 @@ int ldim_dev_get_config_from_json(struct ldim_dev_driver_s *dev_drv)
 	switch (dev_drv->type) {
 	case LDIM_DEV_TYPE_SPI:
 		spi_info = &dev_drv->spi_info;
-		spi_info->bus_num[0] = json_get_obj_u32(jsp, child, "bus_number", 2);
-		spi_info->bus_num[1] = json_get_obj_u32(jsp, child, "bus_number1", 0);
-		spi_info->chip_select[0] = json_get_obj_u32(jsp, child, "chip_select", 0);
-		spi_info->chip_select[1] = json_get_obj_u32(jsp, child, "chip_select1", 0);
-		spi_info->max_speed_hz = json_get_obj_u32(jsp, child, "max_frequency_hz", 3000000);
+		spi_info->spi_dev_num = json_get_obj_u32(jsp, child, "spi_dev_num", 1);
+		child2 = json_get_object_child(jsp, child, "bus_number");
+		if (child2) {
+			for (i = 0; i < spi_info->spi_dev_num; i++)
+				spi_info->bus_num[i] = json_get_arr_u32(jsp, child2, i, 0);
+		}
+		child2 = json_get_object_child(jsp, child, "chip_select");
+		if (child2) {
+			for (i = 0; i < spi_info->spi_dev_num; i++)
+				spi_info->chip_select[i] = json_get_arr_u32(jsp, child2, i, 0);
+		}
+
+		spi_info->max_speed_hz = json_get_obj_u32(jsp, child, "max_freq", 3000000);
 		spi_info->mode = json_get_obj_u32(jsp, child, "spi_mode", 0);
-		dev_drv->cs_hold_delay = json_get_obj_u32(jsp, child, "cs_hold_delay_ms", 0);
-		dev_drv->cs_clk_delay = json_get_obj_u32(jsp, child, "cs_clk_delay_ms", 0);
-		if (spi_info->bus_num[1])
-			spi_info->spi_dev_num = 2;
-		else
-			spi_info->spi_dev_num = 1;
+		dev_drv->cs2clk_delay = json_get_obj_u32(jsp, child, "cs2clk_delay_ms", 0);
+		dev_drv->clk2cs_delay = json_get_obj_u32(jsp, child, "clk2cs_delay_ms", 0);
 
 		if (lcd_debug_print_flag & LCD_DBG_PR_BL_NORMAL) {
-			LDIMPR("spi_dev_num:%d, spi bus: %d:%d, cs:%d:%d, max_freq:%d, mode: %d\n"
-			       "cs_hold_dly:%dms, cs_clk_dly:%dms\n",
+			LDIMPR("spi_dev_num:%d, spi bus: %d:%d:%d, cs:%d:%d:%d\n"
+			       "max_freq:%d, mode:%d, cs2clk_delay:%dms, clk2cs_delay:%dms\n",
 			       spi_info->spi_dev_num, spi_info->bus_num[0], spi_info->bus_num[1],
 				   spi_info->chip_select[0],  spi_info->chip_select[1],
 				   spi_info->max_speed_hz,
-			       spi_info->mode, dev_drv->cs_hold_delay, dev_drv->cs_clk_delay);
+			       spi_info->mode, dev_drv->cs2clk_delay, dev_drv->clk2cs_delay);
 		}
 		break;
 	default:
@@ -728,14 +733,49 @@ int ldim_dev_get_config_from_json(struct ldim_dev_driver_s *dev_drv)
 		if (dev_drv->lamp_err_gpio < BL_GPIO_NUM_MAX)
 			dev_drv->fault_check = 1;
 
+		dev_drv->hw_on_delay = json_get_obj_u32(jsp, child, "hw_on_delay_ms", 500);
+		dev_drv->hw_off_delay = json_get_obj_u32(jsp, child, "hw_off_delay_ms", 0);
 		dev_drv->write_check = json_get_obj_u32(jsp, child, "write_check", 0);
 	}
 
 //packet_info
 	child = json_get_object_child(jsp, parent, "packet_info");
 	if (child) {
-		dev_drv->mcu_header = json_get_obj_u32(jsp, child, "header", 0x0);
-		dev_drv->mcu_dim = json_get_obj_u32(jsp, child, "mcu_dim", 0x0);
+		dev_drv->header_cnt = json_get_obj_u32(jsp, child, "headercnt", 0x0);
+		child2 = json_get_object_child(jsp, child, "headerdata");
+		if (child2) {
+			dev_drv->header_data = malloc(dev_drv->header_cnt);
+			if (dev_drv->header_data) {
+				for (i = 0; i < dev_drv->header_cnt; i++)
+					dev_drv->header_data[i] =
+						(unsigned char)json_get_arr_u32(jsp, child2, i, 0);
+			} else {
+				LDIMERR("malloc header_data failed!\n");
+			}
+		} else {
+			LDIMERR("get headerdata failed!\n");
+		}
+
+		dev_drv->extend_cnt = json_get_obj_u32(jsp, child, "extendcnt", 0x0);
+		child2 = json_get_object_child(jsp, child, "extenddata");
+		if (child2) {
+			dev_drv->extend_data = malloc(dev_drv->extend_cnt);
+			if (dev_drv->extend_data) {
+				for (i = 0; i < dev_drv->extend_cnt; i++)
+					dev_drv->extend_data[i] =
+						(unsigned char)json_get_arr_u32(jsp, child2, i, 0);
+			} else {
+				LDIMERR("malloc extenddata failed!\n");
+			}
+		} else {
+			LDIMERR("get extenddata failed!\n");
+		}
+
+		dev_drv->adim_width = json_get_obj_u32(jsp, child, "adim_width", 0x0);
+		dev_drv->adim = json_get_obj_u32(jsp, child, "adim_data", 0x0);
+		dev_drv->pdim_width = json_get_obj_u32(jsp, child, "pdim_width", 0x0);
+		dev_drv->pdim = json_get_obj_u32(jsp, child, "pdim_data", 0x0);
+		dev_drv->datamapping_en = json_get_obj_u32(jsp, child, "datamapping_en", 0x1);
 	}
 
 //boost
@@ -755,6 +795,23 @@ int ldim_dev_get_config_from_json(struct ldim_dev_driver_s *dev_drv)
 	}
 
 //custom_params
+	child = json_get_object_child(jsp, parent, "custom_params");
+	if (child) {
+		cnt = json_get_array_size(jsp, child);
+		cnt = lcd_s32_constraint(cnt, 0, 256);
+		LDIMPR("get custom_params cnt = %d\n", cnt);
+		if (cnt) {
+			dev_drv->custom_params = malloc(cnt * sizeof(unsigned int));
+			if (!dev_drv->custom_params) {
+				LDIMERR("no memory for custom_params\n");
+				goto ldim_dev_get_config_from_json_end;
+			}
+			memset(dev_drv->custom_params, 0, cnt * sizeof(unsigned int));
+			for (i = 0; i < cnt; i++)
+				dev_drv->custom_params[i] = json_get_arr_u32(jsp, child, i, 0);
+			dev_drv->custom_params_cnt = cnt;
+		}
+	}
 
 //commands
 	child = json_get_object_child(jsp, parent, "commands");
@@ -862,6 +919,7 @@ int ldim_dev_get_config_from_ini(struct ldim_dev_driver_s *dev_drv)
 	char dbg_str[160];
 	int i, dbg_str_len = 0, ret = 0;
 	struct ldim_spi_dev_info_s *spi_info;
+	unsigned int temp;
 
 	inip = get_lcd_ini_parse_mem(0);
 	if (!inip)
@@ -889,26 +947,28 @@ int ldim_dev_get_config_from_ini(struct ldim_dev_driver_s *dev_drv)
 		val = lcd_ini_get_val(inip, psec, "if_attr_0", 0);
 		spi_info->bus_num[0] = val & 0xf;
 		spi_info->bus_num[1] = (val >> 4) & 0xf;
-		if (spi_info->bus_num[1])
-			spi_info->spi_dev_num = 2;
-		else
-			spi_info->spi_dev_num = 1;
+		spi_info->bus_num[2] = (val >> 8) & 0xf;
+		i = (val >> 12) & 0xf;
+		if (i)
+			spi_info->spi_dev_num = i;
 
 		val = lcd_ini_get_val(inip, psec, "if_attr_1", 0);
 		spi_info->chip_select[0] = val & 0xf;
 		spi_info->chip_select[1] = (val >> 4) & 0xf;
+		spi_info->chip_select[2] = (val >> 8) & 0xf;
 
 		spi_info->mode = lcd_ini_get_val(inip, psec, "if_attr_2", 0);
-		dev_drv->cs_hold_delay = lcd_ini_get_val(inip, psec, "if_attr_4", 0);
-		dev_drv->cs_clk_delay = lcd_ini_get_val(inip, psec, "if_attr_5", 0);
+		dev_drv->cs2clk_delay = lcd_ini_get_val(inip, psec, "if_attr_4", 0);
+		dev_drv->clk2cs_delay = lcd_ini_get_val(inip, psec, "if_attr_5", 0);
 
 		if (lcd_debug_print_flag & LCD_DBG_PR_BL_NORMAL) {
-			LDIMPR("spi_dev_num:%d, spi bus: %d:%d, cs:%d:%d, max_freq:%d, mode: %d\n"
-			       "cs_hold_dly:%dms, cs_clk_dly:%dms\n",
-			       spi_info->spi_dev_num, spi_info->bus_num[0], spi_info->bus_num[1],
-				   spi_info->chip_select[0],  spi_info->chip_select[1],
-				   spi_info->max_speed_hz,
-			       spi_info->mode, dev_drv->cs_hold_delay, dev_drv->cs_clk_delay);
+			LDIMPR("spi bus_num: %d:%d:%d, chip_select:%d:%d:%d, max_freq:%d\n"
+			       "spi_dev_num:%d, spi mode:%d, cs2clk_delay=%d, clk2cs_delay=%d\n",
+			       spi_info->bus_num[0], spi_info->bus_num[1],
+			       spi_info->bus_num[2], spi_info->chip_select[0],
+			       spi_info->chip_select[1], spi_info->chip_select[2],
+			       spi_info->max_speed_hz, spi_info->spi_dev_num,
+			       spi_info->mode, dev_drv->cs2clk_delay, dev_drv->clk2cs_delay);
 		}
 		break;
 	default:
@@ -991,13 +1051,78 @@ int ldim_dev_get_config_from_ini(struct ldim_dev_driver_s *dev_drv)
 		ldim_gpio_set(dev_drv, dev_drv->lamp_err_gpio, LCD_GPIO_INPUT);
 	}
 
+	dev_drv->hw_on_delay = lcd_ini_get_val(inip, psec, "hw_on_delay", 500);
+	dev_drv->hw_off_delay = lcd_ini_get_val(inip, psec, "hw_off_delay", 0);
 	dev_drv->write_check = lcd_ini_get_val(inip, psec, "write_check", 0);
 
 	dev_drv->dim_max = lcd_ini_get_val(inip, psec, "dim_max", 0);
 	dev_drv->dim_min = lcd_ini_get_val(inip, psec, "dim_min", 0);
 
-	dev_drv->mcu_header = lcd_ini_get_val(inip, psec, "custome_attr_0", 0);
-	dev_drv->mcu_dim = lcd_ini_get_val(inip, psec, "custome_attr_1", 0);
+	//dev_drv->mcu_header = lcd_ini_get_val(inip, psec, "custome_attr_0", 0);
+	//dev_drv->mcu_dim = lcd_ini_get_val(inip, psec, "custome_attr_1", 0);
+
+	temp = lcd_ini_get_val(inip, psec, "custome_attr_0", 0);
+	dev_drv->header_cnt = temp & 0xff;
+	dev_drv->extend_cnt = (temp >> 8) & 0xff;
+	dev_drv->adim_width = (temp >> 16) & 0x1f;
+	dev_drv->pdim_width = (temp >> 21) & 0x1f;
+	dev_drv->datamapping_en = (temp >> 26) & 0x1;
+	dev_drv->pkt_type = (temp >> 27) & 0xf;
+	dev_drv->uboot_ld_en = (temp >> 30) & 0x1;
+
+	temp =	lcd_ini_get_val(inip, psec, "custome_attr_1", 0);
+	dev_drv->adim = temp & 0xffff;
+	dev_drv->pdim = (temp >> 16) & 0xffff;
+	//ini fix max header_cnt is 8
+	dev_drv->header_data = malloc(8);
+	if (dev_drv->header_data) {
+		temp =	lcd_ini_get_val(inip, psec, "custome_attr_6", 0);
+		dev_drv->header_data[0] =  temp & 0xff;
+		dev_drv->header_data[1] = (temp >> 8) & 0xff;
+		dev_drv->header_data[2] = (temp >> 16) & 0xff;
+		dev_drv->header_data[3] = (temp >> 24) & 0xff;
+		temp =	lcd_ini_get_val(inip, psec, "custome_attr_7", 0);
+		dev_drv->header_data[4] =  temp & 0xff;
+		dev_drv->header_data[5] = (temp >> 8) & 0xff;
+		dev_drv->header_data[6] = (temp >> 16) & 0xff;
+		dev_drv->header_data[7] = (temp >> 24) & 0xff;
+	} else {
+		LDIMERR("kcalloc header_data failed!\n");
+	}
+
+	dev_drv->extend_data = malloc(8);
+	if (dev_drv->extend_data) {
+		temp =	lcd_ini_get_val(inip, psec, "custome_attr_8", 0);
+		dev_drv->extend_data[0] =  temp & 0xff;
+		dev_drv->extend_data[1] = (temp >> 8) & 0xff;
+		dev_drv->extend_data[2] = (temp >> 16) & 0xff;
+		dev_drv->extend_data[3] = (temp >> 24) & 0xff;
+		temp =	lcd_ini_get_val(inip, psec, "custome_attr_9", 0);
+		dev_drv->extend_data[4] =  temp & 0xff;
+		dev_drv->extend_data[5] = (temp >> 8) & 0xff;
+		dev_drv->extend_data[6] = (temp >> 16) & 0xff;
+		dev_drv->extend_data[7] = (temp >> 24) & 0xff;
+	} else {
+		LDIMERR("kcalloc extend_data failed!\n");
+	}
+
+	LDIMPR("header_cnt:%d, extend_cnt:%d, adim_width:%d,pdim_width:%d\n"
+	       "datamapping_en:%d, pkt_type:%d, uboot_ld_en:%d,adim:%d, pdim:%d\n",
+		   dev_drv->header_cnt, dev_drv->extend_cnt,
+		   dev_drv->adim_width, dev_drv->pdim_width,
+		   dev_drv->datamapping_en, dev_drv->pkt_type,
+		   dev_drv->uboot_ld_en, dev_drv->adim, dev_drv->pdim);
+
+	LDIMPR("header_data:0x%x:0x%x:0x%x:0x%x:0x%x:0x%x:0x%x:0x%x,\n"
+	       "extend_data:0x%x:0x%x:0x%x:0x%x:0x%x:0x%x:0x%x:0x%x,\n",
+		   dev_drv->header_data[0], dev_drv->header_data[1],
+		   dev_drv->header_data[2], dev_drv->header_data[3],
+		   dev_drv->header_data[4], dev_drv->header_data[5],
+		   dev_drv->header_data[6], dev_drv->header_data[7],
+		   dev_drv->extend_data[0], dev_drv->extend_data[1],
+		   dev_drv->extend_data[2], dev_drv->extend_data[3],
+		   dev_drv->extend_data[4], dev_drv->extend_data[5],
+		   dev_drv->extend_data[6], dev_drv->extend_data[7]);
 
 	dev_drv->chip_cnt = lcd_ini_get_val(inip, psec, "chip_count", 0);
 
