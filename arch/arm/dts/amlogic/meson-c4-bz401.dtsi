@@ -175,7 +175,7 @@
 
 /* eMMC */
 &sd_emmc_c {
-	status = "okay";
+	status = "disabled";
 	pinctrl-0 = <&emmc_pins>;
 	pinctrl-names = "default";
 
@@ -202,14 +202,6 @@
 	//mmc-pwrseq = <&emmc_pwrseq>;
 	//vmmc-supply = <&vcc_3v3>;
 	//vqmmc-supply = <&vddio_boot>;
-};
-
-/* nand */
-&nand {
-	status = "okay";
-	pinctrl-names = "default", "nand_cs_only";
-	pinctrl-0 = <&all_nand_pins>;
-	pinctrl-1 = <&nand_cs_pins>;
 };
 
 &dwc30 {
@@ -244,14 +236,14 @@
 };
 
 &spi_nfc {
-	status = "disabled";
+	status = "okay";
 	pinctrl-names = "default";
 	pinctrl-0 = <&spi_nfc_pins>;
 	spi-flash@0 {
-		status = "okay";
+		status = "disabled";
 	};
 	spi-nand@1 {
-		status = "disabled";
+		status = "okay";
 	};
 };
 

@@ -1060,6 +1060,8 @@ int spinand_match_and_init(struct spinand_device *spinand,
 		spinand->flags = table[i].flags;
 		spinand->id.len = 1 + table[i].devid.len;
 		spinand->select_target = table[i].select_target;
+		/* Record the current spinand */
+		spinand->model = table[i].model;
 
 		op = spinand_select_op_variant(spinand,
 					       info->op_variants.read_cache);
@@ -1109,11 +1111,13 @@ static int spinand_detect(struct spinand_device *spinand)
 	}
 
 	dev_info(spinand->slave->dev,
-		 "%s SPI NAND was found.\n", spinand->manufacturer->name);
+		 "%s %s SPI NAND was found.\n", spinand->manufacturer->name, spinand->model);
 	dev_info(spinand->slave->dev,
 		 "%llu MiB, block size: %zu KiB, page size: %zu, OOB size: %u\n",
 		 nanddev_size(nand) >> 20, nanddev_eraseblock_size(nand) >> 10,
 		 nanddev_page_size(nand), nanddev_per_page_oobsize(nand));
+	pr_info("read cmd: 0x%x write cmd: 0x%x\n", spinand->op_templates.read_cache->cmd.opcode,
+		 spinand->op_templates.write_cache->cmd.opcode);
 
 	return 0;
 }

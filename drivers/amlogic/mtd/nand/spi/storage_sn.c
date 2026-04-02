@@ -9,7 +9,7 @@
 //#include <nand.h>
 #include <dm/device-internal.h>
 #include <linux/mtd/mtd.h>
-#include <linux/mtd/rawnand.h>
+//#include <linux/mtd/rawnand.h>
 #include <linux/mtd/partitions.h>
 #include <amlogic/storage.h>
 #include <amlogic/aml_mtd.h>

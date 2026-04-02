@@ -350,8 +350,8 @@
 				compatible = "spi-nand";
 				reg = <1>;
 				spi-max-frequency = <20000000>;
-				spi-tx-bus-width = <1>;
-				spi-rx-bus-width = <1>;
+				spi-tx-bus-width = <4>;
+				spi-rx-bus-width = <4>;
 				status = "disabled";
 			};
 		};
