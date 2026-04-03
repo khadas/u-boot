@@ -66,6 +66,7 @@
 	"usb_burning=" CONFIG_USB_TOOL_ENTRY "\0"\
 	"qms_en=1\0"\
 	"dtb_mem_addr=0x01000000\0"\
+	"reset_high_addr=0x03000000\0"\
 	"hdmichecksum=0x00000000\0"\
 	"fb_addr=0x00300000\0"\
 	"boot_part=boot\0"\
