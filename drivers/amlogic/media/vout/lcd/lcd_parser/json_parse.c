@@ -538,10 +538,14 @@ void json_deinit(struct json_parse_s *jsp)
 	if (!jsp)
 		return;
 
-	if (jsp->root)
+	if (jsp->root) {
+		memset(jsp->root, 0, jsp->json_max * sizeof(*jsp->root));
 		free(jsp->root);
-	if (jsp->js)
+	}
+	if (jsp->js) {
+		memset(jsp->js, 0, jsp->js_max);
 		free(jsp->js);
+	}
 	memset(jsp, 0, sizeof(*jsp));
 }
 
@@ -711,7 +715,7 @@ const char *json_get_key(struct json_parse_s *jsp, struct json_s *json)
 	return (const char *)(jsp->js + json->key);
 }
 
-int json_add_js(struct json_parse_s *jsp, char *str)
+int json_add_js(struct json_parse_s *jsp, const char *str)
 {
 	int len;
 
@@ -773,7 +777,7 @@ void json_remove_node(struct json_parse_s *jsp, struct json_s *json)
  * @return child node
  */
 struct json_s *json_create_object_child(struct json_parse_s *jsp, struct json_s *parent,
-					char *key, int type)
+					const char *key, int type)
 {
 	struct json_s *child = NULL, *new;
 

@@ -281,7 +281,7 @@ void json_remove_node(struct json_parse_s *jsp, struct json_s *json);
  * @return child node
  */
 struct json_s *json_create_object_child(struct json_parse_s *jsp, struct json_s *parent,
-					char *key, int type);
+					const char *key, int type);
 
 /* create a new child for parent (if parent has a child key named key, return it)
  * @parent: parent json node (must be JSON_ARRAY type)

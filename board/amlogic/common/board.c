@@ -308,13 +308,14 @@ static int board_model_det_saradc_get_val(int saradc_ch, int level_max, unsigned
 #define DEFAULT_MODEL_DET_PATH      "/vendor/etc/tvconfig/model/model_det.ini"
 static void board_model_detect(void)
 {
-	char *model_path, key_str[32], det_key_str[32];
+	char *model_path, model_det_env[32], key_str[32], det_key_str[32];
 	void *local_ini_mem, *psec;
 	const char *str = NULL;
-	unsigned int val, adc_ch, level_max, *level_table, table_size;
+	unsigned int val, det_en, adc_ch, level_max, *level_table, table_size;
 	int i, ret;
 
-	env_set("model_name_factory", "none");
+	env_set("model0_name_factory", "none");
+	env_set("model0_name_alternate", "none");
 	model_path = env_get("model_det_path");
 	if (!model_path)
 		model_path = DEFAULT_MODEL_DET_PATH;
@@ -334,9 +335,18 @@ static void board_model_detect(void)
 		goto board_model_detect_exit;
 	}
 
-	val = handle_ini_get_val(local_ini_mem, psec, "detect_en", 0);
-	if (val == 0)
+	det_en = handle_ini_get_val(local_ini_mem, psec, "detect_en", 0);
+	if (det_en == 0)
 		goto board_model_detect_exit;
+
+	switch (det_en) {
+	case 2:
+		snprintf(model_det_env, 32, "model0_name_alternate");
+		break;
+	default:
+		snprintf(model_det_env, 32, "model0_name_factory");
+		break;
+	}
 
 	//model detect
 	str = handle_ini_get_str(local_ini_mem, psec, "detect_mothod", "null");
@@ -353,8 +363,6 @@ static void board_model_detect(void)
 
 		snprintf(det_key_str, 32, "detect_model_name_%d", ret);
 		str = handle_ini_get_str(local_ini_mem, psec, det_key_str, "none");
-		//update env
-		env_set("model_name_factory", str);
 	} else if (strcmp(str, "SARADC") == 0) {
 		adc_ch = handle_ini_get_val(local_ini_mem, psec, "detect_saradc_ch", 0xff);
 		if (adc_ch == 0xff)
@@ -393,9 +401,10 @@ static void board_model_detect(void)
 		ret = board_model_det_saradc_get_val(adc_ch, level_max, level_table);
 		snprintf(det_key_str, 32, "detect_model_name_%d", ret);
 		str = handle_ini_get_str(local_ini_mem, psec, det_key_str, "none");
-		//update env
-		env_set("model_name_factory", str);
 	}
+	//update env
+	env_set(model_det_env, str);
+	printf("model_detect: en:%d, %s=%s\n", det_en, model_det_env, str);
 
 board_model_detect_exit:
 	handle_ini_parser_uninit(local_ini_mem);

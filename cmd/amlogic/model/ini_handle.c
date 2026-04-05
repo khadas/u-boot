@@ -19,7 +19,7 @@ int handle_ini_mem_check(void *inip)
 	char *identifier;
 	unsigned char *p;
 	unsigned int crc32;
-	unsigned char *local_ini_mem = inip;
+	unsigned char *local_ini_mem = (unsigned char *)inip;
 
 	//check identifier
 	p = (unsigned char *)inip;
@@ -186,7 +186,7 @@ void *handle_ini_parser_dupmem(void *inip, int *buf_size)
 	ini_buf->total_size = size;
 	ini_buf->mem_size = ini_buf->mem_cur_pos;
 	p = (unsigned char *)local_ini_mem;
-	ini_buf->crc32 = cal_CRC32(0, local_ini_mem + ini_buf->mem_start_pos, ini_buf->mem_cur_pos);
+	ini_buf->crc32 = cal_CRC32(0, p + ini_buf->mem_start_pos, ini_buf->mem_cur_pos);
 	*buf_size = size;
 
 	return local_ini_mem;
@@ -259,7 +259,7 @@ int handle_ini_set_exist_single_key(void *inip, void *psec, const char *key, con
 	struct ini_s *ini_buf;
 	struct ini_section_s *ini_section;
 	struct ini_line_s *ini_line;
-	unsigned char *local_ini_mem = inip;
+	unsigned char *local_ini_mem = (unsigned char *)inip;
 	int ret;
 
 	if (!inip || !psec || !key)
@@ -281,7 +281,7 @@ int handle_ini_set_exist_keys(void *inip, void *psec,
 {
 	struct ini_s *ini_buf;
 	struct ini_section_s *ini_section;
-	unsigned char *local_ini_mem = inip;
+	unsigned char *local_ini_mem = (unsigned char *)inip;
 	int ret;
 
 	if (!inip || !psec || !new_line || !new_value)
@@ -294,6 +294,33 @@ int handle_ini_set_exist_keys(void *inip, void *psec,
 	if (!ret)
 		ini_buf->crc32 = cal_CRC32(0,
 				local_ini_mem + ini_buf->mem_start_pos, ini_buf->mem_cur_pos);
+	return ret;
+}
+
+/* case 1: cur_psec & new_psec same name, overwrite
+ * case 2: cur_psec & new_psec different name, append after cur_psec
+ * case 3: cur_psec is NULL, append after last section
+ */
+int handle_ini_write_new_section(void *cur_inip, void *cur_psec, void *new_inip, void *new_psec)
+{
+	struct ini_s *cur_ini_buf, *new_ini_buf;
+	struct ini_section_s *ini_sec_cur, *ini_sec_new;
+	unsigned char *local_ini_mem = (unsigned char *)cur_inip;
+	int ret;
+
+	if (!cur_inip || !new_inip || !new_psec)
+		return -1;
+	cur_ini_buf = (struct ini_s *)cur_inip;
+	new_ini_buf = (struct ini_s *)new_inip;
+
+	ini_sec_cur = (struct ini_section_s *)cur_psec;
+	ini_sec_new = (struct ini_section_s *)new_psec;
+
+	ret = ini_write_new_section(cur_ini_buf, ini_sec_cur, new_ini_buf, ini_sec_new);
+	if (!ret) {
+		cur_ini_buf->crc32 = cal_CRC32(0, local_ini_mem + cur_ini_buf->mem_start_pos,
+					       cur_ini_buf->mem_cur_pos);
+	}
 	return ret;
 }
 

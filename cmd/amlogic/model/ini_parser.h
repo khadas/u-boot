@@ -26,14 +26,14 @@ struct ini_multi_line_s {
 };
 
 struct ini_line_s {
-	int local_size;
+	int local_size; //include name & value
 	int next;      //global offset
 	int name_pos;  //global offset
 	int value_pos; //global offset
 };
 
 struct ini_section_s {
-	int local_size; //secton own size, not include lines
+	int local_size; //section own size, not include lines
 	int first_line; //struct ini_line_s *first_line;
 	int cur_line;   //struct ini_line_s *cur_line;
 	int next;       //global offset
@@ -46,7 +46,7 @@ struct ini_section_s {
 struct ini_s {
 	unsigned int crc32;
 	int total_size;
-	int mem_size;
+	int mem_size; //total without ini_s(header)
 	int first_section; //global offset
 	int cur_section;   //global offset
 	int mem_start_pos; //offset by total buffer start
@@ -67,6 +67,8 @@ int ini_set_line_exist_key_val(struct ini_s *ini_buf, struct ini_section_s *psec
 			struct ini_line_s *pline, const char *new_value, unsigned int set_mode);
 int ini_set_line_exist_keys(struct ini_s *ini_buf, struct ini_section_s *psec,
 			const char *new_line, const char *new_value, int line_cnt);
+int ini_write_new_section(struct ini_s *cur_ini_buf, struct ini_section_s *cur_psec,
+			  struct ini_s *new_ini_buf, struct ini_section_s *new_psec);
 const char *ini_get_string(struct ini_s *ini_buf, struct ini_section_s *psec,
 			const char *key, const char *def_value);
 void ini_list_key_value(struct ini_s *ini_buf);

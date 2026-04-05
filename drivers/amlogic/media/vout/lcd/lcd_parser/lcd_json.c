@@ -78,97 +78,129 @@ handle_panel_misc_next:
 	return 0;
 }
 
+struct json_parse_s *handle_json_file_parse(const char *file_name)
+{
+	struct json_parse_s *jsp = NULL;
+	unsigned char *tmp_buf;
+	int file_size = 0, ret;
+
+	tmp_buf = model_read_file_to_buffer(file_name, &file_size);
+	if (!tmp_buf)
+		return NULL;
+
+	jsp = (struct json_parse_s *)malloc(sizeof(struct json_parse_s));
+	if (!jsp)
+		return NULL;
+	if (json_init(jsp, JSON_STR_MAX, JSON_NODE_MAX) < 0) {
+		ret = -1;
+		goto handle_json_file_parse_err;
+	}
+	if (!json_parse(jsp, (char *)tmp_buf, file_size)) {
+		ret = -2;
+		goto handle_json_file_parse_err;
+	}
+
+	memset((void *)tmp_buf, 0, file_size);
+	free(tmp_buf);
+
+	return jsp;
+
+handle_json_file_parse_err:
+	memset((void *)tmp_buf, 0, file_size);
+	free(tmp_buf);
+	LCDERR("%s: jsp parse failed: %d: %s\n", __func__, ret, file_name);
+	jsp->status = JSON_STATUS_ERROR;
+	json_deinit(jsp);
+	memset(jsp, 0, sizeof(struct json_parse_s));
+	free(jsp);
+	return NULL;
+}
+
 struct json_parse_s *panel_json_parse(int index)
 {
-	struct json_parse_s *jsp, *jsp_bl;
-	struct json_s *dst_bl, *src_bl;
-	const char *file_name, *bl_name;
-	int file_size = 0, bl_size, ret;
-	unsigned char *tmp_buf;
+	struct json_parse_s *local_jsp, *jsp, *jsp_bl, *jsp_alt;
+	struct json_s *dst_node, *src_node, *node_alt;
+	const char *file_name, *bl_name, *alt_name, *alt_node_name;
+	char alt_obj_key[32];
+	int i, ret;
 
 	file_name = get_panel_file_path(index);
 	if (!file_name)
 		return NULL;
 
 	rm_panel_file_parse_mem(index);
-	jsp = (struct json_parse_s *)malloc(sizeof(struct json_parse_s));
-	if (!jsp) {
-		LCDERR("%s: malloc jsp failed\n", __func__);
+
+	jsp = handle_json_file_parse(file_name);
+	if (!jsp)
 		return NULL;
-	}
-	if (json_init(jsp, JSON_STR_MAX, JSON_NODE_MAX) < 0) {
-		json_deinit(jsp);
-		jsp->status = JSON_STATUS_ERROR;
-		LCDERR("%s jsp init failed\n", __func__);
-		goto panel_json_parse_err;
-	}
+	local_jsp = jsp; //default pre-set_model
 
-	tmp_buf = model_read_file_to_buffer(file_name, &file_size);
-	if (!tmp_buf)
-		goto panel_json_parse_err;
-	if (!json_parse(jsp, (char *)tmp_buf, file_size)) {
-		json_deinit(jsp);
-		jsp->status = JSON_STATUS_ERROR;
-		LCDERR("%s jsp parse failed\n", __func__);
-		goto panel_json_parse_err2;
-	}
-
-	memset((void *)tmp_buf, 0, file_size);
-	free(tmp_buf);
-	tmp_buf = NULL;
+	if (get_bl_file_type(index) != PANEL_FILE_JSON)
+		goto panel_json_panel_done;
 
 	bl_name = get_bl_file_path(index);
-	if (bl_name && get_bl_panel_file_type(index) == PANEL_FILE_JSON) {
-		tmp_buf = model_read_file_to_buffer(bl_name, &bl_size);
-		LCDPR("bl_file:%s load %s\n", bl_name, tmp_buf ? "succeed" : "fail");
-		if (tmp_buf) {
-			jsp_bl = (struct json_parse_s *)malloc(sizeof(struct json_parse_s));
-			if (!jsp_bl) {
-				LCDERR("%s: malloc jsp_bl failed\n", __func__);
-				goto panel_json_panel_done;
-			}
-			if (json_init(jsp_bl, JSON_STR_MAX, JSON_NODE_MAX) < 0) {
-				json_deinit(jsp_bl);
-				jsp_bl->status = JSON_STATUS_ERROR;
-				LCDERR("%s jsp_bl init failed\n", __func__);
-				goto panel_json_panel_done;
-			}
-			if (!json_parse(jsp_bl, (char *)tmp_buf, bl_size)) {
-				jsp_bl->status = JSON_STATUS_ERROR;
-				LCDERR("%s jsp_bl parse failed\n", __func__);
-			} else {
-				ret = -1;
-				src_bl = json_get_object_child(jsp_bl, jsp_bl->root, "backlight");
-				if (src_bl) {
-					dst_bl = json_create_object_child(jsp, jsp->root,
-						"backlight", src_bl->type);
-					ret = json_copy(jsp, dst_bl, jsp_bl, src_bl);
-				}
-				LCDPR("copy backlight to panel %s\n", ret ? "fail" : "ok");
-			}
-			json_deinit(jsp_bl);
-		}
+	if (!bl_name)
+		goto panel_json_panel_done;
+	jsp_bl = handle_json_file_parse(bl_name);
+	if (!jsp_bl)
+		goto panel_json_panel_done;
+	ret = -1;
+	src_node = json_get_object_child(jsp_bl, jsp_bl->root, "backlight");
+	if (src_node) {
+		dst_node = json_create_object_child(jsp, jsp->root, "backlight", src_node->type);
+		ret = json_copy(jsp, dst_node, jsp_bl, src_node);
 	}
+	LCDPR("[%d]: copy backlight to panel: %s\n", index, ret ? "fail" : "ok");
+	json_deinit(jsp_bl);
+	memset(jsp_bl, 0, sizeof(struct json_parse_s));
+	free(jsp_bl);
+
 panel_json_panel_done:
-	if (tmp_buf) {
-		memset((void *)tmp_buf, 0, bl_size);
-		free(tmp_buf);
+	/* panel_alt detect */
+	if (get_panel_alt_file_type(index) != PANEL_FILE_JSON)
+		goto panel_json_panel_next;
+	alt_name = get_panel_alt_file_path(index);
+	if (!alt_name)
+		goto panel_json_panel_next;
+	jsp_alt = handle_json_file_parse(alt_name);
+	if (!jsp_alt)
+		goto panel_json_panel_next;
+	node_alt = json_path_to_node(jsp_alt, jsp_alt->root, "/alternate");
+	if (!node_alt) {
+		LCDERR("[%d]: not find /alternate\n", index);
+		json_deinit(jsp_alt); //release pre-set model
+		memset(jsp_alt, 0, sizeof(struct json_parse_s));
+		free(jsp_alt);
+		goto panel_json_panel_next;
 	}
-	jsp->status = JSON_STATUS_OK;
-	set_panel_jsp(index, jsp);
 
-	/*misc*/
-	panel_json_parse_misc(jsp);
+	i = 0;
+	snprintf(alt_obj_key, 32, "alt_obj_%d", i);
+	alt_node_name = json_get_obj_str(jsp_alt, node_alt, alt_obj_key, NULL);
+	while (alt_node_name) {
+		src_node = json_get_object_child(jsp, jsp->root, alt_node_name);
+		dst_node = json_create_object_child(jsp_alt, jsp_alt->root,
+						    alt_node_name, src_node->type);
+		ret = json_copy(jsp_alt, dst_node, jsp, src_node);
+		LCDPR("[%d]: copy %s to panel: %s\n", index, alt_node_name, ret ? "fail" : "ok");
 
-	return jsp;
-
-panel_json_parse_err2:
-	memset((void *)tmp_buf, 0, file_size);
-	free(tmp_buf);
-panel_json_parse_err:
+		i++;
+		snprintf(alt_obj_key, 32, "alt_obj_%d", i);
+		alt_node_name = json_get_obj_str(jsp_alt, node_alt, alt_obj_key, NULL);
+	};
+	local_jsp = jsp_alt; //use panel-alt_model
+	json_deinit(jsp); //release pre-set model
 	memset(jsp, 0, sizeof(struct json_parse_s));
 	free(jsp);
-	return NULL;
+
+panel_json_panel_next:
+	local_jsp->status = JSON_STATUS_OK;
+	set_panel_jsp(index, local_jsp);
+
+	/*misc*/
+	panel_json_parse_misc(local_jsp);
+
+	return local_jsp;
 }
 
 int panel_json_mem_save(void *parse_mem, int index)

@@ -202,7 +202,8 @@ static int parse_model_sum(int index, const char *file_name, char *model_name)
 	void *local_ini_mem, *psec;
 	const char *str = NULL;
 #ifdef CONFIG_AML_LCD
-	char model_panel[20], *p;
+	char model_panel[24], model_det[32], *p;
+	unsigned char file_type = PANEL_FILE_INVILD;
 #endif
 
 	local_ini_mem = handle_ini_file_parse(file_name, 0);
@@ -214,46 +215,70 @@ static int parse_model_sum(int index, const char *file_name, char *model_name)
 	psec = handle_ini_get_section(local_ini_mem, model_name);
 	if (!psec) {
 		ALOGE("%s: section %s: error: %s\n", __func__, model_name, file_name);
-		return -1;
+		goto parse_model_sum_end;
 	}
 
 #ifdef CONFIG_AML_LCD
+	rm_panel_file_path(index);
 	str = handle_ini_get_str(local_ini_mem, psec, "PANELINI_PATH", "null");
-	if (strcmp(str, "null") == 0)
+	if (strcmp(str, "null") == 0) {
 		ALOGE("%s: %s: invalid PANELINI_PATH!\n", __func__, model_name);
+		goto parse_model_sum_end;
+	}
+	p = strrchr(str, '.');
+	if (p && (!strncmp(p + 1, "ini", 3) || !strncmp(p + 1, "INI", 3)))
+		file_type = PANEL_FILE_INI;
+	else //regard as json file, will be parse later
+		file_type = PANEL_FILE_JSON;
+
 	if (index == 0)
 		snprintf(model_panel, 15, "model_panel");
 	else
 		snprintf(model_panel, 15, "model%d_panel", index);
 	env_set(model_panel, str);
-	set_panel_file_path(index, str);
+	set_panel_file_path(index, str, file_type);
 
-	p = strrchr(str, '.');
-	if (p && (!strncmp(p + 1, "ini", 3) || !strncmp(p + 1, "INI", 3)))
-		set_lcd_panel_file_type(index, PANEL_FILE_INI);
-	else //regard as json file, will be parse later
-		set_lcd_panel_file_type(index, PANEL_FILE_JSON);
-
+	rm_bl_file_path(index);
 	str = handle_ini_get_str(local_ini_mem, psec, "BACKLIGHT_PATH", NULL);
 	if (str) {
+		p = strrchr(str, '.');
+		if (p && (!strncmp(p + 1, "ini", 3) || !strncmp(p + 1, "INI", 3)))
+			file_type = PANEL_FILE_INI;
+		else //regard as json file, will be parse later
+			file_type = PANEL_FILE_JSON;
+
 		if (index == 0)
 			snprintf(model_panel, 19, "model_backlight");
 		else
 			snprintf(model_panel, 19, "model%d_backlight", index);
 		env_set(model_panel, str);
-		set_bl_file_path(index, str);
+		set_bl_file_path(index, str, file_type);
+	}
 
-		p = strrchr(str, '.');
-		if (p && (!strncmp(p + 1, "ini", 3) || !strncmp(p + 1, "INI", 3)))
-			set_bl_panel_file_type(index, PANEL_FILE_INI);
-		else //regard as json file, will be parse later
-			set_bl_panel_file_type(index, PANEL_FILE_JSON);
+	rm_panel_alt_file_path(index);
+	snprintf(model_det, 31, "model%d_name_alternate", index);
+	p = env_get(model_det);
+	if (p && strcmp(p, "alternate") == 0) {
+		str = handle_ini_get_str(local_ini_mem, psec, "PANEL_ALT_PATH", NULL);
+		if (str) {
+			p = strrchr(str, '.');
+			if (p && (!strncmp(p + 1, "ini", 3) || !strncmp(p + 1, "INI", 3)))
+				file_type = PANEL_FILE_INI;
+			else //regard as json file, will be parse later
+				file_type = PANEL_FILE_JSON;
+
+			snprintf(model_panel, 23, "model%d_panel_alt", index);
+			env_set(model_panel, str);
+			set_panel_alt_file_path(index, str, file_type);
+		}
 	}
 #endif
 
 	str = handle_ini_get_str(local_ini_mem, psec, "EDID_14_FILE_PATH", "null");
-	if (strcmp(str, "null") == 0)
+	if (strcmp(str, "null") == 0) {
 		ALOGD("%s: %s: invalid EDID_14_FILE_PATH!\n", __func__, model_name);
+		goto parse_model_sum_end;
+	}
 	env_set("model_edid", str);
 
 	/*
@@ -264,6 +289,7 @@ static int parse_model_sum(int index, const char *file_name, char *model_name)
 	 *env_set("model_audio", str);
 	 */
 
+parse_model_sum_end:
 	handle_ini_parser_uninit(local_ini_mem);
 
 	return 0;
@@ -359,10 +385,7 @@ static int get_panel_model_name_param(int index, char *model_buf, int buf_size,
 	int dbg_env_flag = 1;
 
 	/****** factory mode *******/
-	if (index == 0)
-		snprintf(key_buf, key_size, "model_name_factory");
-	else
-		snprintf(key_buf, key_size, "model%d_name_factory", index);
+	snprintf(key_buf, key_size, "model%d_name_factory", index);
 	model = env_get(key_buf);
 	if (model) {
 		if (strcmp(model, "none")) {

@@ -78,13 +78,28 @@ static struct ini_section_s *pos_to_section(struct ini_s *ini_buf, unsigned int 
 static int section_to_pos(struct ini_s *ini_buf, struct ini_section_s *psec)
 {
 	unsigned char *p;
-	unsigned char * local_ini_mem = (unsigned char *)ini_buf;
+	unsigned char *local_ini_mem = (unsigned char *)ini_buf;
 
 	if (!ini_buf || !psec)
 		return 0;
 
 	p = (unsigned char *)psec;
 	return (p - local_ini_mem - ini_buf->mem_start_pos);
+}
+
+static int get_section_total_size(struct ini_s *ini_buf, struct ini_section_s *psec)
+{
+	int pos, size;
+
+	if (!ini_buf || !psec)
+		return 0;
+
+	pos = section_to_pos(ini_buf, psec);
+	if (psec->next)
+		size = psec->next - pos;
+	else //last section
+		size = ini_buf->mem_cur_pos - pos;
+	return size;
 }
 
 /* Strip whitespace chars off end of given string, in place. Return s */
@@ -414,7 +429,8 @@ int ini_set_line_exist_keys(struct ini_s *ini_buf, struct ini_section_s *psec,
 	}
 	memset(tmp_mem, 0, ini_buf->total_size);
 	tmp_inip = (struct ini_s *)tmp_mem;
-	memcpy(tmp_mem, (void *)ini_buf, sizeof(struct ini_s));
+	memcpy(tmp_mem, local_ini_mem, sizeof(struct ini_s));
+	tmp_inip->mem_cur_pos = 0;
 
 	new_pos = section_to_pos(ini_buf, psec);
 	tmp_psec = pos_to_section(tmp_inip, new_pos);
@@ -585,6 +601,202 @@ ini_set_line_exist_keys_cur_psec_next_line:
 
 ini_set_line_exist_keys_end:
 	memset(tmp_mem, 0, ini_buf->total_size);
+	free(tmp_mem);
+	if (ret)
+		ALOGE("%s: %d\n", __func__, err_no);
+
+	return ret;
+}
+
+int ini_write_new_section(struct ini_s *cur_ini_buf, struct ini_section_s *cur_psec,
+			  struct ini_s *new_ini_buf, struct ini_section_s *new_psec)
+{
+	struct ini_s *tmp_inip;
+	struct ini_section_s *tmp_psec, *target_psec = NULL;
+	struct ini_line_s *tmp_pline, *cur_pline, *new_pline;
+	unsigned char *tmp_mem;
+	const char *cur_sec_name, *new_sec_name;
+	char *tmp_str, *target_str;
+	int offset, cur_size, new_size, tmp_pos, str_size;
+	int ret = 0, err_no = 0;
+	unsigned char *local_ini_mem = (unsigned char *)cur_ini_buf;
+
+	if (!cur_ini_buf || !new_ini_buf || !new_psec)
+		return -1;
+
+	tmp_mem = malloc(cur_ini_buf->total_size);
+	if (!tmp_mem) {
+		ALOGE("%s: tmp_mem error\n", __func__);
+		return -1;
+	}
+	memset(tmp_mem, 0, cur_ini_buf->total_size);
+	tmp_inip = (struct ini_s *)tmp_mem;
+	memcpy(tmp_mem, local_ini_mem, sizeof(struct ini_s));
+	tmp_inip->mem_cur_pos = 0;
+
+	new_sec_name = pos_to_str(new_ini_buf, new_psec->name_pos);
+	if (!cur_psec) {
+		ALOGI("%s: new_section %s append at last\n", __func__, new_sec_name);
+		//save cur all sections
+		tmp_pos = cur_ini_buf->mem_cur_pos; //real mem size
+		memcpy(tmp_mem + tmp_inip->mem_start_pos,
+		       local_ini_mem + cur_ini_buf->mem_start_pos, tmp_pos);
+		tmp_inip->mem_cur_pos = tmp_pos;
+	} else {
+		cur_sec_name = pos_to_str(cur_ini_buf, cur_psec->name_pos);
+		if (strcmp(cur_sec_name, new_sec_name)) {
+			ALOGI("%s: new_section %s append after cur_section %s\n",
+			      __func__, new_sec_name, cur_sec_name);
+
+			tmp_pos = section_to_pos(cur_ini_buf, cur_psec) +
+				get_section_total_size(cur_ini_buf, cur_psec);
+			memcpy(tmp_mem + tmp_inip->mem_start_pos,
+			       local_ini_mem + cur_ini_buf->mem_start_pos, tmp_pos);
+			tmp_inip->mem_cur_pos = tmp_pos;
+		} else {
+			ALOGI("%s: new_section %s overwrite\n", __func__, new_sec_name);
+			tmp_pos = section_to_pos(cur_ini_buf, cur_psec);
+			//save front sections
+			memcpy(tmp_mem + tmp_inip->mem_start_pos,
+			       local_ini_mem + cur_ini_buf->mem_start_pos, tmp_pos);
+			tmp_inip->mem_cur_pos = tmp_pos;
+		}
+		target_psec = pos_to_section(cur_ini_buf, cur_psec->next);
+	}
+
+	tmp_psec = pos_to_section(tmp_inip, tmp_pos);
+	if (!tmp_psec) {
+		err_no = __LINE__;
+		ret = -1;
+		goto ini_write_new_section_end;
+	}
+
+	//save new section, update global offset for section and each line
+	new_size = new_psec->local_size;
+	if ((tmp_pos + new_size) > tmp_inip->mem_size) {
+		err_no = __LINE__;
+		ret = -1;
+		goto ini_write_new_section_end;
+	}
+	memcpy((void *)tmp_psec, new_psec, new_size);
+	tmp_pos += new_size;
+	tmp_inip->mem_cur_pos = tmp_pos;
+	//save new section name
+	str_size = strlen(new_sec_name) + 1; //include '\0'
+	tmp_psec->name_pos = tmp_pos;
+	tmp_str = pos_to_str(tmp_inip, tmp_psec->name_pos);
+	strlcpy(tmp_str, new_sec_name, str_size);
+	tmp_pos += str_size;
+	tmp_inip->mem_cur_pos = tmp_pos;
+
+	tmp_pline = NULL;
+	new_pline = pos_to_line(new_ini_buf, new_psec->first_line);
+	while (new_pline) {
+		if (!tmp_pline)
+			tmp_psec->first_line = tmp_pos;
+		else
+			tmp_pline->next = tmp_pos;
+		tmp_pline = pos_to_line(tmp_inip, tmp_pos);
+		if (!tmp_pline) {
+			err_no = __LINE__;
+			ret = -1;
+			goto ini_write_new_section_end;
+		}
+		new_size = new_pline->local_size;
+		if ((tmp_pos + new_size) > tmp_inip->mem_size) {
+			err_no = __LINE__;
+			ret = -1;
+			goto ini_write_new_section_end;
+		}
+		memcpy(tmp_pline, new_pline, new_size);
+		offset = line_to_pos(new_ini_buf, new_pline) - line_to_pos(tmp_inip, tmp_pline);
+		tmp_pline->name_pos -= offset;
+		tmp_pline->value_pos -= offset;
+		tmp_pos += new_size;
+		tmp_inip->mem_cur_pos = tmp_pos;
+
+		new_pline = pos_to_line(new_ini_buf, new_pline->next);
+	}
+
+	if (!target_psec) //cur_section is the last section
+		goto ini_write_new_section_ok;
+
+	//save behind sections
+	//need trave lines to update each name_pos and value_pos
+	target_psec = pos_to_section(cur_ini_buf, cur_psec->next);
+	while (target_psec) {
+		tmp_psec->next = tmp_pos;
+		tmp_psec = pos_to_section(tmp_inip, tmp_psec->next);
+		if (!tmp_psec) {
+			err_no = __LINE__;
+			ret = -1;
+			goto ini_write_new_section_end;
+		}
+
+		cur_size = target_psec->local_size;
+		if ((tmp_pos + cur_size) > tmp_inip->mem_size) {
+			err_no = __LINE__;
+			ret = -1;
+			goto ini_write_new_section_end;
+		}
+		memcpy((void *)tmp_psec, target_psec, cur_size);
+		tmp_pos += cur_size;
+		tmp_inip->mem_cur_pos = tmp_pos;
+		//save section name
+		target_str = pos_to_str(cur_ini_buf, target_psec->name_pos);
+		str_size = strlen(target_str) + 1; //include '\0'
+		tmp_psec->name_pos = tmp_pos;
+		tmp_str = pos_to_str(tmp_inip, tmp_psec->name_pos);
+		strlcpy(tmp_str, target_str, str_size);
+		tmp_pos += str_size;
+		tmp_inip->mem_cur_pos = tmp_pos;
+
+		tmp_pline = NULL;
+		cur_pline = pos_to_line(cur_ini_buf, target_psec->first_line);
+		while (cur_pline) {
+			if (!tmp_pline)
+				tmp_psec->first_line = tmp_pos;
+			else
+				tmp_pline->next = tmp_pos;
+			tmp_pline = pos_to_line(tmp_inip, tmp_pos);
+			if (!tmp_pline) {
+				err_no = __LINE__;
+				ret = -1;
+				goto ini_write_new_section_end;
+			}
+
+			cur_size = cur_pline->local_size;
+			if ((tmp_pos + cur_size) > tmp_inip->mem_size) {
+				err_no = __LINE__;
+				ret = -1;
+				goto ini_write_new_section_end;
+			}
+			memcpy((void *)tmp_pline, cur_pline, cur_size);
+			offset = line_to_pos(cur_ini_buf, cur_pline) - line_to_pos(tmp_inip, tmp_pline);
+			tmp_pline->name_pos -= offset;
+			tmp_pline->value_pos -= offset;
+
+			tmp_pos += cur_size;
+			tmp_inip->mem_cur_pos = tmp_pos;
+
+			cur_pline = pos_to_line(cur_ini_buf, cur_pline->next);
+		}
+
+		target_psec = pos_to_section(cur_ini_buf, target_psec->next);
+	}
+
+ini_write_new_section_ok:
+	offset = tmp_inip->mem_cur_pos - cur_ini_buf->mem_start_pos;
+	ini_memnd_alloc_recode(__func__, new_sec_name, offset, INI_MEM_SECTION);
+	ALOGI("%s: new_section %s write ok\n", __func__, new_sec_name);
+
+	//restore cur_mem
+	memcpy(local_ini_mem + cur_ini_buf->mem_start_pos, tmp_mem + tmp_inip->mem_start_pos,
+	       cur_ini_buf->mem_size);
+	cur_ini_buf->mem_cur_pos = tmp_inip->mem_cur_pos;
+
+ini_write_new_section_end:
+	memset(tmp_mem, 0, cur_ini_buf->total_size);
 	free(tmp_mem);
 	if (ret)
 		ALOGE("%s: %d\n", __func__, err_no);

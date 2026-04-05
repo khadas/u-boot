@@ -158,18 +158,76 @@ handle_panel_misc_next:
 void *lcd_ini_file_parse(int index)
 {
 	void *local_ini_mem;
-	const char *file_name;
-	int ret = 0;
+	const char *file_name, *file_bl, *file_alt_name;
+	/* pre-set_model as new */
+	void *inip, *psec_src, *inip_bl;
+	/* panel-alt_model as current */
+	void *inip_alt, *psec_dst, *psec_alt_attr;
+	char alt_sec_key[32];
+	const char *str;
+	int i, ret = 0;
 
 	file_name = get_panel_file_path(index);
 	if (!file_name)
 		return NULL;
 
 	rm_panel_file_parse_mem(index);
-	local_ini_mem = handle_ini_file_parse(file_name, LCD_INI_PARSER_MEM_SIZE);
-	if (!local_ini_mem)
+	inip = handle_ini_file_parse(file_name, LCD_INI_PARSER_MEM_SIZE);
+	if (!inip)
 		return NULL;
+	local_ini_mem = inip; //default pre-set_model
 
+	/* backlight detect */
+	if (get_bl_file_type(index) != PANEL_FILE_INI)
+		goto lcd_ini_file_parse_done;
+	file_bl = get_bl_file_path(index);
+	if (!file_bl)
+		goto lcd_ini_file_parse_done;
+	inip_bl = handle_ini_file_parse(file_bl, LCD_INI_PARSER_MEM_SIZE);
+	if (!inip_bl)
+		goto lcd_ini_file_parse_done;
+	psec_src = lcd_ini_get_section(inip_bl, "Backlight_Attr");
+	if (!psec_src) {
+		handle_ini_parser_uninit(inip_bl);
+		goto lcd_ini_file_parse_done;
+	}
+	psec_dst = lcd_ini_get_section(inip, "Backlight_Attr");
+	ret = handle_ini_write_new_section(inip, psec_dst, inip_bl, psec_src);
+	LCDPR("[%d]: copy Backlight_Attr to panel: %s\n", index, ret ? "fail" : "ok");
+	handle_ini_parser_uninit(inip_bl);
+
+lcd_ini_file_parse_done:
+	/* panel_alt detect */
+	if (get_panel_alt_file_type(index) != PANEL_FILE_INI)
+		goto lcd_ini_file_parse_next;
+	file_alt_name = get_panel_alt_file_path(index);
+	if (!file_alt_name)
+		goto lcd_ini_file_parse_next;
+	inip_alt = handle_ini_file_parse(file_alt_name, LCD_INI_PARSER_MEM_SIZE);
+	if (!inip_alt)
+		goto lcd_ini_file_parse_next;
+	psec_alt_attr = lcd_ini_get_section(inip_alt, "alternate_Attr");
+	if (!psec_alt_attr) {
+		handle_ini_parser_uninit(inip_alt);
+		goto lcd_ini_file_parse_next;
+	}
+	i = 0;
+	snprintf(alt_sec_key, 32, "alt_section_%d", i);
+	str = lcd_ini_get_str(inip_alt, psec_alt_attr, alt_sec_key, NULL);
+	while (str) {
+		psec_dst = lcd_ini_get_section(inip_alt, str);
+		psec_src = lcd_ini_get_section(inip, str);
+		ret = handle_ini_write_new_section(inip_alt, psec_dst, inip, psec_src);
+		LCDPR("[%d]: copy %s to panel: %s\n", index, str, ret ? "fail" : "ok");
+
+		i++;
+		snprintf(alt_sec_key, 32, "alt_section_%d", i);
+		str = lcd_ini_get_str(inip_alt, psec_alt_attr, alt_sec_key, NULL);
+	};
+	local_ini_mem = inip_alt; //use panel-alt_model
+	handle_ini_parser_uninit(inip); //release pre-set model
+
+lcd_ini_file_parse_next:
 	ret = lcd_ini_integrity_flag(local_ini_mem);
 	if (ret) {
 		handle_ini_parser_uninit(local_ini_mem);

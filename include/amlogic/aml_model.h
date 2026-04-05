@@ -92,6 +92,7 @@ unsigned char *model_read_bin_to_buffer(const char *file_path, int *buf_size);
 
 int handle_model_get(const char *model, char *buf, int buf_size);
 int handle_model_set(const char *model, const char *val);
+int handle_model_powermode(void);
 
 /*ini operation*/
 int handle_ini_mem_check(void *inip);
@@ -106,6 +107,7 @@ int handle_ini_key_exist(void *inip, void *psec, const char *key);
 int handle_ini_set_exist_single_key(void *inip, void *psec, const char *key, const char *str);
 int handle_ini_set_exist_keys(void *inip, void *psec,
 			      const char *new_line, const char *new_value, int line_cnt);
+int handle_ini_write_new_section(void *cur_inip, void *cur_psec, void *new_inip, void *new_psec);
 void handle_ini_list_key_value(void *inip);
 void handle_ini_list_section(void *inip);
 
@@ -146,6 +148,11 @@ static inline int handle_model_get(const char *model, char *buf, int buf_size)
 }
 
 static inline int handle_model_set(const char *model, const char *val)
+{
+	return -1;
+}
+
+static inline int handle_model_powermode(void)
 {
 	return -1;
 }
@@ -208,6 +215,11 @@ static inline int handle_ini_set_exist_keys(void *inip, void *psec,
 	return -1;
 }
 
+int handle_ini_write_new_section(void *cur_inip, void *cur_psec, void *new_inip, void *new_psec)
+{
+	return -1;
+}
+
 void handle_ini_list_key_value(void *inip)
 {
 }
@@ -219,17 +231,20 @@ void handle_ini_list_section(void *inip)
 #endif
 
 #ifdef CONFIG_AML_LCD
-int set_panel_file_path(int index, const char *str);
+int set_panel_file_path(int index, const char *str, unsigned char type);
 const char *get_panel_file_path(int index);
 void rm_panel_file_path(int index);
-void set_lcd_panel_file_type(int index, unsigned char type);
 unsigned char get_lcd_panel_file_type(int index);
 
-unsigned char get_bl_panel_file_type(int index);
-void set_bl_panel_file_type(int index, unsigned char type);
-int set_bl_file_path(int index, const char *str);
+unsigned char get_bl_file_type(int index);
+int set_bl_file_path(int index, const char *str, unsigned char type);
 const char *get_bl_file_path(int index);
 void rm_bl_file_path(int index);
+
+unsigned char get_panel_alt_file_type(int index);
+int set_panel_alt_file_path(int index, const char *str, unsigned char type);
+const char *get_panel_alt_file_path(int index);
+void rm_panel_alt_file_path(int index);
 
 void aml_lcd_panel_dump(int index, const char *path);
 #endif
