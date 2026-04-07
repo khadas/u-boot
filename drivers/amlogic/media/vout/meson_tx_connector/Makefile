@@ -15,6 +15,7 @@ obj-$(CONFIG_AMLOGIC_DPTX) += meson_tx_log.o
 obj-$(CONFIG_AMLOGIC_DPTX) += meson_tx_hw.o
 obj-$(CONFIG_AMLOGIC_DPTX) += meson_tx_edid_parse.o
 obj-$(CONFIG_AMLOGIC_DPTX) += meson_tx_mode.o
+obj-$(CONFIG_AMLOGIC_DPTX) += venc/meson_venc.o
 obj-$(CONFIG_AMLOGIC_DPTX) += phy/meson_tx_phy_core.o
 obj-$(CONFIG_AMLOGIC_DPTX) += phy/meson_tx_phy_drv.o
 obj-$(CONFIG_AMLOGIC_DPTX) += phy/meson_tx_dummy_phy_drv.o

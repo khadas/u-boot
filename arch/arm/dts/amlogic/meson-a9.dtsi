@@ -31,6 +31,10 @@
 		/* 4: 333.3M    5: 400.0M    6: 500.0M    7: 666.7M */
 	};
 
+	tx_venc: tx_venc {
+		venc_offset = <0x0 0x600>;
+	};
+
 	fb {
 		status = "okay";
 		logo_addr = "0x3f800000";

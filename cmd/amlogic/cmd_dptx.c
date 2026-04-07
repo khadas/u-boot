@@ -19,6 +19,7 @@
 #include <amlogic/media/vout/meson_tx_connector/meson_tx_hw_opcode.h>
 #include <amlogic/media/vout/meson_tx_connector/dptx_common/dptx_common.h>
 #include <amlogic/media/vout/meson_tx_connector/dptx_common/dptx_hw_common.h>
+#include <amlogic/media/vout/meson_tx_connector/venc/meson_venc.h>
 #include "../../drivers/amlogic/media/vout/meson_tx_connector/dptx/dptx_internal.h"
 #include "../../drivers/amlogic/media/vout/meson_tx_connector/dptx/dptx_aux_helper.h"
 #include "../../drivers/amlogic/media/vout/meson_tx_connector/dptx/dptx_log.h"
@@ -268,6 +269,35 @@ static int dptx_do_output(cmd_tbl_t *cmdtp, int flag, int argc, char *const argv
 		/* step5: set VPU format & CORE */
 		dptx_hw_cntl(tx_comm->base.tx_hw_base, MODE_FLOW_ENABLE_MODE, &tx_comm->base.sw_fmt_para, NULL);
 		DPTX_INFO("%s dptx_mode_enable\n", __func__);
+	} else if (strncmp(argv[1], "venc_index_set", 14) == 0) {
+		u32 venc_index;
+		venc_index = simple_strtoul(argv[2], NULL, 0);
+
+		tx_comm->hw_comm->enc_index = venc_index;
+		DPTX_INFO("%s set venc index = %d\n", __func__, tx_comm->hw_comm->enc_index);
+	} else if (strncmp(argv[1], "venc_type_set", 13) == 0) {
+		u32 venc_type;
+		venc_type = simple_strtoul(argv[2], NULL, 0);
+
+		if (venc_type == 0)
+			tx_comm->hw_comm->enc_type = VENC_ENCP;
+		else if (venc_type == 1)
+			tx_comm->hw_comm->enc_type = VENC_ENCL;
+		DPTX_INFO("%s set venc type = %d\n", __func__, tx_comm->hw_comm->enc_type);
+	} else if (strncmp(argv[1], "venc_set", 8) == 0) {
+		meson_venc_mode_set(tx_comm->hw_comm->enc_index, tx_comm->hw_comm->enc_type,
+			    VENC_BIST_PTTN_OFF, &tx_comm->base.sw_fmt_para);
+		DPTX_INFO("%s venc mode set done\n", __func__);
+	} else if (strncmp(argv[1], "venc_bist_set", 13) == 0) {
+		enum venc_bist_type venc_bist = VENC_BIST_PTTN_OFF;
+
+		venc_bist = simple_strtoul(argv[2], NULL, 0);
+		meson_venc_bist_mode_set(tx_comm->hw_comm->enc_index, tx_comm->hw_comm->enc_type,
+			    venc_bist);
+		DPTX_INFO("%s venc bist set done\n", __func__);
+	} else if (strncmp(argv[1], "venc_disable", 12) == 0) {
+		meson_venc_mode_disable(tx_comm->hw_comm->enc_index, tx_comm->hw_comm->enc_type);
+		DPTX_INFO("%s venc disable done\n", __func__);
 	}
 
 	return CMD_RET_SUCCESS;

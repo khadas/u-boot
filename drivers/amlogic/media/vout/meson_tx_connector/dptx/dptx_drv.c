@@ -16,6 +16,8 @@
 #include <amlogic/media/vout/meson_tx_connector/dptx_common/dptx_common.h>
 #include <amlogic/media/vout/meson_tx_connector/dptx_common/dptx_hw_common.h>
 #include <amlogic/media/vout/meson_tx_connector/meson_tx_log.h>
+#include <amlogic/media/vout/meson_tx_connector/venc/meson_venc.h>
+
 //#include <drm/amlogic/meson_drm_bind.h>
 
 #include "../meson_tx_internal.h"
@@ -603,6 +605,10 @@ void dptx_init(void)
 	struct dptx_common *dptx_comm = get_dptx_device();
 
 	dptx_comm->hw_comm->dev_idx = 0x123;
+	/* TODO：enc_index and enc_type need to be declared in the dts file.*/
+	dptx_comm->hw_comm->enc_index = 0;
+	dptx_comm->hw_comm->enc_type = VENC_ENCP;
 	DPTX_INFO("dev_idx = 0x%x\n", dptx_comm->hw_comm->dev_idx);
 	dptx_probe(dptx_comm);
+	meson_venc_init();
 }

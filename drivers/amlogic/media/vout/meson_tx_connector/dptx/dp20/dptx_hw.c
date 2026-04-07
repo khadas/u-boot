@@ -14,6 +14,7 @@
 #include <amlogic/media/vout/meson_tx_connector/dptx_common/dptx_hw_common.h>
 #include <amlogic/media/vout/meson_tx_connector/phy/meson_tx_phy_core.h>
 #include <amlogic/media/vout/meson_tx_connector/clk/meson_tx_clk.h>
+#include <amlogic/media/vout/meson_tx_connector/venc/meson_venc.h>
 
 #include "../../meson_tx_task_mgr.h"
 #include "../dptx_log.h"
@@ -1957,6 +1958,7 @@ static int dptx20_enable_mode(struct dptx_hw_common *hw_comm, struct meson_tx_fo
 		dptx20_vpu_fmt_config(hw_comm, para, venc_idx, hdmi_if_idx);
 	}
 	dptx20_hw_core_config(hw_comm, para);
+	meson_venc_mode_set(hw_comm->enc_index, hw_comm->enc_type, VENC_BIST_PTTN_OFF, para);
 	DPTX_INFO("%s %px done\n", __func__, hw_comm);
 
 	return 0;

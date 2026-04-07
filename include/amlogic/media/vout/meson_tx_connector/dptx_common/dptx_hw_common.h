@@ -59,6 +59,8 @@ struct dptx_hw_common {
 	u8 force_tps_pattern;
 	/* DP1.4 chapter2.2.3 stream clk and link symbol clk share the same reference clk */
 	bool vid_clk_sync_mode;
+	u32 enc_index;
+	u32 enc_type;
 };
 
 #define to_dptx_hw_common(x)	container_of(x, struct dptx_hw_common, hw_base)
