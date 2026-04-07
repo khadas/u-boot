@@ -7,7 +7,7 @@ menu "Amlogic DPTX Driver"
 
 config AMLOGIC_DPTX_DRIVER
 	bool "AMLOGIC DPTX DRIVER"
-	default y
+
 	select AMLOGIC_TX_CONNECTOR_COMMON_MODERN
 	help
 	This option is used to configure Amlogic dptx drivers

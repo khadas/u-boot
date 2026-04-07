@@ -8,7 +8,7 @@ menu "Amlogic DPTX Module"
 config AMLOGIC_DPTX
 	bool "AMLOGIC DPTX driver"
 	select AMLOGIC_DPTX_DRIVER
-	default y
+
 	help
 	This option is used to configure Amlogic drivers
         of the dp tx output
