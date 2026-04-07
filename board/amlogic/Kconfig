@@ -657,7 +657,7 @@ config DDRFW_TYPE
 
 config CHIPSET_NAME
 	string "c5 CHIPSET NAME"
-	default ""
+	default "c305x2"
 
 config CHIPSET_VARIANT
 	string "c5 CHIPSET VARIANT"
@@ -665,7 +665,7 @@ config CHIPSET_VARIANT
 
 config AMLOGIC_KEY_TYPE
 	string "c5 AMLOGIC KEY TYPE"
-	default ""
+	default "dev-keys"
 
 choice
 	prompt "c5 Board"
@@ -676,12 +676,40 @@ config C5_SKT
 	help
 		Select C5 SKT config
 
+config C5_CB400
+	bool "C5_CB400"
+	select TARGET_C5_CB400
+	help
+		Select C5 CB400 config
+
+config C5_CB401
+	bool "C5_CB401"
+	select TARGET_C5_CB401
+	help
+		Select C5 CB401 config
+
+config C5_CB409
+	bool "C5_CB409"
+	select TARGET_C5_CB409
+	help
+		Select C5 CB409 config
 endchoice
 
 config TARGET_C5_SKT
 	bool "C5 SKT board"
 	depends on C5_SKT
 
+config TARGET_C5_CB400
+	bool "C5 CB400 board"
+	depends on C5_CB400
+
+config TARGET_C5_CB401
+	bool "C5 CB401 board"
+	depends on C5_CB401
+
+config TARGET_C5_CB409
+	bool "C5 CB409 board"
+	depends on C5_CB409
 endif
 
 # Amlogic boards
@@ -717,3 +745,9 @@ source "board/amlogic/a9_by409/Kconfig"
 source "board/amlogic/a9_by401_venus/Kconfig"
 
 source "board/amlogic/c5_skt/Kconfig"
+
+source "board/amlogic/c5_cb400/Kconfig"
+
+source "board/amlogic/c5_cb401/Kconfig"
+
+source "board/amlogic/c5_cb409/Kconfig"
