@@ -129,6 +129,44 @@ extern void complete_all(struct completion *);
 #define wait_for_completion(x)		do {} while (0)
 #define wait_for_completion_io(x)	do {} while (0)
 
+#ifdef CONFIG_AMLOGIC_MODIFY
+static inline int wait_for_completion_interruptible(struct completion *x)
+{
+	return 1;
+}
+static inline int wait_for_completion_killable(struct completion *x)
+{
+	return 1;
+}
+static inline unsigned long wait_for_completion_timeout(struct completion *x,
+						 unsigned long timeout)
+{
+	return 1;
+}
+static inline unsigned long wait_for_completion_io_timeout(struct completion *x,
+						    unsigned long timeout)
+{
+	return 1;
+}
+static inline long wait_for_completion_interruptible_timeout(struct completion *x,
+						      unsigned long timeout)
+{
+	return 1;
+}
+static inline long wait_for_completion_killable_timeout(struct completion *x,
+						 unsigned long timeout)
+{
+	return 1;
+}
+static inline bool try_wait_for_completion(struct completion *x)
+{
+	return 1;
+}
+static inline bool completion_done(struct completion *x)
+{
+	return 1;
+}
+#else
 inline int wait_for_completion_interruptible(struct completion *x)
 {
 	return 1;
@@ -165,6 +203,7 @@ inline bool completion_done(struct completion *x)
 {
 	return 1;
 }
+#endif
 
 #define complete(x)		do {} while (0)
 #define complete_all(x)		do {} while (0)

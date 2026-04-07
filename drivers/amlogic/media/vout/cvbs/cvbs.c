@@ -137,7 +137,7 @@ struct cvbs_drv_s *get_cvbs_drv(void)
 	return &cvbs_drv;
 }
 
-unsigned int cvbs_mode = VMODE_MAX;
+unsigned int cvbs_mode = VMODE_CVBS_MAX;
 /*bit[0]: 0=vid_pll, 1=gp0_pll*/
 /*bit[1]: 0=vid2_clk, 1=vid1_clk*/
 /*path 0:vid_pll vid2_clk*/

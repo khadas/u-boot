@@ -7,6 +7,7 @@
 #define __HDMI_COMMON_H__
 
 #include "../hdmitx_common.h"
+#include "../vinfo.h"
 #include <amlogic/media/vout/aml_vinfo.h>
 
 /* Little-Endian format */
@@ -280,18 +281,6 @@ struct dtd {
 	enum hdmi_vic vic;
 };
 
-/* Dolby Version support information from EDID*/
-/* Refer to DV Spec version2.9 page26 to page39*/
-enum block_type {
-	ERROR_NULL = 0,
-	ERROR_LENGTH,
-	ERROR_OUI,
-	ERROR_VER,
-	CORRECT,
-};
-
-
-
 #define DV_IEEE_OUI             0x00D046
 #define HDR10_PLUS_IEEE_OUI	0x90848B
 
@@ -347,106 +336,6 @@ enum hdmi_hdr_color {
 	C_SMPTE240M,
 	C_FILM,
 	C_BT2020,
-};
-
-/* master_display_info for display device */
-struct master_display_info_s {
-	u32 present_flag;
-	u32 features;			/* feature bits bt2020/2084 */
-	u32 primaries[3][2];		/* normalized 50000 in G,B,R order */
-	u32 white_point[2]; 	/* normalized 50000 */
-	u32 luminance[2];		/* max/min lumin, normalized 10000 */
-	u32 max_content;		/* Maximum Content Light Level */
-	u32 max_frame_average;	/* Maximum Frame-average Light Level */
-};
-
-struct hdr10plus_para {
-	uint8_t application_version;
-	uint8_t targeted_max_lum;
-	uint8_t average_maxrgb;
-	uint8_t distribution_values[9];
-	uint8_t num_bezier_curve_anchors;
-	uint32_t knee_point_x;
-	uint32_t knee_point_y;
-	uint8_t bezier_curve_anchors[9];
-	uint8_t graphics_overlay_flag;
-	uint8_t no_delay_flag;
-};
-
-struct dv_info {
-	unsigned char rawdata[27];
-	enum block_type block_flag;
-	uint32_t ieeeoui;
-	uint8_t ver; /* 0 or 1 or 2*/
-	uint8_t length;/*ver1: 15 or 12*/
-	/* if as 0, then support RGB tunnel mode */
-	uint8_t sup_yuv422_12bit:1;
-	/* if as 0, then support 2160p30hz */
-	uint8_t sup_2160p60hz:1;
-	/* if equals 0, then don't support 1080p100/120hz */
-	u8 sup_1080p120hz:1;
-	uint8_t sup_global_dimming:1;
-	uint16_t Rx;
-	uint16_t Ry;
-	uint16_t Gx;
-	uint16_t Gy;
-	uint16_t Bx;
-	uint16_t By;
-	uint16_t Wx;
-	uint16_t Wy;
-	uint16_t tminPQ;
-	uint16_t tmaxPQ;
-	uint8_t dm_major_ver;
-	uint8_t dm_minor_ver;
-	uint8_t dm_version;
-	uint8_t tmaxLUM;
-	uint8_t colorimetry:1;/* ver1*/
-	uint8_t tminLUM;
-	uint8_t low_latency;/* ver1_12 and 2*/
-	uint8_t sup_backlight_control:1;/*only ver2*/
-	uint8_t backlt_min_luma;/*only ver2*/
-	uint8_t Interface;/*only ver2*/
-	u8 parity:1;/*only ver2*/
-	uint8_t sup_10b_12b_444;/*only ver2*/
-	uint8_t support_DV_RGB_444_8BIT;
-	uint8_t support_LL_YCbCr_422_12BIT;
-	uint8_t support_LL_RGB_444_10BIT;
-	uint8_t support_LL_RGB_444_12BIT;
-};
-
-enum eotf_type {
-	EOTF_T_NULL = 0,
-	EOTF_T_DOLBYVISION,
-	EOTF_T_HDR10,
-	EOTF_T_SDR,
-	EOTF_T_LL_MODE,
-	EOTF_T_MAX,
-};
-
-enum mode_type {
-	YUV422_BIT12 = 0,
-	RGB_8BIT,
-	RGB_10_12BIT,
-	YUV444_10_12BIT,
-};
-
-/* Dolby Version VSIF  parameter*/
-struct dv_vsif_para {
-	uint8_t ver; /* 0 or 1 or 2*/
-	uint8_t length;/*ver1: 15 or 12*/
-	union {
-		struct {
-			uint8_t low_latency:1;
-			uint8_t dobly_vision_signal:1;
-			uint8_t backlt_ctrl_MD_present:1;
-			uint8_t auxiliary_MD_present:1;
-			uint8_t eff_tmax_PQ_hi;
-			uint8_t eff_tmax_PQ_low;
-			uint8_t auxiliary_runmode;
-			uint8_t auxiliary_runversion;
-			uint8_t auxiliary_debug0;
-		} ver2;
-	} vers;
 };
 
 #define Y420CMDB_MAX 32
@@ -537,13 +426,6 @@ enum color_attr_type {
 struct color_attr_to_string {
 	enum color_attr_type color_attr;
 	const char *color_attr_string;
-};
-
-enum hdmi_color_depth {
-	HDMI_COLOR_DEPTH_24B = 4,
-	HDMI_COLOR_DEPTH_30B = 5,
-	HDMI_COLOR_DEPTH_36B = 6,
-	HDMI_COLOR_DEPTH_48B = 7,
 };
 
 enum hdmi_color_format {

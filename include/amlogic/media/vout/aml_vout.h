@@ -7,19 +7,12 @@
 #define __AML_VOUT_H_
 
 #include <amlogic/media/vout/aml_vinfo.h>
-
+#include <amlogic/media/vout/vinfo.h>
 #define VOUT_VIU1_SEL    1
 #define VOUT_VIU2_SEL    2
 #define VOUT_VIU3_SEL    3
 
 #define VOUT_MAX_CNT     3
-
-enum viu_mux_e {
-	VIU_MUX_ENCL = 0,
-	VIU_MUX_ENCI,
-	VIU_MUX_ENCP,
-	VIU_MUX_MAX,
-};
 
 #define CONNECTOR_DEV_MASK     0x0f00
 #define CONNECTOR_SUB_DEV_MASK 0x00f0

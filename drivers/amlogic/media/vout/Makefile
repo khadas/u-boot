@@ -7,3 +7,5 @@ obj-$(CONFIG_AML_LCD) += lcd/
 obj-$(CONFIG_AML_VOUT) += vout.o
 
 obj-$(CONFIG_AML_HDMITX) += hdmitx/
+
+obj-$(CONFIG_AMLOGIC_DPTX) += meson_tx_connector/

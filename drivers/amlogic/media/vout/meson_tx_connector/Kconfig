@@ -1,0 +1,13 @@
+
+config AMLOGIC_DPTX
+       bool "AMLOGIC_DPTX"
+       default y
+
+
+#source "$(COMMON_DRIVERS_DIR)/drivers/media/vout/meson_tx_connector/hdmitx/Kconfig"
+source "drivers/amlogic/media/vout/meson_tx_connector/dptx/Kconfig"
+#source "$(COMMON_DRIVERS_DIR)/drivers/media/vout/meson_tx_connector/hdcp/Kconfig"
+#source "$(COMMON_DRIVERS_DIR)/drivers/media/vout/meson_tx_connector/phy/Kconfig"
+#source "$(COMMON_DRIVERS_DIR)/drivers/media/vout/meson_tx_connector/venc/Kconfig"
+#source "$(COMMON_DRIVERS_DIR)/drivers/media/vout/meson_tx_connector/clk/Kconfig"
+

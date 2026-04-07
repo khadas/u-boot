@@ -36,7 +36,7 @@ enum CVBS_MODE_e {
 	VMODE_PAL_M,
 	VMODE_PAL_N,
 	VMODE_NTSC_M,
-	VMODE_MAX
+	VMODE_CVBS_MAX
 };
 
 struct cvbs_data_s {

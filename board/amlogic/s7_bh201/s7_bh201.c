@@ -119,7 +119,7 @@ int board_init(void)
 	hdmitx21_chip_type_init(MESON_CPU_ID_S7);
 	hdmitx21_init();
 #endif
-
+	dptx_init();
 #if 0
 	run_command("startdsp 0 0x300a0000 0", 0);
 	printf("dsp start!\n");

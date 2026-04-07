@@ -10,10 +10,11 @@
 
 #include "hdmi_common.h"
 #include "hdmitx_ext.h"
+#include "../vinfo.h"
 #include <amlogic/media/vout/dsc.h>
 #include <amlogic/media/vout/hdmi_tx_repeater.h>
 #include <amlogic/media/vout/hdmitx_common/hdmitx_edid.h>
-//#include <amlogic/media/vout/hdmitx_common/hdmitx_common.h>
+//#include <amlogic/media/vout/hdmitx_common.h>
 
 #define HZ 100000000 // TODO
 
@@ -244,6 +245,7 @@ void hdmitx21_send_ake_init(void);
 
 /* if vic is an aspect ratio of 64:27, return true */
 bool hdmitx_mode_aspect_ratio_is_64_27_vic(enum hdmi_vic vic);
+void dptx_init(void);
 
 #ifdef CONFIG_AML_DSC_ENC
 bool edid_check_dsc_support(struct tx_cap *hdmi_tx_cap,
