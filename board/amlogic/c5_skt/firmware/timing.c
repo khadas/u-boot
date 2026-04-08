@@ -172,25 +172,25 @@ __attribute__ ((section(".misc_param"))) = {
 	{ 0, VMIN_FF_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VMIN_FLAG_3, 0 },
 	/* config vddee and vcck pwm - pwm_a and pwm_b*/
 #ifdef CONFIG_PDVFS_ENABLE
-	{ PWM_PWM_A, VDDEE_SS_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VDDCORE_CONFIG_1, 0 },
-	{ PWM_PWM_A, VDDEE_TT_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VDDCORE_CONFIG_2, 0 },
-	{ PWM_PWM_A, VDDEE_FF_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VDDCORE_CONFIG_3, 0 },
+	{ PWM_PWM_C, VDDEE_SS_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VDDCORE_CONFIG_1, 0 },
+	{ PWM_PWM_C, VDDEE_TT_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VDDCORE_CONFIG_2, 0 },
+	{ PWM_PWM_C, VDDEE_FF_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VDDCORE_CONFIG_3, 0 },
 #else
-	{ PWM_PWM_A,		   VDDEE_VAL_REG, 0xffffffff, 0, 0, 0},
+	{ PWM_PWM_C,		   VDDEE_VAL_REG, 0xffffffff, 0, 0, 0},
 #endif
 	/* Push-pull the TEST_N output high to make VDDCPU_EN more stable */
 	{ PADCTRL_TESTN_O,         (0x1 << 0),    (0x1 << 0), 0, 0, 0 },
 	{ PADCTRL_TESTN_OEN,       (0x0 << 0),    (0x1 << 0), 0, 0, 0 },
-	{ PWM_PWM_B,		   VCCK_VAL_REG,  0xffffffff, 0, 0, 0 },
-	{ PWM_MISC_REG_A,	   (0x1 << 0),	  (0x1 << 0), 0, 0, 0 },
-	{ PWM_MISC_REG_B,	   (0x1 << 0),	  (0x1 << 0), 0, 0, 0 },
-	/* set pwm a and pwm b clock rate to 24M, enable them */
-	{ CLKCTRL_PWM_CLK_AB_CTRL, (0x1 << 24) | (0x1 << 8), 0xffffffff, 0, 0, 0 },
-	/* set GPIOE_0 GPIOE_1 mux to pwma pwmb */
-	{ PADCTRL_PIN_MUX_REGI,	   (0x11 << 24), 0xff000000, 0, 0, 0 },
-	{ PADCTRL_GPIOD_PULL_UP,   (0x1 << 2),	  (0x1 << 2), 0, 0, 0 },
-	/* GPIOH_3 has an external pull-up, so disable the default internal pull-up */
-	{ PADCTRL_GPIOH_PULL_EN,   (0x0 << 3),	  (0x1 << 3), 0, 0, 0 },
+	{ PWM_PWM_D,		   VCCK_VAL_REG,  0xffffffff, 0, 0, 0 },
+	{ PWM_MISC_REG_C,	   (0x1 << 0),	  (0x1 << 0), 0, 0, 0 },
+	{ PWM_MISC_REG_D,	   (0x1 << 0),	  (0x1 << 0), 0, 0, 0 },
+	{ PWM_MISC_REG_E,	   (0x1 << 0),	  (0x1 << 0), 0, 0, 0 },
+	/* set pwm c ,pwmd and pwm e clock rate to 24M, enable them */
+	{ CLKCTRL_PWM_CLK_C_CTRL, (0x1 << 8), 0xffffffff, 0, 0, 0 },
+	{ CLKCTRL_PWM_CLK_D_CTRL, (0x1 << 8), 0xffffffff, 0, 0, 0 },
+	{ CLKCTRL_PWM_CLK_E_CTRL, (0x1 << 8), 0xffffffff, 0, 0, 0 },
+	/* set GPIOE_0 GPIOE_1  GPIOE_2 mux to pwmc pwmd pwme */
+	{ PADCTRL_PIN_MUX_REG8,	   (0x111), 0x000000fff, 0, 0, 0 },
 };
 
 partition_info_t __partition_info_t[MAX_PART_COUNT]
