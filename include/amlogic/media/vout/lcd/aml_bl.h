@@ -11,6 +11,12 @@
 #define BLPR(fmt, args...)     printf("bl: "fmt"", ## args)
 #define BLERR(fmt, args...)    printf("bl: error: "fmt"", ## args)
 
+#define BL_LEVEL_FULL_SCALE    4095
+#define BL_PWM_DUTY_FULL_SCALE 4095
+
+#define PWM_MAP_RESCALING      0
+#define PWM_MAP_NORMALIZATION  1
+
 enum bl_ctrl_method_e {
 	BL_CTRL_GPIO = 0,
 	BL_CTRL_PWM,
@@ -63,14 +69,6 @@ enum bl_off_policy_e {
 #define BL_FREQ_DEFAULT		1000 /* unit: HZ */
 #define BL_FREQ_VS_DEFAULT	2    /* multiple 2 of vfreq */
 
-#define BL_LEVEL_MAX		255
-#define BL_LEVEL_MIN		10
-#define BL_LEVEL_OFF		1
-
-#define BL_LEVEL_MID		128
-#define BL_LEVEL_MID_MAPPED	BL_LEVEL_MID //102
-#define BL_LEVEL_DEFAULT	BL_LEVEL_MID
-
 #define BL_GPIO_NUM_MAX		6
 #define BL_INDEX_INVALID        0xff
 
@@ -79,27 +77,28 @@ struct bl_pwm_config_s {
 	unsigned int drv_index;
 	enum bl_pwm_method_e pwm_method;
 	enum bl_pwm_port_e pwm_port;
-	unsigned int bl_level_max;
-	unsigned int bl_level_min;
-	unsigned int bl_level;
+	int bl_level_max;
+	int bl_level_min;
+
 	unsigned int pwm_freq; /* pwm_vs: 1~4(vfreq), pwm: freq(unit: Hz) */
-	unsigned int pwm_duty; /* unit: % */
-	unsigned int pwm_duty_max; /* unit: % */
-	unsigned int pwm_duty_min; /* unit: % */
-	unsigned int pwm_duty_range; /* internal used for pwm control */
+	unsigned int pwm_duty; /* 12bit */
+	unsigned int pwm_duty_dft; /* 12bit */
+	unsigned int pwm_duty_save; /* 12bit */
+	unsigned int pwm_duty_max; /* 12bit */
+	unsigned int pwm_duty_min; /* 12bit */
+	unsigned int pwm_phase;
+
 	unsigned int pwm_cnt; /* internal used for pwm control */
 	unsigned int pwm_pre_div; /* internal used for pwm control */
-	unsigned int pwm_max; /* internal used for pwm control */
-	unsigned int pwm_min; /* internal used for pwm control */
-	unsigned int pwm_level; /* internal used for pwm control */
-	unsigned int pwm_hi; /* internal used for pwm control */
-	unsigned int pwm_lo; /* internal used for pwm control */
+	unsigned int pwm_value; /* internal used for pwm control */
+	unsigned int pwm_lo;
+	unsigned int pwm_hi;
+
 	unsigned int pwm_gpio;
 	unsigned int pwm_gpio_off;
 	unsigned int pinmux_flag;
 	unsigned int pinmux_set[LCD_PINMUX_NUM][2];
 	unsigned int pinmux_clr[LCD_PINMUX_NUM][2];
-	unsigned int pwm_phase;
 };
 
 #define BL_NAME_MAX    30
@@ -109,8 +108,10 @@ struct bl_config_s {
 	int level_default;
 	int level_min;
 	int level_max;
-	int level_mid;
-	int level_mid_mapping;
+
+	int level_in_scale;
+	unsigned int pwm_duty_in_scale;
+	unsigned int pwm_mapping_method;
 
 	enum bl_ctrl_method_e method;
 	unsigned int en_gpio;
@@ -118,8 +119,6 @@ struct bl_config_s {
 	unsigned int en_gpio_off;
 	unsigned short power_on_delay;
 	unsigned short power_off_delay;
-	unsigned int dim_max;
-	unsigned int dim_min;
 	unsigned int en_sequence_reverse;
 
 	struct bl_pwm_config_s *bl_pwm;
@@ -141,7 +140,7 @@ struct aml_bl_drv_s {
 	unsigned int index;
 	unsigned char config_load;
 	unsigned int state;
-	unsigned int level;
+	int level;
 	int bl_off_policy;
 	int factory_bl_on_delay;
 

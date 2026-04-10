@@ -880,7 +880,7 @@ void aml_lcd_driver_ext_power_off(int index);
 void aml_lcd_driver_bl_on(int index);
 void aml_lcd_driver_bl_off(int index);
 void aml_lcd_driver_set_bl_level(int index, int level);
-unsigned int aml_lcd_driver_get_bl_level(int index);
+int aml_lcd_driver_get_bl_level(int index);
 void aml_lcd_driver_bl_config_print(int index);
 
 void aml_lcd_list(void);

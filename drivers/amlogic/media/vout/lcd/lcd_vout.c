@@ -1401,7 +1401,7 @@ void aml_lcd_driver_set_bl_level(int index, int level)
 #endif
 }
 
-unsigned int aml_lcd_driver_get_bl_level(int index)
+int aml_lcd_driver_get_bl_level(int index)
 {
 	struct aml_lcd_drv_s *pdrv;
 

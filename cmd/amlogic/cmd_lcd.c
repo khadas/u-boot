@@ -528,7 +528,7 @@ static int do_lcd_ext(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 
 static int do_lcd_bl(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 {
-	unsigned int level;
+	int level;
 	int ret = 0;
 
 	if (argc == 1)
@@ -540,7 +540,7 @@ static int do_lcd_bl(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 		aml_lcd_driver_bl_off(0);
 	} else if (strcmp(argv[1], "set") == 0) {
 		if (argc == 3) {
-			level = (unsigned int)simple_strtoul(argv[2], NULL, 10);
+			level = (int)simple_strtol(argv[2], NULL, 10);
 			aml_lcd_driver_set_bl_level(0, level);
 		} else {
 			ret = -1;
@@ -794,7 +794,7 @@ static int do_lcd1_ext(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[]
 
 static int do_lcd1_bl(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 {
-	unsigned int level;
+	int level;
 	int ret = 0;
 
 	if (argc == 1)
@@ -806,7 +806,7 @@ static int do_lcd1_bl(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 		aml_lcd_driver_bl_off(1);
 	} else if (strcmp(argv[1], "set") == 0) {
 		if (argc == 3) {
-			level = (unsigned int)simple_strtoul(argv[2], NULL, 10);
+			level = (int)simple_strtol(argv[2], NULL, 10);
 			aml_lcd_driver_set_bl_level(1, level);
 		} else {
 			ret = -1;
@@ -1031,7 +1031,7 @@ static int do_lcd2_ext(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[]
 
 static int do_lcd2_bl(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 {
-	unsigned int level;
+	int level;
 	int ret = 0;
 
 	if (argc == 1)
@@ -1043,7 +1043,7 @@ static int do_lcd2_bl(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 		aml_lcd_driver_bl_off(2);
 	} else if (strcmp(argv[1], "set") == 0) {
 		if (argc == 3) {
-			level = (unsigned int)simple_strtoul(argv[2], NULL, 10);
+			level = (int)simple_strtol(argv[2], NULL, 10);
 			aml_lcd_driver_set_bl_level(2, level);
 		} else {
 			ret = -1;

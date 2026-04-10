@@ -305,8 +305,8 @@ void aml_bl_driver_enable(int index);
 void aml_bl_driver_disable(int index);
 void aml_bl_lcd_on_ctrl(int index);
 void aml_bl_lcd_off_ctrl(int index);
-void aml_bl_set_level(int index, unsigned int level);
-unsigned int aml_bl_get_level(int index);
+void aml_bl_set_level(int index, int level);
+int aml_bl_get_level(int index);
 void aml_bl_config_print(int index);
 int aml_bl_pwm_reg_config_init(struct aml_lcd_data_s *pdata);
 

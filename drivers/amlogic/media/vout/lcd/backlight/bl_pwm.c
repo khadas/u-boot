@@ -272,13 +272,83 @@ int bl_str_to_pwm_method(const char *str, int def_val)
 		return def_val;
 }
 
-static void bl_pwm_set_duty(struct bl_pwm_config_s *bl_pwm)
+unsigned int bl_pwm_duty_input_scale(struct aml_bl_drv_s *bdrv, unsigned int duty)
+{
+	unsigned int out_duty, half;
+	unsigned long long temp = BL_PWM_DUTY_FULL_SCALE;
+
+	if (!bdrv || bdrv->config.pwm_duty_in_scale == 0)
+		return 0;
+
+	half = (bdrv->config.pwm_duty_in_scale + 1) >> 1;
+	out_duty = lcd_do_div(duty * temp + half, bdrv->config.pwm_duty_in_scale);
+	return out_duty;
+}
+
+unsigned int bl_pwm_duty_output_scale(struct aml_bl_drv_s *bdrv, unsigned int duty)
+{
+	unsigned int in_duty, half = (BL_PWM_DUTY_FULL_SCALE + 1) >> 1;
+	unsigned long long temp;
+
+	if (!bdrv || bdrv->config.pwm_duty_in_scale == 0)
+		return 0;
+
+	temp = bdrv->config.pwm_duty_in_scale;
+	in_duty = lcd_do_div(duty * temp + half, BL_PWM_DUTY_FULL_SCALE);
+	return in_duty;
+}
+
+static int bl_level_to_pwm_duty(struct aml_bl_drv_s *bdrv,
+				struct bl_pwm_config_s *bl_pwm, int level)
+{
+	int lmin, lmax, dmin, dmax;
+	int half, duty;
+	unsigned long long temp;
+
+	lmin = bl_pwm->bl_level_min;
+	lmax = bl_pwm->bl_level_max;
+	if (level < lmin || level > lmax || lmin >= lmax)
+		return -1; //invalid
+
+	if (bdrv->config.pwm_mapping_method == PWM_MAP_NORMALIZATION) {
+		dmin = 0;
+		dmax = BL_PWM_DUTY_FULL_SCALE;
+	} else { //PWM_MAP_RESCALING
+		dmin = bl_pwm->pwm_duty_min;
+		dmax = bl_pwm->pwm_duty_max;
+	}
+	if (dmin > dmax)
+		return -1;
+	half = (lmax - lmin + 1) >> 1;
+	temp = dmax - dmin;
+	duty = lcd_do_div(temp * (level - lmin) + half, lmax - lmin) + dmin;
+	return duty;
+}
+
+static void bl_pwm_duty_to_pwm_value(struct bl_pwm_config_s *bl_pwm)
+{
+	unsigned int half = (BL_PWM_DUTY_FULL_SCALE + 1) >> 1;
+	unsigned long long temp;
+
+	temp = bl_pwm->pwm_cnt;
+	bl_pwm->pwm_value = lcd_do_div(temp * bl_pwm->pwm_duty + half, BL_PWM_DUTY_FULL_SCALE);
+}
+
+static void bl_pwm_set_value(struct bl_pwm_config_s *bl_pwm)
 {
 	unsigned int *pwm_reg;
 	int port;
 
-	if (!bl_pwm_ctrl_conf)
-		return;
+	switch (bl_pwm->pwm_method) {
+	case BL_PWM_NEGATIVE:
+		bl_pwm->pwm_lo = bl_pwm->pwm_value;
+		bl_pwm->pwm_hi = bl_pwm->pwm_cnt - bl_pwm->pwm_value;
+		break;
+	default: //BL_PWM_POSITIVE
+		bl_pwm->pwm_hi = bl_pwm->pwm_value;
+		bl_pwm->pwm_lo = bl_pwm->pwm_cnt - bl_pwm->pwm_value;
+		break;
+	}
 
 	switch (bl_pwm->pwm_port) {
 	case BL_PWM_A:
@@ -325,20 +395,12 @@ static void bl_pwm_set_duty(struct bl_pwm_config_s *bl_pwm)
 static int bl_pwm_out_level_check(struct bl_pwm_config_s *bl_pwm)
 {
 	int out_level = 0xff;
-	unsigned int pwm_range;
-
-	if (bl_pwm->pwm_duty_max > 255)
-		pwm_range = 4095;
-	else if (bl_pwm->pwm_duty_max > 100)
-		pwm_range = 255;
-	else
-		pwm_range = 100;
 
 	switch (bl_pwm->pwm_method) {
 	case BL_PWM_POSITIVE:
 		if (bl_pwm->pwm_duty == 0)
 			out_level = 0;
-		else if (bl_pwm->pwm_duty == pwm_range)
+		else if (bl_pwm->pwm_duty == BL_PWM_DUTY_FULL_SCALE)
 			out_level = 1;
 		else
 			out_level = 0xff;
@@ -346,7 +408,7 @@ static int bl_pwm_out_level_check(struct bl_pwm_config_s *bl_pwm)
 	case BL_PWM_NEGATIVE:
 		if (bl_pwm->pwm_duty == 0)
 			out_level = 1;
-		else if (bl_pwm->pwm_duty == pwm_range)
+		else if (bl_pwm->pwm_duty == BL_PWM_DUTY_FULL_SCALE)
 			out_level = 0;
 		else
 			out_level = 0xff;
@@ -360,154 +422,117 @@ static int bl_pwm_out_level_check(struct bl_pwm_config_s *bl_pwm)
 	return out_level;
 }
 
-void bl_set_pwm(struct bl_pwm_config_s *bl_pwm)
+static void bl_pwm_vs_set_value(struct bl_pwm_config_s *bl_pwm)
 {
-	unsigned int port = bl_pwm->pwm_port;
 	unsigned int vs[8], ve[8], sw, n, i, pol = 0;
 	unsigned int out_level = 0xff;
 
-	if (!bl_pwm_ctrl_conf)
-		return;
-	if (bl_pwm->pwm_cnt == 0) {
-		BLERR("%s: pwm_cnt is 0\n", __func__);
-		return;
-	}
+	pol = (bl_pwm->pwm_method == BL_PWM_NEGATIVE) ? 1 : 0;
+	out_level = bl_pwm_out_level_check(bl_pwm);
+	if (lcd_debug_print_flag & LCD_DBG_PR_BL_NORMAL)
+		BLPR("%s: pwm_duty=%d, out_level=%d\n", __func__, bl_pwm->pwm_duty, out_level);
 
-	switch (bl_pwm->pwm_method) {
-	case BL_PWM_POSITIVE:
-		bl_pwm->pwm_hi = bl_pwm->pwm_level;
-		bl_pwm->pwm_lo = bl_pwm->pwm_cnt - bl_pwm->pwm_level;
-		pol = 0;
-		break;
-	case BL_PWM_NEGATIVE:
-		bl_pwm->pwm_lo = bl_pwm->pwm_level;
-		bl_pwm->pwm_hi = bl_pwm->pwm_cnt - bl_pwm->pwm_level;
-		pol = 1;
-		break;
-	default:
-		BLERR("port %d: invalid pwm_method %d\n",
-		       port, bl_pwm->pwm_method);
-		break;
-	}
-
-	switch (port) {
-	case BL_PWM_VS:
-		out_level = bl_pwm_out_level_check(bl_pwm);
-		if (lcd_debug_print_flag & LCD_DBG_PR_BL_NORMAL)
-			BLPR("%s: pwm_duty=%d, out_level=%d\n",
-				__func__, bl_pwm->pwm_duty, out_level);
-
-		if (out_level == 0) {
-			for (i = 0; i < 8; i++) {
-				vs[i] = 0x1fff;
-				ve[i] = 0;
-			}
-		} else if (out_level == 1) {
-			for (i = 0; i < 8; i++) {
-				vs[i] = 0;
-				ve[i] = 0x1fff;
-			}
-		} else {
-			bl_pwm->pwm_hi = bl_pwm->pwm_level;
-			n = bl_pwm->pwm_freq;
-			sw = (bl_pwm->pwm_cnt * 10 / n + 5) / 10;
-			bl_pwm->pwm_hi = (bl_pwm->pwm_hi * 10 / n + 5) / 10;
-			bl_pwm->pwm_hi = (bl_pwm->pwm_hi > 1) ? bl_pwm->pwm_hi : 1;
-			if (lcd_debug_print_flag & LCD_DBG_PR_BL_NORMAL)
-				BLPR("n=%d, sw=%d, pwm_high=%d, phase=%d\n",
-				n, sw, bl_pwm->pwm_hi, bl_pwm->pwm_phase);
-			for (i = 0; i < n; i++) {
-				vs[i] = 1 + (sw * i) + bl_pwm->pwm_phase;
-				ve[i] = vs[i] + bl_pwm->pwm_hi - 1;
-				if (lcd_debug_print_flag & LCD_DBG_PR_BL_NORMAL)
-					BLPR("vs[%d]=%d, ve[%d]=%d\n", i, vs[i], i, ve[i]);
-			}
-			for (i = n; i < 8; i++) {
-				vs[i] = 0x1fff;
-				ve[i] = 0x1fff;
-			}
+	if (out_level == 0) {
+		for (i = 0; i < 8; i++) {
+			vs[i] = 0x1fff;
+			ve[i] = 0;
 		}
-		lcd_vcbus_write(VPU_VPU_PWM_V0, (pol << 31) | (ve[0] << 16) | (vs[0]));
-		lcd_vcbus_write(VPU_VPU_PWM_V1, (ve[1] << 16) | (vs[1]));
-		lcd_vcbus_write(VPU_VPU_PWM_V2, (ve[2] << 16) | (vs[2]));
-		lcd_vcbus_write(VPU_VPU_PWM_V3, (ve[3] << 16) | (vs[3]));
-		if (bl_pwm_ctrl_conf->pwm_vs_flag) {
-			if (lcd_debug_print_flag & LCD_DBG_PR_BL_NORMAL)
-				BLPR("pwm_vs_flag support\n");
-			lcd_vcbus_setb(VPU_VPU_PWM_H0, 1, 31, 1);
-			lcd_vcbus_setb(VPU_VPU_PWM_V0, vs[4], 0, 13);
-			lcd_vcbus_setb(VPU_VPU_PWM_V0, ve[4], 16, 13);
-			lcd_vcbus_write(VPU_VPU_PWM_V1, (ve[5] << 16) | (vs[5]));
-			lcd_vcbus_write(VPU_VPU_PWM_V2, (ve[6] << 16) | (vs[6]));
-			lcd_vcbus_write(VPU_VPU_PWM_V3, (ve[7] << 16) | (vs[7]));
-			lcd_vcbus_setb(VPU_VPU_PWM_H0, 0, 31, 1);
+	} else if (out_level == 1) {
+		for (i = 0; i < 8; i++) {
+			vs[i] = 0;
+			ve[i] = 0x1fff;
 		}
-		break;
-	default:
-		bl_pwm_set_duty(bl_pwm);
-		break;
-	}
-}
-
-void bl_pwm_duty_to_pwm_level(struct bl_pwm_config_s *bl_pwm)
-{
-	unsigned int level_half;
-	unsigned long long temp;
-
-	temp = bl_pwm->pwm_cnt;
-	level_half = bl_pwm->pwm_duty_range / 2;
-	bl_pwm->pwm_level =
-		lcd_do_div(((temp * bl_pwm->pwm_duty) + level_half), bl_pwm->pwm_duty_range);
-}
-
-void bl_level_to_pwm_level(struct bl_pwm_config_s *bl_pwm)
-{
-	unsigned int bl_level = bl_pwm->bl_level;
-	unsigned int bl_min = bl_pwm->bl_level_min;
-	unsigned int bl_max = bl_pwm->bl_level_max;
-	unsigned int pwm_max = bl_pwm->pwm_max;
-	unsigned int pwm_min = bl_pwm->pwm_min;
-	unsigned long long temp;
-
-	if (bl_level > bl_max) {
-		bl_pwm->pwm_level = pwm_max;
-	} else if (bl_max <= bl_min || bl_level < bl_min) {
-		bl_pwm->pwm_level = pwm_min;
 	} else {
-		temp = pwm_max - pwm_min;
-		bl_pwm->pwm_level =
-			lcd_do_div((temp * (bl_level - bl_min)), (bl_max - bl_min)) + pwm_min;
+		bl_pwm->pwm_hi = bl_pwm->pwm_value;
+		n = bl_pwm->pwm_freq;
+		sw = (bl_pwm->pwm_cnt * 10 / n + 5) / 10;
+		bl_pwm->pwm_hi = (bl_pwm->pwm_hi * 10 / n + 5) / 10;
+		bl_pwm->pwm_hi = (bl_pwm->pwm_hi > 1) ? bl_pwm->pwm_hi : 1;
+		if (lcd_debug_print_flag & LCD_DBG_PR_BL_NORMAL)
+			BLPR("n=%d, sw=%d, pwm_high=%d, phase=%d\n",
+			     n, sw, bl_pwm->pwm_hi, bl_pwm->pwm_phase);
+		for (i = 0; i < n; i++) {
+			vs[i] = 1 + (sw * i) + bl_pwm->pwm_phase;
+			ve[i] = vs[i] + bl_pwm->pwm_hi - 1;
+			if (lcd_debug_print_flag & LCD_DBG_PR_BL_NORMAL)
+				BLPR("vs[%d]=%d, ve[%d]=%d\n", i, vs[i], i, ve[i]);
+		}
+		for (i = n; i < 8; i++) {
+			vs[i] = 0x1fff;
+			ve[i] = 0x1fff;
+		}
+	}
+	lcd_vcbus_write(VPU_VPU_PWM_V0, (pol << 31) | (ve[0] << 16) | (vs[0]));
+	lcd_vcbus_write(VPU_VPU_PWM_V1, (ve[1] << 16) | (vs[1]));
+	lcd_vcbus_write(VPU_VPU_PWM_V2, (ve[2] << 16) | (vs[2]));
+	lcd_vcbus_write(VPU_VPU_PWM_V3, (ve[3] << 16) | (vs[3]));
+	if (bl_pwm_ctrl_conf->pwm_vs_flag) {
+		if (lcd_debug_print_flag & LCD_DBG_PR_BL_NORMAL)
+			BLPR("pwm_vs_flag support\n");
+		lcd_vcbus_setb(VPU_VPU_PWM_H0, 1, 31, 1);
+		lcd_vcbus_setb(VPU_VPU_PWM_V0, vs[4], 0, 13);
+		lcd_vcbus_setb(VPU_VPU_PWM_V0, ve[4], 16, 13);
+		lcd_vcbus_write(VPU_VPU_PWM_V1, (ve[5] << 16) | (vs[5]));
+		lcd_vcbus_write(VPU_VPU_PWM_V2, (ve[6] << 16) | (vs[6]));
+		lcd_vcbus_write(VPU_VPU_PWM_V3, (ve[7] << 16) | (vs[7]));
+		lcd_vcbus_setb(VPU_VPU_PWM_H0, 0, 31, 1);
 	}
 }
 
-void bl_pwm_set_level(struct aml_bl_drv_s *bdrv,
-		     struct bl_pwm_config_s *bl_pwm, unsigned int level)
+void bl_set_pwm(struct bl_pwm_config_s *bl_pwm)
 {
-	unsigned int min = bl_pwm->bl_level_min;
-	unsigned int max = bl_pwm->bl_level_max;
-	unsigned int pwm_max = bl_pwm->pwm_max;
-	unsigned int pwm_min = bl_pwm->pwm_min;
-	unsigned long long temp;
-	unsigned int range;
-
+	if (!bl_pwm || !bl_pwm_ctrl_conf)
+		return;
 	if (bl_pwm->pwm_cnt == 0) {
-		BLERR("%s: pwm_cnt is 0\n", __func__);
+		BLERR("%s: pwm port %d: pwm_cnt is 0\n", __func__, bl_pwm->pwm_port);
 		return;
 	}
 
-	bl_pwm->bl_level = level;
-	bl_level_to_pwm_level(bl_pwm);
+	bl_pwm->pwm_duty_save = bl_pwm->pwm_duty;
+	bl_pwm_duty_to_pwm_value(bl_pwm);
 
-	temp = bl_pwm->pwm_level;
-	range = bl_pwm->pwm_duty_range;
-	bl_pwm->pwm_duty = (lcd_do_div((temp * range * 10), bl_pwm->pwm_cnt) + 5) / 10;
+	switch (bl_pwm->pwm_port) {
+	case BL_PWM_VS:
+		bl_pwm_vs_set_value(bl_pwm);
+		break;
+	default:
+		bl_pwm_set_value(bl_pwm);
+		break;
+	}
+}
+
+static int bl_pwm_duty_check(struct aml_bl_drv_s *bdrv, struct bl_pwm_config_s *bl_pwm)
+{
+	if (bl_pwm->pwm_duty < bl_pwm->pwm_duty_min ||
+	    bl_pwm->pwm_duty > bl_pwm->pwm_duty_max) {
+		BLERR("[%d]: pwm_duty_check: pwm_port: %d, duty %d out of range [%d~%d]\n",
+		      bdrv->index, bl_pwm->pwm_port, bl_pwm->pwm_duty,
+		      bl_pwm->pwm_duty_min, bl_pwm->pwm_duty_max);
+		return -1;
+	}
+
+	return 0;
+}
+
+void bl_pwm_set_level(struct aml_bl_drv_s *bdrv, struct bl_pwm_config_s *bl_pwm, int level)
+{
+	int ret;
+
+	if (!bdrv || !bl_pwm)
+		return;
+	ret = bl_level_to_pwm_duty(bdrv, bl_pwm, level);
+	if (ret < 0)
+		return;
+	bl_pwm->pwm_duty = ret;
+	if (bl_pwm_duty_check(bdrv, bl_pwm)) {
+		bl_pwm->pwm_duty = bl_pwm->pwm_duty_save;
+		return;
+	}
 
 	if (lcd_debug_print_flag & LCD_DBG_PR_BL_NORMAL) {
-		BLPR("pwm_port 0x%x: level=%d, level_max=%d, level_min=%d\n",
-		     bl_pwm->pwm_port, level, max, min);
-		BLPR("pwm_port 0x%x: pwm_max=%d, pwm_min=%d, pwm_level=%d, duty=%d\n",
-		     bl_pwm->pwm_port, pwm_max, pwm_min,
-		     bl_pwm->pwm_level, bl_pwm->pwm_duty);
+		BLPR("pwm_port 0x%x: level=%d [%d~%d], duty=%d [%d~%d]\n",
+		     bl_pwm->pwm_port, level, bl_pwm->bl_level_min, bl_pwm->bl_level_max,
+		     bl_pwm->pwm_duty, bl_pwm->pwm_duty_min, bl_pwm->pwm_duty_max);
 	}
 
 	if (bdrv->state > 0)
@@ -521,8 +546,11 @@ void bl_pwm_en(struct bl_pwm_config_s *bl_pwm, int flag)
 	struct bl_pwm_misc_s *pwm_misc;
 	unsigned int port, pre_div;
 
-	if (!bl_pwm_ctrl_conf)
+	if (!bl_pwm || !bl_pwm_ctrl_conf)
 		return;
+
+	if (lcd_debug_print_flag & LCD_DBG_PR_BL_NORMAL)
+		BLPR("%s: %d, pwm_port 0x%x\n", __func__, flag, bl_pwm->pwm_port);
 
 	pre_div = bl_pwm->pwm_pre_div;
 	switch (bl_pwm->pwm_port) {
@@ -604,10 +632,6 @@ void bl_pwm_config_init(struct bl_pwm_config_s *bl_pwm)
 	if (bl_pwm->pwm_port >= BL_PWM_MAX)
 		return;
 
-	if (lcd_debug_print_flag & LCD_DBG_PR_BL_NORMAL) {
-		BLPR("%s pwm_port 0x%x: freq = %u\n",
-		     __func__, bl_pwm->pwm_port, bl_pwm->pwm_freq);
-	}
 	pdrv = aml_lcd_get_driver(bl_pwm->drv_index);
 	switch (bl_pwm->pwm_port) {
 	case BL_PWM_VS:
@@ -617,8 +641,6 @@ void bl_pwm_config_init(struct bl_pwm_config_s *bl_pwm)
 		}
 		bl_pwm->pwm_cnt = lcd_get_max_line_cnt(pdrv);
 		bl_pwm->pwm_pre_div = 0;
-		if (lcd_debug_print_flag & LCD_DBG_PR_BL_NORMAL)
-			BLPR("pwm_cnt = %u\n", bl_pwm->pwm_cnt);
 		break;
 	default:
 		if (bl_pwm->pwm_freq > XTAL_HALF_FREQ_HZ)
@@ -632,22 +654,13 @@ void bl_pwm_config_init(struct bl_pwm_config_s *bl_pwm)
 		bl_pwm->pwm_cnt = cnt;
 		bl_pwm->pwm_pre_div = pre_div;
 		if (lcd_debug_print_flag & LCD_DBG_PR_BL_NORMAL)
-			BLPR("pwm_cnt = %u, pwm_pre_div = %u\n", cnt, pre_div);
+			BLPR("pwm_pre_div = %u\n", pre_div);
 		break;
 	}
 
-	if (bl_pwm->pwm_duty_max > 255)
-		bl_pwm->pwm_duty_range = 4095;
-	else if (bl_pwm->pwm_duty_max > 100)
-		bl_pwm->pwm_duty_range = 255;
-	else
-		bl_pwm->pwm_duty_range = 100;
-	bl_pwm->pwm_max = (bl_pwm->pwm_cnt * bl_pwm->pwm_duty_max / bl_pwm->pwm_duty_range);
-	bl_pwm->pwm_min = (bl_pwm->pwm_cnt * bl_pwm->pwm_duty_min / bl_pwm->pwm_duty_range);
-
 	if (lcd_debug_print_flag & LCD_DBG_PR_BL_NORMAL)
-		BLPR("pwm_cnt = %u, pwm_max = %u, pwm_min = %u\n",
-		      bl_pwm->pwm_cnt, bl_pwm->pwm_max, bl_pwm->pwm_min);
+		BLPR("pwm_config_init: pwm_port 0x%x: freq=%u, pwm_cnt=%u\n",
+		     bl_pwm->pwm_port, bl_pwm->pwm_freq, bl_pwm->pwm_cnt);
 }
 
 void bl_pwm_reg_print(struct bl_pwm_config_s *bl_pwm)
@@ -696,6 +709,22 @@ void bl_pwm_reg_print(struct bl_pwm_config_s *bl_pwm)
 	}
 
 	BLPR("pwm_reg    = 0x%08x\n", lcd_cbus_read(pwm_reg[port]));
+}
+
+void bl_pwm_vs_reg_dump(void)
+{
+	BLPR("pwm_vs_reg0  = 0x%08x\n", lcd_vcbus_read(VPU_VPU_PWM_V0));
+	BLPR("pwm_vs_reg1  = 0x%08x\n", lcd_vcbus_read(VPU_VPU_PWM_V1));
+	BLPR("pwm_vs_reg2  = 0x%08x\n", lcd_vcbus_read(VPU_VPU_PWM_V2));
+	BLPR("pwm_vs_reg3  = 0x%08x\n", lcd_vcbus_read(VPU_VPU_PWM_V3));
+	if (bl_pwm_ctrl_conf->pwm_vs_flag) {
+		lcd_vcbus_setb(VPU_VPU_PWM_H0, 1, 31, 1);
+		BLPR("pwm_vs_reg4  = 0x%08x\n", lcd_vcbus_read(VPU_VPU_PWM_V0));
+		BLPR("pwm_vs_reg5  = 0x%08x\n", lcd_vcbus_read(VPU_VPU_PWM_V1));
+		BLPR("pwm_vs_reg6  = 0x%08x\n", lcd_vcbus_read(VPU_VPU_PWM_V2));
+		BLPR("pwm_vs_reg7  = 0x%08x\n", lcd_vcbus_read(VPU_VPU_PWM_V3));
+		lcd_vcbus_setb(VPU_VPU_PWM_H0, 0, 31, 1);
+	}
 }
 
 int aml_bl_pwm_reg_config_init(struct aml_lcd_data_s *pdata)

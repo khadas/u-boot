@@ -67,16 +67,23 @@ void ldim_set_duty_pwm(struct bl_pwm_config_s *bl_pwm)
 		return;
 	if (bl_pwm->pwm_duty_max == 0)
 		return;
-
-	bl_pwm_duty_to_pwm_level(bl_pwm);
+	if (bl_pwm->pwm_duty < bl_pwm->pwm_duty_min ||
+	    bl_pwm->pwm_duty > bl_pwm->pwm_duty_max) {
+		LDIMERR("set_duty_pwm: pwm_port %d: duty %d out of range [%d~%d]\n",
+			bl_pwm->pwm_port, bl_pwm->pwm_duty,
+			bl_pwm->pwm_duty_min, bl_pwm->pwm_duty_max);
+		bl_pwm->pwm_duty = bl_pwm->pwm_duty_save;
+		return;
+	}
 
 	if (lcd_debug_print_flag & LCD_DBG_PR_BL_NORMAL) {
-		LDIMPR("pwm_port 0x%x: duty=%d, duty_max=%d, duty_min=%d\n",
+		LDIMPR("set_duty_pwm: port_port: %d: duty=%d [%d~%d]\n",
 		       bl_pwm->pwm_port, bl_pwm->pwm_duty,
-		       bl_pwm->pwm_duty_max, bl_pwm->pwm_duty_min);
+		       bl_pwm->pwm_duty_min, bl_pwm->pwm_duty_max);
 	}
 
 	bl_set_pwm(bl_pwm);
+	bl_pwm_en(bl_pwm, 1);
 }
 
 void ldim_pwm_off(struct bl_pwm_config_s *bl_pwm)
@@ -257,16 +264,16 @@ static void ldim_device_config_print(struct ldim_dev_driver_s *dev_drv)
 			printf("%d,", dev_drv->bl_mapping[i]);
 		printf("\n\n");
 
-		printf("spi_dev                = 0x%p : 0x%p\n"
-			"spi_modalias           = %s\n"
-			"spi_mode               = %d\n"
-			"spi_max_speed_hz       = %d\n"
+		printf("spi_dev           = 0x%p : 0x%p\n"
+			"spi_modalias      = %s\n"
+			"spi_mode          = %d\n"
+			"spi_max_speed_hz  = %d\n"
 			"spi_dev_num       = %d\n"
-			"spi_bus_num            = %d : %d\n"
-			"spi_chip_select        = %d : %d\n"
-			"cs2clk_delay          = %d\n"
-			"clk2cs_delay           = %d\n"
-			"write_check            = %d\n\n",
+			"spi_bus_num       = %d : %d\n"
+			"spi_chip_select   = %d : %d\n"
+			"cs2clk_delay      = %d\n"
+			"clk2cs_delay      = %d\n"
+			"write_check       = %d\n\n",
 			dev_drv->spi_info.spi[0], dev_drv->spi_info.spi[1],
 			dev_drv->spi_info.modalias,
 			dev_drv->spi_info.mode,
@@ -287,7 +294,7 @@ static void ldim_device_config_print(struct ldim_dev_driver_s *dev_drv)
 		printf("ldim_pwm_port     = 0x%x\n"
 			"ldim_pwm_pol      = %d\n"
 			"ldim_pwm_freq     = %d\n"
-			"ldim_pwm_duty     = %d%%\n"
+			"ldim_pwm_duty     = %d\n"
 			"ldim_pwm_pinmux_flag = %d\n\n",
 			bl_pwm->pwm_port, bl_pwm->pwm_method,
 			bl_pwm->pwm_freq, bl_pwm->pwm_duty,
@@ -295,17 +302,15 @@ static void ldim_device_config_print(struct ldim_dev_driver_s *dev_drv)
 	}
 
 	bl_pwm = &dev_drv->analog_pwm_config;
-	if (bl_pwm->pwm_port < BL_PWM_VS) {
+	if (bl_pwm->pwm_port < BL_PWM_MAX) {
 		printf("analog_pwm_port     = 0x%x\n"
 			"analog_pwm_pol      = %d\n"
 			"analog_pwm_freq     = %d\n"
-			"analog_pwm_duty     = %d%%\n"
-			"analog_pwm_duty_max = %d%%\n"
-			"analog_pwm_duty_min = %d%%\n"
+			"analog_pwm_duty     = %d [%d~%d]\n"
 			"analog_pwm_pinmux_flag = %d\n\n",
 			bl_pwm->pwm_port, bl_pwm->pwm_method,
 			bl_pwm->pwm_freq, bl_pwm->pwm_duty,
-			bl_pwm->pwm_duty_max, bl_pwm->pwm_duty_min,
+			bl_pwm->pwm_duty_min, bl_pwm->pwm_duty_max,
 			bl_pwm->pinmux_flag);
 	}
 

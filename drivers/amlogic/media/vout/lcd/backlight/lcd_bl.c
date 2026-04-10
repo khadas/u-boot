@@ -123,42 +123,16 @@ static struct bl_config_s *bl_check_valid(struct aml_bl_drv_s *bdrv)
 	return bconf;
 }
 
-static void bl_pwm_pinmux_gpio_set(struct aml_bl_drv_s *bdrv, int pwm_index, int gpio_level)
+static void bl_pwm_pinmux_gpio_set(struct aml_bl_drv_s *bdrv, struct bl_pwm_config_s *bl_pwm,
+				   int gpio_level)
 {
-	struct bl_config_s *bconf;
-	struct bl_pwm_config_s *bl_pwm = NULL;
 	int gpio;
 	char *str;
 	int i;
 
-	bconf = bl_check_valid(bdrv);
-	if (!bconf)
-		return;
-
-	switch (bconf->method) {
-	case BL_CTRL_PWM:
-		bl_pwm = bconf->bl_pwm;
-		break;
-	case BL_CTRL_PWM_COMBO:
-		if (pwm_index == 0)
-			bl_pwm = bconf->bl_pwm_combo0;
-		else
-			bl_pwm = bconf->bl_pwm_combo1;
-		break;
-	case BL_CTRL_PWM_ARRAY:
-		if (pwm_index < 4)
-			bl_pwm = bconf->bl_pwm_array[pwm_index];
-		break;
-	default:
-		BLERR("%s: invalid method %d\n", __func__, bconf->method);
-		break;
-	}
-	if (!bl_pwm)
-		return;
-
 	if (lcd_debug_print_flag & LCD_DBG_PR_BL_NORMAL) {
-		BLPR("%s: pwm_port=0x%x, pinmux_flag=%d\n",
-			__func__, bl_pwm->pwm_port, bl_pwm->pinmux_flag);
+		BLPR("pwm_to_gpio: pwm port=0x%x, duty=%d, switch to gpio %d, pinmux_flag=%d\n",
+		     bl_pwm->pwm_port, bl_pwm->pwm_duty, gpio_level, bl_pwm->pinmux_flag);
 	}
 	if (bl_pwm->pinmux_flag > 0) {
 		i = 0;
@@ -179,47 +153,20 @@ static void bl_pwm_pinmux_gpio_set(struct aml_bl_drv_s *bdrv, int pwm_index, int
 	if (bl_pwm->pwm_gpio >= BL_GPIO_NUM_MAX) {
 		gpio = LCD_GPIO_MAX;
 	} else {
-		str = bconf->gpio_name[bl_pwm->pwm_gpio];
+		str = bdrv->config.gpio_name[bl_pwm->pwm_gpio];
 		gpio = lcd_gpio_name_map_num(str);
 	}
 	if (gpio < LCD_GPIO_MAX)
 		lcd_gpio_set(gpio, gpio_level);
 }
 
-static void bl_pwm_pinmux_gpio_clr(struct aml_bl_drv_s *bdrv, unsigned int pwm_index)
+static void bl_pwm_pinmux_gpio_clr(struct aml_bl_drv_s *bdrv, struct bl_pwm_config_s *bl_pwm)
 {
-	struct bl_config_s *bconf;
-	struct bl_pwm_config_s *bl_pwm = NULL;
 	int i;
 
-	bconf = bl_check_valid(bdrv);
-	if (!bconf)
-		return;
-
-	switch (bconf->method) {
-	case BL_CTRL_PWM:
-		bl_pwm = bconf->bl_pwm;
-		break;
-	case BL_CTRL_PWM_COMBO:
-		if (pwm_index == 0)
-			bl_pwm = bconf->bl_pwm_combo0;
-		else
-			bl_pwm = bconf->bl_pwm_combo1;
-		break;
-	case BL_CTRL_PWM_ARRAY:
-		if (pwm_index < 4)
-			bl_pwm = bconf->bl_pwm_array[pwm_index];
-		break;
-	default:
-		BLERR("%s: invalid method %d\n", __func__, bconf->method);
-		break;
-	}
-	if (!bl_pwm)
-		return;
-
 	if (lcd_debug_print_flag & LCD_DBG_PR_BL_NORMAL) {
-		BLPR("%s: pwm_port=0x%x, pinmux_flag=%d\n",
-			__func__, bl_pwm->pwm_port, bl_pwm->pinmux_flag);
+		BLPR("pwm_port=0x%x, set as pwm, pinmux_flag=%d\n",
+		     bl_pwm->pwm_port, bl_pwm->pinmux_flag);
 	}
 	if (bl_pwm->pinmux_flag > 0)
 		return;
@@ -254,44 +201,23 @@ static void bl_pwm_pinmux_gpio_clr(struct aml_bl_drv_s *bdrv, unsigned int pwm_i
 
 void bl_set_pwm_gpio_check(struct aml_bl_drv_s *bdrv, struct bl_pwm_config_s *bl_pwm)
 {
-	unsigned int pwm_index, gpio_level;
+	unsigned int gpio_level;
 
-	pwm_index = bl_pwm->index;
+	if (!bl_pwm)
+		return;
 
-	/* pwm duty 100% or 0% special control */
-	if (bl_pwm->pwm_duty == 0 || bl_pwm->pwm_duty == bl_pwm->pwm_duty_range) {
-		switch (bl_pwm->pwm_method) {
-		case BL_PWM_POSITIVE:
-			if (bl_pwm->pwm_duty == 0)
-				gpio_level = 0;
-			else
-				gpio_level = 1;
-			break;
-		case BL_PWM_NEGATIVE:
-			if (bl_pwm->pwm_duty == 0)
-				gpio_level = 1;
-			else
-				gpio_level = 0;
-			break;
-		default:
-			BLERR("%s: port=0x%x: invalid pwm_method %d\n",
-				__func__, bl_pwm->pwm_port,
-				bl_pwm->pwm_method);
-			gpio_level = 0;
-			break;
-		}
-		if (lcd_debug_print_flag & LCD_DBG_PR_BL_NORMAL) {
-			BLPR("%s: pwm port=0x%x, duty=%d, switch to gpio %d\n",
-				__func__, bl_pwm->pwm_port,
-				bl_pwm->pwm_duty, gpio_level);
-		}
-		bl_pwm_pinmux_gpio_set(bdrv, pwm_index, gpio_level);
-	} else {
-		if (lcd_debug_print_flag & LCD_DBG_PR_BL_NORMAL) {
-			BLPR("%s: pwm_port=0x%x set as pwm\n",
-				__func__, bl_pwm->pwm_port);
-		}
-		bl_pwm_pinmux_gpio_clr(bdrv, pwm_index);
+	switch (bl_pwm->pwm_duty) {
+	case 0:
+		gpio_level = (bl_pwm->pwm_method == BL_PWM_NEGATIVE) ? 1 : 0;
+		bl_pwm_pinmux_gpio_set(bdrv, bl_pwm, gpio_level);
+		break;
+	case BL_PWM_DUTY_FULL_SCALE:
+		gpio_level = (bl_pwm->pwm_method == BL_PWM_NEGATIVE) ? 0 : 1;
+		bl_pwm_pinmux_gpio_set(bdrv, bl_pwm, gpio_level);
+		break;
+	default:
+		bl_pwm_pinmux_gpio_clr(bdrv, bl_pwm);
+		break;
 	}
 }
 
@@ -417,97 +343,76 @@ static void bl_pwm_config_update(struct aml_bl_drv_s *bdrv)
 	}
 }
 
-static unsigned int bl_level_mapping(struct bl_config_s *bconf, unsigned int level)
+int bl_bri_level_input_scale(struct aml_bl_drv_s *bdrv, int level)
 {
-	unsigned int mid = bconf->level_mid;
-	unsigned int mid_map = bconf->level_mid_mapping;
-	unsigned int max = bconf->level_max;
-	unsigned int min = bconf->level_min;
+	int out_level, half;
+	unsigned long long temp = BL_LEVEL_FULL_SCALE;
 
-	if (mid == mid_map)
+	if (!bdrv || bdrv->config.level_in_scale == 0)
+		return 0;
+	if (level < 0)
 		return level;
 
-	level = level > max ? max : level;
-	if (level >= mid && level <= max)
-		level = (((level - mid) * (max - mid_map)) / (max - mid)) + mid_map;
-	else if (level >= min && level < mid)
-		level = (((level - min) * (mid_map - min)) / (mid - min)) + min;
-	else
-		level = min;
-
-	return level;
+	half = (bdrv->config.level_in_scale + 1) >> 1;
+	out_level = lcd_do_div(level * temp + half, bdrv->config.level_in_scale);
+	return out_level;
 }
 
-static void bl_set_level(struct aml_bl_drv_s *bdrv, unsigned int level)
+int bl_bri_level_output_scale(struct aml_bl_drv_s *bdrv, int level)
+{
+	int in_level, half = (BL_LEVEL_FULL_SCALE + 1) >> 1;
+	unsigned long long temp;
+
+	if (!bdrv || bdrv->config.level_in_scale == 0)
+		return 0;
+	if (level < 0)
+		return level;
+
+	temp = bdrv->config.level_in_scale;
+	in_level = lcd_do_div(level * temp + half, BL_LEVEL_FULL_SCALE);
+	return in_level;
+}
+
+static void bl_set_level(struct aml_bl_drv_s *bdrv, int level)
 {
 	struct bl_config_s *bconf;
-	struct bl_pwm_config_s *pwm0, *pwm1;
 #ifdef CONFIG_AML_LCD_BL_EXTERN
 	struct aml_bl_extern_driver_s *bl_ext;
 #endif
 #ifdef CONFIG_AML_LCD_BL_LDIM
 	struct aml_ldim_driver_s *ldim_drv;
 #endif
-	int i;
+	int new_level = level, i;
 
 	bconf = bl_check_valid(bdrv);
 	if (!bconf)
 		return;
+	if (level < 0)
+		return;
 
 	BLPR("set level: %u, last level: %u\n", level, bdrv->level);
 	/* level range check */
-	level = bl_level_mapping(bconf, level);
-	bdrv->level = level;
+	if (level > bconf->level_max)
+		new_level = bconf->level_max;
+	if (level < bconf->level_min)
+		new_level = bconf->level_min;
+	BLPR("[%d]: set_level: %d(<-%d), last level: %d\n",
+	     bdrv->index, new_level, level, bdrv->level);
+	bdrv->level = new_level;
 
 	switch (bconf->method) {
 	case BL_CTRL_GPIO:
 		break;
 	case BL_CTRL_PWM:
-		bl_pwm_set_level(bdrv, bconf->bl_pwm, level);
+		bl_pwm_set_level(bdrv, bconf->bl_pwm, new_level);
 		break;
 	case BL_CTRL_PWM_COMBO:
-		pwm0 = bconf->bl_pwm_combo0;
-		pwm1 = bconf->bl_pwm_combo1;
-
-		if (level >= pwm0->bl_level_max) {
-			bl_pwm_set_level(bdrv, pwm0, pwm0->bl_level_max);
-		} else if ((level > pwm0->bl_level_min) &&
-			(level < pwm0->bl_level_max)) {
-			if (lcd_debug_print_flag & LCD_DBG_PR_BL_NORMAL)
-				BLPR("pwm0 region, level=%u\n", level);
-			bl_pwm_set_level(bdrv, pwm0, level);
-		} else {
-			bl_pwm_set_level(bdrv, pwm0, pwm0->bl_level_min);
-		}
-
-		if (level >= pwm1->bl_level_max) {
-			bl_pwm_set_level(bdrv, pwm1, pwm1->bl_level_max);
-		} else if ((level > pwm1->bl_level_min) &&
-			(level < pwm1->bl_level_max)) {
-			if (lcd_debug_print_flag & LCD_DBG_PR_BL_NORMAL)
-				BLPR("pwm1 region, level=%u\n", level);
-			bl_pwm_set_level(bdrv, pwm1, level);
-		} else {
-			bl_pwm_set_level(bdrv, pwm1, pwm1->bl_level_min);
-		}
+		bl_pwm_set_level(bdrv, bconf->bl_pwm_combo0, new_level);
+		bl_pwm_set_level(bdrv, bconf->bl_pwm_combo1, new_level);
 		break;
 	case BL_CTRL_PWM_ARRAY:
-		for (i = 0; i < 4; i++) {
-			if (!bconf->bl_pwm_array[i])
-				continue;
-			if (level >= bconf->bl_pwm_array[i]->bl_level_max) {
-				bl_pwm_set_level(bdrv, bconf->bl_pwm_array[i],
-					bconf->bl_pwm_array[i]->bl_level_max);
-			} else if ((level > bconf->bl_pwm_array[i]->bl_level_min) &&
-				(level < bconf->bl_pwm_array[i]->bl_level_max)) {
-				if (lcd_debug_print_flag & LCD_DBG_PR_BL_NORMAL)
-					BLPR("pwm_array[%d] region, level=%u\n", i, level);
-				bl_pwm_set_level(bdrv, bconf->bl_pwm_array[i], level);
-			} else {
-				bl_pwm_set_level(bdrv, bconf->bl_pwm_array[i],
-					bconf->bl_pwm_array[i]->bl_level_min);
-			}
-		}
+		for (i = 0; i < 4; i++)
+			bl_pwm_set_level(bdrv, bconf->bl_pwm_array[i], new_level);
 		break;
 #ifdef CONFIG_AML_LCD_BL_LDIM
 	case BL_CTRL_LOCAL_DIMMING:
@@ -517,7 +422,7 @@ static void bl_set_level(struct aml_bl_drv_s *bdrv, unsigned int level)
 		}
 		ldim_drv = aml_ldim_get_driver();
 		if (ldim_drv->set_level)
-			ldim_drv->set_level(ldim_drv, level);
+			ldim_drv->set_level(ldim_drv, new_level);
 		else
 			BLERR("ldim set_level is null\n");
 		break;
@@ -526,7 +431,7 @@ static void bl_set_level(struct aml_bl_drv_s *bdrv, unsigned int level)
 	case BL_CTRL_EXTERN:
 		bl_ext = aml_bl_extern_get_driver();
 		if (bl_ext->set_level)
-			bl_ext->set_level(level);
+			bl_ext->set_level(new_level);
 		else
 			BLERR("bl_extern set_level is null\n");
 		break;
@@ -549,13 +454,13 @@ static void bl_power_en_ctrl(struct bl_config_s *bconf, int status)
 		str = bconf->gpio_name[bconf->en_gpio];
 		gpio = lcd_gpio_name_map_num(str);
 	}
-	if (status) {
-		if (gpio < LCD_GPIO_MAX)
-			lcd_gpio_set(gpio, bconf->en_gpio_on);
-	} else {
-		if (gpio < LCD_GPIO_MAX)
-			lcd_gpio_set(gpio, bconf->en_gpio_off);
-	}
+
+	if (gpio >= LCD_GPIO_MAX)
+		return;
+	if (status)
+		lcd_gpio_set(gpio, bconf->en_gpio_on);
+	else
+		lcd_gpio_set(gpio, bconf->en_gpio_off);
 }
 
 static void bl_pwm_en_ctrl(struct bl_config_s *bconf, int status)
@@ -570,11 +475,8 @@ static void bl_pwm_en_ctrl(struct bl_config_s *bconf, int status)
 		bl_pwm_en(bconf->bl_pwm_combo1, status);
 		break;
 	case BL_CTRL_PWM_ARRAY:
-		for (i = 0; i < 4; i++) {
-			if (!bconf->bl_pwm_array[i])
-				continue;
+		for (i = 0; i < 4; i++)
 			bl_pwm_en(bconf->bl_pwm_array[i], status);
-		}
 		break;
 	default:
 		break;
@@ -591,7 +493,6 @@ static void bl_power_ctrl(struct aml_bl_drv_s *bdrv, int status)
 #ifdef CONFIG_AML_LCD_BL_LDIM
 	struct aml_ldim_driver_s *ldim_drv;
 #endif
-	int i;
 
 	bconf = bl_check_valid(bdrv);
 	if (!bconf)
@@ -613,7 +514,7 @@ static void bl_power_ctrl(struct aml_bl_drv_s *bdrv, int status)
 		bl_pwm_en_ctrl(bconf, 1);
 		/* check if factory test */
 		if (bdrv->factory_bl_on_delay >= 0) {
-			BLPR("%s: factory test power_on_delay!\n", __func__);
+			BLPR("%s: factory power_on_delay!\n", __func__);
 			if (bdrv->factory_bl_on_delay > 0)
 				mdelay(bdrv->factory_bl_on_delay);
 		} else {
@@ -626,6 +527,8 @@ static void bl_power_ctrl(struct aml_bl_drv_s *bdrv, int status)
 			bl_power_en_ctrl(bconf, 1);
 			break;
 		case BL_CTRL_PWM:
+		case BL_CTRL_PWM_COMBO:
+		case BL_CTRL_PWM_ARRAY:
 			if (bconf->en_sequence_reverse) {
 				/* step 1: power on enable */
 				bl_power_en_ctrl(bconf, 1);
@@ -640,44 +543,6 @@ static void bl_power_ctrl(struct aml_bl_drv_s *bdrv, int status)
 					mdelay(bconf->pwm_on_delay);
 				/* step 2: power on enable */
 				bl_power_en_ctrl(bconf, 1);
-			}
-			break;
-		case BL_CTRL_PWM_COMBO:
-			if (bconf->en_sequence_reverse) {
-				/* step 1: power on enable */
-				bl_power_en_ctrl(bconf, 1);
-				if (bconf->pwm_on_delay > 0)
-					mdelay(bconf->pwm_on_delay);
-				/* step 2: power on pwm_combo */
-				bl_pwm_pinmux_ctrl(bdrv, 1);
-			} else {
-				/* step 1: power on pwm_combo */
-				bl_pwm_pinmux_ctrl(bdrv, 1);
-				if (bconf->pwm_on_delay > 0)
-					mdelay(bconf->pwm_on_delay);
-				/* step 2: power on enable */
-				bl_power_en_ctrl(bconf, 1);
-			}
-			break;
-		case BL_CTRL_PWM_ARRAY:
-			for (i = 0; i < 4; i++) {
-				if (!bconf->bl_pwm_array[i])
-					continue;
-				if (bconf->en_sequence_reverse) {
-					/* step 1: power on enable */
-					bl_power_en_ctrl(bconf, 1);
-					if (bconf->pwm_on_delay > 0)
-						mdelay(bconf->pwm_on_delay);
-					/* step 2: power on pwm_array */
-					bl_pwm_pinmux_ctrl(bdrv, 1);
-				} else {
-					/* step 1: power on pwm_array */
-					bl_pwm_pinmux_ctrl(bdrv, 1);
-					if (bconf->pwm_on_delay > 0)
-						mdelay(bconf->pwm_on_delay);
-					/* step 2: power on enable */
-					bl_power_en_ctrl(bconf, 1);
-				}
 			}
 			break;
 #ifdef CONFIG_AML_LCD_BL_LDIM
@@ -740,10 +605,11 @@ static void bl_power_ctrl(struct aml_bl_drv_s *bdrv, int status)
 			bl_power_en_ctrl(bconf, 0);
 			break;
 		case BL_CTRL_PWM:
+		case BL_CTRL_PWM_COMBO:
+		case BL_CTRL_PWM_ARRAY:
 			if (bconf->en_sequence_reverse == 1) {
 				/* step 1: power off pwm */
 				bl_pwm_pinmux_ctrl(bdrv, 0);
-				bl_pwm_en(bconf->bl_pwm, 0);
 				if (bconf->pwm_off_delay > 0)
 					mdelay(bconf->pwm_off_delay);
 				/* step 2: power off enable */
@@ -755,52 +621,8 @@ static void bl_power_ctrl(struct aml_bl_drv_s *bdrv, int status)
 				if (bconf->pwm_off_delay > 0)
 					mdelay(bconf->pwm_off_delay);
 				bl_pwm_pinmux_ctrl(bdrv, 0);
-				bl_pwm_en(bconf->bl_pwm, 0);
 			}
-			break;
-		case BL_CTRL_PWM_COMBO:
-			if (bconf->en_sequence_reverse == 1) {
-				/* step 1: power off pwm_combo */
-				bl_pwm_pinmux_ctrl(bdrv, 0);
-				bl_pwm_en(bconf->bl_pwm_combo0, 0);
-				bl_pwm_en(bconf->bl_pwm_combo1, 0);
-				if (bconf->pwm_off_delay > 0)
-					mdelay(bconf->pwm_off_delay);
-				/* step 2: power off enable */
-				bl_power_en_ctrl(bconf, 0);
-			} else {
-				/* step 1: power off enable */
-				bl_power_en_ctrl(bconf, 0);
-				/* step 2: power off pwm_combo */
-				if (bconf->pwm_off_delay > 0)
-					mdelay(bconf->pwm_off_delay);
-				bl_pwm_pinmux_ctrl(bdrv, 0);
-				bl_pwm_en(bconf->bl_pwm_combo0, 0);
-				bl_pwm_en(bconf->bl_pwm_combo1, 0);
-			}
-			break;
-		case BL_CTRL_PWM_ARRAY:
-			for (i = 0; i < 4; i++) {
-				if (!bconf->bl_pwm_array[i])
-					continue;
-				if (bconf->en_sequence_reverse == 1) {
-					/* step 1: power off pwm_array */
-					bl_pwm_pinmux_ctrl(bdrv, 0);
-					bl_pwm_en(bconf->bl_pwm_array[i], 0);
-					if (bconf->pwm_off_delay > 0)
-						mdelay(bconf->pwm_off_delay);
-					/* step 2: power off enable */
-					bl_power_en_ctrl(bconf, 0);
-				} else {
-					/* step 1: power off enable */
-					bl_power_en_ctrl(bconf, 0);
-					/* step 2: power off pwm_array */
-					if (bconf->pwm_off_delay > 0)
-						mdelay(bconf->pwm_off_delay);
-					bl_pwm_pinmux_ctrl(bdrv, 0);
-					bl_pwm_en(bconf->bl_pwm_array[i], 0);
-				}
-			}
+			bl_pwm_en_ctrl(bconf, 0);
 			break;
 #ifdef CONFIG_AML_LCD_BL_LDIM
 		case BL_CTRL_LOCAL_DIMMING:
@@ -864,6 +686,32 @@ static void bl_power_ctrl(struct aml_bl_drv_s *bdrv, int status)
 	BLPR("%s: %d\n", __func__, status);
 }
 
+static void bl_power_init_on(struct aml_bl_drv_s *bdrv)
+{
+	int i;
+
+	bl_pwm_config_update(bdrv);
+
+	switch (bdrv->config.method) {
+	case BL_CTRL_PWM:
+		bl_set_pwm(bdrv->config.bl_pwm);
+		break;
+	case BL_CTRL_PWM_COMBO:
+		bl_set_pwm(bdrv->config.bl_pwm_combo0);
+		bl_set_pwm(bdrv->config.bl_pwm_combo1);
+		break;
+	case BL_CTRL_PWM_ARRAY:
+		for (i = 0; i < 4; i++) {
+			if (!bdrv->config.bl_pwm_array[i])
+				continue;
+			bl_set_pwm(bdrv->config.bl_pwm_array[i]);
+		}
+		break;
+	default:
+		break;
+	}
+}
+
 static void bl_power_init_off(struct aml_bl_drv_s *bdrv)
 {
 	struct bl_config_s *bconf;
@@ -915,8 +763,12 @@ static struct aml_bl_drv_s *bl_driver_add_single(unsigned char index)
 	bdrv->data = aml_lcd_get_data();
 
 	/* default config */
+	bdrv->level = -1;
 	bdrv->config.index = bl_index_lut[index];
 	bdrv->config.method = BL_CTRL_MAX;
+	bdrv->config.level_max = BL_LEVEL_FULL_SCALE;
+	bdrv->config.level_min = 0;
+	bdrv->config.level_default = -1; //invalid
 	bdrv->config.en_gpio = 0xff;
 	bdrv->config.extern_index = 0xff;
 	bdrv->factory_bl_on_delay = -1;
@@ -1016,6 +868,7 @@ static void bl_state_sync_with_bootctrl(int index, int state)
 static void bl_driver_enable_ctrl(int index, int state)
 {
 	struct aml_bl_drv_s *bdrv;
+	int level;
 
 	bdrv = aml_bl_get_driver(index);
 	if (!bdrv)
@@ -1026,9 +879,11 @@ static void bl_driver_enable_ctrl(int index, int state)
 			BLPR("already enabled\n");
 			return;
 		}
-		bl_pwm_config_update(bdrv);
-		bl_set_level(bdrv, bdrv->config.level_default);
-		bl_power_ctrl(bdrv, 1);
+		bl_power_init_on(bdrv);
+		if (bdrv->config.level_default >= 0) {
+			level = bl_bri_level_input_scale(bdrv, bdrv->config.level_default);
+			bl_set_level(bdrv, level);
+		}
 	} else {
 		if (!bdrv->state) {
 			BLPR("already disabled\n");
@@ -1070,18 +925,20 @@ void aml_bl_lcd_off_ctrl(int index)
 	bl_driver_enable_ctrl(index, 0);
 }
 
-void aml_bl_set_level(int index, unsigned int level)
+void aml_bl_set_level(int index, int level)
 {
 	struct aml_bl_drv_s *bdrv;
+	int level_new;
 
 	bdrv = aml_bl_get_driver(index);
 	if (!bdrv)
 		return;
 
-	bl_set_level(bdrv, level);
+	level_new = bl_bri_level_input_scale(bdrv, level);
+	bl_set_level(bdrv, level_new);
 }
 
-unsigned int aml_bl_get_level(int index)
+int aml_bl_get_level(int index)
 {
 	struct aml_bl_drv_s *bdrv;
 
@@ -1089,7 +946,7 @@ unsigned int aml_bl_get_level(int index)
 	if (!bdrv)
 		return 0;
 
-	return bdrv->level;
+	return bl_bri_level_output_scale(bdrv, bdrv->level);
 }
 
 void aml_bl_config_print(int index)
