@@ -194,6 +194,9 @@ __attribute__ ((section(".misc_param"))) = {
 	{ PWM_OPEN_B,	   (0x1 << 0),	  (0x1 << 0), 0, 0, 0 },
 	{ PWM_OPEN_D,	   (0x1 << 0),	  (0x1 << 0), 0, 0, 0 },
 	/* GPIOH_3 has an external pull-up, so disable the default internal pull-up */
+#ifdef CONFIG_NOVERBOSE_BUILD
+	{ UART_B_WFIFO, 0, 0xffffffff, 0, 1, 0 },
+#endif
 };
 
 partition_info_t __partition_info_t[MAX_PART_COUNT]

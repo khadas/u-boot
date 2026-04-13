@@ -48,7 +48,7 @@
 #define CMD_UNDEFINE            0x0
 #define CMD_TEST		0x6
 #define CMD_GET_STICK_REBOOT_FLAG      0x40
-#define CMD_SET_BL30_PRINT      0x6A
+//#define CMD_SET_BL30_PRINT      0x6A
 #define CMD_LED_INFO            0xF7
 
 /*******************************************************************************
