@@ -107,6 +107,8 @@ int check_valid_dts(unsigned char *buffer)
 	if ( ret < 0 )
 		printf("%s: %s\n",__func__,fdt_strerror(ret));
 	/* fixme, is it 0 when ok? */
+	env_set_hex("dt_addr", (unsigned long)dt_addr);
+	env_set_hex("dt_sz", fdt_totalsize(dt_addr));
 	return ret;
 }
 

@@ -615,11 +615,14 @@ int store_dtb_rw(void *buf, unsigned int dtbsz, int rw)
 #endif// #if 1//storage wrapper
 
 
-int v3tool_media_check_image_size(int64_t imgsz, const char *part)
+int v3tool_media_check_image_size(int64_t imgsz, const char *_part)
 {
 	int ret = 0;
 	u64 partcap = 0;
+	const char *part = _part;
 
+	if (!strncmp("bootloader-", part, strnlen("bootloader-", 11)))
+		part = "bootloader";
 	if (!strcmp("bootloader", part)) {
 		const unsigned int bootSz = bootloader_copy_sz();
 		if (imgsz > bootSz)
@@ -802,7 +805,8 @@ int v3tool_storage_init(const int eraseFlash, unsigned int dtbImgSz, unsigned in
 			FB_MSG("remain bootloader as nocs scs chip\n");
 			ret = usb_burn_erase_data(1);
 		} else {
-			if (v3tool_work_mode_get() == V3TOOL_WORK_MODE_USB_PRODUCE) {
+			if (v3tool_work_mode_get() == V3TOOL_WORK_MODE_USB_PRODUCE ||
+				store_get_type() != BOOT_EMMC) {
 				ret = store_erase(NULL, 0, 0, 0);
 			} else {
 				FB_MSG("remain bootloader as not usb boot\n");
@@ -835,6 +839,11 @@ int v3tool_storage_init(const int eraseFlash, unsigned int dtbImgSz, unsigned in
 	_disk_intialed_ok  = 1;
 	if (eraseFlash && eraseFlash < 5)
 		_disk_intialed_ok += (1 << 16);
+	if (initFlag > 1) {
+		FB_MSG("defenv in usb burning mode\n");
+		run_command("env default -a; env set upgrade_step 3; saveenv", 0);
+		run_command("echo store rsv erase ddr-parameter;store rsv erase ddr-parameter", 0);
+	}
 
 	if (dtbImgSz) {//for key init, or fail when get /unifykey
 		unsigned long fdtAddr = (unsigned long)dtbLoadedAddr;

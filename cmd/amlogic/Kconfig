@@ -203,12 +203,18 @@ config CMD_AML_MODEL
 	help
 	"enable amlogic model management, new version for panel ini parse"
 
+config NOVERBOSE_BUILD
+	bool "no verbose log build"
+	default n
+
 config AML_PRODUCT_MODE
 	bool "amlogic product/security mode"
 	default n
 	imply NO_FASTBOOT_FLASHING
 	imply DISABLE_AML_SERIAL
 	imply AML_DISABLE_DEV_CMDS
+	select NOVERBOSE_BUILD
+	select SILENT_CONSOLE
 	help
 		recommend enable when product is ready for producing
 
@@ -257,5 +263,9 @@ config CMD_SECINFO
 	help
 	Enable secinfo cmd
 	Pass secinfo through bootargs.
+
+config AML_OTA_ERASE_DDR_PARAMETER
+	bool "erase ddr parameter to update ddr freq when ota"
+	default n
 
 endmenu

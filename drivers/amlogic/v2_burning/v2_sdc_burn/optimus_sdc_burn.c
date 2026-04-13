@@ -360,6 +360,14 @@ static int optimus_burn_1st_bootloader(HIMAGE hImg)
 		DWN_ERR("Fail in burn boot at cpy %d\n", target_cpy);
 		return -__LINE__;
 	}
+#ifdef AML_BOOTLOADER_TPL_COPY0
+	DWN_MSG("burn tpl cpy0\n");
+	ret = optimus_burn_one_partition(AML_BOOTLOADER_TPL_COPY0, hImg, NULL, 0);
+	if (ret) {
+		DWN_ERR("Fail in burn TPL copy0\n");
+		return -__LINE__;
+	}
+#endif
 	env_set_ulong("usbDiskBootCpy", target_cpy);
 	return 0;
 }
@@ -472,7 +480,11 @@ static int _optimus_sdc_burn_dtb_load(HIMAGE hImg, int is_gpt)
 			DWN_ERR("Err dt sz 0x%llx\n", itemSz);
 			return __LINE__;
 		}
-		memmove((char *)OPTIMUS_DTB_LOAD_ADDR, dtbTransferBuf, itemSz);
+		if (!check_valid_dts(dtbTransferBuf)) {
+			env_set_hex("dtb_mem_addr", OPTIMUS_DTB_LOAD_ADDR);
+			memmove((char *)OPTIMUS_DTB_LOAD_ADDR, (char *)env_get_hex("dt_addr",
+				(long)dtbTransferBuf), itemSz);
+		}
 	} else if (is_gpt) {
 		memmove((char *)V2_GPT_LOAD_ADDR, dtbTransferBuf, itemSz);
 	}
@@ -653,6 +665,9 @@ int sdc_burn_aml_keys(HIMAGE hImg, const int keyOverWrite, int licenseKey, int i
 		return __LINE__;
 	}
 
+	env_set("_keyinf", "sdc");
+	if (env_get_ulong("usb_update", 0, 0))
+		env_set("_keyinf", "usb");
 	pCurKeysName = keysName;
 	for (index = 0; index < keysNum + num_img_keys; ++index) {
 		const char  *const keyName = *pCurKeysName++;
@@ -661,6 +676,16 @@ int sdc_burn_aml_keys(HIMAGE hImg, const int keyOverWrite, int licenseKey, int i
 			continue;
 		DWN_MSG("\n");
 		DWN_MSG("Now to burn key <---- [%s] ----> %d\n", keyName, index);
+		if (!strcmp(keyName, "secure_boot_objects")) {
+			run_command("echo obj_file_burn ${_keyinf} license/secure_boot_objects", 0);
+			rc = run_command("obj_file_burn ${_keyinf} license/secure_boot_objects", 0);
+			if (!rc) {
+				DWN_MSG("Okay burn efuse obj file\n");
+				continue;
+			}
+			DWN_ERR("Fail in burn efuse obj\n");
+			return __LINE__;
+		}
 		rc = sdc_check_key_need_to_burn(keyName, keyOverWrite);
 		if (rc < 0) {
 			DWN_ERR("Fail when check stauts for key(%s)\n", keyName);
@@ -824,8 +849,11 @@ int optimus_burn_with_cfg_file(const char *cfgFile)
 		DWN_ERR("Fail in check soc type\n");
 		ret = __LINE__; goto _finish;
 	} else {
+		int need_chk = !CONFIG_IS_ENABLED(SUPPORT_SDC_KEYBURN) && erase_bootloader;
+
 		DWN_MSG("okay check soc type\n");
 		is_img_secure = optimus_img_secureboot_signed(hImg);
+		if (need_chk)
 		if (is_img_secure ^ is_soc_secure) {
 			DWN_ERR("img stat %d not match soc stat %d\n",
 				is_img_secure, is_soc_secure);
@@ -843,6 +871,7 @@ int optimus_burn_with_cfg_file(const char *cfgFile)
 			setenv("usbDiskUpgrade", "run init_display; usb_burn $sdcburncfg");
 			setenv("preboot", "printenv usbDiskUpgrade; run usbDiskUpgrade");
 			run_command("saveenv", 0);
+			run_command("echo Resetting boot-info;store erase misc 0 0", 0);
 		} else {//sdc_burn
 			DWN_MSG("To erase OLD bootloader !\n");
 			ret = optimus_erase_bootloader("sdc");
@@ -875,18 +904,6 @@ int optimus_burn_with_cfg_file(const char *cfgFile)
 		optimus_led_show_in_process_of_burning();
 	}
 
-	if (usbDiskUpgrade && env_get("usbDiskBootCpy")) {
-		const int want_cpy = env_get_ulong("usbDiskBootCpy", 10, 0xff);
-		const int boot_cpy = store_bootup_bootidx("bootloader");
-
-		if (want_cpy != boot_cpy) {
-			DWN_ERR("Fail check boot index, want %d but %d\n", want_cpy, boot_cpy);
-			run_command("env default preboot; saveenv", 0);
-			return __LINE__;
-		}
-		DWN_MSG("okay check img bootloader\n");
-	}
-
 	//update dtb for burning drivers
 	ret = optimus_sdc_burn_dtb_load(hImg);
 	if (ITEM_NOT_EXIST != ret && ret) {
@@ -901,7 +918,7 @@ int optimus_burn_with_cfg_file(const char *cfgFile)
 		ret = __LINE__; goto _finish;
 	}
 
-	if (sheader_need()) {
+	if (sheader_need() && 0) {
 		ret = optimus_sdc_burn_sheader_load(hImg, -1);
 		if (ret) {
 			DWN_ERR("Fail in load sheader for sdc_burn\n");
