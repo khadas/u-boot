@@ -191,6 +191,12 @@ config BL32_FASTBOOT
 	help
 		"Support bl32 fastboot"
 
+config BL32_128M
+	bool "Enable bl32 128m size"
+	default n
+	help
+		"Support bl32 128m size"
+
 config RAMDISK_MEM_ADDR
 	hex
 	default 0x0a000000

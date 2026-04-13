@@ -167,6 +167,16 @@
 #define BL2_CONFIG 0
 #endif
 
+#if defined(CONFIG_BL32_FASTBOOT)
+#if defined(CONFIG_BL32_128M)
+#define BL32_CONFIG  (BIT(0) | BIT(2))
+#else
+#define BL32_CONFIG  (BIT(0) | BIT(1))
+#endif
+#else
+#define BL32_CONFIG BIT(0)
+#endif
+
 /* mtd device board config */
 #define BOARD_BOOT_LAYOUT_DISCRETE_BL2         1
 #define CONFIG_BL2_COPY_NUM				8
