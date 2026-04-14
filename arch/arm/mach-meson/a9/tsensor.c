@@ -10,12 +10,11 @@
 #include <asm/amlogic/arch/bl31_apis.h>
 #include <linux/arm-smccc.h>
 #include <linux/delay.h>
-#include <linux/arm-smccc.h>
 
-int ts_a = 8526, ts_b = 2757, ts_m = 396, ts_n = 296;
-unsigned int ts_cfg_reg1[2] = {TS_CPU_CFG_REG1, TS_TOP_CFG_REG1};
-unsigned int ts_state0_reg[2] = {TS_CPU_STAT0, TS_TOP_STAT0};
-char *sensor_name[2] = {"cpu", "top"};
+int ts_a = 9164, ts_b = 2747, ts_m = 370, ts_n = 270;
+unsigned int ts_cfg_reg1[4] = {TS_A55_CFG_REG1, TS_CORE_CFG_REG1, TS_PLL_CFG_REG1, TS_DOS_CFG_REG1};
+unsigned int ts_state0_reg[4] = {TS_A55_STAT0, TS_CORE_STAT0, TS_PLL_STAT0, TS_DOS_STAT0};
+char *sensor_name[4] = {"a55", "gpu","pll", "dos"};
 
 int tsensor_tz_calibration(unsigned int type, unsigned int data)
 {
@@ -231,6 +230,8 @@ int temp_read_entry(void)
 	case 0x1:
 		r1p1_temp_read(0);
 		r1p1_temp_read(1);
+		r1p1_temp_read(2);
+		r1p1_temp_read(3);
 		printf("read the thermal\n");
 		break;
 	default:
