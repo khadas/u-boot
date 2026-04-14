@@ -576,7 +576,7 @@ config DDRFW_TYPE
 
 config CHIPSET_NAME
 	string "a9 CHIPSET NAME"
-	default ""
+	default "a311y3"
 
 config CHIPSET_VARIANT
 	string "a9 CHIPSET VARIANT"
@@ -584,7 +584,7 @@ config CHIPSET_VARIANT
 
 config AMLOGIC_KEY_TYPE
 	string "a9 AMLOGIC KEY TYPE"
-	default ""
+	default "dev-keys"
 
 choice
 	prompt "A9 Board"
@@ -594,13 +594,44 @@ config A9_SKT
 	select TARGET_A9_SKT
 	help
 		Select A9 SKT(XXXX) config
+
+config A9_BY401
+	bool "A9_BY401"
+	select TARGET_A9_BY401
+	help
+		Select A9 BY401(XXXX) config
+
+config A9_BY408
+	bool "A9_BY408"
+	select TARGET_A9_BY408
+	help
+		Select A9 BY408(XXXX) config
+
+config A9_BY409
+	bool "A9_BY409"
+	select TARGET_A9_BY409
+	help
+		Select A9 BY409(XXXX) config
+
 endchoice
 
 config TARGET_A9_SKT
 	bool "A9 SKT board"
 	depends on A9_SKT
-endif
 
+config TARGET_A9_BY401
+	bool "A9 BY401 board"
+	depends on A9_BY401
+
+config TARGET_A9_BY408
+	bool "A9 BY408 board"
+	depends on A9_BY408
+
+config TARGET_A9_BY409
+	bool "A9 BY409 board"
+	depends on A9_BY409
+
+endif
 
 # Amlogic boards
 
@@ -625,3 +656,9 @@ source "board/amlogic/c4_bz404/Kconfig"
 source "board/amlogic/c4_bz409/Kconfig"
 
 source "board/amlogic/a9_skt/Kconfig"
+
+source "board/amlogic/a9_by401/Kconfig"
+
+source "board/amlogic/a9_by408/Kconfig"
+
+source "board/amlogic/a9_by409/Kconfig"

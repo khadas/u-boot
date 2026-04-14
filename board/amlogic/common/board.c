@@ -181,7 +181,7 @@ int aml_board_late_init_front(void *arg)
 	ddr_save_fastboot_para();
 #endif
 	board_init_mem();
-//	run_command("run bcb_cmd", 0);
+	run_command("run bcb_cmd", 0);
 
 #ifndef CONFIG_SYSTEM_RTOS //prue rtos not need dtb
 	PUSH_TIME_TE("load dtb", BL33_LOAD_DTB_s);
@@ -212,7 +212,7 @@ int aml_board_late_init_tail(void *arg)
 	PUSH_TIME_TE("tail init", BL33_TAIL_INIT_s);
 	UNUSED(arg);
 	printf("init tail\n");
-	//run_command("amlsecurecheck", 0);
+	run_command("amlsecurecheck", 0);
 	run_command("update_tries", 0);
 
 	//Need save outputmode/connector_type to flash if changed after display drv init
