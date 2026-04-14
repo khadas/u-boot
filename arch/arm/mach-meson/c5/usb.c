@@ -19,24 +19,35 @@
 #include <asm-generic/gpio.h>
 #include <asm/amlogic/arch/timer.h>
 
-#define PHY20_RESET_LEVEL_BIT	4
-#define PHY30_RESET_LEVEL_BIT	6
-#define USB_RESET_BIT		9
-#define USB_DRD_BIT	    8
+#define USB_PHY30_BIT			3
+#define USB_PHY_20_BIT			4
+#define USB_20_DRD_BIT		    5
+#define USB_20_GENERAL_BIT		6
+#define USB_PHY20_APB_BIT		7
 
-#define USB2_PLL_RST_BIT 		18
-#define USB2_PLL_LK_RST_BIT 	28
-#define USB2_PLL_EN_BIT 		23
-#define USB2_PLL_EN_CTRL_BIT 	11
-#define USB2_BGR_EN_BIT			0
+#define USB_PHY_21_BIT			11
+#define USB_21_DRD_BIT		    9
+#define USB_21_GENERAL_BIT		8
+#define USB_PHY21_APB_BIT		10
 
-#define PHY_20_BASE 0xfe35c000
-#define PHY_COMP_BASE 0xfe358000
-#define RESET_BASE 0xFE002000
-#define RESET_LEVEL_BASE 0xFE002040
-#define PLL_REG32_4		(PHY_20_BASE + 0x10)
+#define PIPE_CLK_REGS 			0xfe000360
+#define PIPE_CLK_GATE_REGS 		0xfe310090
 
-#define AMLOGIC_CTR_COUNT		(0x1)
+#define USB2_PLL_LOCK_EN_BIT 	24
+#define USB2_PLL_RST_BIT 		25
+#define USB2_PLL_BIAS_EN_BIT 	26
+#define USB2_MPPLL_EN_CTRL_BIT 	27
+
+#define PHY_20_COMP_BASE 		0xfe310000
+#define PHY_20_BASE 			0xfe314000
+
+#define PHY_21_COMP_BASE 		0xfe300000
+#define PHY_21_BASE 			0xfe302000
+
+#define RESET_BASE 				0xFE002000
+#define RESET_LEVEL_BASE 		0xFE002040
+
+#define AMLOGIC_CTR_COUNT		(0x2)
 
 struct ctr_info {
 	struct phy usb_phys[4];
@@ -44,7 +55,6 @@ struct ctr_info {
 };
 
 static struct ctr_info ctr[AMLOGIC_CTR_COUNT];
-//static struct phy usb_phys[4];
 
 void usb_udelay(unsigned int us)
 {
@@ -144,18 +154,18 @@ static void usb_set_calibration_trim(uint32_t phy2_pll_base)
 
 		if (cali > 12)
 			cali = 12;
-		value = readl(PLL_REG32_4);
+		value = readl(phy2_pll_base + 0x10);
 		value &= (~0xfff);
 
 		for (i = 0; i < cali; i++)
 			value |= (1 << i);
 
-		writel(value, PLL_REG32_4);
+		writel(value, phy2_pll_base + 0x10);
 	} else {
-		value = readl(PLL_REG32_4);
+		value = readl(phy2_pll_base + 0x10);
 		value &= (~0xfff);
 		value |= 0x7f;
-		writel(value, PLL_REG32_4);
+		writel(value, phy2_pll_base + 0x10);
 	}
 
 	printf("0x10 trim value=0x%08x\n", value);
@@ -169,44 +179,43 @@ void usb_reset(unsigned int reset_addr, int bit)
 
 static void usb_enable_phy_pll(u32 base_addr)
 {
-	writel(readl(RESET_LEVEL_BASE) | (1 << PHY20_RESET_LEVEL_BIT), RESET_LEVEL_BASE);
+	writel(readl(RESET_LEVEL_BASE) | (1 << USB_PHY_20_BIT), RESET_LEVEL_BASE);
+	writel(readl(RESET_LEVEL_BASE) | (1 << USB_PHY_21_BIT), RESET_LEVEL_BASE);
 }
 
 void set_usb_pll(uint32_t phy2_pll_base)
 {
-	uint32_t retry = 5;
+	int retry = 5;
 	uint32_t pll_val0;
 	uint32_t pll_val1;
-	uint32_t pll_val2;
 	u64 phy_reg_base;
 
 	phy_reg_base = phy2_pll_base;
-	pll_val0 = 0xa2;
-	pll_val1 = 0x40306f4;
-	pll_val2 = 0x11000;
+	pll_val0 = 0x549540;
+	pll_val1 = 0x1d00;
 
 __retry:
-	writel(pll_val0 | (1 << USB2_PLL_RST_BIT), (phy_reg_base + 0x44));
+	writel(pll_val1, (phy_reg_base + 0x44));
+
 	usb_udelay(100);
 
-	writel(pll_val1 | (1 << USB2_PLL_LK_RST_BIT), (phy_reg_base + 0x40));
+	writel(pll_val0 | (1 << USB2_MPPLL_EN_CTRL_BIT), (phy_reg_base + 0x40));
+
 	usb_udelay(100);
 
-	writel(pll_val2 | (1 << USB2_BGR_EN_BIT), (phy_reg_base + 0x5c));
-	usb_udelay(100);
-
-	writel(pll_val0 | (1 << USB2_PLL_RST_BIT) | (1 << USB2_PLL_EN_BIT),
-		(phy_reg_base + 0x44));
-	usb_udelay(100);
-
-	writel(pll_val1 | (1 << USB2_PLL_EN_CTRL_BIT) | (1 << USB2_PLL_LK_RST_BIT),
+	writel(pll_val0 | (1 << USB2_MPPLL_EN_CTRL_BIT) | (1 << USB2_PLL_BIAS_EN_BIT),
 		(phy_reg_base + 0x40));
+
 	usb_udelay(100);
 
-	writel(pll_val0 | (1 << USB2_PLL_EN_BIT), (phy_reg_base + 0x44));
+	writel(pll_val0 | (1 << USB2_MPPLL_EN_CTRL_BIT) | (1 << USB2_PLL_BIAS_EN_BIT) |
+		(1 << USB2_PLL_RST_BIT), (phy_reg_base + 0x40));
+
 	usb_udelay(100);
 
-	writel(pll_val1 | (1 << USB2_PLL_EN_CTRL_BIT), (phy_reg_base + 0x40));
+	writel(pll_val0 | (1 << USB2_MPPLL_EN_CTRL_BIT) | (1 << USB2_PLL_BIAS_EN_BIT) |
+		(1 << USB2_PLL_RST_BIT) | (1 << USB2_PLL_LOCK_EN_BIT), (phy_reg_base + 0x40));
+
 	// wait for 200us
 	usb_udelay(200);
 	//check lock bit
@@ -248,16 +257,22 @@ int usb2_phy_init(struct phy *phy)
 	usb_save_phy_dev(0, phy);
 	usb_enable_phy_pll(priv->base_addr);
 
-	writel((readl(priv->reset_addr + 0x40) & (~(1 << PHY30_RESET_LEVEL_BIT))),
+	writel((readl(priv->reset_addr + 0x40) & (~(1 << USB_PHY30_BIT))),
 		priv->reset_addr + 0x40);
 	usb_udelay(10);
 
 	if (priv->usb_phy2_pll_base_addr[0] == PHY_20_BASE) {
 		debug("priv->reset_addr is 0x%x\n", priv->reset_addr);
-		writel((1 << USB_DRD_BIT) | (1 << USB_RESET_BIT), priv->reset_addr);
+		writel((1 << USB_20_DRD_BIT) | (1 << USB_20_GENERAL_BIT), priv->reset_addr);
 
 		usb_udelay(500);
-		priv->usbphy_reset_bit[0] = PHY20_RESET_LEVEL_BIT;
+		priv->usbphy_reset_bit[0] = USB_PHY_20_BIT;
+	} else {
+		debug("priv->reset_addr is 0x%x\n", priv->reset_addr);
+		writel((1 << USB_21_DRD_BIT) | (1 << USB_21_GENERAL_BIT), priv->reset_addr);
+
+		usb_udelay(500);
+		priv->usbphy_reset_bit[0] = USB_PHY_21_BIT;
 	}
 
 	for (i = 0; i < priv->u2_port_num; i++) {
@@ -303,23 +318,23 @@ static unsigned int usb_powerctrl_reg = 0xffffffff;
 void set_usb_power_off(void)
 {
 	unsigned int val;
-	printf("set s7 usb phy off.\n");
+	printf("set c5 usb phy off.\n");
 	usb_powerctrl_reg = readl(RESETCTRL_RESET0_LEVEL);
 	val = usb_powerctrl_reg;
-	val &= ~(0x3f << PHY20_RESET_LEVEL_BIT);
+	val &= ~(0x3ff << 2);
 	writel(val, RESETCTRL_RESET0_LEVEL);
 }
 
 void set_usb_power_on(void)
 {
-	printf("set s7 usb phy on.\n");
+	printf("set c5 usb phy on.\n");
 	writel(usb_powerctrl_reg, RESETCTRL_RESET0_LEVEL);
 }
 
 /**************************************************************/
 /*           device mode config                               */
 /**************************************************************/
-void usb_device_mode_init(int phy_num)
+void set_usb_phy2x_config(uint32_t force_usb3_enable)
 {
 	u2p_r0_t dev_u2p_r0;
 	u2p_r1_t dev_u2p_r1;
@@ -327,45 +342,85 @@ void usb_device_mode_init(int phy_num)
 	u2p_aml_regs_t *u2p_aml_regs;
 	unsigned int phy_base_addr, reset_addr;
 
-	u2p_aml_regs = (u2p_aml_regs_t *)((unsigned long)(PHY_COMP_BASE));
-	phy_base_addr = PHY_20_BASE;
+	if (force_usb3_enable) {
+		u2p_aml_regs = (u2p_aml_regs_t *)((unsigned long)(PHY_20_COMP_BASE));
+		phy_base_addr = PHY_20_BASE;
+	} else {
+		u2p_aml_regs = (u2p_aml_regs_t *)((unsigned long)(PHY_21_COMP_BASE));
+		phy_base_addr = PHY_21_BASE;
+	}
 	reset_addr = RESET_BASE;
 
 	printf("PHY2=%p,phy-base=0x%08x\n", u2p_aml_regs, phy_base_addr);
 
 	//step 1: power off usb3 phy
-	writel((readl(RESET_LEVEL_BASE) & (~(1 << PHY30_RESET_LEVEL_BIT))), RESET_LEVEL_BASE);
+	writel((readl(RESET_LEVEL_BASE) & (~(1 << USB_PHY30_BIT))), RESET_LEVEL_BASE);
 
 	//step 2: power on usb2 phy
-	writel((readl(RESET_LEVEL_BASE) & (~(1 << PHY20_RESET_LEVEL_BIT))), RESET_LEVEL_BASE);
-	usb_udelay(500);
-	writel((readl(RESET_LEVEL_BASE) | (1 << PHY20_RESET_LEVEL_BIT)), RESET_LEVEL_BASE);
+	if (force_usb3_enable) {
+		writel((readl(RESET_LEVEL_BASE) & (~(1 << USB_PHY_20_BIT))), RESET_LEVEL_BASE);
+		usb_udelay(500);
+		writel((readl(RESET_LEVEL_BASE) | (1 << USB_PHY_20_BIT)), RESET_LEVEL_BASE);
+	} else {
+		writel((readl(RESET_LEVEL_BASE) & (~(1 << USB_PHY_21_BIT))), RESET_LEVEL_BASE);
+		usb_udelay(500);
+		writel((readl(RESET_LEVEL_BASE) | (1 << USB_PHY_21_BIT)), RESET_LEVEL_BASE);
+	}
+
+	usb_udelay(100);
 
 	//step 3: usb controller reset
-	usb_reset(reset_addr, USB_RESET_BIT);
+	if (force_usb3_enable)
+		usb_reset(reset_addr, USB_20_GENERAL_BIT);
+	else
+		usb_reset(reset_addr, USB_21_GENERAL_BIT);
 
-	// step 4: config phy20 device mode
+	usb_udelay(100);
+
+	// step 4: config phy device mode
+	if (force_usb3_enable)
+		writel(readl(PHY_20_COMP_BASE + 0x88) | (1 << 25), (PHY_20_COMP_BASE + 0x88));
+	else
+		writel(readl(PHY_21_COMP_BASE + 0x88) | (1 << 25), (PHY_21_COMP_BASE + 0x88));
+
+	usb_udelay(100);
+
 	dev_u2p_r0.d32	 = u2p_aml_regs->u2p_r0;
 	dev_u2p_r0.b.host_device = 0;
 	dev_u2p_r0.b.POR = 0;
 	u2p_aml_regs->u2p_r0  = dev_u2p_r0.d32;
 
 	usb_udelay(10);
-	//step 5: phy20 reset
-	usb_reset(reset_addr, PHY20_RESET_LEVEL_BIT);
 
-	/* step 6: pipe clk setting*/
-	writel(readl(CLKCTRL_USB_CLK_CTRL) | 0x101, CLKCTRL_USB_CLK_CTRL);
-	usb_udelay(12);
-	writel((readl(PHY_COMP_BASE + 0X9C) | (1 << 13)), PHY_COMP_BASE + 0X9C);
+	/*step 5: phy apb reset*/
+	if (force_usb3_enable)
+		writel((1 << USB_PHY20_APB_BIT), RESET_BASE);
+	else
+		writel((1 << USB_PHY21_APB_BIT), RESET_BASE);
+	usb_udelay(10);
+
+	//step 6: phy reset
+	if (force_usb3_enable)
+		usb_reset(reset_addr, USB_PHY_20_BIT);
+	else
+		usb_reset(reset_addr, USB_PHY_21_BIT);
+
 	usb_udelay(12);
 
-	// step 7: trim
+	/* step 7: pipe clk setting*/
+	if (force_usb3_enable) {
+		writel(readl(PIPE_CLK_REGS) | 0x101, PIPE_CLK_REGS);
+		usb_udelay(12);
+		writel((readl(PIPE_CLK_GATE_REGS) | (1 << 2) | (1 << 3)), PIPE_CLK_GATE_REGS);
+		usb_udelay(12);
+	}
+
+	// step 8: trim
 	usb_udelay(50);
 	usb_set_calibration_trim(phy_base_addr);
 	usb_udelay(50);
 
-	// step 8: wait for phy ready
+	// step 9: wait for phy ready
 	dev_u2p_r1.d32	= u2p_aml_regs->u2p_r1;
 	cnt = 0;
 	while ((dev_u2p_r1.d32 & 0x00000001) != 1) {
@@ -378,11 +433,21 @@ void usb_device_mode_init(int phy_num)
 		}
 	}
 
-	/* step 9: pll setting*/
+	/* step 10: pll setting*/
 	set_usb_pll(phy_base_addr);
 	//--------------------------------------------------
 
-	// ------------- usb phy20 initial end ----------
+	// ------------- usb phy initial end ----------
 
 	//--------------------------------------------------
+}
+
+void usb_device_mode_init(int phy_num)
+{
+	uint32_t poc, force_usb3_enable;
+
+	poc = readl(SYSCTRL_POC) & 0xff;
+	force_usb3_enable = POC_USB_CHANNEL_A(poc);
+
+	set_usb_phy2x_config(force_usb3_enable);
 }

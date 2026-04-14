@@ -430,34 +430,73 @@
 			};
 		};
 
-		crg0: crg0@fe350000 {
-			compatible = "crg-xhci";
+		dwc30: dwc30@f3f00000 {
+			compatible = "dwc3-xhci";
 			status = "disable";
-			reg = <0x0 0xfe350000 0x0 0x100000>;
+			reg = <0x0 0xf3f00000 0x0 0x100000>;
 			phys = <&usb20_phy_v2>, <&usb30_phy_v2>;
-			phy-names = "usb2-phy", "usb3-phy";
+			phy-names = "usb20-phy", "usb30-phy";
 		};
 
-		usb20_phy_v2: usb20phy@fe358000 {
+		usb20_phy_v2: usb20phy@fe310000 {
 			compatible = "amlogic, amlogic-new-usb2-v2";
 			status = "disable";
 			#address-cells = <2>;
 			#size-cells = <2>;
 			phy-version = <2>;
-			reg = <0x0 0xfe358000 0x0 0x80
+			reg = <0x0 0xfe310000 0x0 0x80
 			       0x0 0xFE002000 0x0 0x100
-			       0x0 0xfe35c000 0x0 0x2000>;
-			dwc2_a_reg = <0xfe350000>;
+			       0x0 0xfe314000 0x0 0x2000>;
+			dwc2_a_reg = <0xf3f00000>;
 			#phy-cells = <0>;
 		};
 
-		usb30_phy_v2: usb30phy@fe358080 {
+		usb30_phy_v2: usb30phy@fe310080 {
 			compatible = "amlogic, amlogic-new-usb3-v2";
 			status = "disable";
 			#address-cells = <2>;
 			#size-cells = <2>;
 			phy-version = <3>;
-			reg = <0x0 0xfe358080 0x0 0x20>;
+			reg = <0x0 0xfe310080 0x0 0x20>;
+			phy-reg = <0xfe314000>;
+			phy-reg-size = <0x2000>;
+			usb2-phy-reg = <0xfe310000>;
+			usb2-phy-reg-size = <0x80>;
+			#phy-cells = <0>;
+		};
+
+		dwc31: dwc31@f3c80000 {
+			compatible = "dwc3-xhci";
+			status = "disable";
+			reg = <0x0 0xf3c80000 0x0 0x100000>;
+			phys = <&usb21_phy_v2>, <&usb31_phy_v2>;
+			phy-names = "usb21-phy", "usb31-phy";
+		};
+
+		usb21_phy_v2: usb21phy@fe300000 {
+			compatible = "amlogic, amlogic-new-usb2-v2";
+			status = "disable";
+			#address-cells = <2>;
+			#size-cells = <2>;
+			phy-version = <2>;
+			reg = <0x0 0xfe300000 0x0 0x80
+			       0x0 0xFE002000 0x0 0x100
+			       0x0 0xfe302000 0x0 0x2000>;
+			dwc2_a_reg = <0xf3c80000>;
+			#phy-cells = <0>;
+		};
+
+		usb31_phy_v2: usb31phy@fe300080 {
+			compatible = "amlogic, amlogic-new-usb3-v2";
+			status = "disable";
+			#address-cells = <2>;
+			#size-cells = <2>;
+			phy-version = <3>;
+			reg = <0x0 0xfe300080 0x0 0x20>;
+			phy-reg = <0xfe302000>;
+			phy-reg-size = <0x2000>;
+			usb2-phy-reg = <0xfe300000>;
+			usb2-phy-reg-size = <0x80>;
 			#phy-cells = <0>;
 		};
 	};
