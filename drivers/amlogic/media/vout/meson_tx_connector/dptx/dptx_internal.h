@@ -19,9 +19,10 @@ int dptx_validate_tx_state_fmt_para(struct meson_tx_dev *tx_base,
 int dptx_calc_hw_fmt_para(struct meson_tx_hw *tx_hw, struct meson_tx_format_para *sw_para,
 	struct dptx_hw_fmt_para *hw_para);
 
-int dptx_common_init(struct dptx_common *tx_comm, struct meson_tx_hw *tx_hw);
+int dptx_common_init(struct dptx_common *tx_comm, struct dptx_hw_common *hw_comm);
 int dptx_common_uninit(struct dptx_common *tx_comm);
 void dptx_vout_init(struct dptx_common *tx_comm);
 void dptx_vout_uninit(struct dptx_common *tx_comm);
+struct dptx_common *dptx_get_edptx_inst(u8 idx);
 
 #endif

@@ -11,5 +11,6 @@ obj-$(CONFIG_AMLOGIC_DPTX_DRIVER) += dptx_timer.o
 obj-$(CONFIG_AMLOGIC_DPTX_DRIVER) += dptx_log.o
 obj-$(CONFIG_AMLOGIC_DPTX_DRIVER) += dptx_sysfs.o
 obj-$(CONFIG_AMLOGIC_DPTX_DRIVER) += dptx_vout.o
+obj-$(CONFIG_AMLOGIC_DPTX_DRIVER) += edptx_core_api.o
 
 obj-$(CONFIG_AMLOGIC_DPTX) += dp20/

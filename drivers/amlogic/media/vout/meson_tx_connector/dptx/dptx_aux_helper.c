@@ -26,7 +26,7 @@
 #define usleep_range(a, b) udelay(a)
 
 /* return accessed count if success, otherwise a negetive error code */
-static int dptx_dpcd_access(struct dptx_aux *aux, u8 request,
+int dptx_dpcd_access(struct dptx_aux *aux, u8 request,
 	unsigned int offset, void *buffer, size_t size)
 {
 	struct dptx_aux_msg msg;
@@ -82,7 +82,7 @@ unlock:
 }
 
 /* return accessed count if success, otherwise a negetive error code */
-ssize_t dptx_aux_read_dpcd(struct dptx_aux *aux, unsigned int offset,
+int dptx_aux_read_dpcd(struct dptx_aux *aux, unsigned int offset,
 			 void *buffer, size_t size)
 {
 	int ret;
@@ -93,7 +93,7 @@ ssize_t dptx_aux_read_dpcd(struct dptx_aux *aux, unsigned int offset,
 	return ret;
 }
 
-ssize_t dptx_aux_write_dpcd(struct dptx_aux *aux, unsigned int offset,
+int dptx_aux_write_dpcd(struct dptx_aux *aux, unsigned int offset,
 			  void *buffer, size_t size)
 {
 	int ret;
@@ -144,7 +144,7 @@ static int dptx_read_extended_dpcd_cap(struct dptx_aux *aux,
 	/*
 	 * refer to dp1.4 spec, chapter 2.9.3.1
 	 * The Extended Receiver Capability registers at DPCD Addresses
-	 * 02200h through 0220Fh shall contain the DPRX’s true capability.
+	 * 02200h through 0220Fh shall contain the DPRX's true capability.
 	 *
 	 * replace Receiver Capability by Extended Receiver Capability filed
 	 */

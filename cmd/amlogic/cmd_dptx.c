@@ -57,10 +57,12 @@ static unsigned char displayid_test[384] = {
 	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xC7, 0x90
 };
 
-static int dptx_loade_fixed_edid(void)
+static int dptx_load_fixed_edid(struct dptx_common *tx_comm)
 {
-	struct dptx_common *tx_comm = get_dptx_device();
 	int i;
+
+	if (!tx_comm)
+		return -1;
 
 	for (i = 0; i < 384; i++)
 		tx_comm->base.edid_buf[i] = displayid_test[i];
@@ -70,20 +72,29 @@ static int dptx_loade_fixed_edid(void)
 	return 0;
 }
 
+/*
+ * cmd usage: dp_tx output idx cmd
+ * for example: "dp_tx output 0 test_attr" for dptx0
+ */
 static int dptx_do_output(cmd_tbl_t *cmdtp, int flag, int argc, char *const argv[])
 {
-	struct dptx_common *tx_comm = get_dptx_device();
+	struct dptx_common *tx_comm = NULL;
 	struct tx_timing *timing_list = NULL;
 	int cnt = 0;
 	int ret = 0;
+	u32 idx = 0;
 	static char test_color_attr[16];
 
-	if (argc < 1)
+	if (argc < 2)
 		return cmd_usage(cmdtp);
 
-	if (strcmp(argv[1], "bist") == 0) {
+	idx = simple_strtoul(argv[1], NULL, 0);
+	tx_comm = get_dptx_device(idx & 0xFF);
+	if (!tx_comm)
+		return CMD_RET_FAILURE;
+	if (strcmp(argv[2], "bist") == 0) {
 		//bist
-	} else if (strncmp(argv[1], "get_modes", 8) == 0) {
+	} else if (strncmp(argv[2], "get_modes", 8) == 0) {
 		cnt = dptx_get_mode_list(tx_comm, &timing_list);
 		if (cnt > 0) {
 			/* meson_dptx_mode_probed_add(count, timing_list, connector); */
@@ -93,32 +104,30 @@ static int dptx_do_output(cmd_tbl_t *cmdtp, int flag, int argc, char *const argv
 		if (tx_comm->base.rxcap.disp_id_cap.version)
 			display_id_cap_print(&tx_comm->base.rxcap.disp_id_cap);
 		DPTX_INFO("%s get mode list count: %d\n", __func__, cnt);
-	} else if (strncmp(argv[1], "load_edid", 9) == 0) {
-		dptx_loade_fixed_edid();
+	} else if (strncmp(argv[2], "load_edid", 9) == 0) {
+		dptx_load_fixed_edid(tx_comm);
 		DPTX_INFO("%s load and use fixed edid\n", __func__);
-	} else if (strncmp(argv[1], "test_attr", 9) == 0) {
+	} else if (strncmp(argv[2], "test_attr", 9) == 0) {
 		/* step1: for pxp test color attribute, for example: "y444,10bit,f" */
-		if (argc >= 3)
-			strncpy(test_color_attr, argv[2], sizeof(test_color_attr) - 1);
+		if (argc >= 4)
+			strncpy(test_color_attr, argv[3], sizeof(test_color_attr) - 1);
 		else
 			strcpy(test_color_attr, "rgb,8bit");
 
 		test_color_attr[15] = '\0';
 		DPTX_INFO("set test_color_attr: %s\n", test_color_attr);
-
-		return 0;
-	} else if (strncmp(argv[1], "colorimetry", 11) == 0) {
+	} else if (strncmp(argv[2], "colorimetry", 11) == 0) {
 		u32 colorimetry = 0;
 
-		if (argc < 3) {
+		if (argc < 4) {
 			DPTX_ERROR("%s invalid colorimetry\n", __func__);
-			return 0;
+			return CMD_RET_USAGE;
 		}
 
-		colorimetry = simple_strtoul(argv[2], NULL, 0);
+		colorimetry = simple_strtoul(argv[3], NULL, 0);
 		tx_comm->base.sw_fmt_para.colorimetry = colorimetry & 0xFF;
 		DPTX_INFO("set colorimetry: %d\n", colorimetry);
-	} else if (strncmp(argv[1], "test_timing_idx", 15) == 0) {
+	} else if (strncmp(argv[2], "test_timing_idx", 15) == 0) {
 		/* step2 build format para with test_attr and test_mode */
 		const struct tx_timing *match_timing = NULL;
 		struct tx_timing *tmp_timing = NULL;
@@ -129,22 +138,22 @@ static int dptx_do_output(cmd_tbl_t *cmdtp, int flag, int argc, char *const argv
 		enum hdmi_quantization_range cr = HDMI_QUANTIZATION_RANGE_LIMITED;
 		u32 timing_idx = 0;
 
-		if (argc < 3) {
+		if (argc < 4) {
 			DPTX_ERROR("%s invalid timing mode\n", __func__);
-			return 0;
+			return CMD_RET_USAGE;
 		}
 
-		timing_idx = simple_strtoul(argv[2], NULL, 0);
+		timing_idx = simple_strtoul(argv[3], NULL, 0);
 		DPTX_INFO("Using timing_idx: %d\n", timing_idx);
 		/* return timing in mode list, not check tx/rx cap */
 		match_timing = meson_tx_mode_index_to_timing(timing_idx);
 		if (!match_timing) {
 			DPTX_ERROR("no timing with timing_idx(%d)\n", timing_idx);
-			return 0;
+			return CMD_RET_FAILURE;
 		}
 		tmp_timing = kzalloc(sizeof(*tmp_timing), GFP_KERNEL);
 		if (!tmp_timing)
-			return 0;
+			return CMD_RET_FAILURE;
 		memcpy(tmp_timing, match_timing, sizeof(struct tx_timing));
 
 		if (strstr(test_color_attr, "6bit"))
@@ -180,23 +189,23 @@ static int dptx_do_output(cmd_tbl_t *cmdtp, int flag, int argc, char *const argv
 		if (meson_tx_format_para_init(sw_para, tmp_timing, 0, cs, cd, cr)) {
 			DPTX_ERROR("%s build SW para failed\n", __func__);
 			kfree(tmp_timing);
-			return 0;
+			return CMD_RET_FAILURE;
 		}
 		if (dptx_calc_hw_fmt_para(tx_comm->base.tx_hw_base, sw_para, hw_para)) {
 			DPTX_ERROR("%s build HW para failed\n", __func__);
 			kfree(tmp_timing);
-			return 0;
+			return CMD_RET_FAILURE;
 		}
 		DPTX_INFO("%s build test format: %s cs[%d] cd[%d] cr[%d]\n",
 			__func__, tmp_timing->name, cs, cd, cr);
 		kfree(tmp_timing);
-	} else if (strncmp(argv[1], "clk_path", 8) == 0) {
+	} else if (strncmp(argv[2], "clk_path", 8) == 0) {
 		int clk_path;
-		if (argc < 3) {
+		if (argc < 4) {
 			DPTX_ERROR("%s invalid clk_path\n", __func__);
-			return 0;
+			return CMD_RET_USAGE;
 		}
-		clk_path = simple_strtoul(argv[2], NULL, 0);
+		clk_path = simple_strtoul(argv[3], NULL, 0);
 		DPTX_INFO("Using val: %d\n", clk_path);
 		/*
 		 * step2.2 build clk path
@@ -206,96 +215,111 @@ static int dptx_do_output(cmd_tbl_t *cmdtp, int flag, int argc, char *const argv
 			clk_path & 0xF, (clk_path >> 4) & 0xF);
 		DPTX_INFO("%s build clk_path: enc_idx: %x, hdmi_if_idx: %x\n",
 			__func__, clk_path & 0xF, (clk_path >> 4) & 0xF);
-	} else if (strncmp(argv[1], "pre_enable", 10) == 0) {
+	} else if (strncmp(argv[2], "pre_enable", 10) == 0) {
 		/* step3: dptx_pre_mode_enable */
 		dptx_hw_cntl(tx_comm->base.tx_hw_base, MODE_FLOW_PRE_ENABLE_MODE,
 			&tx_comm->base.sw_fmt_para, NULL);
 		DPTX_INFO("%s dptx_pre_mode_enable\n", __func__);
-	} else if (strncmp(argv[1], "force_pattern", 13) == 0) {
+	} else if (strncmp(argv[2], "force_pattern", 13) == 0) {
 		int force_pattern;
-		if (argc < 3) {
-			DPTX_ERROR("%s invalid clk_path\n", __func__);
-			return 0;
+		if (argc < 4) {
+			DPTX_ERROR("%s force tps pattern\n", __func__);
+			return CMD_RET_USAGE;
 		}
-		force_pattern = simple_strtoul(argv[2], NULL, 0);
+		force_pattern = simple_strtoul(argv[3], NULL, 0);
 
 		tx_comm->hw_comm->force_tps_pattern = force_pattern;
 		DPTX_INFO("%s force training pattern: 0x%x\n", __func__, force_pattern);
-	} else if (strncmp(argv[1], "link_train", 10) == 0) {
+	} else if (strncmp(argv[2], "link_train", 10) == 0) {
 		/* step4: link training */
 		ret = dptx_link_training(tx_comm->link_train);
 		DPTX_INFO("%s link training: %s\n", __func__, ret == 0 ? "pass" : "failed");
-	} else if (strncmp(argv[1], "lt_timeout_ms", 13) == 0) {
+	} else if (strncmp(argv[2], "lt_timeout_ms", 13) == 0) {
 		int timeout_ms;
-		if (argc < 3) {
-			DPTX_ERROR("%s invalid clk_path\n", __func__);
-			return 0;
+		if (argc < 4) {
+			DPTX_ERROR("%s invalid lt_timeout_ms\n", __func__);
+			return CMD_RET_USAGE;
 		}
-		timeout_ms = simple_strtoul(argv[2], NULL, 0);
+		timeout_ms = simple_strtoul(argv[3], NULL, 0);
 
 		tx_comm->link_train->timeout_ms = timeout_ms;
 		DPTX_INFO("%s dptx link train timeout: %dms\n", __func__, timeout_ms);
-	} else if (strncmp(argv[1], "lt_force_lr", 11) == 0) {
+	} else if (strncmp(argv[2], "lt_force_lr", 11) == 0) {
 		int force_lr;
-		if (argc < 3) {
-			DPTX_ERROR("%s invalid clk_path\n", __func__);
-			return 0;
+		if (argc < 4) {
+			DPTX_ERROR("%s invalid lt_force_lr\n", __func__);
+			return CMD_RET_USAGE;
 		}
-		force_lr = simple_strtoul(argv[2], NULL, 0);
+		force_lr = simple_strtoul(argv[3], NULL, 0);
 
 		tx_comm->link_train->force_lr = force_lr;
 		DPTX_INFO("%s force link rate: 0x%x\n", __func__, force_lr);
-	} else if (strncmp(argv[1], "lt_force_lc", 11) == 0) {
+	} else if (strncmp(argv[2], "lt_force_lc", 11) == 0) {
 		int force_lc;
-		if (argc < 3) {
-			DPTX_ERROR("%s invalid clk_path\n", __func__);
+		if (argc < 4) {
+			DPTX_ERROR("%s invalid lt_force_lc\n", __func__);
 			return 0;
 		}
-		force_lc = simple_strtoul(argv[2], NULL, 0);
+		force_lc = simple_strtoul(argv[3], NULL, 0);
 
 		tx_comm->link_train->force_lc = force_lc;
 		DPTX_INFO("%s force lane count: %d\n", __func__, force_lc);
-	} else if (strncmp(argv[1], "vid_clk_sync", 12) == 0) {
+	} else if (strncmp(argv[2], "vid_clk_sync", 12) == 0) {
 		int vid_clk_sync_mode;
 		if (argc < 3) {
-			DPTX_ERROR("%s invalid clk_path\n", __func__);
-			return 0;
+			DPTX_ERROR("%s invalid vid_clk_sync\n", __func__);
+			return CMD_RET_USAGE;
 		}
-		vid_clk_sync_mode = simple_strtoul(argv[2], NULL, 0);
+		vid_clk_sync_mode = simple_strtoul(argv[3], NULL, 0);
 
 		tx_comm->hw_comm->vid_clk_sync_mode = !!vid_clk_sync_mode;
 		DPTX_INFO("%s set vid_clk_sync_mode: %d\n", __func__, !!vid_clk_sync_mode);
-	} else if (strncmp(argv[1], "video_mode_set", 14) == 0) {
+	} else if (strncmp(argv[2], "video_mode_set", 14) == 0) {
 		/* step5: set VPU format & CORE */
 		dptx_hw_cntl(tx_comm->base.tx_hw_base, MODE_FLOW_ENABLE_MODE, &tx_comm->base.sw_fmt_para, NULL);
 		DPTX_INFO("%s dptx_mode_enable\n", __func__);
-	} else if (strncmp(argv[1], "venc_index_set", 14) == 0) {
+	} else if (strncmp(argv[2], "venc_index_set", 14) == 0) {
 		u32 venc_index;
-		venc_index = simple_strtoul(argv[2], NULL, 0);
+
+		if (argc < 4) {
+			DPTX_ERROR("%s invalid venc_index\n", __func__);
+			return CMD_RET_USAGE;
+		}
+		venc_index = simple_strtoul(argv[3], NULL, 0);
 
 		tx_comm->hw_comm->enc_index = venc_index;
 		DPTX_INFO("%s set venc index = %d\n", __func__, tx_comm->hw_comm->enc_index);
-	} else if (strncmp(argv[1], "venc_type_set", 13) == 0) {
+	} else if (strncmp(argv[2], "venc_type_set", 13) == 0) {
 		u32 venc_type;
-		venc_type = simple_strtoul(argv[2], NULL, 0);
+
+		if (argc < 4) {
+			DPTX_ERROR("%s invalid venc_type\n", __func__);
+			return CMD_RET_USAGE;
+		}
+		venc_type = simple_strtoul(argv[3], NULL, 0);
 
 		if (venc_type == 0)
 			tx_comm->hw_comm->enc_type = VENC_ENCP;
 		else if (venc_type == 1)
 			tx_comm->hw_comm->enc_type = VENC_ENCL;
 		DPTX_INFO("%s set venc type = %d\n", __func__, tx_comm->hw_comm->enc_type);
-	} else if (strncmp(argv[1], "venc_set", 8) == 0) {
+	} else if (strncmp(argv[2], "venc_set", 8) == 0) {
 		meson_venc_mode_set(tx_comm->hw_comm->enc_index, tx_comm->hw_comm->enc_type,
 			    VENC_BIST_PTTN_OFF, &tx_comm->base.sw_fmt_para);
 		DPTX_INFO("%s venc mode set done\n", __func__);
-	} else if (strncmp(argv[1], "venc_bist_set", 13) == 0) {
+	} else if (strncmp(argv[2], "venc_bist_set", 13) == 0) {
 		enum venc_bist_type venc_bist = VENC_BIST_PTTN_OFF;
 
-		venc_bist = simple_strtoul(argv[2], NULL, 0);
+		if (argc < 4) {
+			DPTX_ERROR("%s invalid venc_bist pattern\n", __func__);
+			return CMD_RET_USAGE;
+		}
+
+		venc_bist = simple_strtoul(argv[3], NULL, 0);
 		meson_venc_bist_mode_set(tx_comm->hw_comm->enc_index, tx_comm->hw_comm->enc_type,
 			    venc_bist);
 		DPTX_INFO("%s venc bist set done\n", __func__);
-	} else if (strncmp(argv[1], "venc_disable", 12) == 0) {
+	} else if (strncmp(argv[2], "venc_disable", 12) == 0) {
 		meson_venc_mode_disable(tx_comm->hw_comm->enc_index, tx_comm->hw_comm->enc_type);
 		DPTX_INFO("%s venc disable done\n", __func__);
 	}
@@ -303,15 +327,26 @@ static int dptx_do_output(cmd_tbl_t *cmdtp, int flag, int argc, char *const argv
 	return CMD_RET_SUCCESS;
 }
 
-//here need use fixed edid and parse
-//todo
-int do_dptx_get_parse_edid(cmd_tbl_t *cmdtp, int flag, int argc, char *const argv[])
+/*
+ * cmd usage: dp_tx get_parse_edid idx
+ * for example: dp_tx get_parse_edid 0 for dptx0
+ */
+static int do_dptx_get_parse_edid(cmd_tbl_t *cmdtp, int flag, int argc, char *const argv[])
 {
-	struct dptx_common *tx_comm = get_dptx_device();
+	struct dptx_common *tx_comm = NULL;
 	int ret = 0;
 	int i;
+	u32 idx = 0;
+
+	if (argc < 2)
+		return -1;
 
 	DPTX_INFO("%s\n", __func__);
+
+	idx = simple_strtoul(argv[1], NULL, 0);
+	tx_comm = get_dptx_device(idx & 0xFF);
+	if (!tx_comm)
+		return -1;
 
 	ret = dptx_aux_read_dpcd(tx_comm->tx_aux, DP_SINK_COUNT,
 			tx_comm->link_sink_status,
@@ -338,21 +373,34 @@ int do_dptx_get_parse_edid(cmd_tbl_t *cmdtp, int flag, int argc, char *const arg
 	return 0;
 }
 
-//todo gpio and need pinmux
+/*
+ * cmd usage: dp_tx hpd idx
+ * for example: dp_tx hpd 0 for dptx0, dp_tx dptx_hpd 1 for dptx1
+ */
 int do_dptx_hpd_detect(cmd_tbl_t *cmdtp, int flag, int argc, char *const argv[])
 {
-	struct dptx_common *tx_comm = get_dptx_device();
+	struct dptx_common *tx_comm = NULL;
+	u32 idx = 0;
 
+	if (argc < 2)
+		return 0;
+
+	idx = simple_strtoul(argv[1], NULL, 0);
+	tx_comm = get_dptx_device(idx & 0xFF);
+	if (!tx_comm)
+		return 0;
+
+	/* TODO gpio and need pinmux */
 	tx_comm->base.hpd_state = 1;
 	DPTX_INFO("dptx hpd state = %d\n", tx_comm->base.hpd_state);
 	return 1;
 }
 
-static cmd_tbl_t cmd_hdmi_sub[] = {
-	U_BOOT_CMD_MKENT(dptx_hpd, 1, 1, do_dptx_hpd_detect, "", ""),
+static cmd_tbl_t cmd_dptx_sub[] = {
+	U_BOOT_CMD_MKENT(hpd, 2, 1, do_dptx_hpd_detect, "", ""),
 	//need and verify edid and mode setting flow
-	U_BOOT_CMD_MKENT(dptx_output, 3, 1, dptx_do_output, "", ""),
-	U_BOOT_CMD_MKENT(dptx_get_parse_edid, 1, 1, do_dptx_get_parse_edid, "", ""),
+	U_BOOT_CMD_MKENT(output, 4, 1, dptx_do_output, "", ""),
+	U_BOOT_CMD_MKENT(get_parse_edid, 2, 1, do_dptx_get_parse_edid, "", ""),
 };
 
 static int do_dptx(cmd_tbl_t *cmdtp, int flag, int argc, char *const argv[])
@@ -365,7 +413,7 @@ static int do_dptx(cmd_tbl_t *cmdtp, int flag, int argc, char *const argv[])
 	argc--;
 	argv++;
 
-	c = find_cmd_tbl(argv[0], &cmd_hdmi_sub[0], ARRAY_SIZE(cmd_hdmi_sub));
+	c = find_cmd_tbl(argv[0], &cmd_dptx_sub[0], ARRAY_SIZE(cmd_dptx_sub));
 
 	if (c)
 		return  c->cmd(cmdtp, flag, argc, argv);
@@ -373,25 +421,13 @@ static int do_dptx(cmd_tbl_t *cmdtp, int flag, int argc, char *const argv[])
 		return cmd_usage(cmdtp);
 }
 
-U_BOOT_CMD(dptx, CONFIG_SYS_MAXARGS, 0, do_dptx,
+U_BOOT_CMD(dp_tx, CONFIG_SYS_MAXARGS, 0, do_dptx,
 	   "DPTX sub-system",
 	"dptx version:20251210\n"
-	"hdmitx hpd\n"
-	"    Detect hdmi rx plug-in\n"
-	"hdmitx output [list | FORMAT | bist PATTERN]\n"
-	"    list: list support formats\n"
-	"    FORMAT can be 720p60/50hz, 1080i60/50hz, 1080p60hz, etc\n"
-	"       extend with 8bits/10bits, y444/y422/y420/rgb\n"
-	"       such as 2160p60hz,10bits,y420\n"
-	"    PATTERN: can be as: line, dot, off, or 1920(width)\n"
-	"hdmitx blank [0|1]\n"
-	"    1: output blank  0: output normal\n"
-	"hdmitx clkmsr\n"
-	"    show hdmitx clocks\n"
-	"hdmitx off\n"
-	"    Turn off hdmitx output\n"
-	"hdmitx info\n"
-	"    current mode info\n"
-	"hdmitx rx_det\n"
-	"    Auto detect if RX is FBC and set outputmode\n"
+	"dp_tx hpd dp_core_idx\n"
+	"    Detect dprx plug-in for dptx core of idx\n"
+	"dp_tx get_parse_edid dp_core_idx\n"
+	"    read & parse EDID of dprx connected to  dptx core of idx\n"
+	"dptx output dp_core_idx cmd\n"
+	"    set output SW/HW param\n"
 );

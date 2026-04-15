@@ -17,7 +17,7 @@
 #include <amlogic/media/vout/meson_tx_connector/dptx_common/dptx_hw_common.h>
 #include <amlogic/media/vout/meson_tx_connector/meson_tx_log.h>
 #include <amlogic/media/vout/meson_tx_connector/venc/meson_venc.h>
-
+#include <amlogic/cpu_id.h>
 //#include <drm/amlogic/meson_drm_bind.h>
 
 #include "../meson_tx_internal.h"
@@ -26,25 +26,20 @@
 #include "dptx_hw_opcode.h"
 
 #define DEVICE_NAME "dptx"
-#define DPTX_DEV_COUNT 4
+#define DPTX_DEV_COUNT 2
+struct dptx_common *global_tx_comm[DPTX_DEV_COUNT] = {NULL};
+struct dptx_plat_data_s *dptx_chip_data;
 
-static struct dptx_common dptx_devices;
-
-struct dptx_common *get_dptx_device(void)
+/* refer to dts node("dptx0", "dptx1"...), 0/1 for dptx device idx */
+struct dptx_common *get_dptx_device(u8 idx)
 {
-	static bool init;
+	if (!dptx_chip_data)
+		return NULL;
 
-	if (!init) {
-		memset(&dptx_devices, 0, sizeof(dptx_devices));
+	if (idx >= dptx_chip_data->dptx_core_max)
+		return NULL;
 
-		dptx_devices.hw_comm = malloc(sizeof(struct dptx_hw_common));
-		if (dptx_devices.hw_comm)
-			memset(dptx_devices.hw_comm, 0, sizeof(struct dptx_hw_common));
-
-		init = true;
-	}
-
-	return &dptx_devices;
+	return global_tx_comm[idx];
 }
 
 #if 0
@@ -55,6 +50,9 @@ static int dptx_bind_drm(struct device *dev, struct device *master,
 	struct dptx_common *tx_common = dev_get_drvdata(dev);
 	struct meson_drm_bound_data *bound_data = data;
 
+	/* external edptx driver enabled, use external edptx driver bind ops */
+	if (tx_common->is_edp && tx_common->ext_edptx_drv_en)
+		return -1;
 	type = tx_common->is_edp ? DRM_MODE_CONNECTOR_eDP : DRM_MODE_CONNECTOR_DisplayPort;
 
 	if (bound_data->connector_component_bind) {
@@ -76,6 +74,10 @@ static void dptx_unbind_drm(struct device *dev, struct device *master,
 	int type;
 	struct dptx_common *tx_common = dev_get_drvdata(dev);
 	struct meson_drm_bound_data *bound_data = data;
+
+	/* external edptx driver enabled, use external edptx driver unbind ops */
+	if (tx_common->is_edp && tx_common->ext_edptx_drv_en)
+		return;
 
 	type = tx_common->is_edp ? DRM_MODE_CONNECTOR_eDP : DRM_MODE_CONNECTOR_DisplayPort;
 
@@ -104,7 +106,7 @@ static int dptx_get_dt_info(struct platform_device *pdev,
 	u32 i;
 	struct resource res;
 	struct device_node *np = pdev->dev.of_node;
-	struct dptx_cap *tx_cap = kzalloc(sizeof(*tx_cap), GFP_KERNEL);
+	struct dptx_cap *tx_cap = NULL;
 
 	if (!tx_comm || !hw_comm)
 		return -1;
@@ -116,7 +118,7 @@ static int dptx_get_dt_info(struct platform_device *pdev,
 		DPTX_INFO("%s: no index exist, default to 0\n", __func__);
 		tx_comm->dev_idx = 0;
 	} else {
-		if (dev_index >= DPTX_DEV_COUNT) {
+		if (dev_index >= dptx_chip_data->dptx_core_max) {
 			DPTX_ERROR("%s: index %d exceed maximum count\n", __func__, dev_index);
 			return -1;
 		}
@@ -126,6 +128,9 @@ static int dptx_get_dt_info(struct platform_device *pdev,
 	hw_comm->dev_idx = tx_comm->dev_idx;
 
 	/* get tx capability from dts */
+	tx_cap = kzalloc(sizeof(*tx_cap), GFP_KERNEL);
+	if (!tx_cap)
+		return -ENOMEM;
 	tx_comm->base.tx_cap = tx_cap;
 	ret = of_property_read_u32(pdev->dev.of_node, "max_link_rate", &val);
 	if (ret) {
@@ -219,7 +224,7 @@ static int dptx_get_dt_info(struct platform_device *pdev,
 #endif
 
 static int dptx_get_dt_info(struct dptx_common *tx_comm,
-			struct dptx_hw_common *hw_comm)
+			struct dptx_hw_common *hw_comm, u8 idx)
 {
 	int ret;
 	u32 dev_index = 0;
@@ -227,18 +232,21 @@ static int dptx_get_dt_info(struct dptx_common *tx_comm,
 	//u32 val = 0;
 	//u32 i;
 	//struct resource res;
-	struct dptx_cap *tx_cap = kzalloc(sizeof(*tx_cap), GFP_KERNEL);
+	struct dptx_cap *tx_cap = NULL;
 	const void *dt_blob;
 	int node;
 	char *propdata;
 	//todo for build pass
 	//struct platform_device *pdev;
 	//struct device_node *np;
+	char dptx_node_name[10] = {0};
 
-	if (!tx_comm || !hw_comm) {
-		kfree(tx_cap);
+	if (!tx_comm || !hw_comm)
 		return -1;
-	}
+
+	tx_cap = kzalloc(sizeof(*tx_cap), GFP_KERNEL);
+	if (!tx_cap)
+		return -ENOMEM;
 
 	dt_blob = gd->fdt_blob;
 	if (dt_blob == NULL) {
@@ -250,21 +258,22 @@ static int dptx_get_dt_info(struct dptx_common *tx_comm,
 	ret = fdt_check_header(dt_blob);
 	if (ret < 0) {
 		kfree(tx_cap);
-		DPTX_INFO("ERR: dptx: check dts: %s\n", fdt_strerror(ret));
+		DPTX_ERROR("dptx: check dts: %s\n", fdt_strerror(ret));
 		return -1;
 	}
 
-	node = fdt_path_offset(dt_blob, "/dptx");
+	snprintf(dptx_node_name, 10, "%s%d", "/dptx", idx);
+	node = fdt_path_offset(dt_blob, dptx_node_name);
 	if (node < 0) {
 		kfree(tx_cap);
-		DPTX_INFO("ERR: dptx: not find /dptxtx node: %s\n", fdt_strerror(node));
+		DPTX_ERROR("dptx: not find /dptx node: %s\n", fdt_strerror(node));
 		return -1;
 	}
 
 	propdata = (char *)fdt_getprop(dt_blob, node, "dev_index", NULL);
 	if (propdata) {
 		dev_index = be32_to_cpup((u32 *)propdata);
-		if (dev_index <= 0 || dev_index >= DPTX_DEV_COUNT) {
+		if (dev_index >= dptx_chip_data->dptx_core_max) {
 			tx_comm->dev_idx = 0;
 			DPTX_INFO("%s: index exceed maximum count and set 0\n", __func__);
 		} else {
@@ -275,6 +284,12 @@ static int dptx_get_dt_info(struct dptx_common *tx_comm,
 		DPTX_INFO("%s: no index exist, default to 0\n", __func__);
 	}
 	hw_comm->dev_idx = tx_comm->dev_idx;
+
+	propdata = (char *)fdt_getprop(dt_blob, node, "is_edp", NULL);
+	if (propdata)
+		tx_comm->is_edp = be32_to_cpup((u32 *)propdata);
+	else
+		tx_comm->is_edp = 0;
 
 	/* get tx capability from dts */
 	tx_comm->base.tx_cap = tx_cap;
@@ -321,6 +336,11 @@ static int dptx_get_dt_info(struct dptx_common *tx_comm,
 	hw_comm->hw_base.pxp_mode = tx_comm->base.pxp_mode;
 	DPTX_INFO("%s: pxp_mode:%d\n", __func__, tx_comm->base.pxp_mode);
 
+	propdata = (char *)fdt_getprop(dt_blob, node, "ext_edptx_en", NULL);
+	if (propdata)
+		tx_comm->ext_edptx_drv_en = be32_to_cpup((u32 *)propdata);
+	else
+		tx_comm->ext_edptx_drv_en = 1;
 #if 0
 	hw_comm->hw_base.regs_region = kzalloc(sizeof(*hw_comm->hw_base.regs_region) * REG_IDX_MAX,
 		GFP_KERNEL);
@@ -367,7 +387,6 @@ static int dptx_get_dt_info(struct dptx_common *tx_comm,
 		hw_comm->dptx_irq_id = irq_index;
 	}
 #endif
-	kfree(tx_cap);
 
 	return 0;
 }
@@ -436,7 +455,7 @@ static struct meson_tx_clk *meson_tx_probe_clk(struct device *dev)
 	return tx_clk;
 }
 
-static int dptx_probe(struct dptx_common *tx_comm)
+static int dptx_probe(u8 idx)
 {
 #if 0
 	int ret = 0;
@@ -448,34 +467,52 @@ static int dptx_probe(struct dptx_common *tx_comm)
 	struct meson_tx_phy *tx_phy;
 	struct meson_tx_clk *tx_clk;
 
-	tx_comm = kzalloc(sizeof(*tx_comm), GFP_KERNEL);
-
-	if (!tx_comm)
-		return -ENOMEM;
-
 	/* get config from device tree match */
 	plat_data = of_device_get_match_data(&pdev->dev);
-
-	tx_hw = plat_data->alloc_tx_hw();
-	tx_comm->is_edp	= plat_data->is_edp;
-	tx_comm->base.pdev = device;
-
-	/* dptx common init */
-	ret = dptx_common_init(tx_comm, tx_hw);
-	if (ret < 0)
+	if (!plat_data)
 		return -ENOMEM;
 
+	tx_hw = plat_data->alloc_tx_hw();
+	if (!tx_hw)
+		return -ENOMEM;
+
+	tx_comm = kzalloc(sizeof(*tx_comm), GFP_KERNEL);
+	if (!tx_comm) {
+		ret = -ENOMEM;
+		goto dptx_common_alloc_fail;
+	}
+	tx_comm->is_edp	= plat_data->is_edp;
+	tx_comm->base.pdev = device;
+	tx_comm->hw_comm = to_dptx_hw_common(tx_hw);
+
 	/* get config from dts */
-	dptx_get_dt_info(pdev, tx_comm, tx_comm->hw_comm);
+	ret = dptx_get_dt_info(pdev, tx_comm, tx_comm->hw_comm);
+	if (ret < 0)
+		goto dptx_get_dt_info_fail;
+
+	/* dptx common init */
+	ret = dptx_common_init(tx_comm, tx_comm->hw_comm);
+	if (ret < 0)
+		goto dptx_common_init_fail;
+
+	ret = tx_hw->init_tx_hw(tx_comm, tx_hw);
+	if (ret < 0)
+		goto dptx_init_tx_hw_fail;
 
 	/* dptx probe phy */
 	tx_phy = meson_tx_probe_phy(device, tx_hw);
-
+	if (!tx_phy) {
+		ret = -ENODEV;
+		goto meson_tx_probe_phy_fail;
+	}
 	/* dptx tx hw setup tx_phy */
 	meson_tx_hw_setup_phy(tx_hw, tx_phy);
-	tx_hw->init_tx_hw(tx_hw);
 
 	tx_clk = meson_tx_probe_clk(device);
+	if (!tx_clk) {
+		ret = -ENODEV;
+		goto meson_tx_probe_clk_fail;
+	}
 	meson_tx_hw_setup_clk(tx_hw, tx_clk);
 
 	dev_set_drvdata(device, tx_comm);
@@ -485,26 +522,48 @@ static int dptx_probe(struct dptx_common *tx_comm)
 	DPTX_INFO("%s for dev_index[%d]\n", __func__, tx_comm->dev_idx);
 
 	return 0;
+meson_tx_probe_clk_fail:
+meson_tx_probe_phy_fail:
+	tx_comm->base.tx_hw_base->uninit_tx_hw(tx_comm->base.tx_hw_base);
+dptx_init_tx_hw_fail:
+	dptx_common_uninit(tx_comm);
+dptx_common_init_fail:
+dptx_get_dt_info_fail:
+	kfree(tx_comm);
+	tx_comm = NULL;
+dptx_common_alloc_fail:
+	plat_data->free_tx_hw(tx_hw);
+
+	return ret;
 #endif
 	int ret = 0;
-	//struct dptx_common *tx_comm;
+	struct dptx_common *tx_comm;
 	struct meson_tx_hw *tx_hw;
 
 	struct meson_tx_phy *tx_phy;
 	struct meson_tx_clk *tx_clk;
 
-	if (!tx_comm)
-		return -ENOMEM;
-
 	tx_hw = dptx20_alloc_tx_hw();
-
-	/* dptx common init */
-	ret = dptx_common_init(tx_comm, tx_hw);
-	if (ret < 0)
+	if (!tx_hw)
 		return -ENOMEM;
+
+	tx_comm = kzalloc(sizeof(*tx_comm), GFP_KERNEL);
+	if (!tx_comm) {
+		ret = -ENOMEM;
+		goto dptx_common_alloc_fail;
+	}
+
+	tx_comm->hw_comm = to_dptx_hw_common(tx_hw);
 
 	/* get config from dts */
-	dptx_get_dt_info(tx_comm, tx_comm->hw_comm);
+	ret = dptx_get_dt_info(tx_comm, tx_comm->hw_comm, idx);
+	if (ret < 0)
+		goto dptx_get_dt_info_fail;
+
+	/* dptx common init */
+	ret = dptx_common_init(tx_comm, tx_comm->hw_comm);
+	if (ret < 0)
+		goto dptx_common_init_fail;
 
 	/* dptx probe phy */
 	tx_phy = meson_tx_probe_phy(tx_hw);
@@ -519,10 +578,55 @@ static int dptx_probe(struct dptx_common *tx_comm)
 //	dev_set_drvdata(device, tx_comm);
 
 //	component_add(device, &dptx_bind_ops);
-
+	global_tx_comm[tx_comm->dev_idx] = tx_comm;
 	DPTX_INFO("%s for dev_index[%d]\n", __func__, tx_comm->dev_idx);
 
 	return 0;
+
+#if 0
+meson_tx_probe_clk_fail:
+meson_tx_probe_phy_fail:
+	tx_comm->base.tx_hw_base->uninit_tx_hw(tx_comm->base.tx_hw_base);
+dptx_init_tx_hw_fail:
+	dptx_common_uninit(tx_comm);
+#endif
+dptx_common_init_fail:
+dptx_get_dt_info_fail:
+	kfree(tx_comm);
+	tx_comm = NULL;
+dptx_common_alloc_fail:
+	dptx20_free_tx_hw(tx_hw);
+
+	return ret;
+}
+
+/* only for external eDPTX driver. dptx core and
+ * edptx core may be both used for edptx,
+ * so use idx to get the corresponding edptx
+ * instance in such case, or get the first edptx
+ * instance if dptx core is not used for edptx.
+ */
+struct dptx_common *dptx_get_edptx_inst(u8 idx)
+{
+	u8 i = 0;
+	struct dptx_common *tx_comm = NULL;
+
+	if (idx >= dptx_chip_data->dptx_core_max)
+		return NULL;
+
+	/* find the edptx with index in instance list */
+	if (global_tx_comm[idx] && global_tx_comm[idx]->is_edp)
+		return global_tx_comm[idx];
+
+	/* find the first edptx in instance list */
+	for (i = 0; i < dptx_chip_data->dptx_core_max; i++) {
+		if (global_tx_comm[i] && global_tx_comm[i]->is_edp) {
+			tx_comm	= global_tx_comm[i];
+			break;
+		}
+	}
+
+	return tx_comm;
 }
 
 #if 0
@@ -599,16 +703,32 @@ void __exit dptx_exit(void)
 }
 #endif
 
+static struct dptx_plat_data_s dptx_data_a9 = {
+	.chip_type = DPTX_CHIP_ID_A9,
+	.chip_name = "A9",
+	.dptx_core_max = 2,
+};
+
 //todo get device from dts and judgement dp/edp
 void dptx_init(void)
 {
-	struct dptx_common *dptx_comm = get_dptx_device();
+	u32 chip_type;
+	u8 idx = 0;
 
-	dptx_comm->hw_comm->dev_idx = 0x123;
-	/* TODO：enc_index and enc_type need to be declared in the dts file.*/
-	dptx_comm->hw_comm->enc_index = 0;
-	dptx_comm->hw_comm->enc_type = VENC_ENCP;
-	DPTX_INFO("dev_idx = 0x%x\n", dptx_comm->hw_comm->dev_idx);
-	dptx_probe(dptx_comm);
+	chip_type = get_cpu_id().family_id;
+	switch (chip_type) {
+	case MESON_CPU_MAJOR_ID_A9:
+		dptx_chip_data = &dptx_data_a9;
+		break;
+	default:
+		dptx_chip_data = NULL;
+		DPTX_ERROR("not support chip type: %d\n", chip_type);
+		return;
+	}
+
+	DPTX_INFO("chip: %d %s", dptx_chip_data->chip_type, dptx_chip_data->chip_name);
+
+	for (idx = 0; idx < dptx_chip_data->dptx_core_max && idx < DPTX_DEV_COUNT; idx++)
+		dptx_probe(idx);
 	meson_venc_init();
 }

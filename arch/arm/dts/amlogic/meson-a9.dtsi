@@ -132,6 +132,18 @@
 		status = "disabled";
 	};
 
+	/* dptx core */
+	dptx0: dptx0 {
+		dev_index = <0>;
+		is_edp = <0>;
+		ext_edptx_en = <0>;
+	};
+	/* edptx core */
+	dptx1: dptx1 {
+		dev_index = <1>;
+		is_edp = <1>;
+		ext_edptx_en = <1>;
+	};
 };
 
 &ethmac {

@@ -22,7 +22,6 @@ void __meson_tx_print(struct meson_tx_log *log, struct va_format *vaf)
 	case INFO_LEVEL:
 		printf("[%s:] ", log->driver_tag);
 		vprintf(vaf->fmt, *vaf->va);
-		printf("\n");
 		break;
 	case WARN_LEVEL:
 		pr_err("[%s:] *WARNING* %pV", log->driver_tag, vaf);
