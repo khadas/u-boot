@@ -81,7 +81,8 @@
 #ifndef CONFIG_PXP_EMULATOR
 #define CONFIG_PREBOOT  \
 		"run bcb_cmd; "\
-		"run storeargs;"
+		"run storeargs;"\
+		"run switch_bootmode;"
 #else
 #define CONFIG_PREBOOT  "echo preboot"
 #endif
