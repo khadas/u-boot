@@ -1543,6 +1543,23 @@ error:
 	return ret;
 }
 
+int mtd_ddr_save_para(size_t size, void *buf)
+{
+	enum boot_type_e medium_type = store_get_type();
+	int ret = 0;
+
+	if (store_is_fastboot() && medium_type == BOOT_SNOR) {
+		ret = store_erase("ddr_param", 0, 4096, 0);
+		if (ret)
+			goto error;
+
+		ret = store_write("ddr_param", 0, 4096, buf);
+	}
+
+error:
+	return ret;
+}
+
 void mtd_store_mount_ops(struct storage_t *store)
 {
 	store->get_part_count = mtd_store_count;
@@ -1557,6 +1574,7 @@ void mtd_store_mount_ops(struct storage_t *store)
 	store->get_copies = mtd_store_boot_copy_num;
 	store->get_copy_size = mtd_store_boot_copy_size;
 	store->param_ops = mtd_store_param_ops;
+	store->ddr_save_para = mtd_ddr_save_para;
 	if (store->type == BOOT_SNOR) {
 		store->get_rsv_size = nor_rsv_size;
 		store->read_rsv = nor_rsv_read;

@@ -137,6 +137,7 @@ struct storage_t {
 	int (*protect_rsv)(const char *rsv_name,
 			   bool ops);/*true:on false:off*/
 	int (*param_ops)(u32 mem_dtb);
+	int (*ddr_save_para)(size_t size, void *buf);
 };
 
 struct device_node_t {

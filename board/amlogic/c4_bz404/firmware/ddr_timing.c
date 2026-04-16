@@ -133,7 +133,7 @@ uint32_t __ddr_parameter_reg_index[] __attribute__ ((section(".ddr_2acs_index"))
 //#define ENABLE_NTC_256M_DDR3L 1
 #define ENABLE_NTC_512M_DDR3 1
 
-//#define ENABLE_DDR_WINDOW_FAST_BOOT 1
+#define ENABLE_DDR_WINDOW_FAST_BOOT 1
 
 //#define LPDDR4_USE_2LAYER_BOARD 1
 //default 1RANK 16BIT X2 DDR4

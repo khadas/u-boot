@@ -69,6 +69,12 @@ config AML_UPDATE_PDVFS
 		Update pdvfs Voltage and frequency tables to determine based on other qualifiers
 		For Amlogic boards
 
+config DDR_FASTBOOT
+	bool "Amlogic ddr fastboot"
+	default n
+	help
+		Support Amlogic ddr fastboot
+
 config AML_CS_SIGNING_SCHEME
 	string "Amlogic chipset signing scheme"
 	default "rsa-mldsa" if MESON_S6

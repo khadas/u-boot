@@ -222,7 +222,8 @@ int emmc_update_mbr(unsigned char *buffer);
 /*mmc ext_csd register operation*/
 int mmc_get_ext_csd(struct mmc *mmc, u8 *ext_csd);
 int mmc_set_ext_csd(struct mmc *mmc, u8 index, u8 value);
-
+/* flash write rsv */
+extern int store_ddr_save_fastboot_para(size_t size, void *buf);
 /* mmc caps quirks */
 int emmc_quirks(void);
 #endif /* __AML_MMC_H__ */

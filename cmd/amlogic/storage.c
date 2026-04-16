@@ -72,6 +72,11 @@ static struct device_node_t device_list[] = {
 
 };
 
+static struct storage_t *store_get_current(void)
+{
+	return current;
+}
+
 #ifdef BL2_CONFIG
 int store_is_fastboot(void)
 {
@@ -86,6 +91,16 @@ int store_is_fastboot(void)
 	return 0;
 }
 #endif
+
+int store_ddr_save_fastboot_para(size_t size, void *buf)
+{
+	struct storage_t *store = store_get_current();
+
+	if (!store)
+		return 0;
+
+	return store->ddr_save_para ? store->ddr_save_para(size, buf) : 0;
+}
 
 int store_register(struct storage_t *store_dev)
 {
@@ -169,11 +184,6 @@ int store_init(u32 init_flag)
 	}
 
 	return record;
-}
-
-static struct storage_t *store_get_current(void)
-{
-	return current;
 }
 
 int store_set_device(enum boot_type_e type)

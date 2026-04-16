@@ -973,25 +973,27 @@ int mmc_gpt_erase(void)
 	return 0;
 }
 
-uint32_t mmc_get_rsv_size(const char *rsv_name) {
-
+uint32_t mmc_get_rsv_size(const char *rsv_name)
+{
 	struct virtual_partition *vpart = NULL;
 	vpart = aml_get_virtual_partition_by_name(rsv_name);
 	printf("the %s partition size is:%llx   byte\n",rsv_name,vpart->size);
-	return vpart->size;
 
+	return vpart->size;
 }
 
-static inline int env_read(size_t size, void *buf) {
+static inline int env_read(size_t size, void *buf)
+{
 	return storage_read_in_part("env", 0, size, buf);
 }
 
-static inline int env_write(size_t size, void *buf) {
+static inline int env_write(size_t size, void *buf)
+{
 	return storage_write_in_part("env", 0, size, buf);
 }
 
-int mmc_read_rsv(const char *rsv_name, size_t size, void *buf) {
-
+int mmc_read_rsv(const char *rsv_name, size_t size, void *buf)
+{
 	char ret=1;
 	uint32_t actual_length = 0;
 	struct mmc *mmc;
@@ -1033,8 +1035,8 @@ int mmc_read_rsv(const char *rsv_name, size_t size, void *buf) {
 	return ret;
 }
 
-int mmc_write_rsv(const char *rsv_name, size_t size, void *buf) {
-
+int mmc_write_rsv(const char *rsv_name, size_t size, void *buf)
+{
 	char ret=1;
 	uint32_t actual_length = 0;
 
@@ -1080,8 +1082,8 @@ int mmc_write_rsv(const char *rsv_name, size_t size, void *buf) {
 	return ret;
 }
 
-int mmc_erase_rsv(const char *rsv_name) {
-
+int mmc_erase_rsv(const char *rsv_name)
+{
 	char ret=1;
 	struct mmc *mmc;
 	loff_t off = 0;
@@ -1112,9 +1114,10 @@ int mmc_erase_rsv(const char *rsv_name) {
 	return ret;
 }
 
-int mmc_protect_rsv(const char *rsv_name, bool ops) {
-
+int mmc_protect_rsv(const char *rsv_name, bool ops)
+{
 	int ret = 1;
+
 	ret = strcmp("key", rsv_name);
 	if (ret) return 1;
 
@@ -1126,8 +1129,13 @@ int mmc_protect_rsv(const char *rsv_name, bool ops) {
 		info_disprotect |= DISPROTECT_KEY;
 		printf("Disprotect the key partition!\n");
 	}
-	return ret;
 
+	return ret;
+}
+
+int mmc_ddr_save_para(size_t size, void *buf)
+{
+	return mmc_write_rsv("ddr-parameter", size, buf);
 }
 
 void config_storage_dev_func(struct storage_t *dev, struct mmc* mmc)
@@ -1167,6 +1175,7 @@ void config_storage_dev_func(struct storage_t *dev, struct mmc* mmc)
 	dev->gpt_erase = mmc_gpt_erase;
 
 	dev->boot_copy_enable = mmc_boot_copy_enable;
+	dev->ddr_save_para = mmc_ddr_save_para;
 
 	return;
 }
