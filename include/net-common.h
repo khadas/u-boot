@@ -29,6 +29,9 @@ struct in_addr {
 
 #define PROT_IP		0x0800		/* IP protocol			*/
 #define PROT_ARP	0x0806		/* IP ARP protocol		*/
+#if defined(CONFIG_AMLOGIC_ETH)
+#define PROT_TEST	0x0808		/* Ethernet loopback test	*/
+#endif
 #define PROT_WOL	0x0842		/* ether-wake WoL protocol	*/
 #define PROT_RARP	0x8035		/* IP ARP protocol		*/
 #define PROT_VLAN	0x8100		/* IEEE 802.1q protocol		*/
