@@ -845,14 +845,14 @@
 
 	lcd_vbyone_a_pins: lcd_vbyone_a_pin {
 		mux {
-			groups = "vx1_a_lockn","vx1_a_htpdn";
-			function = "vx1_a";
+			groups = "vx1_lockn_y ","vx1_htpdn_y";
+			function = "vx1";
 		};
 	};
 
 	lcd_vbyone_a_off_pins: lcd_vbyone_a_off_pin {
 		mux {
-			groups = "GPIOH_0","GPIOH_1";
+			groups = "GPIOY_7","GPIOY_9";
 			function = "gpio_periphs";
 			input-enable;
 		};

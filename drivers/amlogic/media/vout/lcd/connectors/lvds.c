@@ -39,10 +39,12 @@ void lcd_lvds_enable(struct aml_lcd_drv_s *pdrv)
 		bit_num = 1;
 	}
 
-	if (pdrv->data->chip_type == LCD_CHIP_T3X)
+	if (pdrv->data->chip_type == LCD_CHIP_T3X ||
+		pdrv->data->chip_type == LCD_CHIP_A9)
 		lcd_vcbus_write(LVDS_SER_EN + offset, 0xfff);
 
-	if (pdrv->data->chip_type == LCD_CHIP_T6D)
+	if (pdrv->data->chip_type == LCD_CHIP_T6D ||
+		pdrv->data->chip_type == LCD_CHIP_A9)
 		lsb_first = 1;
 
 	lcd_vcbus_write(LVDS_PACK_CNTL_ADDR + offset,

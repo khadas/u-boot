@@ -32,9 +32,8 @@ static void lcd_venc_wait_vsync(struct aml_lcd_drv_s *pdrv)
 		line_cnt_previous = line_cnt;
 		udelay(2);
 	}
-	/*LCDPR("line_cnt=%d, line_cnt_previous=%d, i=%d\n",
-	 *	line_cnt, line_cnt_previous, i);
-	 */
+	LCDPR("line_cnt=%d, line_cnt_previous=%d, i=%d\n",
+		line_cnt, line_cnt_previous, i);
 }
 
 static unsigned int lcd_venc_get_max_lint_cnt(struct aml_lcd_drv_s *pdrv)
@@ -194,6 +193,60 @@ static void lcd_venc_probe_cursor(struct aml_lcd_drv_s *pdrv,
 	}
 }
 
+static void lcd_venc_set_tcon(struct aml_lcd_drv_s *pdrv)
+{
+	struct lcd_config_s *pconf = &pdrv->config;
+
+	lcd_vcbus_write(LCD_RGB_BASE_ADDR, 0x0);
+	lcd_vcbus_write(LCD_RGB_COEFF_ADDR, 0x400);
+
+	switch (pconf->basic.lcd_type) {
+	case LCD_LVDS:
+		lcd_vcbus_setb(LCD_POL_CNTL_ADDR, 1, 0, 3);
+		// refs to lcd_lvds.c@lcd_lvds_enable
+		if (pconf->timing.act_timing.vsync_pol == pconf->timing.act_timing.hsync_pol)
+			lcd_vcbus_setb(LCD_POL_CNTL_ADDR, 1, 1, 1);
+		break;
+	case LCD_VBYONE:
+		if (pconf->timing.act_timing.hsync_pol)
+			lcd_vcbus_setb(LCD_POL_CNTL_ADDR, 1, 0, 1);
+		if (pconf->timing.act_timing.vsync_pol)
+			lcd_vcbus_setb(LCD_POL_CNTL_ADDR, 1, 1, 1);
+		break;
+	case LCD_MIPI:
+		//lcd_vcbus_setb(LCD_POL_CNTL_ADDR, 0x3, 0, 2);
+		/*lcd_vcbus_write(LCD_POL_CNTL_ADDR,
+		 *	(lcd_vcbus_read(LCD_POL_CNTL_ADDR) |
+		 *	 ((0 << 2) | (vs_pol_adj << 1) | (hs_pol_adj << 0))));
+		 */
+		/*lcd_vcbus_write(LCD_POL_CNTL_ADDR, (lcd_vcbus_read(LCD_POL_CNTL_ADDR) |
+		 *	 ((1 << LCD_TCON_DE_SEL) | (1 << LCD_TCON_VS_SEL) |
+		 *	  (1 << LCD_TCON_HS_SEL))));
+		 */
+		break;
+	default:
+		break;
+	}
+
+	/* DE signal */
+	lcd_vcbus_write(DE_HS_ADDR,    pconf->timing.de_hs_addr);
+	lcd_vcbus_write(DE_HE_ADDR,    pconf->timing.de_he_addr);
+	lcd_vcbus_write(DE_VS_ADDR,    pconf->timing.de_vs_addr);
+	lcd_vcbus_write(DE_VE_ADDR,    pconf->timing.de_ve_addr);
+
+	/* Hsync signal */
+	lcd_vcbus_write(HSYNC_HS_ADDR, pconf->timing.hs_hs_addr);
+	lcd_vcbus_write(HSYNC_HE_ADDR, pconf->timing.hs_he_addr);
+	lcd_vcbus_write(HSYNC_VS_ADDR, pconf->timing.hs_vs_addr);
+	lcd_vcbus_write(HSYNC_VE_ADDR, pconf->timing.hs_ve_addr);
+
+	/* Vsync signal */
+	lcd_vcbus_write(VSYNC_HS_ADDR, pconf->timing.vs_hs_addr);
+	lcd_vcbus_write(VSYNC_HE_ADDR, pconf->timing.vs_he_addr);
+	lcd_vcbus_write(VSYNC_VS_ADDR, pconf->timing.vs_vs_addr);
+	lcd_vcbus_write(VSYNC_VE_ADDR, pconf->timing.vs_ve_addr);
+}
+
 static void lcd_venc_set_timing(struct aml_lcd_drv_s *pdrv)
 {
 	struct lcd_config_s *pconf = &pdrv->config;
@@ -235,6 +288,8 @@ static void lcd_venc_set_timing(struct aml_lcd_drv_s *pdrv)
 
 	lcd_vcbus_write(ENCL_INBUF_CNTL1 + offset,
 			(4 << 13) | (pconf->timing.act_timing.h_active - 1));
+
+	lcd_venc_set_tcon(pdrv);
 }
 
 static void dual_set_a9(struct aml_lcd_drv_s *pdrv, u8 to_port, u8 en, u8 dual_mode)
@@ -280,7 +335,7 @@ static void dual_set_a9(struct aml_lcd_drv_s *pdrv, u8 to_port, u8 en, u8 dual_m
 	 * [4] reg_splt2_mode: enable 1ppc->2ppc
 	 * [2:0] reg_venc0_difx_link[2:0]:
 	 */
-	lcd_vcbus_write(VPU_DISP_WRAP_CTRL, (1 << 4)|(1 << 1)|(1 << 0));
+	//lcd_vcbus_write(VPU_DISP_WRAP_CTRL, (1 << 4)|(1 << 1)|(1 << 0));
 
 	/* @reg: VPU_VENC_RGN_CTRL 0x2789
 	 * [11:10] reg_gclk_ctrl: ram clk

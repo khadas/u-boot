@@ -127,4 +127,3 @@ CONFIG_BZIP2=y
 CONFIG_ZSTD=y
 CONFIG_BL2E_96K=y
 CONFIG_CMD_AML_MODEL=y
->>>>>>> ab366488e13 (lcd: a9 pxp bringup for uboot [1/1])

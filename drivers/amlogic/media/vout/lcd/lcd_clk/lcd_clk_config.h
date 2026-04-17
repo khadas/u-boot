@@ -52,6 +52,7 @@ struct lcd_pll_data_s {
 	/*od and tcon_div*/
 	unsigned int od_cnt;
 	unsigned int pll_od_sel_max;
+	unsigned int pll_od_div_5_7;
 	unsigned int have_tcon_div;
 
 	/*pll freq limit*/

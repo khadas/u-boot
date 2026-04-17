@@ -37,6 +37,7 @@ void lcd_clk_config_print_dft(struct aml_lcd_drv_s *pdrv);
 void lcd_pll_frac_generate_dft(struct aml_lcd_drv_s *pdrv);
 void lcd_clk_config_init_print_dft(struct aml_lcd_drv_s *pdrv);
 void lcd_clk_generate_dft(struct aml_lcd_drv_s *pdrv);
+void lcd_clk_generate_od_div_5_7(struct aml_lcd_drv_s *pdrv);
 void lcd_clk_generate_prbs_clk(struct aml_lcd_drv_s *pdrv,
 			       unsigned int enc_clk, unsigned long long bit_rate);
 int lcd_prbs_clk_check(unsigned int encl_clk, int encl_msr_id, unsigned int fifo_clk,

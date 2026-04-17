@@ -6,7 +6,7 @@
 /dts-v1/;
 
 #include "amlogic/meson-a9-by408.dtsi"
-#include "amlogic/meson-a9_by408-panel.dtsi"
+#include "amlogic/meson-a9-panel.dtsi"
 
 / {
 	compatible =  "amlogic,a9-txxx", "amlogic,meson-a9";

@@ -277,6 +277,7 @@ static void lcd_lvds_lane_init(struct aml_lcd_drv_s *pdrv, unsigned int *map0, u
 	/* lvds swap */
 	switch (pdrv->data->chip_type) {
 	case LCD_CHIP_T6D:
+	case LCD_CHIP_A9:
 		*map0 = ch_map_5lane[0];
 		*map1 = ch_map_5lane[1];
 		break;
@@ -663,6 +664,16 @@ void lcd_lvds_dphy_set(struct aml_lcd_drv_s *pdrv, unsigned char on_off)
 			lcd_ana_write(ANACTRL_LVDS_TX_PHY_CNTL1, 0);
 		}
 		break;
+	case LCD_CHIP_A9:
+		if (on_off) {
+			lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL0, 1, 0, 1);
+			lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL1, 3, 0, 2);
+			lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL2, 0x55555, 0, 20);
+			lcd_lane_map_set(pdrv);
+		} else {
+			lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL1, 0, 0, 2);
+		}
+		break;
 	default:
 		if (on_off) {
 			/* set fifo_clk_sel: div 7 */
@@ -747,6 +758,16 @@ void lcd_vbyone_dphy_set(struct aml_lcd_drv_s *pdrv, unsigned char on_off)
 			lcd_combo_dphy_setb(reg_dphy_tx_ctrl1, 0, 6, 2);
 			/* disable lane */
 			lcd_combo_dphy_setb(reg_dphy_tx_ctrl0, 0, 16, 16);
+		}
+		break;
+	case LCD_CHIP_A9:
+		if (on_off) {
+			lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL0, 1, 0, 1);
+			lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL1, 3, 0, 2);
+			lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL2, 0x5555, 0, 16);
+			lcd_lane_map_set(pdrv);
+		} else {
+			lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL1, 0, 0, 2);
 		}
 		break;
 	default:
@@ -1055,6 +1076,11 @@ void lcd_dphy_reg_print(struct aml_lcd_drv_s *pdrv)
 		{ANACTRL_LVDS_TX_PHY_CNTL2, "ANACTRL_LVDS_TX_PHY_CNTL2"},
 		{ANACTRL_LVDS_TX_PHY_CNTL3, "ANACTRL_LVDS_TX_PHY_CNTL3"}
 	};
+	struct reg_name_set_s dphy_reg_a9[] = {
+		{ANACTRL_LVDS_TX_PHY_CNTL0, "ANACTRL_LVDS_TX_PHY_CNTL0"},
+		{ANACTRL_LVDS_TX_PHY_CNTL1, "ANACTRL_LVDS_TX_PHY_CNTL1"},
+		{ANACTRL_LVDS_TX_PHY_CNTL2, "ANACTRL_LVDS_TX_PHY_CNTL2"},
+	};
 
 	if (!pdrv)
 		return;
@@ -1065,6 +1091,13 @@ void lcd_dphy_reg_print(struct aml_lcd_drv_s *pdrv)
 		size_ch_swap = ARRAY_SIZE(ch_swap_reg_dft);
 		reg_dphy_table = &dphy_reg_t6d[0];
 		size_dphy = 2;
+		reg_bus = LCD_REG_DBG_ANA_BUS;
+		break;
+	case LCD_CHIP_A9:
+		reg_ch_swap = NULL;
+		size_ch_swap = 0;
+		reg_dphy_table = &dphy_reg_a9[0];
+		size_dphy = 3;
 		reg_bus = LCD_REG_DBG_ANA_BUS;
 		break;
 	case LCD_CHIP_T3X:

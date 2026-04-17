@@ -39,6 +39,9 @@ struct lcd_phy_ctrl_s *lcd_phy_config_init_s6(struct aml_lcd_data_s *pdata);
 #ifdef CONFIG_MESON_T6D
 struct lcd_phy_ctrl_s *lcd_phy_config_init_t6d(struct aml_lcd_data_s *pdata);
 #endif
+#ifdef CONFIG_MESON_A9
+struct lcd_phy_ctrl_s *lcd_phy_config_init_a9(struct aml_lcd_data_s *pdata);
+#endif
 
 unsigned int lcd_phy_vswing_level_to_value_dft(struct aml_lcd_drv_s *pdrv, unsigned int level);
 unsigned int lcd_phy_preem_level_to_value_dft(struct aml_lcd_drv_s *pdrv, unsigned int level);

@@ -280,6 +280,11 @@ int lcd_phy_config_init(struct aml_lcd_data_s *pdata)
 		lcd_phy_ctrl = lcd_phy_config_init_t6d(pdata);
 		break;
 #endif
+#ifdef CONFIG_MESON_A9
+	case LCD_CHIP_A9:
+		lcd_phy_ctrl = lcd_phy_config_init_a9(pdata);
+		break;
+#endif
 	default:
 		break;
 	}

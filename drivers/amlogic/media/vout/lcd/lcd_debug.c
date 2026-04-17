@@ -367,16 +367,22 @@ static void lcd_reg_print_vbyone(struct aml_lcd_drv_s *pdrv)
 	offset = pdrv->data->offset_venc_if[pdrv->index];
 
 	struct reg_name_set_s reg_table[] = {
-		{offset + VBO_STATUS_L,        "VX1_STATUS"},
-		{offset + VBO_CTRL_L,          "VBO_CTRL_L"},
-		{offset + VBO_GCLK_MAIN,       "VBO_GCLK_MAIN"},
-		{offset + VBO_FSM_HOLDER_L,    "VBO_FSM_HOLDER_L"},
-		{offset + VBO_FSM_HOLDER_H,    "VX1_FSM_HOLDER_H"},
-		{offset + VBO_INTR_STATE_CTRL, "VX1_INTR_STATE_CTRL"},
-		{offset + VBO_INTR_UNMASK,     "VX1_INTR_UNMASK"},
-		{offset + VBO_INTR_STATE,      "VX1_INTR_STATE"},
-		{offset + VBO_INSGN_CTRL,      "VBO_INSGN_CTRL"},
-		{offset + LCD_PORT_SWAP,       "LCD_PORT_SWAP"},
+		{VBO_STATUS_L       , "BO_STATUS_L       "},
+		{VBO_LANE_OUTPUT    , "VBO_LANE_OUTPUT   "},
+		{LCD_PORT_SWAP      , "LCD_PORT_SWAP     "},
+		{VBO_CTRL_L         , "VBO_CTRL_L         "},
+		{VBO_LANES          , "VBO_LANES          "},
+		{VBO_VIN_CTRL       , "VBO_VIN_CTRL       "},
+		{VBO_ACT_VSIZE      , "VBO_ACT_VSIZE      "},
+		{VBO_GCLK_MAIN      , "VBO_GCLK_MAIN      "},
+		{VBO_FSM_HOLDER_L   , "VBO_FSM_HOLDER_L   "},
+		{VBO_FSM_HOLDER_H   , "VBO_FSM_HOLDER_H   "},
+		{VBO_INTR_STATE_CTRL, "VBO_INTR_STATE_CTRL"},
+		{VBO_INTR_UNMASK    , "VBO_INTR_UNMASK    "},
+		{VBO_INTR_STATE     , "VBO_INTR_STATE     "},
+		{VBO_INFILTER_CTRL  , "VBO_INFILTER_CTRL  "},
+		{VBO_INSGN_CTRL     , "VBO_INSGN_CTRL     "},
+		{VBO_INFILTER_CTRL_H, "VBO_INFILTER_CTRL_H"}
 	};
 
 	printf("\nvbyone registers:\n");
@@ -611,6 +617,22 @@ static struct lcd_debug_info_s lcd_debug_info_t6d = {
 #endif
 };
 
+static struct lcd_debug_info_s lcd_debug_info_a9 = {
+	.reg_pinmux_table = lcd_reg_dump_pinmux_t3,
+
+	.reg_dump_lvds   = lcd_reg_print_lvds,
+#ifdef CONFIG_AML_LCD_VBYONE
+	.reg_dump_vbyone = lcd_reg_print_vbyone,
+#endif
+#ifdef CONFIG_AML_LCD_MIPI_DSI
+	.reg_dump_mipi   = NULL,
+#endif
+#ifdef CONFIG_AML_LCD_TCON
+	.reg_dump_mlvds  = lcd_reg_print_tcon,
+	.reg_dump_p2p    = lcd_reg_print_tcon,
+#endif
+};
+
 void lcd_debug_probe(struct aml_lcd_drv_s *pdrv)
 {
 	struct lcd_debug_info_s *lcd_debug_info = NULL;
@@ -631,6 +653,9 @@ void lcd_debug_probe(struct aml_lcd_drv_s *pdrv)
 		break;
 	case LCD_CHIP_T6D:
 		lcd_debug_info = &lcd_debug_info_t6d;
+		break;
+	case LCD_CHIP_A9:
+		lcd_debug_info = &lcd_debug_info_a9;
 		break;
 	default:
 		lcd_debug_info = NULL;
