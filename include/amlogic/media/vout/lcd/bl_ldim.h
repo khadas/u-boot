@@ -74,6 +74,7 @@ struct ldim_dev_driver_s {
 	unsigned int bl_col;
 	unsigned int dim_min;
 	unsigned int dim_max;
+	int dim_dft;
 	unsigned int zone_num;
 	unsigned short *bl_mapping;
 	unsigned int mcu_header;
@@ -89,7 +90,7 @@ struct ldim_dev_driver_s {
 	unsigned short adim;
 	unsigned short pdim;
 	unsigned char datamapping_en;
-	unsigned char uboot_ld_en;
+	unsigned char uboot_dim_en;
 
 	unsigned char init_loaded;
 	unsigned char cmd_size;
@@ -129,8 +130,8 @@ struct aml_ldim_driver_s {
 
 	unsigned int data_min;
 	unsigned int data_max;
-	unsigned int brightness_level;
-	unsigned int litgain;
+	int bl_level;
+	int dim_level;
 
 	struct aml_lcd_data_s *data;
 	struct ldim_config_s config;
@@ -139,7 +140,7 @@ struct aml_ldim_driver_s {
 
 	int (*power_on)(struct aml_ldim_driver_s *ldim_drv);
 	int (*power_off)(struct aml_ldim_driver_s *ldim_drv);
-	int (*set_level)(struct aml_ldim_driver_s *ldim_drv, unsigned int level);
+	int (*set_level)(struct aml_ldim_driver_s *ldim_drv, int level);
 	void (*config_print)(struct aml_ldim_driver_s *ldim_drv);
 };
 

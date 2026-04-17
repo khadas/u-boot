@@ -228,7 +228,7 @@ static void bl_pwm_config_update(struct aml_bl_drv_s *bdrv)
 		}
 		ldim_drv = aml_ldim_get_driver();
 		if (!ldim_drv || !ldim_drv->dev_drv) {
-			BLERR("ldim_drv or dev_drv is null\n");
+			BLERR("ldim_drv is null\n");
 			break;
 		}
 		if (ldim_drv->dev_drv->ldim_pwm_config.pwm_port >= BL_PWM_MAX)
@@ -321,10 +321,11 @@ static void bl_set_level(struct aml_bl_drv_s *bdrv, int level)
 			break;
 		}
 		ldim_drv = aml_ldim_get_driver();
-		if (ldim_drv->set_level)
-			ldim_drv->set_level(ldim_drv, new_level);
-		else
-			BLERR("ldim set_level is null\n");
+		if (!ldim_drv || !ldim_drv->set_level) {
+			BLERR("ldim_drv is null\n");
+			break;
+		}
+		ldim_drv->set_level(ldim_drv, bdrv->level);
 		break;
 #endif
 #ifdef CONFIG_AML_LCD_BL_EXTERN
@@ -452,20 +453,18 @@ static void bl_power_ctrl(struct aml_bl_drv_s *bdrv, int status)
 				break;
 			}
 			ldim_drv = aml_ldim_get_driver();
+			if (!ldim_drv || !ldim_drv->power_on) {
+				BLERR("no ldim driver\n");
+				break;
+			}
 			if (bconf->en_sequence_reverse) {
 				/* step 1: power on enable */
 				bl_power_en_ctrl(bconf, 1);
 				/* step 2: power on ldim */
-				if (ldim_drv->power_on)
-					ldim_drv->power_on(ldim_drv);
-				else
-					BLERR("ldim power on is null\n");
+				ldim_drv->power_on(ldim_drv);
 			} else {
 				/* step 1: power on ldim */
-				if (ldim_drv->power_on)
-					ldim_drv->power_on(ldim_drv);
-				else
-					BLERR("ldim power on is null\n");
+				ldim_drv->power_on(ldim_drv);
 				/* step 2: power on enable */
 				bl_power_en_ctrl(bconf, 1);
 			}
@@ -531,22 +530,20 @@ static void bl_power_ctrl(struct aml_bl_drv_s *bdrv, int status)
 				break;
 			}
 			ldim_drv = aml_ldim_get_driver();
+			if (!ldim_drv || !ldim_drv->power_off) {
+				BLERR("no ldim driver\n");
+				break;
+			}
 			if (bconf->en_sequence_reverse == 1) {
 				/* step 1: power off ldim */
-				if (ldim_drv->power_off)
-					ldim_drv->power_off(ldim_drv);
-				else
-					BLERR("ldim power off is null\n");
+				ldim_drv->power_off(ldim_drv);
 				/* step 2: power off enable */
 				bl_power_en_ctrl(bconf, 0);
 			} else {
 				/* step 1: power off enable */
 				bl_power_en_ctrl(bconf, 0);
 				/* step 2: power off ldim */
-				if (ldim_drv->power_off)
-					ldim_drv->power_off(ldim_drv);
-				else
-					BLERR("ldim power off is null\n");
+				ldim_drv->power_off(ldim_drv);
 			}
 			break;
 #endif
@@ -815,6 +812,7 @@ static void bl_driver_enable_ctrl(int index, int state)
 			level = bl_bri_level_input_scale(bdrv, bdrv->config.level_default);
 			bl_set_level(bdrv, level);
 		}
+		bl_power_ctrl(bdrv, 1);
 	} else {
 		if (!bdrv->state) {
 			BLPR("already disabled\n");

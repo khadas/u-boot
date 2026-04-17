@@ -232,8 +232,10 @@ static void ldim_device_config_print(struct ldim_dev_driver_s *dev_drv)
 	printf("\ndev_name          = %s\n"
 		"key_valid         = %d\n"
 		"index             = %d\n"
-		"dim_min           = 0x%03x\n"
-		"dim_max           = 0x%03x\n"
+		"dim_min           = %d\n"
+		"dim_max           = %d\n"
+		"uboot_dim_en      = %d\n"
+		"dim_default       = %d\n"
 		"bl_zone           = %d\n\n"
 		"sub_cnt           = %d\n"
 		"en_gpio           = %d\n"
@@ -244,6 +246,8 @@ static void ldim_device_config_print(struct ldim_dev_driver_s *dev_drv)
 		dev_drv->index,
 		dev_drv->dim_min,
 		dev_drv->dim_max,
+		dev_drv->dim_dft,
+		dev_drv->uboot_dim_en,
 		dev_drv->zone_num,
 		dev_drv->chip_cnt,
 		dev_drv->en_gpio,
@@ -442,6 +446,7 @@ int aml_ldim_device_probe(struct udevice *dev)
 	dev_drv->probe_flag = 0;
 	strcpy(dev_drv->name, "ldim_dev");
 	dev_drv->type = LDIM_DEV_TYPE_MAX;
+	dev_drv->dim_dft = -1;
 	dev_drv->chip_cnt = 1;
 	dev_drv->en_gpio = 0xff;
 	dev_drv->en_gpio_on = 1;

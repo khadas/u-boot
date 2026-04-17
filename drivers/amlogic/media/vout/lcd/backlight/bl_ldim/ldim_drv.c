@@ -20,15 +20,24 @@ struct aml_ldim_driver_s *aml_ldim_get_driver(void)
 	return ldim_driver;
 }
 
-static void ldim_brightness_update(struct aml_ldim_driver_s *ldim_drv, unsigned int level)
+static void ldim_brightness_update(struct aml_ldim_driver_s *ldim_drv, int dim)
 {
 	struct ldim_dev_driver_s *dev_drv = ldim_drv->dev_drv;
 	unsigned int size;
 	unsigned int i;
 
-	size = ldim_drv->config.row * ldim_drv->config.col;
-	for (i = 0; i < size; i++)
-		ldim_drv->bl_matrix[i] = (unsigned short)level;
+	LDIMPR("%s: %d\n", __func__, dim);
+	ldim_drv->dim_level = dim;
+
+	size = dev_drv->bl_row * dev_drv->bl_col;
+	if (dev_drv->uboot_dim_en == 3) { //local dimming
+		//todo
+		//get_boot_logo_dimming_data(dev_drv->bl_row, dev_drv->bl_col,
+		//			     ldim_drv->bl_matrix);
+	} else {
+		for (i = 0; i < size; i++)
+			ldim_drv->bl_matrix[i] = (unsigned short)dim;
+	}
 
 	if (dev_drv->dev_smr)
 		dev_drv->dev_smr(ldim_drv, ldim_drv->bl_matrix, size);
@@ -38,30 +47,30 @@ static void ldim_brightness_update(struct aml_ldim_driver_s *ldim_drv, unsigned 
 
 static int ldim_set_level(struct aml_ldim_driver_s *ldim_drv, unsigned int level)
 {
-	struct aml_bl_drv_s *bdrv = aml_bl_get_driver(0);
-	unsigned int max, min;
-	int ret = 0;
+	int half = BL_LEVEL_FULL_SCALE >> 1;
+	int dim;
 
-	if (!bdrv)
-		return -1;
+	if (dev_drv->uboot_dim_en == 0) //forbidden dimming
+		return 0;
 
-	ldim_drv->brightness_level = level;
+	if (level < 0)
+		return 0;
+
+	ldim_drv->bl_level = level;
 	if (ldim_drv->ldim_on_flag == 0)
 		return 0;
 
-	max = bdrv->config.level_max;
-	min = bdrv->config.level_min;
+	dim = (level  * LD_DATA_MAX + half) / BL_LEVEL_FULL_SCALE;
+	dim = dim > LD_DATA_MAX ? LD_DATA_MAX : (dim < LD_DATA_MIN ? LD_DATA_MIN : dim);
 
-	level = ((level - min) * (LD_DATA_MAX - LD_DATA_MIN)) / (max - min) + LD_DATA_MIN;
-	level &= 0xfff;
-
-	ldim_brightness_update(ldim_drv, level);
-	return ret;
+	ldim_brightness_update(ldim_drv, dim);
+	return 0;
 }
 
 static int ldim_power_on(struct aml_ldim_driver_s *ldim_drv)
 {
 	struct ldim_dev_driver_s *dev_drv = ldim_drv->dev_drv;
+	int level;
 
 	if (!dev_drv) {
 		LDIMERR("%s: dev_drv is null\n", __func__);
@@ -74,11 +83,15 @@ static int ldim_power_on(struct aml_ldim_driver_s *ldim_drv)
 		LDIMERR("%s: device power_on is null\n", __func__);
 	ldim_drv->ldim_on_flag = 1;
 
-	//mcu_dim bit31 = 1,means need set brightness_level after power on
-	if (dev_drv->mcu_dim & 0x80000000) {
-		if (ldim_drv->brightness_level > 0)
-			ldim_set_level(ldim_drv, ldim_drv->brightness_level);
+	switch (dev_drv->uboot_dim_en) {
+	case 2: //force dim_default
+		level = dev_drv->dim_dft;
+		break;
+	default: //system restore bl_level overwrite, default
+		level = (ldim_drv->bl_level < 0) ? dev_drv->dim_dft : ldim_drv->bl_level;
+		break;
 	}
+	ldim_set_level(ldim_drv, level);
 
 	return 0;
 }
@@ -104,11 +117,15 @@ static void ldim_config_print(struct aml_ldim_driver_s *ldim_drv)
 		"ldim_on_flag  = %d\n"
 		"bl_row        = %d\n"
 		"bl_col        = %d\n"
+		"bl_level      = %d\n"
+		"dim_level     = %d\n"
 		"dev_index     = %d\n",
 		ldim_drv->valid_flag,
 		ldim_drv->ldim_on_flag,
 		ldim_drv->config.row,
 		ldim_drv->config.col,
+		ldim_drv->bl_level,
+		ldim_drv->dim_level,
 		ldim_drv->config.dev_index);
 	if (dev_drv && dev_drv->config_print)
 		dev_drv->config_print(dev_drv);
@@ -243,6 +260,8 @@ int aml_ldim_probe(struct aml_bl_drv_s *bdrv, char *dt_addr, int child_offset,
 	memset(ldim_driver, 0, sizeof(struct aml_ldim_driver_s));
 
 	ldim_driver->data = pdata;
+	ldim_driver->bl_level = -1;
+	ldim_driver->dim_level = -1;
 
 	switch (config_load) {
 	case LCD_CONFIG_DTS: /* dts */
