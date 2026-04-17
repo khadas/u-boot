@@ -475,12 +475,12 @@
 			};
 		};
 
-		crg0: crg0@fe480000 {
-			compatible = "crg-xhci";
+		dwc30: dwc30@f3b00000 {
+			compatible = "dwc3-xhci";
 			status = "disable";
-			reg = <0x0 0xfe480000 0x0 0x10000>;
+			reg = <0x0 0xf3b00000 0x0 0x100000>;
 			phys = <&usb20_phy_v2>, <&usb30_phy_v2>;
-			phy-names = "usb2-phy", "usb3-phy";
+			phy-names = "usb20-phy", "usb30-phy";
 		};
 
 		usb20_phy_v2: usb20phy@fe488000 {
@@ -491,80 +491,127 @@
 			phy-version = <2>;
 			reg = <0x0 0xfe488000 0x0 0x80
 			       0x0 0xFE002000 0x0 0x100
-			       0x0 0xfe48c000 0x0 0x2000>;
-			dwc2_a_reg = <0xfe480000>;
+			       0x0 0xfe48e000 0x0 0x2000>;
+			dwc2_a_reg = <0xf3b00000>;
 			#phy-cells = <0>;
 		};
 
-		usb30_phy_v2: usb30phy@fe348080 {
+		usb30_phy_v2: usb30phy@fe488080 {
 			compatible = "amlogic, amlogic-new-usb3-v2";
 			status = "disable";
 			#address-cells = <2>;
 			#size-cells = <2>;
 			phy-version = <3>;
 			reg = <0x0 0xfe488080 0x0 0x20>;
+			phy-reg = <0xfe48e000>;
+			phy-reg-size = <0x2000>;
+			usb2-phy-reg = <0xfe488000>;
+			usb2-phy-reg-size = <0x80>;
 			#phy-cells = <0>;
 		};
 
-		crg1: crg1@fe490000 {
-			compatible = "crg-xhci";
+		dwc31: dwc31@f3d00000 {
+			compatible = "dwc3-xhci";
 			status = "disable";
-			reg = <0x0 0xfe490000 0x0 0x10000>;
+			reg = <0x0 0xf3d00000 0x0 0x100000>;
 			phys = <&usb21_phy_v2>, <&usb31_phy_v2>;
-			phy-names = "usb2-phy", "usb3-phy";
+			phy-names = "usb21-phy", "usb31-phy";
 		};
 
-		usb21_phy_v2: usb21phy@fe498000 {
+		usb21_phy_v2: usb21phy@fe4cc000 {
 			compatible = "amlogic, amlogic-new-usb2-v2";
 			status = "disable";
 			#address-cells = <2>;
 			#size-cells = <2>;
 			phy-version = <2>;
-			reg = <0x0 0xfe498000 0x0 0x80
+			reg = <0x0 0xfe4cc000 0x0 0x80
 			       0x0 0xFE002000 0x0 0x100
-			       0x0 0xfe49c000 0x0 0x2000>;
-			dwc2_a_reg = <0xfe490000>;
+			       0x0 0xfe4ce000 0x0 0x2000>;
+			dwc2_a_reg = <0xf3d00000>;
 			#phy-cells = <0>;
 		};
 
-		usb31_phy_v2: usb31phy@fe498080 {
+		usb31_phy_v2: usb31phy@fe4cc080 {
 			compatible = "amlogic, amlogic-new-usb3-v2";
 			status = "disable";
 			#address-cells = <2>;
 			#size-cells = <2>;
 			phy-version = <3>;
-			reg = <0x0 0xfe498080 0x0 0x20>;
+			reg = <0x0 0xfe4cc080 0x0 0x20>;
+			phy-reg = <0xfe4ce000>;
+			phy-reg-size = <0x2000>;
+			usb2-phy-reg = <0xfe4cc000>;
+			usb2-phy-reg-size = <0x80>;
 			#phy-cells = <0>;
 		};
 
-		crg2: crg2@fe4a0000 {
-			compatible = "crg-xhci";
+		dwc32: dwc32@f3e00000 {
+			compatible = "dwc3-xhci";
 			status = "disable";
-			reg = <0x0 0xfe4a0000 0x0 0x10000>;
+			reg = <0x0 0xf3e00000 0x0 0x100000>;
 			phys = <&usb22_phy_v2>, <&usb32_phy_v2>;
-			phy-names = "usb2-phy", "usb3-phy";
+			phy-names = "usb22-phy", "usb32-phy";
 		};
 
-		usb22_phy_v2: usb21phy@fe4a8000 {
+		usb22_phy_v2: usb22phy@fe4ac000 {
 			compatible = "amlogic, amlogic-new-usb2-v2";
 			status = "disable";
 			#address-cells = <2>;
 			#size-cells = <2>;
 			phy-version = <2>;
-			reg = <0x0 0xfe4a8000 0x0 0x20
+			reg = <0x0 0xfe4ac000 0x0 0x80
 			       0x0 0xFE002000 0x0 0x100
-			       0x0 0xfe4ac000 0x0 0x2000>;
-			dwc2_a_reg = <0xfe4a0000>;
+			       0x0 0xfe4ae000 0x0 0x2000>;
+			dwc2_a_reg = <0xf3e00000>;
 			#phy-cells = <0>;
 		};
 
-		usb32_phy_v2: usb32phy@fe4a8080 {
+		usb32_phy_v2: usb32phy@fe4ac080 {
 			compatible = "amlogic, amlogic-new-usb3-v2";
 			status = "disable";
 			#address-cells = <2>;
 			#size-cells = <2>;
 			phy-version = <3>;
-			reg = <0x0 0xfe4a8080 0x0 0x20>;
+			reg = <0x0 0xfe4ac080 0x0 0x20>;
+			phy-reg = <0xfe4ae000>;
+			phy-reg-size = <0x2000>;
+			usb2-phy-reg = <0xfe4ac000>;
+			usb2-phy-reg-size = <0x80>;
+			#phy-cells = <0>;
+		};
+
+		dwc33: dwc33@f3f00000 {
+			compatible = "dwc3-xhci";
+			status = "disable";
+			reg = <0x0 0xf3f00000 0x0 0x100000>;
+			phys = <&usb23_phy_v2>, <&usb33_phy_v2>;
+			phy-names = "usb23-phy", "usb33-phy";
+		};
+
+		usb23_phy_v2: usb23phy@fe4a4000 {
+			compatible = "amlogic, amlogic-new-usb2-v2";
+			status = "disable";
+			#address-cells = <2>;
+			#size-cells = <2>;
+			phy-version = <2>;
+			reg = <0x0 0xfe4a4000 0x0 0x80
+			       0x0 0xFE002000 0x0 0x100
+			       0x0 0xfe4a6000 0x0 0x2000>;
+			dwc2_a_reg = <0xf3f00000>;
+			#phy-cells = <0>;
+		};
+
+		usb33_phy_v2: usb33phy@fe4a4080 {
+			compatible = "amlogic, amlogic-new-usb3-v2";
+			status = "disable";
+			#address-cells = <2>;
+			#size-cells = <2>;
+			phy-version = <3>;
+			reg = <0x0 0xfe4a4080 0x0 0x20>;
+			phy-reg = <0xfe4a6000>;
+			phy-reg-size = <0x2000>;
+			usb2-phy-reg = <0xfe4a4000>;
+			usb2-phy-reg-size = <0x80>;
 			#phy-cells = <0>;
 		};
 	};

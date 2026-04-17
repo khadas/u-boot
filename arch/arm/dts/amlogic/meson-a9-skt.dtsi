@@ -224,7 +224,7 @@
 	pinctrl-1 = <&nand_cs_pins>;
 };
 
-&crg0 {
+&dwc30 {
 	status = "okay";
 	dr_mode = "host";
 };
@@ -237,11 +237,11 @@
 &usb30_phy_v2 {
 	status = "okay";
 	portnum = <0>;
-	//gpio-vbus-power = "GPIOC_10";
-	//gpios = <&gpio GPIOC_10 GPIO_ACTIVE_HIGH>;
+	//gpio-vbus-power = "GPIOA_2";
+	//gpios = <&gpio GPIOA_2 GPIO_ACTIVE_HIGH>;
 };
 
-&crg1 {
+&dwc31 {
 	status = "okay";
 	dr_mode = "host";
 };
@@ -254,11 +254,11 @@
 &usb31_phy_v2 {
 	status = "okay";
 	portnum = <0>;
-	//gpio-vbus-power = "GPIOH_8";
-	//gpios = <&gpio GPIOH_8 GPIO_ACTIVE_HIGH>;
+	//gpio-vbus-power = "GPIOA_2";
+	//gpios = <&gpio GPIOA_2 GPIO_ACTIVE_HIGH>;
 };
 
-&crg2 {
+&dwc32 {
 	status = "okay";
 	dr_mode = "host";
 };
@@ -271,6 +271,25 @@
 &usb32_phy_v2 {
 	status = "okay";
 	portnum = <0>;
+	//gpio-vbus-power = "GPIOA_2";
+	//gpios = <&gpio GPIOA_2 GPIO_ACTIVE_HIGH>;
+};
+
+&dwc33 {
+	status = "okay";
+	dr_mode = "host";
+};
+
+&usb23_phy_v2 {
+	status = "okay";
+	portnum = <1>;
+};
+
+&usb33_phy_v2 {
+	status = "okay";
+	portnum = <0>;
+	//gpio-vbus-power = "GPIOA_2";
+	//gpios = <&gpio GPIOA_2 GPIO_ACTIVE_HIGH>;
 };
 
 &pwm_ef {
