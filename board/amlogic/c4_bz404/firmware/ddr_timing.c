@@ -127,9 +127,11 @@ uint32_t __ddr_parameter_reg_index[] __attribute__ ((section(".ddr_2acs_index"))
 };
 #endif
 
-#define LPDDR4_SKT 0
+//#define LPDDR4_SKT 0
 #define DDR4_SKT 1
-#define DDR3_SKT 0
+#define DDR3_SKT 1
+//#define ENABLE_NTC_256M_DDR3L 1
+#define ENABLE_NTC_512M_DDR3 1
 
 //#define ENABLE_DDR_WINDOW_FAST_BOOT 1
 
@@ -456,7 +458,7 @@ ddr_set_ps0_only_t __ddr_setting[] __attribute__ ((section(".ddr_param"))) = {
 	{
 		.cfg_board_common_setting.timming_magic = 0,
 		.cfg_board_common_setting.timming_max_valid_configs = 1,
-		.cfg_board_common_setting.timming_struct_version = 0,
+		.cfg_board_common_setting.timming_struct_version = 9816,
 		.cfg_board_common_setting.timming_struct_org_size =
 			sizeof(ddr_set_ps0_only_t),
 		.cfg_board_common_setting.timming_struct_real_size = 0,
@@ -497,8 +499,8 @@ ddr_set_ps0_only_t __ddr_setting[] __attribute__ ((section(".ddr_param"))) = {
 		//bit 0 -3 ch1 cs0 ,bit 4-7 ch1
 		.cfg_board_common_setting.dram_x4x8x16_mode = CONFIG_DRAM_MODE_X16,
 		.cfg_board_common_setting.Is2Ttiming = CONFIG_USE_DDR_2T_MODE,
-		.cfg_board_common_setting.log_level = 0xff,
-		//.cfg_board_common_setting.log_level = 4,
+		//.cfg_board_common_setting.log_level = 0xff,
+		.cfg_board_common_setting.log_level = 4,
 		//4,//LOG_LEVEL_BASIC,
 		.cfg_board_SI_setting_ps.DRAMFreq = CACLU_CLK_D3,
 		.cfg_board_SI_setting_ps.training_SequenceCtrl = 0,
@@ -528,28 +530,39 @@ ddr_set_ps0_only_t __ddr_setting[] __attribute__ ((section(".ddr_param"))) = {
 		.cfg_board_SI_setting_ps.lpddr4_dram_vout_range =
 			DDR_DRAM_LPDDR4_OUTPUT_1_3_VDDQ,
 		//.cfg_ddr_training_delay_ps.dfe_offset = 0,
-
+#ifdef ENABLE_NTC_512M_DDR3
 		.cfg_board_common_setting.ac_pinmux = {
-			6,	10,	19,	3,	5,	7,	0,	22,	15,	26,
-			23,	27,	21,	16,	18,	17,	20,	12,	14,	8,	11,
-			4,	1,	2,	13,	9,	24,	25,	28,	29,
-			},
-		.cfg_board_common_setting.ddr_dq_remap = {
-			7, 1, 6, 4, 2, 5, 0, 3, 32, 12,
-			14, 8, 10, 33, 15, 13, 9, 11, 20, 22, 23,
-			18, 34, 16, 21, 19, 17, 30, 35, 26, 29, 25,
-			27, 28, 31, 24,
+			0,	5,	1,	6,	2,	11,	7,	8,	9,	13,
+			14,	18,	12,	3,	4,	26,	12,	19,	14,	22,
+			10,	20,	21,	19,	16,	17,	24,	25,	28,	29,
 		},
+		.cfg_board_common_setting.ddr_dq_remap = {
+			15, 9, 11, 8, 10, 14, 12, 33, 13,
+			0, 4, 5, 1, 6, 2, 7, 3, 32,
+		},
+#endif
+#ifdef ENABLE_NTC_256M_DDR3L
+		.cfg_board_common_setting.ac_pinmux = {
+			0,	4,	5,	2,	1,	7,	6,	9,	11,	13,
+			8,	7,	17,	3,	12,	26,	12,	19,	14,	22,
+			10,	21,	20,	19,	16,	18,	24,	25,	28,	29,
+		},
+		.cfg_board_common_setting.ddr_dq_remap = {
+			6, 7, 5, 1, 3, 2, 0, 32, 4,
+			8, 10, 11, 9, 13, 15, 14, 12, 33,
+		},
+#endif
+
 		//.cfg_ddr_training_delay_ps.tx_offset[0] = (0 << 7) | 0x0,
 		//.cfg_ddr_training_delay_ps.rx_offset[0] = (0 << 7) | 0x0,
-		.cfg_ddr_training_delay_ps.reserve_para[0] = (1 << 7) | 0x8,     //write dqs
-		.cfg_ddr_training_delay_ps.reserve_para[1] = (1 << 7) | 0x8,     //write dqs
-		.cfg_ddr_training_delay_ps.reserve_para[2] = (1 << 7) | 0x8,     //write dqs
-		.cfg_ddr_training_delay_ps.reserve_para[3] = (1 << 7) | 0x8,     //write dqs
-		.cfg_ddr_training_delay_ps.reserve_para[8 + 0] = (1 << 7) | 0x6,//read dqs
-		.cfg_ddr_training_delay_ps.reserve_para[8 + 1] = (1 << 7) | 0x6,//read dqs
-		.cfg_ddr_training_delay_ps.reserve_para[8 + 2] = (1 << 7) | 0x6,//read dqs
-		.cfg_ddr_training_delay_ps.reserve_para[8 + 3] = (1 << 7) | 0x6,//read dqs
+		.cfg_ddr_training_delay_ps.reserve_para[0] = (1 << 7) | 0x0,     //write dqs
+		.cfg_ddr_training_delay_ps.reserve_para[1] = (1 << 7) | 0x0,     //write dqs
+		.cfg_ddr_training_delay_ps.reserve_para[2] = (1 << 7) | 0x0,     //write dqs
+		.cfg_ddr_training_delay_ps.reserve_para[3] = (1 << 7) | 0x0,     //write dqs
+		.cfg_ddr_training_delay_ps.reserve_para[8 + 0] = (1 << 7) | 0x0,//read dqs
+		.cfg_ddr_training_delay_ps.reserve_para[8 + 1] = (1 << 7) | 0x0,//read dqs
+		.cfg_ddr_training_delay_ps.reserve_para[8 + 2] = (1 << 7) | 0x0,//read dqs
+		.cfg_ddr_training_delay_ps.reserve_para[8 + 3] = (1 << 7) | 0x0,//read dqs
 
 
 		#define AC_OFF_D3  (128) //for sip should use AC_OFFSET 128,
@@ -589,17 +602,9 @@ ddr_set_ps0_only_t __ddr_setting[] __attribute__ ((section(".ddr_param"))) = {
 		.cfg_ddr_training_delay_ps.ac_trace_delay[28] = 256 + AC_OFF_D3,
 		.cfg_ddr_training_delay_ps.ac_trace_delay[29] = 256 + AC_OFF_D3,
 
-		.cfg_ddr_training_delay_ps.ac_trace_delay[7] = 128 - 20 + AC_OFF_D3,
-
-		#ifdef ENABLE_8BIT_DDR3
-		.cfg_ddr_training_delay_ps.ac_trace_delay[7] = 128 - 56 + AC_OFF_D3,
-		#endif
-
-		//.cfg_ddr_training_delay_ps.ac_trace_delay[11] = 90 + AC_OFF_D3,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[9] = 128 + AC_OFF_D3,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[10] = 128 + AC_OFF_D3,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[11] = 128 + AC_OFF_D3,
-		.cfg_ddr_training_delay_ps.ac_trace_delay[26] = 128 + 32 + AC_OFF_D3,
+		.cfg_ddr_training_delay_ps.ac_trace_delay[15] = 128 + AC_OFF_D3,
+		.cfg_ddr_training_delay_ps.ac_trace_delay[19] = 128 + AC_OFF_D3,
+		.cfg_ddr_training_delay_ps.ac_trace_delay[26] = 128 + AC_OFF_D3,
 		.cfg_ddr_training_delay_ps.ac_trace_delay[27] = 128 + AC_OFF_D3,
 		.cfg_ddr_training_delay_ps.ac_trace_delay[28] = 128 + AC_OFF_D3,
 		.cfg_ddr_training_delay_ps.ac_trace_delay[29] = 128 + AC_OFF_D3,
