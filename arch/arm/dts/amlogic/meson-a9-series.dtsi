@@ -286,6 +286,132 @@
 			clock-names = "xtal";
 		};
 
+		pwm_a: pwm@ffa10000 {
+			compatible = "amlogic,meson-pwm-a9";
+			reg = <0x0 0xffa10000 0x0 0x24>,
+			<0x0 0xffa0001c 0x0 0x4>;
+			#pwm-cells = <3>;
+			tee_id = <0>;
+			status = "disabled";
+		};
+
+		pwm_b: pwm@ffa10200 {
+			compatible = "amlogic,meson-pwm-a9";
+			reg = <0x0 0xffa10200 0x0 0x24>,
+			<0x0 0xffa00020 0x0 0x4>;
+			#pwm-cells = <3>;
+			tee_id = <1>;
+			status = "disabled";
+		};
+
+		pwm_c: pwm@ffa10400 {
+			compatible = "amlogic,meson-pwm-a9";
+			reg = <0x0  0xffa10400 0x0 0x24>,
+			<0x0 0xffa00024 0x0 0x4>;
+			#pwm-cells = <3>;
+			tee_id = <2>;
+			status = "disabled";
+		};
+
+		pwm_d: pwm@ffa10600 {
+			compatible = "amlogic,meson-pwm-a9";
+			reg = <0x0 0xffa10600 0x0 0x24>,
+			<0x0 0xffa00028 0x0 0x4>;
+			#pwm-cells = <3>;
+			tee_id = <3>;
+			status = "disabled";
+		};
+
+		pwm_e: pwm@ffa10800 {
+			compatible = "amlogic,meson-pwm-a9";
+			reg = <0x0 0xffa10800 0x0 0x24>,
+			<0x0 0xffa0002c 0x0 0x4>;
+			#pwm-cells = <3>;
+			tee_id = <4>;
+			status = "disabled";
+		};
+
+		pwm_f: pwm@ffa10a00 {
+			compatible = "amlogic,meson-pwm-a9";
+			reg = <0x0 0xffa10a00 0x0 0x24>,
+			<0x0 0xffa00030 0x0 0x4>;
+			#pwm-cells = <3>;
+			tee_id = <5>;
+			status = "disabled";
+		};
+
+		pwm_g: pwm@ffa10c00 {
+			compatible = "amlogic,meson-pwm-a9";
+			reg = <0x0 0xffa10c00 0x0 0x24>,
+			<0x0 0xffa00034 0x0 0x4>;
+			#pwm-cells = <3>;
+			tee_id = <6>;
+			status = "disabled";
+		};
+
+		pwm_h: pwm@fe058000 {
+			compatible = "amlogic,meson-pwm-a9";
+			reg = <0x0 0xfe058000 0x0 0x24>,
+			<0x0 0xfe0002bc 0x0 0x4>;
+			#pwm-cells = <3>;
+			tee_id = <7>;
+			status = "disabled";
+		};
+
+		pwm_i: pwm@fe058200 {
+			compatible = "amlogic,meson-pwm-a9";
+			reg = <0x0 0xfe058200 0x0 0x24>,
+			<0x0 0xfe0002c0 0x0 0x4>;
+			#pwm-cells = <3>;
+			tee_id = <8>;
+			status = "disabled";
+		};
+
+		pwm_j: pwm@fe058400 {
+			compatible = "amlogic,meson-pwm-a9";
+			reg = <0x0 0xfe058400 0x0 0x24>,
+			<0x0 0xfe0002c4 0x0 0x4>;
+			#pwm-cells = <3>;
+			tee_id = <9>;
+			status = "disabled";
+		};
+
+		pwm_k: pwm@fe058600 {
+			compatible = "amlogic,meson-pwm-a9";
+			reg = <0x0 0xfe058600 0x0 0x24>,
+			<0x0 0xfe0002c8 0x0 0x4>;
+			#pwm-cells = <3>;
+			tee_id = <10>;
+			status = "disabled";
+		};
+
+		pwm_l: pwm@fe058800 {
+			compatible = "amlogic,meson-pwm-a9";
+			reg = <0x0 0xfe058800 0x0 0x24>,
+			<0x0 0xfe0002cc 0x0 0x4>;
+			#pwm-cells = <3>;
+			tee_id = <11>;
+			status = "disabled";
+		};
+
+		pwm_m: pwm@fe058a00 {
+			compatible = "amlogic,meson-pwm-a9";
+			reg = <0x0 0xfe058a00 0x0 0x24>,
+			<0x0 0xfe0002d0 0x0 0x4>;
+			#pwm-cells = <3>;
+			tee_id = <12>;
+			status = "disabled";
+		};
+
+		pwm_n: pwm@fe058c00 {
+			compatible = "amlogic,meson-pwm-a9";
+			reg = <0x0 0xfe058c00 0x0 0x24>,
+			<0x0 0xfe0002d4 0x0 0x4>;
+			#pwm-cells = <3>;
+			tee_id = <13>;
+			status = "disabled";
+		};
+
 		i2c0: i2c@0xffa0e000 {
 			compatible = "amlogic,meson-i2c-v2-1";
 			reg = <0x0 0xffa0e000 0x0 0x3c>;

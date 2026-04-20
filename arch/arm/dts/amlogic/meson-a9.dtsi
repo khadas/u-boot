@@ -100,38 +100,6 @@
 		is_odpin = <1>;
 	};
 
-	pwm_ab: pwm@fe058000 {
-		compatible = "amlogic,meson-v2-pwm";
-		reg = <0x0 0xfe058000  0x0 0x20>,
-			<0x0 0xfe000180  0x0 0x04>;
-		#pwm-cells = <3>;
-		status = "disabled";
-	};
-
-	pwm_cd: pwm@fe05a000 {
-		compatible = "amlogic,meson-v2-pwm";
-		reg = <0x0 0xfe05a000  0x0 0x20>,
-			<0x0 0xfe000184  0x0 0x04>;
-		#pwm-cells = <3>;
-		status = "disabled";
-	};
-
-	pwm_ef: pwm@fe05c000 {
-		compatible = "amlogic,meson-v2-pwm";
-		reg = <0x0 0xfe05c000  0x0 0x20>,
-			<0x0 0xfe000188  0x0 0x04>;
-		#pwm-cells = <3>;
-		status = "disabled";
-	};
-
-	pwm_gh: pwm@fe05e000 {
-		compatible = "amlogic,meson-v2-pwm";
-		reg = <0x0 0xfe05e000  0x0 0x20>,
-			<0x0 0xfe00018c  0x0 0x04>;
-			#pwm-cells = <3>;
-		status = "disabled";
-	};
-
 	/* dptx core */
 	dptx0: dptx0 {
 		dev_index = <0>;
@@ -603,144 +571,73 @@
 		};
 	};
 
-	pwm_a_pins1: pwm_a_pins1 {
-		mux {
-			groups = "pwm_a_hiz";
-			function = "pwm_a";
-		};
-	};
-
-	pwm_a_pins2: pwm_a_pins2 {
-		mux {
-			groups = "pwm_a_x6";
-			function = "pwm_a";
-		};
-	};
-
-	pwm_a_pins3: pwm_a_pins3 {
-		mux {
-			groups = "pwm_a_d6";
-			function = "pwm_a";
-		};
-	};
-
-	pwm_b_pins1: pwm_b_pins1 {
-		mux {
-			groups = "pwm_b_hiz";
-			function = "pwm_b";
-		};
-	};
-
-	pwm_b_pins2: pwm_b_pins2 {
-		mux {
-			groups = "pwm_b_x17";
-			function = "pwm_b";
-		};
-	};
-
-	pwm_b_pins3: pwm_b_pins3 {
-		mux {
-			groups = "pwm_b_d7";
-			function = "pwm_b";
-		};
-	};
-
-	pwm_c_pins1: pwm_c_pins1 {
-		mux {
-			groups = "pwm_c_hiz";
-			function = "pwm_c";
-		};
-	};
-
-	pwm_c_pins2: pwm_c_pins2 {
-		mux {
-			groups = "pwm_c_t16";
-			function = "pwm_c";
-		};
-	};
-
-	pwm_c_pins3: pwm_c_pins3 {
-		mux {
-			groups = "pwm_c_d8";
-			function = "pwm_c";
-		};
-	};
-
-	pwm_d_pins1: pwm_d_pins1 {
-		mux {
-			groups = "pwm_d_hiz";
-			function = "pwm_d";
-		};
-	};
-
-	pwm_d_pins2: pwm_d_pins2 {
-		mux {
-			groups = "pwm_d_t15";
-			function = "pwm_d";
-		};
-	};
-
-	pwm_d_pins3: pwm_d_pins3 {
-		mux {
-			groups = "pwm_d_d9";
-			function = "pwm_d";
-		};
-	};
-
-	pwm_e_pins1: pwm_e_pins1 {
-		mux {
-			groups = "pwm_e_e0";
-			function = "pwm_e";
-			drive-strength-microamp = <500>;
-		};
-	};
-
-	pwm_e_pins2: pwm_e_pins2 {
-		mux {
-			groups = "pwm_e_hiz";
-			function = "pwm_e";
-		};
-	};
-
-	pwm_e_pins3: pwm_e_pins3 {
-		mux {
-			groups = "pwm_e_d11";
-			function = "pwm_e";
-		};
-	};
-
-	pwm_f_pins1: pwm_f_pins1 {
-		mux {
-			groups = "pwm_f";
-			function = "pwm_f";
-		};
-	};
-
-	pwm_g_pins1: pwm_g_pins1 {
-		mux {
-			groups = "pwm_g_x15";
-			function = "pwm_g";
-		};
-	};
-
-	pwm_g_pins2: pwm_g_pins2 {
-		mux {
-			groups = "pwm_g_t19";
-			function = "pwm_g";
-		};
-	};
-
 	pwm_h_pins1: pwm_h_pins1 {
 		mux {
-			groups = "pwm_h_d12";
+			groups = "pwm_h";
 			function = "pwm_h";
 		};
 	};
 
-	pwm_h_pins2: pwm_h_pins2 {
+	pwm_i_pins1: pwm_i_pins1 {
 		mux {
-			groups = "pwm_h_t20";
-			function = "pwm_h";
+			groups = "pwm_i";
+			function = "pwm_i";
+		};
+	};
+
+	pwm_j_pins1: pwm_j_pins1 {
+		mux {
+			groups = "pwm_j";
+			function = "pwm_j";
+		};
+	};
+
+	pwm_j_pins2: pwm_j_pins2 {
+		mux {
+			groups = "pwm_j";
+			function = "pwm_j_m";
+		};
+	};
+
+	pwm_k_pins1: pwm_k_pins1 {
+		mux {
+			groups = "pwm_k";
+			function = "pwm_k";
+		};
+	};
+
+	pwm_k_pins2: pwm_k_pins2 {
+		mux {
+			groups = "pwm_k_y";
+			function = "pwm_k_m";
+		};
+	};
+
+	pwm_l_pins1: pwm_l_pins1 {
+		mux {
+			groups = "pwm_l";
+			function = "pwm_l";
+		};
+	};
+
+	pwm_m_pins1: pwm_m_pins1 {
+		mux {
+			groups = "pwm_m";
+			function = "pwm_m";
+		};
+	};
+
+	pwm_m_pins2: pwm_m_pins2 {
+		mux {
+			groups = "pwm_m_y";
+			function = "pwm_m_m";
+		};
+	};
+
+	pwm_n_pins1: pwm_n_pins1 {
+		mux {
+			groups = "pwm_n";
+			function = "pwm_n";
 		};
 	};
 
@@ -837,6 +734,97 @@
 				 "GPIOC_4",
 				 "GPIOC_5";
 			function = "gpio_periphs";
+		};
+	};
+
+	pwm_a_pins1: pwm_a_pins1 {
+		mux {
+			groups = "pwm_a_ao";
+			function = "pwm_a_ao";
+		};
+	};
+
+	pwm_a_pins2: pwm_a_pins2 {
+		mux {
+			groups = "pwm_a_ao_ao";
+			function = "pwm_a_ao";
+		};
+	};
+
+	pwm_a_pins3: pwm_a_pins3 {
+		mux {
+			groups = "pwm_a_ao_ao11";
+			function = "pwm_a_ao";
+		};
+	};
+
+	pwm_b_pins1: pwm_b_pins1 {
+		mux {
+			groups = "pwm_b_ao";
+			function = "pwm_b_ao";
+		};
+	};
+
+	pwm_c_pins1: pwm_c_pins1 {
+		mux {
+			groups = "pwm_c_ao";
+			function = "pwm_c_ao";
+		};
+	};
+
+	pwm_d_pins1: pwm_d_pins1 {
+		mux {
+			groups = "pwm_d_ao";
+			function = "pwm_d_ao";
+		};
+	};
+
+	pwm_e_pins1: pwm_e_pins1 {
+		mux {
+			groups = "pwm_e_ao";
+			function = "pwm_e_ao";
+		};
+	};
+
+	pwm_f_pins1: pwm_f_pins1 {
+		mux {
+			groups = "pwm_f_ao";
+			function = "pwm_f_ao";
+		};
+	};
+
+	pwm_g_pins1: pwm_g_pins1 {
+		mux {
+			groups = "pwm_g_ao";
+			function = "pwm_g_ao";
+		};
+	};
+
+	pwm_g_pins2: pwm_g_pins2 {
+		mux {
+			groups = "pwm_g_ao_ao";
+			function = "pwm_g_ao";
+		};
+	};
+
+	pwm_a_hiz_pins: pwm_a_hiz_pins {
+		mux {
+			groups = "pwm_a_hiz_ao";
+			function = "pwm_a_ao";
+		};
+	};
+
+	pwm_c_hiz_pins: pwm_c_hiz_pins {
+		mux {
+			groups = "pwm_c_hiz_ao";
+			function = "pwm_b_ao";
+		};
+	};
+
+	pwm_g_hiz_pins: pwm_g_hiz_pins {
+		mux {
+			groups = "pwm_g_hiz_ao";
+			function = "pwm_g_ao";
 		};
 	};
 

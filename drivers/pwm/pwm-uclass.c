@@ -42,5 +42,8 @@ int pwm_set_enable(struct udevice *dev, uint channel, bool enable)
 
 UCLASS_DRIVER(pwm) = {
 	.id		= UCLASS_PWM,
+#ifdef CONFIG_AMLOGIC_MODIFY
+	.flags		= DM_UC_FLAG_SEQ_ALIAS,
+#endif
 	.name		= "pwm",
 };

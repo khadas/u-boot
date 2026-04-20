@@ -26,6 +26,20 @@
 		i2c8 = &i2c8;
 		i3c0 = &i3c0;
 		i3c1 = &i3c1;
+		pwm0 = &pwm_a;
+		pwm1 = &pwm_b;
+		pwm2 = &pwm_c;
+		pwm3 = &pwm_d;
+		pwm4 = &pwm_e;
+		pwm5 = &pwm_f;
+		pwm6 = &pwm_g;
+		pwm7 = &pwm_h;
+		pwm8 = &pwm_i;
+		pwm9 = &pwm_j;
+		pwm10 = &pwm_k;
+		pwm11 = &pwm_l;
+		pwm12 = &pwm_m;
+		pwm13 = &pwm_n;
 	};
 
 	chosen {
@@ -74,7 +88,7 @@
 		compatible = "pwm-clock";
 		#clock-cells = <0>;
 		clock-frequency = <32768>;
-		pwms = <&pwm_ef 0 30518 0>; /* PWM_E at 32.768KHz */
+		// pwms = <&pwm_ef 0 30518 0>; /* PWM_E at 32.768KHz */
 	};
 
 	sdio_pwrseq: sdio-pwrseq {
@@ -292,12 +306,6 @@
 	portnum = <0>;
 	//gpio-vbus-power = "GPIOA_2";
 	//gpios = <&gpio GPIOA_2 GPIO_ACTIVE_HIGH>;
-};
-
-&pwm_ef {
-	status = "okay";
-	/* pinctrl-0 = <&pwm_e_pins>; */
-	/* pinctrl-names = "default"; */
 };
 
 /* This is connected to the Bluetooth module: */

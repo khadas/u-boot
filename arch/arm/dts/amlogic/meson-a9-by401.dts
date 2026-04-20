@@ -56,6 +56,13 @@ cvbsout {
 	pinctrl-0 = <&i2c2_pins2>;
 };
 
+&pwm_g {
+	status= "disabled";
+	pinctrl-names = "default";
+	pinctrl-0 = <&pwm_g_pins1>;
+};
+
+
 &i3c1 {
 	status= "disabled";
 	pinctrl-names = "default";

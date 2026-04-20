@@ -57,6 +57,8 @@ source "drivers/amlogic/efuse/Kconfig"
 
 source "drivers/amlogic/i2c/Kconfig"
 
+source "drivers/amlogic/pwm/Kconfig"
+
 source "drivers/amlogic/v2_burning/Kconfig"
 source "drivers/amlogic/v3_burning/Kconfig"
 
