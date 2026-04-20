@@ -25,7 +25,7 @@ typedef struct board_clk_set {
 	unsigned short vcck;
 	unsigned short pxp;
 	unsigned char low_console_baud;
-	unsigned char szPad[1];
+	unsigned char split_boot;
 } __attribute__((packed)) board_clk_set_t;
 
 /* gpio/pinmux/pwm */
@@ -210,8 +210,7 @@ typedef struct board_common_setting {
 	//
 	unsigned short	org_tdqs2dq;
 	unsigned char	reserve1_test[2];
-	unsigned int	ddr_dmc_remap[6];
-	unsigned char	lpddr34_ca_remap[4];
+	unsigned int	ddr_dmc_remap[7];
 	unsigned char	ddr_dq_remap[36];
 	unsigned char	ac_pinmux[DWC_AC_PINMUX_TOTAL]; //24 35
 	unsigned char	dfi_pinmux[DWC_DFI_PINMUX_TOTAL];
