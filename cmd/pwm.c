@@ -67,7 +67,11 @@ static int do_pwm(struct cmd_tbl *cmdtp, int flag, int argc,
 	}
 
 	pwm_dev = dectoul(str_pwm, NULL);
+#ifdef CONFIG_AMLOGIC_MODIFY
+	ret = uclass_get_device_by_seq(UCLASS_PWM, pwm_dev, &dev);
+#else
 	ret = uclass_get_device(UCLASS_PWM, pwm_dev, &dev);
+#endif
 	if (ret) {
 		printf("pwm: '%s' not found\n", str_pwm);
 		return cmd_process_error(cmdtp, ret);
