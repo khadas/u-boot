@@ -77,14 +77,14 @@ config DDR_FASTBOOT
 
 config AML_CS_SIGNING_SCHEME
 	string "Amlogic chipset signing scheme"
-	default "rsa-mldsa" if MESON_S6
+	default "rsa-mldsa" if MESON_S6 || MESON_A9
 	default "rsa"
 	help
 		Signed bootloader chipset signing scheme
 
 config AML_DV_SIGNING_SCHEME
 	string "Amlogic device-vendor signing scheme"
-	default "rsa-mldsa" if MESON_S6
+	default "rsa-mldsa" if MESON_S6 || MESON_A9
 	default "rsa"
 	help
 		Signed bootloader device vendor signing scheme
