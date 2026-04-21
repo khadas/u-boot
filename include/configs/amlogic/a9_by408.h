@@ -11,9 +11,14 @@
 /*
  * platform power init config
  */
+#define AML_VDD_CPUA_INIT_VOLTAGE	  959	    //CPUA voltage
+#define AML_VDD_CPUB_INIT_VOLTAGE	  959	    //CPUB voltage
+#define AML_VDD_CPUA_SRAM__INIT_VOLTAGE	  959	    //CPUA_SRAM voltage
+#define AML_VDD_CPUB_SRAM__INIT_VOLTAGE	  959	    //CPUB_SRAM voltage
+#define AML_VDDEE_INIT_VOLTAGE    810       // VDDEE voltage
 
-#define AML_VCCK_INIT_VOLTAGE	  959	    //VCCK power up voltage
-#define AML_VDDEE_INIT_VOLTAGE    840       // VDDEE power up voltage
+/*Distinguish whether to use efuse to adjust vddee*/
+#define CONFIG_PDVFS_ENABLE
 
 /* SMP definitions */
 #define CPU_RELEASE_ADDR		secondary_boot_func
