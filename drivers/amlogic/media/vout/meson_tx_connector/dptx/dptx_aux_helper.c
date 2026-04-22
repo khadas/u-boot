@@ -5,11 +5,12 @@
 
 //#include <linux/module.h>
 #include <init.h>
-//#include <linux/platform_device.h>
+/* #include <linux/platform_device.h> */
 #include <dm/of.h>
-//#include <dm/of_device.h>
-//#include <linux/component.h>
-#include <linux/compat.h> //#include <linux/mutex.h>
+/* #include <dm/of_device.h> */
+/* #include <linux/component.h> */
+/* #include <linux/mutex.h> */
+#include <linux/compat.h>
 #include <linux/delay.h>
 
 #include <amlogic/media/vout/meson_tx_connector/dptx_common/dptx_common.h>

@@ -5,6 +5,8 @@
 
 #include <amlogic/media/vout/meson_tx_connector/meson_tx_dev.h>
 #include <amlogic/media/vout/meson_tx_connector/meson_tx_hw_opcode.h>
+#include <linux/math64.h>
+#include <linux/kernel.h>
 
 #include "meson_tx_task_mgr.h"
 #include "meson_tx_event_mgr.h"
@@ -209,7 +211,7 @@ static int meson_tx_task_init(struct meson_tx_dev *tx_dev, struct meson_tx_hw *t
 	int ret = 0;
 
 	if (!tx_dev || !tx_hw) {
-		pr_err("%s NULL tx_comm pointer\n", __func__);
+		pr_err("%s NULL tx_dev or tx_hw pointer\n", __func__);
 		return -EINVAL;
 	}
 	tx_dev->task_mgr = tx_task_mgr_init();
@@ -246,12 +248,12 @@ static void meson_tx_task_release(struct meson_tx_dev *tx_dev)
 
 int meson_tx_sysfs_create(struct meson_tx_dev *tx_dev)
 {
-	//tx_dev->dev = tx_dev->conn_dev.conn->kdev;
+	/* tx_dev->dev = tx_dev->conn_dev.conn->kdev; */
 	// do common sysfs create
 	if (tx_dev->ops->create_sysfs)
 		tx_dev->ops->create_sysfs(tx_dev);
 
-	//meson_tx_event_mgr_set_uevent_dev(tx_dev->event_mgr, tx_dev->dev, dev_name(tx_dev->dev));
+	/* meson_tx_event_mgr_set_uevent_dev(tx_dev->event_mgr, tx_dev->dev, dev_name(tx_dev->dev)); */
 	return 0;
 }
 EXPORT_SYMBOL(meson_tx_sysfs_create);
@@ -269,13 +271,11 @@ void meson_tx_dev_init(struct meson_tx_dev *tx_dev, struct meson_tx_hw *tx_hw,
 {
 	tx_dev->ops = ops;
 	tx_dev->tx_hw_base = tx_hw;
-#if 0
-	//meson_tx_log_init(&tx_dev->tx_log, dev_name(tx_dev->pdev));
-	//meson_tx_task_init(tx_dev, tx_dev->tx_hw_base);
-	//tx_dev->event_mgr = meson_tx_event_mgr_create(tx_dev);
-	//meson_tx_event_mgr_suspend(tx_dev->event_mgr, false);
-	//tx_dev->tx_tracer = meson_tx_tracer_create(tx_dev->event_mgr);
-#endif
+	/* meson_tx_log_init(&tx_dev->tx_log, dev_name(tx_dev->pdev)); */
+	/* meson_tx_task_init(tx_dev, tx_dev->tx_hw_base); */
+	/* tx_dev->event_mgr = meson_tx_event_mgr_create(tx_dev); */
+	/* meson_tx_event_mgr_suspend(tx_dev->event_mgr, false); */
+	/* tx_dev->tx_tracer = meson_tx_tracer_create(tx_dev->event_mgr); */
 }
 
 void meson_tx_dev_release(struct meson_tx_dev *tx_dev)
@@ -355,7 +355,6 @@ bool meson_tx_edid_check_y420_support(struct rx_cap *prxcap, enum hdmi_vic vic)
  */
 bool meson_tx_edid_validate_timing(struct tx_timing *timing, struct rx_cap *rx_cap)
 {
-#if 0
 	u32 idx = 0;
 	struct display_id_cap *disp_cap = NULL;
 	int array_idx = 0;
@@ -390,8 +389,6 @@ bool meson_tx_edid_validate_timing(struct tx_timing *timing, struct rx_cap *rx_c
 	if (idx < disp_cap->timing_count)
 		ret = true;
 	return ret;
-#endif
-	return 1;
 }
 
 /* check if cs/cd under specific timing is supported in RX_Cap(EDID/displayID)
@@ -400,7 +397,6 @@ bool meson_tx_edid_validate_timing(struct tx_timing *timing, struct rx_cap *rx_c
 bool meson_tx_edid_validate_color(struct tx_timing *timing,
 	enum hdmi_colorspace cs, enum hdmi_color_depth cd, struct rx_cap *rx_cap)
 {
-#if 0
 	struct display_id_cap *disp_cap = NULL;
 	bool ret = false;
 	const struct dv_info *dv;
@@ -533,33 +529,29 @@ bool meson_tx_edid_validate_color(struct tx_timing *timing,
 			ret = true;
 	}
 	return ret;
-#endif
-	return 0;
 }
 
 void meson_tx_format_para_rst(struct meson_tx_format_para *para)
 {
-#if 0
 	if (!para)
 		return;
 	memset(para, 0, sizeof(struct meson_tx_format_para));
-	para->name = "invalid";
+	memcpy(para->name, "invalid", sizeof("invalid"));
 	para->cs = HDMI_COLORSPACE_RESERVED4;
 	para->cd = COLORDEPTH_RESERVED;
 	para->cr = HDMI_QUANTIZATION_RANGE_RESERVED;
-#endif
 }
 
-/* init SW format_para with cs/cd/timing... */
-int meson_tx_format_para_init(struct meson_tx_format_para *para, struct tx_timing *timing,
+/* init SW and HW format_para with cs/cd/timing... */
+int meson_tx_format_para_init(struct meson_tx_dev *tx_dev, struct tx_timing *timing,
 	u32 frac_mode, enum hdmi_colorspace cs,
-	enum hdmi_color_depth cd, enum hdmi_quantization_range cr)
+	enum hdmi_color_depth cd, enum hdmi_quantization_range cr,
+	struct meson_tx_format_para *para)
 {
-#if 0
 	int ret = 0;
 	const struct tx_timing *match_timing = NULL;
 
-	if (!para || !timing)
+	if (!para || !timing || !tx_dev)
 		return -EINVAL;
 
 	meson_tx_format_para_rst(para);
@@ -573,7 +565,6 @@ int meson_tx_format_para_init(struct meson_tx_format_para *para, struct tx_timin
 	else
 		para->timing = *timing;
 
-	para->name = para->timing.name;
 	para->cs = cs;
 	para->cd = cd;
 	para->cr = cr;
@@ -583,7 +574,25 @@ int meson_tx_format_para_init(struct meson_tx_format_para *para, struct tx_timin
 		para->frac_mode = 0;
 	else
 		para->frac_mode = frac_mode;
-#endif
+	if (!para->timing.v_freq)
+		para->timing.v_freq = meson_tx_get_timing_vrefresh(&para->timing);
+	if (!para->timing.h_freq)
+		para->timing.h_freq =
+			DIV_ROUND_CLOSEST_ULL(mul_u32_u32(para->timing.pixel_freq, 1000),
+				para->timing.h_total);
+
+	if (para->timing.sname)
+		memcpy(para->name, para->timing.sname, sizeof(para->name));
+	else if (para->timing.name)
+		memcpy(para->name, para->timing.name, sizeof(para->name));
+	else
+		sprintf(para->name, "%dx%d%s%dhz", timing->h_active, timing->v_active,
+			timing->pi_mode ? "p" : "i", para->timing.v_freq / 1000);
+
+	/* build hw fmt_para */
+	if (tx_dev->ops->build_hw_fmt_para)
+		return tx_dev->ops->build_hw_fmt_para(tx_dev, para);
+
 	return 0;
 }
 EXPORT_SYMBOL(meson_tx_format_para_init);
@@ -600,10 +609,7 @@ int meson_tx_validate_mode(struct meson_tx_dev *tx_dev, struct meson_tx_state *n
 		return -EINVAL;
 	}
 	new_sw_para = &new_state->para;
-	if (tx_dev->pxp_mode) {
-		TX_INFO(tx_log, "[%s]: treat mode valid in PXP\n", __func__);
-		return 0;
-	}
+
 
 	mutex_lock(&tx_dev->valid_mode_mutex);
 	ret = tx_dev->ops->validate_fmt_para(tx_dev, new_state);
@@ -618,7 +624,6 @@ EXPORT_SYMBOL(meson_tx_validate_mode);
 int meson_tx_build_clk_param(struct meson_tx_dev *tx_dev,
 	struct meson_tx_format_para *para, u32 enc_idx, u32 hdmi_if_idx)
 {
-#if 0
 	struct meson_tx_log *tx_log = meson_get_tx_log(tx_dev);
 
 	if (!tx_dev || !para) {
@@ -628,7 +633,6 @@ int meson_tx_build_clk_param(struct meson_tx_dev *tx_dev,
 	para->vid_clk_path = hdmi_if_idx << 4 | enc_idx;
 	meson_tx_hw_cntl(tx_dev->tx_hw_base, PLATFORM_VID_CLK_PARAM_BUILD,
 		para, &tx_dev->tx_hw_base->tx_clk->tx_clk_cfg);
-#endif
 	return 0;
 }
 EXPORT_SYMBOL(meson_tx_build_clk_param);
@@ -636,10 +640,8 @@ EXPORT_SYMBOL(meson_tx_build_clk_param);
 int meson_tx_notify_hpd_status(struct meson_tx_dev *tx_dev, bool force_uevent)
 {
 #if 0
-	if (!tx_dev) {
-		TX_ERROR(&tx_dev->tx_log, "%s fail\n", __func__);
+	if (!tx_dev)
 		return -EINVAL;
-	}
 	if (!tx_dev->suspend_flag) {
 		/* notify to userspace by uevent */
 		meson_tx_event_mgr_send_uevent(tx_dev->event_mgr,

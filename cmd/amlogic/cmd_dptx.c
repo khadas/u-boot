@@ -186,12 +186,12 @@ static int dptx_do_output(cmd_tbl_t *cmdtp, int flag, int argc, char *const argv
 		hw_para = &sw_para->tx_hw_para.dptx_hw_para;
 
 		/* build SW/HW format param */
-		if (meson_tx_format_para_init(sw_para, tmp_timing, 0, cs, cd, cr)) {
+		if (meson_tx_format_para_init(&tx_comm->base, tmp_timing, 0, cs, cd, cr, sw_para)) {
 			DPTX_ERROR("%s build SW para failed\n", __func__);
 			kfree(tmp_timing);
 			return CMD_RET_FAILURE;
 		}
-		if (dptx_calc_hw_fmt_para(tx_comm->base.tx_hw_base, sw_para, hw_para)) {
+		if (dptx_calc_hw_fmt_para(&tx_comm->base, sw_para, hw_para)) {
 			DPTX_ERROR("%s build HW para failed\n", __func__);
 			kfree(tmp_timing);
 			return CMD_RET_FAILURE;
@@ -305,7 +305,7 @@ static int dptx_do_output(cmd_tbl_t *cmdtp, int flag, int argc, char *const argv
 		DPTX_INFO("%s set venc type = %d\n", __func__, tx_comm->hw_comm->enc_type);
 	} else if (strncmp(argv[2], "venc_set", 8) == 0) {
 		meson_venc_mode_set(tx_comm->hw_comm->enc_index, tx_comm->hw_comm->enc_type,
-			    VENC_BIST_PTTN_OFF, &tx_comm->base.sw_fmt_para);
+			VENC_BIST_PTTN_OFF, &tx_comm->base.sw_fmt_para);
 		DPTX_INFO("%s venc mode set done\n", __func__);
 	} else if (strncmp(argv[2], "venc_bist_set", 13) == 0) {
 		enum venc_bist_type venc_bist = VENC_BIST_PTTN_OFF;
@@ -316,8 +316,8 @@ static int dptx_do_output(cmd_tbl_t *cmdtp, int flag, int argc, char *const argv
 		}
 
 		venc_bist = simple_strtoul(argv[3], NULL, 0);
-		meson_venc_bist_mode_set(tx_comm->hw_comm->enc_index, tx_comm->hw_comm->enc_type,
-			    venc_bist);
+		meson_venc_bist_mode_set(tx_comm->hw_comm->enc_index,
+			tx_comm->hw_comm->enc_type, venc_bist);
 		DPTX_INFO("%s venc bist set done\n", __func__);
 	} else if (strncmp(argv[2], "venc_disable", 12) == 0) {
 		meson_venc_mode_disable(tx_comm->hw_comm->enc_index, tx_comm->hw_comm->enc_type);

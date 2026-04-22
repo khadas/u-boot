@@ -12,6 +12,8 @@
 #undef pr_info
 #define pr_info printf
 
+#define TX_NAME "meson_tx"
+
 struct va_format {
 		const char *fmt;
 		va_list *va;

@@ -10,17 +10,16 @@
 #include <amlogic/media/vout/vinfo.h>
 #include <amlogic/media/vout/meson_tx_connector/meson_tx_mode.h>
 
-//redef
-//enum frl_rate_enum {
-//	FRL_NONE = 0,
-//	FRL_3G3L = 1,
-//	FRL_6G3L = 2,
-//	FRL_6G4L = 3,
-//	FRL_8G4L = 4,
-//	FRL_10G4L = 5,
-//	FRL_12G4L = 6,
-//	FRL_RATE_MAX = 7,
-//};
+enum frl_rate_enum {
+	FRL_NONE = 0,
+	FRL_3G3L = 1,
+	FRL_6G3L = 2,
+	FRL_6G4L = 3,
+	FRL_8G4L = 4,
+	FRL_10G4L = 5,
+	FRL_12G4L = 6,
+	FRL_RATE_MAX = 7,
+};
 
 enum dp_link_rate_e {
 	DPTX_LINK_RATE_UNKNOWN = -1,
@@ -59,8 +58,7 @@ struct hdmitx_hw_fmt_para {
 
 struct meson_tx_format_para {
 	/* below members for both dptx/hdmitx */
-	unsigned char *name;
-	unsigned char *sname;
+	unsigned char name[32];
 	struct tx_timing timing;
 
 	enum hdmi_color_depth cd; /* cd8, cd10 or cd12 */

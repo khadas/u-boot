@@ -33,7 +33,7 @@ struct dptx20_hw {
 	struct tx_task_manager *task_mgr;
 
 	/* true: polling aux intr status mode, false: use aux intr for aux status update */
-	//uboot need init as 1, kernel as 0
+	/* uboot need init as 1, kernel as 0 */
 	bool aux_block_mode;
 	struct completion aux_completion;
 	/* save aux_status, for aux non-block only */

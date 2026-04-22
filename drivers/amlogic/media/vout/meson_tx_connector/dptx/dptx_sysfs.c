@@ -59,11 +59,11 @@ static int dptx_load_rx_cap_raw(struct dptx_common *tx_comm, char *raw_data)
 		tmp[0] = raw_data[i * 2];
 		tmp[1] = raw_data[i * 2 + 1];
 		tmp[2] = '\0';
-//		if (kstrtou8(tmp, 16, &buf[i])) {
-//			DPTX_INFO("%s convert %c%c error\n", __func__,
-//				raw_data[i * 2], raw_data[i * 2 + 1]);
-//			return -1;
-//		}
+		if (kstrtou8(tmp, 16, &buf[i])) {
+			DPTX_INFO("%s convert %c%c error\n", __func__,
+				raw_data[i * 2], raw_data[i * 2 + 1]);
+			return -1;
+		}
 	}
 
 	memset(tx_comm->base.edid_buf, 0, sizeof(tx_comm->base.edid_buf));
@@ -149,14 +149,10 @@ static enum map_addr_idx_e dptx_check_reg_type(char *type)
 
 	return reg_type;
 }
-#endif
 
-//todo
-//static ssize_t dptx_debug_store(struct device *dev, struct device_attribute *attr,
-static ssize_t dptx_debug_store(struct device *dev,
+static ssize_t dptx_debug_store(struct device *dev, struct device_attribute *attr,
 			 const char *buf, size_t count)
 {
-#if 0
 	const char *delim = " ";
 	char *token;
 	char *cur = (char *)buf;
@@ -486,6 +482,39 @@ static ssize_t dptx_debug_store(struct device *dev,
 				for (cnt = 0; cnt < ret; cnt++)
 					DPTX_INFO("aux[%d] = 0x%x\n", cnt, tx_dev->dpcd_buf[cnt]);
 			}
+		}  else if (token && strncmp(token, "wr", 2) == 0) {
+			/*
+			 * write two bytes 0x14 0x4 to AUX address 00100h
+			 * echo aux wr 0x110 2 0x14 0x4 > debug
+			 */
+			int i;
+			u32 len;
+			u32 data[16] = {0};
+			u8  aux_data[16] = {0};
+
+			token = strsep(&cur, delim);
+			if (!token || kstrtouint(token, 16, &addr) < 0)
+				return count;
+
+			token = strsep(&cur, delim);
+			if (!token || kstrtouint(token, 10, &len) < 0)
+				return count;
+			DPTX_INFO("aux write offset: 0x%x, length: 0x%x\n", addr, len);
+			len = len < 16 ? len : 16; /* max write length is 16 */
+			for (i = 0; i < len; i++) {
+				token = strsep(&cur, delim);
+				if (!token || kstrtouint(token, 16, &data[i]) < 0)
+					break;
+				aux_data[i] = data[i] & 0xff;
+			}
+			ret = dptx_aux_write_dpcd(tx_comm->tx_aux, addr, aux_data, len);
+			if (ret < 0) {
+				DPTX_INFO("write dpcd cap failed, ret: %d\n", ret);
+			} else {
+				for (i = 0; i < len; i++)
+					DPTX_INFO("  write 0x%02x to aux[0x%05x]\n",
+						aux_data[i], addr + i);
+			}
 		} else if (token && strncmp(token, "block_mode", 10) == 0) {
 			token = strsep(&cur, delim);
 			//if (!token || kstrtouint(token, 16, &val) < 0)
@@ -677,10 +706,31 @@ static ssize_t dptx_debug_store(struct device *dev,
 			dptx_timer_start(tx_comm->hw_comm, &handlers[addr].cfg);
 		else
 			dptx_timer_stop(tx_comm->hw_comm, &handlers[addr].cfg);
+	} else if (token && strncmp(token, "tx_output", 9) == 0) {
+		u8 en = 0;
+
+		token = strsep(&cur, delim);
+		if (!token || kstrtouint(token, 10, &val) < 0)
+			return count;
+		en = val & 0xFF;
+		DPTX_INFO("tx output %s\n", en ? "enable" : "disable");
+		dptx_hw_cntl(&tx_comm->hw_comm->hw_base, DP_TRANSMITTER_OUTPUT_EN, &en, NULL);
+	} else if (token && strncmp(token, "hdcp_mode", 9) == 0) {
+		token = strsep(&cur, delim);
+		if (!token || kstrtouint(token, 10, &val) < 0)
+			return count;
+		if (val > 2) {
+			DPTX_ERROR("invalid hdcp_mode: %d\n", val);
+			return count;
+		}
+		DPTX_INFO("set hdcp_mode: %d, set mode to take effect\n", val);
+		tx_comm->hdcptx_comm.hdcp_mode = val;
+		tx_comm->hw_comm->hdcp_sec_en = val;
 	}
-#endif
+
 	return count;
 }
+#endif
 
 //static struct device_attribute dptx_attrs[] = {
 //	__ATTR(debug, 0200, NULL, dptx_debug_store),
@@ -688,13 +738,6 @@ static ssize_t dptx_debug_store(struct device *dev,
 
 int dptx_create_sysfs(struct meson_tx_dev *tx_dev)
 {
-	//for build pass
-	struct device *dev = NULL;
-	const char *buf = "test";
-	size_t count = 0;
-
-	dptx_debug_store(dev, buf, count);
-
 //	int i;
 	int ret = 0;
 //	struct dptx_common *tx_comm = to_dptx_common(tx_dev);

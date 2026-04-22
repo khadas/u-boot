@@ -9,6 +9,10 @@
 #include "../meson_tx_internal.h"
 #include "dptx_internal.h"
 
+/*
+ * Note: no CONFIG_AMLOGIC_VOUT_SERVE for uboot,
+ * so no need to implement vout server api
+ */
 #ifdef CONFIG_AMLOGIC_VOUT_SERVE
 struct vinfo_s *dptx_get_current_vinfo(void *data)
 {
@@ -20,7 +24,6 @@ struct vinfo_s *dptx_get_current_vinfo(void *data)
 
 static enum vmode_e dptx_validate_vmode(char *_mode, unsigned int frac, void *data)
 {
-	//TODO
 	return VMODE_MAX;
 }
 
@@ -34,7 +37,6 @@ static int dptx_vmode_is_supported(enum vmode_e mode, void *data)
 
 static int dptx_module_disable(enum vmode_e cur_vmod, void *data)
 {
-	//TODO
 	return 0;
 }
 #endif
