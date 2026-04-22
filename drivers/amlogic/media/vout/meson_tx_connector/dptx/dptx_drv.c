@@ -16,6 +16,7 @@
 #include <amlogic/media/vout/meson_tx_connector/dptx_common/dptx_common.h>
 #include <amlogic/media/vout/meson_tx_connector/dptx_common/dptx_hw_common.h>
 #include <amlogic/media/vout/meson_tx_connector/meson_tx_log.h>
+#include <amlogic/media/vout/meson_tx_connector/clk/meson_tx_clk.h>
 #include <amlogic/media/vout/meson_tx_connector/venc/meson_venc.h>
 #include <amlogic/cpu_id.h>
 //#include <drm/amlogic/meson_drm_bind.h>
@@ -243,37 +244,6 @@ static struct meson_tx_phy *meson_tx_probe_phy(struct meson_tx_hw *tx_hw)
 	return tx_phy;
 }
 
-static struct meson_tx_clk *meson_tx_probe_clk(struct device *dev)
-{
-	//struct platform_device *clk_pdev;
-	//struct device_node *clk_node;
-	struct meson_tx_clk *tx_clk = NULL;
-
-#if 0
-	clk_node = of_parse_phandle(dev->of_node, "tx_clk", 0);
-	if (!clk_node) {
-		dev_err(dev, "cannot find tx_clk node\n");
-		return NULL;
-	}
-
-	clk_pdev = of_find_device_by_node(clk_node);
-	if (clk_pdev)
-		tx_clk = platform_get_drvdata(clk_pdev);
-	of_node_put(clk_node);
-
-	if (!clk_pdev) {
-		dev_err(dev, "%s: tx_clk driver is not ready\n", __func__);
-		return NULL;
-	}
-	if (!tx_clk) {
-		put_device(&clk_pdev->dev);
-		dev_err(dev, "%s: tx_clk driver is not ready\n", __func__);
-		return NULL;
-	}
-#endif
-	return tx_clk;
-}
-
 static int dptx_probe(u8 idx)
 {
 #if 0
@@ -390,25 +360,29 @@ dptx_common_alloc_fail:
 	/* dptx tx hw setup tx_phy */
 	meson_tx_hw_setup_phy(tx_hw, tx_phy);
 	tx_hw->init_tx_hw(tx_comm, tx_hw);
+	if (ret < 0)
+		goto dptx_init_tx_hw_fail;
 
-	tx_clk = meson_tx_probe_clk(tx_comm->base.dev);
+	tx_clk = meson_tx_clk_probe();
+	if (!tx_clk) {
+		ret = -ENODEV;
+		goto meson_tx_probe_clk_fail;
+	}
 	meson_tx_hw_setup_clk(tx_hw, tx_clk);
 
-//	dev_set_drvdata(device, tx_comm);
-
-//	component_add(device, &dptx_bind_ops);
+	/* dev_set_drvdata(device, tx_comm); */
+	/* component_add(device, &dptx_bind_ops); */
 	global_tx_comm[tx_comm->dev_idx] = tx_comm;
 	DPTX_INFO("%s for dev_index[%d]\n", __func__, tx_comm->dev_idx);
 
 	return 0;
 
-#if 0
 meson_tx_probe_clk_fail:
-meson_tx_probe_phy_fail:
-	tx_comm->base.tx_hw_base->uninit_tx_hw(tx_comm->base.tx_hw_base);
+/* meson_tx_probe_phy_fail: */
+	tx_comm->base.tx_hw_base->uninit_tx_hw(tx_comm, tx_hw);
 dptx_init_tx_hw_fail:
 	dptx_common_uninit(tx_comm);
-#endif
+
 dptx_common_init_fail:
 	kfree(tx_comm->base.tx_cap);
 	tx_comm->base.tx_cap = NULL;

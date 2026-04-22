@@ -7,7 +7,7 @@
 #define _MESON_TX_CLK_H
 
 #include <linux/types.h>
-#include <linux/compat.h>  //#include <linux/mutex_types.h>
+#include <linux/compat.h>
 #include <linux/kernel.h>
 
 #define PIXEL_PLL_MASK BIT(0)
@@ -48,8 +48,7 @@ enum map_addr_e {
 };
 
 struct meson_tx_clk {
-	struct platform_device *pdev;
-	void __iomem *reg_io_base[REG_MAX];
+	u32 reg_io_base[REG_MAX];
 	/* clk config mutex */
 	struct mutex clk_set_mutex;
 	const struct meson_tx_clk_ops *tx_clk_ops;
@@ -63,5 +62,6 @@ struct meson_tx_clk_ops {
 
 int meson_tx_clk_set(struct meson_tx_clk *tx_clk, u32 clk_mask);
 int meson_tx_clk_disable(struct meson_tx_clk *tx_clk, u32 clk_mask);
+struct meson_tx_clk *meson_tx_clk_probe(void);
 
 #endif

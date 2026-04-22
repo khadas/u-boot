@@ -658,8 +658,8 @@ int dptx_common_uninit(struct dptx_common *tx_comm)
 	kfree(tx_comm->tx_aux);
 	tx_comm->tx_aux = NULL;
 	dptx_timer_uninit(tx_comm->hw_comm);
-	meson_tx_tracer_destroy(tx_comm->base.tx_tracer);
-	meson_tx_event_mgr_destroy(tx_comm->base.event_mgr);
+	/* meson_tx_tracer_destroy(tx_comm->base.tx_tracer); */
+	/* meson_tx_event_mgr_destroy(tx_comm->base.event_mgr); */
 	meson_tx_dev_release(&tx_comm->base);
 	return 0;
 }
