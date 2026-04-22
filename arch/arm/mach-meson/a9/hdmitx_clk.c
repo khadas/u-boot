@@ -60,7 +60,10 @@ static void set_a9_htxpll_clk_other(const u32 clk, const bool frl_en)
 	remainder *= 1 << 17;
 	remainder /= 12000;
 
-	hd21_write_reg(ANACTRL_HDMIPLL_CTRL0_A9, 0x00017000 | (quotient << 0));
+	/*
+	 * ctrl0 bit 14 set 0: tx_pll_load_en
+	 */
+	hd21_write_reg(ANACTRL_HDMIPLL_CTRL0_A9, 0x00013000 | (quotient << 0));
 	hd21_write_reg(ANACTRL_HDMIPLL_CTRL1_A9, 0x9040137d);
 	hd21_write_reg(ANACTRL_HDMIPLL_CTRL2_A9, 0x04000000);
 	hd21_write_reg(ANACTRL_HDMIPLL_CTRL3_A9, 0x01160000 | remainder);
@@ -188,33 +191,11 @@ void hdmitx21_set_audioclk(bool en)
 
 void hdmitx21_set_default_clk(void)
 {
-	u32 data32;
-
-	// Enable clk81_hdmitx_pclk
+	/* Enable clk81_hdmitx_pclk */
 	hd21_set_reg_bits(CLKCTRL_SYS_CLK_EN0_REG2_A9, 1, 4, 1);
-	// Enable fixed hdmitx_sys_clk
-	data32 = 0;
-	data32 |= (3 << 9); // [10: 9] clk_sel for cts_hdmitx_sys_clk: 3=fclk_div5
-	data32 |= (0 << 8); // [    8] clk_en for cts_hdmitx_sys_clk
-	data32 |= (1 << 0); // [ 6: 0] clk_div for cts_hdmitx_sys_clk: fclk_dvi5/2=400/2=200M
-	hd21_write_reg(CLKCTRL_HDMI_CLK_CTRL_A9, data32);
-	data32 |= (1 << 8); // [    8] clk_en for cts_hdmitx_sys_clk
-	hd21_write_reg(CLKCTRL_HDMI_CLK_CTRL_A9, data32);
 
-	// Enable fixed hdmitx_prif_clk, hdmitx_200m_clk
-	data32 = 0;
-	data32 |= (3 << 25); // [26:25] clk_sel for cts_hdmitx_200m_clk: 3=fclk_div5
-	data32 |= (0 << 24); // [   24] clk_en for cts_hdmitx_200m_clk
-	data32 |= (1 << 16); // [22:16] clk_div for cts_hdmitx_200m_clk: fclk_dvi5/16=400/16=25M
-	data32 |= (3 << 9); // [10: 9] clk_sel for cts_hdmitx_prif_clk: 3=fclk_div5
-	data32 |= (0 << 8); // [    8] clk_en for cts_hdmitx_prif_clk
-	data32 |= (1 << 0); // [ 6: 0] clk_div for cts_hdmitx_prif_clk: fclk_dvi5/2=400/2=200M
-	hd21_write_reg(CLKCTRL_HTX_CLK_CTRL0_A9, data32);
-	data32 |= (1 << 24); // [   24] clk_en for cts_hdmitx_200m_clk
-	data32 |= (1 << 8); // [    8] clk_en for cts_hdmitx_prif_clk
-	hd21_write_reg(CLKCTRL_HTX_CLK_CTRL0_A9, data32);
-
-	//hd21_set_reg_bits(CLKCTRL_VID_CLK0_CTRL, 0, 0, 5);
+	hd21_write_reg(CLKCTRL_HDMI_CLK_CTRL_A9, 0x8303);
+	hd21_write_reg(CLKCTRL_HTX_CLK_CTRL0_A9, 0x7010701);
 
 	// Bring HDMITX MEM output of power down
 	hd21_set_reg_bits(PWRCTRL_MEM_PD11, 0, 8, 8);
@@ -484,7 +465,7 @@ static void set_hdmitx_htx_pll(struct hdmitx_dev *hdev)
 		 * 1: Analog frequency division
 		 * 0: Digital frequency division(default)
 		 */
-		hd21_set_reg_bits(CLKCTRL_HDMI_CLK_CTRL, 1, 15, 1);
+		hd21_set_reg_bits(CLKCTRL_HDMI_CLK_CTRL_A9, 1, 15, 1);
 		pr_info("select vid_pix_clk source for encp/pixel_clk\n");
 		return;
 	}

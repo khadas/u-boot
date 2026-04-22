@@ -514,7 +514,11 @@ static void set_vid_clk_div(struct hdmitx_dev *hdev, u32 div)
 			/* clk div gate */
 			hd21_set_reg_bits(CLKCTRL_VIID_CLK0_CTRL_A9, 1, 0, 1);
 			if (hdev->clk_analog_path)
-				hd21_set_reg_bits(CLKCTRL_VIID_CLK0_CTRL_A9, 3, 16, 3);
+				/*
+				 * [18:16] cntl_clk_in_sel
+				 * select crt video clk source
+				 */
+				hd21_set_reg_bits(CLKCTRL_VIID_CLK0_CTRL_A9, 0, 16, 3);
 		} else {
 			/* select vid_pll_clk_pre */
 			hd21_set_reg_bits(CLKCTRL_VID_CLK0_CTRL_A9, 0, 16, 3);
@@ -522,10 +526,12 @@ static void set_vid_clk_div(struct hdmitx_dev *hdev, u32 div)
 			hd21_set_reg_bits(CLKCTRL_VID_CLK0_DIV_A9, div - 1, 0, 8);
 			/* clk div gate */
 			hd21_set_reg_bits(CLKCTRL_VID_CLK0_CTRL_A9, 7, 0, 3);
-			/* bit[18:16]:sel clk source.3'h0:vid_pll_clk, 3'h3:vid_pix_clk */
-			/* [49]hdmi_vx1_pix_clk */
 			if (hdev->clk_analog_path)
-				hd21_set_reg_bits(CLKCTRL_VID_CLK0_CTRL_A9, 3, 16, 3);
+				/*
+				 * [18:16] cntl_clk_in_sel
+				 * select crt video clk source
+				 */
+				hd21_set_reg_bits(CLKCTRL_VID_CLK0_CTRL_A9, 0, 16, 3);
 		}
 	} else {
 		/* select vid_pll_clk */
@@ -648,9 +654,10 @@ static void hdmitx_enable_encp_clk(void)
 
 static void hdmitx_enable_enci_clk(void)
 {
+	/* a9 not use enci */
 	hd21_set_reg_bits(CLKCTRL_VID_CLK0_CTRL2, 1, 0, 2);
 	hd21_set_reg_bits(CLKCTRL_VID_CLK0_CTRL2, 1, 2, 1);
-	hd21_set_reg_bits(CLKCTRL_VID_CLK0_CTRL2, 1, 3, 1); /* TODO */
+	hd21_set_reg_bits(CLKCTRL_VID_CLK0_CTRL2, 1, 3, 1);
 	hd21_set_reg_bits(CLKCTRL_VID_CLK0_CTRL2, 1, 5, 1);
 	hd21_set_reg_bits(CLKCTRL_VID_CLK0_CTRL2, 1, 9, 1);
 	hd21_set_reg_bits(CLKCTRL_VID_CLK0_CTRL2, 1, 10, 1);
@@ -1196,12 +1203,18 @@ static void hdmitx_set_phy_todig(struct hdmitx_dev *hdev)
 	case MESON_CPU_ID_S7:
 	case MESON_CPU_ID_S7D:
 	case MESON_CPU_ID_S6:
-	case MESON_CPU_ID_A9:
 		hd21_set_reg_bits(ANACTRL_HDMIPHY_CTRL3, 0, 1, 1);
 		hd21_set_reg_bits(ANACTRL_HDMIPHY_CTRL3, 0, 3, 1);
 		usleep_range(100, 110);
 		hd21_set_reg_bits(ANACTRL_HDMIPHY_CTRL3, 3, 0, 2);
 		hd21_set_reg_bits(ANACTRL_HDMIPHY_CTRL3, 1, 3, 1);
+		break;
+	case MESON_CPU_ID_A9:
+		hd21_set_reg_bits(ANACTRL_HDMIPHY_CTRL3_A9, 0, 1, 1);
+		hd21_set_reg_bits(ANACTRL_HDMIPHY_CTRL3_A9, 0, 3, 1);
+		usleep_range(100, 110);
+		hd21_set_reg_bits(ANACTRL_HDMIPHY_CTRL3_A9, 3, 0, 2);
+		hd21_set_reg_bits(ANACTRL_HDMIPHY_CTRL3_A9, 1, 3, 1);
 		break;
 	default:
 		/* pr_info("not match chip type to enable phy to dig\n"); */
@@ -1336,8 +1349,8 @@ void hdmitx21_set(struct hdmitx_dev *hdev)
 	/* [92]cts_htx_tmds clk config */
 	hdmitx_set_clkdiv(hdev);
 	hdmitx_mux_vid_pll_clk(hdev);
-	if (!hdev->pxp_mode)
-		aml_audio_init();  /* Init audio hw firstly */
+	//if (!hdev->pxp_mode)
+	//	aml_audio_init();  /* Init audio hw firstly */
 	if (hdev->enc_idx == 2) {
 		set_hdmitx_enc_idx(2);
 		hd21_set_reg_bits(VPU_DISP_VIU2_CTRL, 1, 29, 1);
@@ -1931,12 +1944,17 @@ static void hdmi_phy_suspend(void)
 		hd21_write_reg(phy_cntl5, 0x0);
 		break;
 	case MESON_CPU_ID_S6:
-	case MESON_CPU_ID_A9:
 		/*
 		 * s6 needed to optimize power consumption at early suspend,
 		 * writing 0 to PHY_CNTL3 can optimize power consumption,
 		 * and disable tmds_clk
 		 */
+		hd21_write_reg(phy_cntl3, 0x0);
+		hd21_write_reg(phy_cntl5, 0x0);
+		break;
+	case MESON_CPU_ID_A9:
+		phy_cntl3 = ANACTRL_HDMIPHY_CTRL3_A9;
+		phy_cntl5 = ANACTRL_HDMIPHY_CTRL5_A9;
 		hd21_write_reg(phy_cntl3, 0x0);
 		hd21_write_reg(phy_cntl5, 0x0);
 		break;

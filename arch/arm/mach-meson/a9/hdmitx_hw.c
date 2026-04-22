@@ -50,14 +50,16 @@ int hdmitx_get_hpd_state(void)
 {
 	int st = 0;
 
-	st = !!(hd21_read_reg(PADCTRL_GPIOH_I) & (1 << 2));
+	st = !!(hd21_read_reg(PADCTRL_GPIOH_I) & (1 << 6));
 	return st;
 }
 
 void hdmitx21_mux_ddc(void)
 {
-	hd21_set_reg_bits(PADCTRL_PIN_MUX_REGB, 1, 16, 4); // hdmitx_sda
-	hd21_set_reg_bits(PADCTRL_PIN_MUX_REGB, 1, 20, 4); // hdmitx_scl
+	/* hdmitx_sda */
+	hd21_set_reg_bits(PADCTRL_PIN_MUX_REGB, 1, 16, 4);
+	/* hdmitx_scl */
+	hd21_set_reg_bits(PADCTRL_PIN_MUX_REGB, 1, 20, 4);
 }
 
 void hdmitx_phy_pre_init(struct hdmitx_dev *hdev)
@@ -328,67 +330,67 @@ void hdmitx_set_phypara(enum hdmi_phy_para mode)
 	struct arm_smccc_res res;
 	/* this will get from efuse */
 	u8 rterm = 0;
-	u32 val = 0x80000000;
 
-	/* write Rterm */
-	arm_smccc_smc(HDCPTX_IOOPR, HDMITX_GET_RTERM, 0, 0, 0, 0, 0, 0, &res);
-	rterm = (u8)((res.a0) & 0xff);
-	/* default value when efuse invalid, 0xff indicate efuse invalid */
-	if (rterm != 0xff) {
-		val = rterm << 28;
-		pr_info("%s[%d] rterm = %x\n", __func__, __LINE__, rterm);
-        } else {
-		pr_info("efuse invalid, use default value\n");
-	}
-
-	hd21_write_reg(ANACTRL_HDMIPHY_CTRL0_A9, 0x0);
-/* P_ANACTRL_HDMIPHY_CTRL1	bit[1]: enable clock	bit[0]: soft reset */
-#define RESET_HDMI_PHY() \
-do { \
-	hd21_set_reg_bits(ANACTRL_HDMIPHY_CTRL1_A9, 0xf, 0, 4); \
-	mdelay(2); \
-	hd21_set_reg_bits(ANACTRL_HDMIPHY_CTRL1_A9, 0xe, 0, 4); \
-	mdelay(2); \
-} while (0)
-
+	hd21_write_reg(ANACTRL_HDMIPHY_CTRL0, 0x0);
+	/* P_ANACTRL_HDMIPHY_CTRL1	bit[1]: enable clock	bit[0]: soft reset */
 	hd21_set_reg_bits(ANACTRL_HDMIPHY_CTRL1_A9, 0x0390, 16, 16);
 	hd21_set_reg_bits(ANACTRL_HDMIPHY_CTRL1_A9, 0x0, 0, 4);
-	RESET_HDMI_PHY();
-	RESET_HDMI_PHY();
-#undef RESET_HDMI_PHY
+
+	/* hdmitx phy reset twice */
+	hd21_set_reg_bits(ANACTRL_HDMIPHY_CTRL1_A9, 0xf, 0, 4);
+	mdelay(2);
+	hd21_set_reg_bits(ANACTRL_HDMIPHY_CTRL1_A9, 0xe, 0, 4);
+	mdelay(2);
+	hd21_set_reg_bits(ANACTRL_HDMIPHY_CTRL1_A9, 0xf, 0, 4);
+	mdelay(2);
+	hd21_set_reg_bits(ANACTRL_HDMIPHY_CTRL1_A9, 0xe, 0, 4);
+	mdelay(2);
 
 	switch (mode) {
 	/* 5.94/4.5/3.7Gbps */
 	case HDMI_PHYPARA_6G:
 	case HDMI_PHYPARA_4p5G:
 	case HDMI_PHYPARA_3p7G:
-		hd21_write_reg(ANACTRL_HDMIPHY_CTRL0_A9, (0x3cafb | val));
+		hd21_write_reg(ANACTRL_HDMIPHY_CTRL0_A9, 0x8003cafb);
 		hd21_write_reg(ANACTRL_HDMIPHY_CTRL5_A9, 0x2555);
-		hd21_write_reg(ANACTRL_HDMIPHY_CTRL3_A9, 0x4ef00b);
+		hd21_write_reg(ANACTRL_HDMIPHY_CTRL3_A9, 0x884ef241);
 		break;
 	/* 2.97Gbps */
 	case HDMI_PHYPARA_3G:
-		hd21_write_reg(ANACTRL_HDMIPHY_CTRL0_A9, (0x380dd | val));
+		hd21_write_reg(ANACTRL_HDMIPHY_CTRL0_A9, 0x800380dd);
 		hd21_write_reg(ANACTRL_HDMIPHY_CTRL5_A9, 0x2555);
-		hd21_write_reg(ANACTRL_HDMIPHY_CTRL3_A9, 0x4ef00b);
+		hd21_write_reg(ANACTRL_HDMIPHY_CTRL3_A9, 0x884ef241);
 		break;
 	/* 1.485Gbps, and below */
 	case HDMI_PHYPARA_270M:
 	case HDMI_PHYPARA_DEF:
 	default:
-		hd21_write_reg(ANACTRL_HDMIPHY_CTRL0_A9, (0x2038088 | val));
+		hd21_write_reg(ANACTRL_HDMIPHY_CTRL0_A9, 0x82038088);
 		hd21_write_reg(ANACTRL_HDMIPHY_CTRL5_A9, 0x2555);
-		hd21_write_reg(ANACTRL_HDMIPHY_CTRL3_A9, 0x4ef00b);
+		hd21_write_reg(ANACTRL_HDMIPHY_CTRL3_A9, 0x884ef241);
 		break;
+	}
+
+	/* write Rterm */
+	arm_smccc_smc(HDCPTX_IOOPR, HDMITX_GET_RTERM, 0, 0, 0, 0, 0, 0, &res);
+	rterm = (u8)((res.a0) & 0xff);
+	/* default value when efuse invalid, 0xff indicate efuse invalid */
+	if (rterm != 0xff) {
+		pr_info("rterm = %d\n", rterm);
+		hd21_set_reg_bits(ANACTRL_HDMIPHY_CTRL0_A9, rterm, 28, 4);
+	} else {
+		pr_info("efuse invalid, use default value\n");
 	}
 
 	/* The bit with resetn is configured later than other bits. */
 	usleep_range(100, 110);
 	hd21_set_reg_bits(ANACTRL_HDMIPHY_CTRL3_A9, 3, 10, 2);
-	hd21_set_reg_bits(ANACTRL_HDMIPHY_CTRL3_A9, 1, 4, 1);
-	/* finally config bit[29:28] */
+	hd21_set_reg_bits(ANACTRL_HDMIPHY_CTRL3_A9, 3, 3, 2);
+	hd21_set_reg_bits(ANACTRL_HDMIPHY_CTRL3_A9, 1, 1, 1);
+	/* finally config bit[30:28] */
 	usleep_range(1000, 1010);
 	hd21_set_reg_bits(ANACTRL_HDMIPHY_CTRL3_A9, 3, 28, 2);
+	hd21_set_reg_bits(ANACTRL_HDMIPHY_CTRL3_A9, 1, 30, 1);
 }
 
 void hdmitx_turnoff(void)

@@ -73,7 +73,6 @@ void hdmitx21_venc_en(bool en, bool pi_mode);
 #define PADCTRL_GPIOW_I               PADCTRL_REG_ADDR(0x0090)
 #define PADCTRL_GPIOH_I               PADCTRL_REG_ADDR(0x0050)
 #define PADCTRL_PIN_MUX_REG8 			PADCTRL_REG_ADDR(0x0008)
-#define PADCTRL_PIN_MUX_REGB          PADCTRL_REG_ADDR(0x000b)
 
 //  SYS_CTRL
 #define SYSCTRL_VPU_SECURE_REG0       SYSCTRL_REG_ADDR(0x0061)
