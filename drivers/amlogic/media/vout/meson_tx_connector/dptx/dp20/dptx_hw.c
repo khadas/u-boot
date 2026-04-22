@@ -185,6 +185,7 @@ static void dptx_set_data_control(struct dptx_hw_common *hw_comm, u8 vc_id,
 		dptx20_hw_calc_mst_reg(vc_id, DPTX20_SRCX_DATA_CONTROL), data_control);
 }
 
+#if 0
 static void dptx20_video_soft_reset(struct dptx_hw_common *hw_comm, u8 vc_id)
 {
 	if (!hw_comm || vc_id > 3)
@@ -193,6 +194,7 @@ static void dptx20_video_soft_reset(struct dptx_hw_common *hw_comm, u8 vc_id)
 	dptx20_reg_write(hw_comm, CORE_LEVEL, DPTX20_SOFT_RESET, 0);
 	DPTX_INFO("perform video capture %d reset\n", vc_id);
 }
+#endif
 
 static void dptx20_timer_intr_handler(struct dptx_hw_common *hw_comm, enum timer_hw_type type)
 {
@@ -290,25 +292,25 @@ static struct tx_task_info dptx20_task_infos[] = {
 };
 
 /* task init for dptx20 */
-static int dptx20_task_init(struct dptx_hw_common *hw_comm)
+static int dptx20_task_init(struct dptx_common *tx_comm)
 {
 	int i;
 	int ret = 0;
 	struct dptx20_hw *tx20_hw = NULL;
 
-	if (!hw_comm) {
-		DPTX_ERROR("%s NULL hw_comm pointer\n", __func__);
+	if (!tx_comm || !tx_comm->hw_comm) {
+		DPTX_ERROR("NULL tx_comm hw_comm pointer\n");
 		return -EINVAL;
 	}
-	tx20_hw = to_dptx20_hw(hw_comm);
-	//tx20_hw->task_mgr = tx_task_mgr_init();
+	tx20_hw = to_dptx20_hw(tx_comm->hw_comm);
+	/* tx20_hw->task_mgr = tx_task_mgr_init(); */
 	if (!tx20_hw->task_mgr)
 		return -ENOMEM;
 
 	for (i = 0; i < ARRAY_SIZE(dptx20_task_infos); i++) {
-		sprintf(dptx20_task_infos[i].queue_name, "dptx%d_%s", hw_comm->dev_idx,
+		sprintf(dptx20_task_infos[i].queue_name, "dptx%d_%s", tx_comm->hw_comm->dev_idx,
 			dptx20_task_infos[i].init_queue_name);
-		//ret = tx_task_mgr_setup_task(tx20_hw->task_mgr, &dptx20_task_infos[i], hw_comm);
+		/* ret = tx_task_mgr_setup_task(tx20_hw->task_mgr, &dptx20_task_infos[i], hw_comm); */
 		if (ret)
 			DPTX_ERROR("%s setup task[%s] failed\n",
 				__func__, dptx20_task_infos[i].name);
@@ -326,10 +328,11 @@ static int dptx20_task_release(struct dptx_hw_common *hw_comm)
 	}
 	tx20_hw = to_dptx20_hw(hw_comm);
 
-	//tx_task_mgr_release(tx20_hw->task_mgr);
+	/* tx_task_mgr_release(tx20_hw->task_mgr); */
 	return 0;
 }
 
+#if 0
 static irqreturn_t dptx_intr_handler(int irq, void *para)
 {
 	struct dptx_hw_common *hw_comm = (struct dptx_hw_common *)para;
@@ -416,35 +419,36 @@ static irqreturn_t dptx_intr_handler(int irq, void *para)
 	return IRQ_HANDLED;
 }
 
-//static const char *const intr_name[] = {
-//	"dptx0",
-//	"dptx1",
-//	"dptx2",
-//	"dptx3",
-//};
+static const char *const intr_name[] = {
+	"dptx0",
+	"dptx1",
+	"dptx2",
+	"dptx3",
+};
 
 /* assume different instance have different irq number */
-static int dptx_setup_irq(struct dptx_hw_common *hw_comm)
+static int dptx_setup_irq(struct dptx_common *tx_comm)
 {
 	int ret = 0;
-	int dptx_intr_handler_use;
 
-	if (!hw_comm)
+	if (!tx_comm || !tx_comm->hw_comm)
 		return -1;
-	//for build pass
-	dptx_intr_handler_use = dptx_intr_handler(1, hw_comm);
-	ret = request_irq(hw_comm->dptx_irq_id, &dptx_intr_handler,
-		IRQF_SHARED, intr_name[hw_comm->dev_idx], (void *)hw_comm);
+
+	ret = request_irq(tx_comm->hw_comm->dptx_irq_id, &dptx_intr_handler,
+		IRQF_SHARED, intr_name[tx_comm->hw_comm->dev_idx], (void *)tx_comm->hw_comm);
 	return ret;
 }
 
-static void dptx_free_irq(struct dptx_hw_common *hw_comm)
+static void dptx_free_irq(struct dptx_common *tx_comm)
 {
-	if (!hw_comm)
+	if (!tx_comm)
 		return;
 
-	free_irq(hw_comm->dptx_irq_id, (void *)hw_comm);
+	free_irq(tx_comm->hw_comm->dptx_irq_id, (void *)tx_comm->hw_comm);
+	if (!tx_comm->hw_comm->is_edp)
+		free_irq(tx_comm->hw_comm->hdcp2tx_irq_id, (void *)tx_comm);
 }
+#endif
 
 /*
  * initialiase the train pattern sequence
@@ -803,13 +807,15 @@ void dptx_hw_core_init(struct dptx_hw_common *hw_comm)
  * Initialize DisplayPort transmitter interrupts.
  *
  * #2.1.4
+ *
+ * write 0 enable interrupt; write 1 disable interrupt
+ * here write 1 will disable the interrupt; other bits will enable interrupt
  */
-static void dptx_hw_intr_init(struct dptx_hw_common *hw_comm)
+static void dptx_hw_intr_init(struct dptx_common *tx_comm, struct dptx_hw_common *hw_comm)
 {
+#if 0
 	struct dptx20_hw *tx20_hw = NULL;
-	u32 intr_mask = INTERRUPT_MASK_HPD_IRQ_EVENT |
-		INTERRUPT_MASK_HPD_EVENT |
-		INTERRUPT_MASK_SRC0_OVF_EVENT |
+	u32 intr_mask = INTERRUPT_MASK_SRC0_OVF_EVENT |
 		INTERRUPT_MASK_SRC0_ERR_EVENT |
 		INTERRUPT_MASK_SRC1_OVF_EVENT |
 		INTERRUPT_MASK_SRC1_ERR_EVENT |
@@ -832,7 +838,7 @@ static void dptx_hw_intr_init(struct dptx_hw_common *hw_comm)
 		return;
 	}
 	tx20_hw = to_dptx20_hw(hw_comm);
-	//todo
+
 	tx20_hw->aux_block_mode = 1;
 
 	if (tx20_hw->aux_block_mode)
@@ -840,7 +846,8 @@ static void dptx_hw_intr_init(struct dptx_hw_common *hw_comm)
 			INTERRUPT_MASK_REPLY_TIMEOUT_EVENT);
 	/* core level intr unmask: enable core intr */
 	dptx20_reg_write(hw_comm, CORE_LEVEL, DPTX20_INTERRUPT_MASK, intr_mask);
-	dptx_setup_irq(hw_comm);
+	dptx_setup_irq(tx_comm);
+#endif
 }
 
 /*
@@ -865,24 +872,22 @@ void dptx_isr_enable(struct dptx_hw_common *tx_comm, u32 flags)
 }
 
 /* #2.1 dptx task */
-static void dptx_hw_dptx_task_init(struct dptx_hw_common *hw_comm)
+static void dptx_hw_dptx_task_init(struct dptx_common *tx_comm, struct dptx_hw_common *hw_comm)
 {
 	dptx_platform_hw_init(hw_comm);
 	dptx_hw_phy_init(hw_comm->hw_base.tx_phy);
 	dptx_hw_core_init(hw_comm);
-	dptx_hw_intr_init(hw_comm);
+	dptx_hw_intr_init(tx_comm, hw_comm);
 }
 
 /* #2.2 Initialize HDCP task */
-static void dptx_hw_hdcp2_task_init(struct dptx_hw_common *hw_comm)
+static void dptx_hw_hdcp2_task_init(struct dptx_common *tx_comm)
 {
-	/* TODO */
 }
 
 /* #2.4 mst task */
 static void dptx_hw_mst_task_init(struct dptx_hw_common *hw_comm)
 {
-	/* TODO */
 }
 
 /*
@@ -893,10 +898,10 @@ static void dptx_hw_mst_task_init(struct dptx_hw_common *hw_comm)
  * hw_init#2 init each hw function block, including hw init/state machine init
  * and interrupt register for each sub function block
  */
-static void dptx_hw_task_init(struct dptx_hw_common *hw_comm)
+static void dptx_hw_task_init(struct dptx_common *tx_comm, struct dptx_hw_common *hw_comm)
 {
-	dptx_hw_dptx_task_init(hw_comm);
-	dptx_hw_hdcp2_task_init(hw_comm);
+	dptx_hw_dptx_task_init(tx_comm, hw_comm);
+	dptx_hw_hdcp2_task_init(tx_comm);
 	dptx_hw_mst_task_init(hw_comm);
 }
 
@@ -905,7 +910,7 @@ static void dptx_hw_task_init(struct dptx_hw_common *hw_comm)
  *
  * Main function
  */
-static int dptx20_hw_init(struct meson_tx_hw *tx_hw)
+static int dptx20_hw_init(struct dptx_common *tx_comm, struct meson_tx_hw *tx_hw)
 {
 	struct dptx_hw_common *hw_comm = NULL;
 	int ret;
@@ -917,17 +922,17 @@ static int dptx20_hw_init(struct meson_tx_hw *tx_hw)
 	hw_comm = to_dptx_hw_common(tx_hw);
 	hw_comm->aux_transfer = dptx_aux_xfer;
 	/* dptx20 device event/task init */
-	ret = dptx20_task_init(hw_comm);
+	ret = dptx20_task_init(tx_comm);
 	if (ret < 0)
 		return ret;
 
 	dptx_hw_inst_data_init(hw_comm);
-	dptx_hw_task_init(hw_comm);
+	dptx_hw_task_init(tx_comm, hw_comm);
 
 	return 0;
 }
 
-static int dptx20_hw_uninit(struct meson_tx_hw *tx_hw)
+static int dptx20_hw_uninit(struct dptx_common *tx_comm, struct meson_tx_hw *tx_hw)
 {
 	struct dptx_hw_common *hw_comm = NULL;
 
@@ -937,7 +942,7 @@ static int dptx20_hw_uninit(struct meson_tx_hw *tx_hw)
 	DPTX_INFO("%s\n", __func__);
 	hw_comm = to_dptx_hw_common(tx_hw);
 
-	dptx_free_irq(hw_comm);
+	/* dptx_free_irq(tx_comm); */
 	dptx20_task_release(hw_comm);
 
 	return 0;
@@ -1100,10 +1105,17 @@ static void dptx20_hw_set_msa(struct dptx_hw_common *hw_comm,
 	misc = clk_synchronous << 0;
 	/* color format; Note: 0x3 means reserved */
 	misc |= (para->cs & 0x3) << 1;
-	/* 0: VESA (full/limit color)range, 1: CTA range */
-	misc |= para->cta_range << 3;
-	/* 0: BT.601, 1: BT.709, 2: BT2020(will be replaced by VSC, so ignore) */
-	misc |= !!para->colorimetry << 4;
+	if (para->cs == HDMI_COLORSPACE_RGB) {
+		/* 0: VESA range */
+		misc |= DP_DYNAMIC_RANGE_VESA << 3;
+		/* 0: BT.601 */
+		misc |= DP_COLORIMETRY_DEFAULT << 4;
+	} else {
+		/* 1: CTA range */
+		misc |= DP_DYNAMIC_RANGE_CTA << 3;
+		/* 1: BT.709 */
+		misc |= DP_COLORIMETRY_BT709_YCC << 4;
+	}
 	misc |= (dptx20_get_mapped_cd_conf(para->cd) & 0x7) << 5;
 	dptx20_reg_write(hw_comm, CORE_LEVEL,
 		dptx20_hw_calc_mst_reg(vc_id, DPTX20_SRCX_MAIN_STREAM_MISC0), misc);
@@ -1631,7 +1643,7 @@ static int dptx20_hw_cntl_linkconf(struct dptx_hw_common *hw_comm, u32 cmd,
 
 	if (!hw_comm)
 		return -1;
-	if ((cmd & DP_TRAINING_CMD) != DP_TRAINING_CMD) {
+	if ((cmd & CMD_TYPE_MASK) != CMD_LINK_TRAINING_OFFSET) {
 		DPTX_ERROR("%s cmd[0x%x] wrong cmd type\n", __func__, cmd);
 		return -1;
 	}
@@ -2063,9 +2075,8 @@ static int dptx20_vpu_fmt_config(struct dptx_hw_common *hw_comm,
 		  0 << 11 |
 		  0 << 12 |
 		  2 << 22 |
-		  0 << 24;
-
-	data32 |= (u32)(((para->cs == HDMI_COLORSPACE_RGB) ? 1 : 0) << 31);
+		  0 << 24 |
+		  ((para->cs == HDMI_COLORSPACE_RGB) ? 1 : 0) << 31;
 	dptx20_wr_plt_reg(hw_comm, VPU_HDMI_FMT_CTRL + 0x200 * hdmi_if_idx, data32);
 
 	/*
@@ -2139,6 +2150,10 @@ static int dptx20_vpu_fmt_config(struct dptx_hw_common *hw_comm,
 
 static int dptx20_pre_enable_mode(struct dptx_hw_common *hw_comm, struct meson_tx_format_para *para)
 {
+	/* enable VENC clk for sync even mode set failed */
+	u32 clk_mask = PIXEL_PLL_MASK | VENC_CLK_MASK;
+
+	meson_tx_clk_set(hw_comm->hw_base.tx_clk, clk_mask);
 	hw_comm->vid_enable = true;
 	/* fec init should before link training initial, dp2.1 3.5.1.5.5 P933 */
 	dptx_fec_init(hw_comm);
@@ -2152,8 +2167,8 @@ static int dptx20_enable_mode(struct dptx_hw_common *hw_comm, struct meson_tx_fo
 {
 	u8 hdmi_if_idx = 0;
 	u8 venc_idx = 0;
-	/* enable all related CLK by default */
-	u32 clk_mask = PIXEL_PLL_MASK | PIXEL_CLK_MASK | VENC_CLK_MASK | PHY_CLK_MASK;
+	/* enable pixel clk & phy clk */
+	u32 clk_mask = PIXEL_CLK_MASK | PHY_CLK_MASK;
 	struct meson_tx_clk *tx_clk = hw_comm->hw_base.tx_clk;
 
 	if (!para) {
@@ -2165,16 +2180,31 @@ static int dptx20_enable_mode(struct dptx_hw_common *hw_comm, struct meson_tx_fo
 		return -EINVAL;
 	}
 	meson_tx_clk_set(tx_clk, clk_mask);
+	hdmi_if_idx = (tx_clk->tx_clk_cfg.clk_div_path >> 4) & 0x1;
+	venc_idx = tx_clk->tx_clk_cfg.clk_div_path & 0x1;
+	if (venc_idx >= 2) {
+		DPTX_ERROR("%s invalid venc_idx: %d\n", __func__, venc_idx);
+		/* set default venc path */
+		venc_idx = 0;
+	}
 	/* venc config, skip here as it will be done in drm side */
 	if (hw_comm->is_edp) {
-		dptx20_set_plt_reg_bits(hw_comm, VPU_DISP_VIU0_CTRL, 1, 28, 1);
+		if (venc_idx == 0) {
+			/* disp_if_unit0 dsi_edp output enable */
+			dptx20_set_plt_reg_bits(hw_comm, VPU_DISP_VIU0_CTRL, 1, 28, 1);
+			/* mux to disp_if_unit0 edp0 */
+			dptx20_set_plt_reg_bits(hw_comm, VPU_DSI_EDP_INFO, 0, 0, 2);
+		} else {
+			/* disp_if_unit1 dsi_edp output enable */
+			dptx20_set_plt_reg_bits(hw_comm, VPU_DISP_VIU1_CTRL, 1, 28, 1);
+			/* mux to disp_if_unit1 edp1 */
+			dptx20_set_plt_reg_bits(hw_comm, VPU_DSI_EDP_INFO, 3, 0, 2);
+		}
 	} else {
-		hdmi_if_idx = (tx_clk->tx_clk_cfg.clk_div_path >> 4) & 0x1;
-		venc_idx = tx_clk->tx_clk_cfg.clk_div_path & 0x1;
 		dptx20_vpu_fmt_config(hw_comm, para, venc_idx, hdmi_if_idx);
 	}
 	dptx20_hw_core_config(hw_comm, para);
-	meson_venc_mode_set(hw_comm->enc_index, hw_comm->enc_type, VENC_BIST_PTTN_OFF, para);
+	meson_venc_mode_set(venc_idx, hw_comm->enc_type, VENC_BIST_PTTN_OFF, para);
 	DPTX_INFO("%s %px done\n", __func__, hw_comm);
 
 	return 0;
@@ -2224,6 +2254,7 @@ static int dptx20_hw_cntl_aux(struct meson_tx_hw *tx_hw, u32 cmd,
 		if (!input_argv) {
 			DPTX_ERROR("%s cmd[0x%x] null input arg\n", __func__, cmd);
 			ret = -1;
+			break;
 		}
 		tx20_hw->aux_block_mode = !!((unsigned int *)input_argv);
 		break;
@@ -2325,7 +2356,7 @@ static int dptx20_hw_cntl_aux_pkt(struct meson_tx_hw *tx_hw, u32 cmd,
 
 	if (!hw_comm)
 		return -1;
-	if ((cmd & CMD_AUX_PKT_OFFSET) != CMD_AUX_PKT_OFFSET) {
+	if ((cmd & CMD_TYPE_MASK) != CMD_AUX_PKT_OFFSET) {
 		DPTX_ERROR("%s cmd[0x%x] wrong cmd type\n", __func__, cmd);
 		return -1;
 	}
@@ -2379,7 +2410,7 @@ static int dptx20_hw_cntl_adaptive_sync(struct meson_tx_hw *tx_hw, u32 cmd,
 
 	if (!hw_comm)
 		return -1;
-	if ((cmd & CMD_VRR_OFFSET) != CMD_VRR_OFFSET) {
+	if ((cmd & CMD_TYPE_MASK) != CMD_VRR_OFFSET) {
 		DPTX_ERROR("%s cmd[0x%x] wrong cmd type\n", __func__, cmd);
 		return -1;
 	}

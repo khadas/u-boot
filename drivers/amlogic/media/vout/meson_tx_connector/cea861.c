@@ -16,7 +16,7 @@ static u8 infoframe_checksum(const u8 *ptr, size_t size)
 	for (i = 0; i < size; i++)
 		csum += ptr[i];
 
-	return (u8)(0 - csum);
+	return 256 - csum;
 }
 
 static void infoframe_set_checksum(void *buffer, size_t size)

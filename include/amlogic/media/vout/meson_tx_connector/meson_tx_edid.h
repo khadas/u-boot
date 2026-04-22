@@ -5,18 +5,11 @@
 #ifndef __MESON_TX_EDID_H_
 #define __MESON_TX_EDID_H_
 
-#ifdef __UBOOT__
 #include <linux/types.h>
 #include <amlogic/media/vout/aml_vinfo.h>
-#include <amlogic/media/vout/hdmitx21/hdmitx_ext.h>
-#include <amlogic/media/vout/hdmitx21/hdmi_common.h>
-#elif __KERNEL__
-#include <linux/types.h>
-#include <linux/amlogic/media/vout/vinfo.h>
-#include <linux/amlogic/media/vout/meson_tx_connector/meson_tx_mode.h>
-#include <linux/amlogic/media/vout/meson_tx_connector/meson_tx_format_para.h>
-#include <linux/amlogic/media/vout/hdmitx_common.h>
-#endif
+#include <amlogic/media/vout/meson_tx_connector/meson_tx_mode.h>
+#include <amlogic/media/vout/meson_tx_connector/meson_tx_format_para.h>
+
 
 /* displayID start */
 #define SECTION_MAX_LENGTH 256
@@ -87,6 +80,15 @@
 
 #define DISPLAY_ID_TYPE_VII_ONLY_SUPPORT_DSC         BIT(0)
 #define DISPLAY_ID_TYPE_VII_YUV420                   BIT(1)
+
+/* Source Physical Address */
+struct vsdb_phyaddr {
+        unsigned char a:4;
+        unsigned char b:4;
+        unsigned char c:4;
+        unsigned char d:4;
+        unsigned char valid;
+};
 
 struct displayid_header {
 	u8 rev;
@@ -176,7 +178,7 @@ struct disp_color_depth {
 
 enum content_protection {
 	NO_CONTENT_PROTECTION_SUPPORT   = 0,
-	//HDCP                            = 1,
+	HDCP                            = 1,
 	DTCP                            = 2,
 	DPCP                            = 3,
 };
@@ -325,6 +327,43 @@ struct product_id_data_blk {
 	/* product_id_string(optional): 235 bytes maximum */
 };
 
+struct dynamic_video_timing_range_limits {
+	u8 pixel_clock_min[3];
+	u8 pixel_clock_max[3];
+	u8 vertical_refresh_rate_min;
+	u8 vertical_refresh_rate_max;
+	/*
+	 * flags bit 1:0
+	 *   For Block Revision 0
+	 *   Cleared to all 0s
+	 *
+	 *   For Block Revision 1
+	 *   Maximum Vertical Refresh Rate bit 9:8
+	 *
+	 * flag bit 7
+	 *   0 = Seamless Dynamic Video Timing change shall not be supported
+	 *   with a fixed horizontal pixel rate and dynamic vertical blanking
+	 *
+	 *   1 = Seamless Dynamic Video Timing change shall be supported
+	 *   with a fixed horizontal pixel rate and dynamic vertical blanking
+	 */
+	u8 flags;
+};
+
+/* Table 4-24: Dynamic Video Timing Range Limits Data Block of DisplayID v2.1a */
+struct dynamic_video_timing_range_limits_data_block {
+	struct displayid_block product_id_header;
+	struct dynamic_video_timing_range_limits dynamic_video_timing_range;
+};
+
+struct dynamic_video_timing_range_limits_info {
+	u32 pixel_clock_min:24;
+	u32 pixel_clock_max:24;
+	u8 vertical_refresh_rate_min;
+	u16 vertical_refresh_rate_max:10;
+	u8 seamless_support_flag;
+};
+
 struct display_id_cap {
 	/* 1.header of base section */
 	u8 version;
@@ -350,6 +389,8 @@ struct display_id_cap {
 	struct tx_timing **timing;
 	/* Display Interface Features Data Block */
 	struct display_interface_info display_interface;
+	/* Dynamic Video Timing Range Limits Data Block */
+	struct dynamic_video_timing_range_limits_info dynamic_video_timing_range;
 };
 
 struct display_product_type_id {
@@ -392,19 +433,18 @@ enum video_capability {
 	QY_SELECTABLE = 0x80,
 };
 
-//redef
-//enum hdmi_3d_type {
-//	T3D_FRAME_PACKING = 0,
-//	T3D_FIELD_ALTER = 1,
-//	T3D_LINE_ALTER = 2,
-//	T3D_SBS_FULL = 3,
-//	T3D_L_DEPTH = 4,
-//	T3D_L_DEPTH_GRAPHICS = 5,
-//	T3D_TAB = 6, /* Top and Buttom */
-//	T3D_RSVD = 7,
-//	T3D_SBS_HALF = 8,
-//	T3D_DISABLE,
-//};
+enum hdmi_3d_type {
+	T3D_FRAME_PACKING = 0,
+	T3D_FIELD_ALTER = 1,
+	T3D_LINE_ALTER = 2,
+	T3D_SBS_FULL = 3,
+	T3D_L_DEPTH = 4,
+	T3D_L_DEPTH_GRAPHICS = 5,
+	T3D_TAB = 6, /* Top and Buttom */
+	T3D_RSVD = 7,
+	T3D_SBS_HALF = 8,
+	T3D_DISABLE,
+};
 
 struct raw_block {
 	int len;
@@ -454,6 +494,7 @@ struct rx_cap {
 	/*hdmi_vic have different define for tx20&tx21,use u32 instead here.*/
 	/* Max 64 */
 	u32 vesa_timing[VESA_MAX_TIMING];
+	u32 vesa_timing_count;
 
 	/*audio*/
 	struct rx_audio_cap RxAudioCap[AUD_MAX_NUM];
@@ -599,7 +640,7 @@ struct rx_cap {
 
 /*edid is good return 0, otherwise return < 0.*/
 bool meson_tx_edid_is_all_zeros(unsigned char *rawedid);
-bool meson_tx_edid_check_valid(u8 edid_check, unsigned char *buf);
+bool meson_tx_edid_check_valid(struct rx_cap *prxcap, unsigned char *buf);
 int meson_tx_edid_parse(struct rx_cap *prxcap, u8 *edid_buf, u8 edid_parse_mask);
 unsigned int meson_tx_edid_valid_block_num(unsigned char *edid_buf);
 void meson_tx_edid_raw_data_print(u8 *edid_buf);
@@ -609,4 +650,5 @@ bool meson_tx_edid_support_y422(struct rx_cap *prxcap);
 void meson_tx_edid_phy_addr_parse(struct rx_cap *prxcap, u8 *edid_buf);
 int meson_tx_edid_audio_parse(struct rx_cap *prxcap, u8 *block_buf);
 bool meson_tx_validate_y420_vic(enum hdmi_vic vic);
+bool meson_tx_edid_validate_timing(struct tx_timing *timing, struct rx_cap *rx_cap);
 #endif

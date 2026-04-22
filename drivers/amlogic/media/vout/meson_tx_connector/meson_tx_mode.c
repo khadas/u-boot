@@ -4,11 +4,10 @@
  */
 
 #include <linux/errno.h>
-//#include <linux/kernel.h>
+#include <linux/kernel.h>
 #include <linux/string.h>
 #include <linux/math64.h>
 #include <amlogic/media/vout/meson_tx_connector/meson_tx_mode.h>
-#include <amlogic/media/vout/hdmitx21/hdmi_common.h>
 
 #define INVALID_HDMI_TIMING (&edid_cea_modes_0[0])
 
@@ -456,7 +455,7 @@ const struct tx_timing *meson_tx_mode_vic_to_timing(enum hdmi_vic vic)
 	pr_err("unknown vic [%d] in timing table\n", vic);
 	return NULL;
 }
-//EXPORT_SYMBOL(meson_tx_mode_vic_to_timing);
+/* EXPORT_SYMBOL(meson_tx_mode_vic_to_timing); */
 
 const struct tx_timing *meson_tx_mode_match_dtd_timing(struct dtd *t)
 {
@@ -775,4 +774,37 @@ void meson_tx_mode_print_all_mode_table(void)
 	} while (++idx);
 
 	pr_info("-----------------%s end --------------\n", __func__);
+}
+
+/*
+ * From CTA-861 spec:
+ * Picture Aspect Ratio - ratio of width to height dimension
+ * of the Picture as delivered across the uncompressed digital
+ * interface, including any top, bottom, or side Bars. Only four
+ * Picture Aspect Ratios are specified for this interface:
+ * 4:3, 16:9, 64:27, and 256:135;
+ *
+ * for VESA modes with aspect ratio not in 4:3, 16:9, 64:27, 256:135,
+ * return HDMI_PICTURE_ASPECT_NONE
+ */
+enum hdmi_picture_aspect meson_tx_mode_get_vic_aspect_ratio(enum hdmi_vic vic)
+{
+	const struct tx_timing *timing = meson_tx_mode_vic_to_timing(vic);
+	enum hdmi_picture_aspect picture_ar = HDMI_PICTURE_ASPECT_NONE;
+
+	if (vic == HDMI_0_UNKNOWN || !timing)
+		return HDMI_PICTURE_ASPECT_NONE;
+
+	if (timing->h_pict == 4 && timing->v_pict == 3)
+		picture_ar = HDMI_PICTURE_ASPECT_4_3;
+	else if (timing->h_pict == 16 && timing->v_pict == 9)
+		picture_ar = HDMI_PICTURE_ASPECT_16_9;
+	else if (timing->h_pict == 64 && timing->v_pict == 27)
+		picture_ar = HDMI_PICTURE_ASPECT_64_27;
+	else if (timing->h_pict == 256 && timing->v_pict == 135)
+		picture_ar = HDMI_PICTURE_ASPECT_256_135;
+	else
+		picture_ar = HDMI_PICTURE_ASPECT_NONE;
+
+	return picture_ar;
 }

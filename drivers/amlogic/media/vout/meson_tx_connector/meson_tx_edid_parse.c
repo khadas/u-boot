@@ -9,6 +9,7 @@
  * kernel only has __KERNEL__ macro
  */
 #ifdef __UBOOT__
+#include <linux/math64.h>
 #include <linux/kernel.h>
 #include <linux/compat.h>
 #include <linux/types.h>
@@ -17,9 +18,6 @@
 #include <amlogic/media/vout/hdmi_tx_repeater.h>
 #include <amlogic/media/vout/meson_tx_connector/meson_tx_edid.h>
 #include <amlogic/media/vout/meson_tx_connector/meson_tx_mode.h>
-#include <amlogic/media/vout/dsc.h>
-#include "hdmitx/hdmitx_log.h"
-#include "hdmitx/hdmitx_check_valid.h"
 #elif __KERNEL__
 #include <linux/errno.h>
 #include <linux/types.h>
@@ -99,7 +97,6 @@ static void edid_dtd_parsing(struct rx_cap *prxcap, unsigned char *data);
 static void hdmitx_edid_set_default_aud(struct rx_cap *prxcap);
 static void hdmitx_edid_check_pcm_declare(struct rx_cap *prxcap);
 
-//todo: for build pass
 static int gcd(int m, int n)
 {
 	int t;
@@ -206,16 +203,11 @@ static u16 tx_get_edid_phy_addr(const u8 *edid, unsigned int size)
 void meson_tx_edid_phy_addr_parse(struct rx_cap *prxcap, u8 *edid_buf)
 {
 	u16 pa = 0xffff;
-	unsigned char edid_check = 0;
 
 	if (!prxcap || !edid_buf)
 		return;
 
-	edid_check = prxcap->edid_check;
-	if (meson_tx_edid_check_valid(edid_check, edid_buf) == false)
-		return;
-
-	if (edid_buf && edid_buf[0x7e]) {
+	if (edid_buf[0x7e]) {
 		pa = tx_get_edid_phy_addr((const u8 *)edid_buf,
 				128 * (edid_buf[0x7e] + 1));
 		prxcap->vsdb_phy_addr.a = (pa >> 12) & 0xf;
@@ -225,26 +217,6 @@ void meson_tx_edid_phy_addr_parse(struct rx_cap *prxcap, u8 *edid_buf)
 		if (pa != 0xffff)
 			prxcap->vsdb_phy_addr.valid = 1;
 	}
-}
-
-static bool tx_edid_header_invalid(u8 edid_check, const u8 *buf)
-{
-	int i = 0;
-
-	if (!buf)
-		return true;
-
-	if (edid_check & 0x01)
-		return false;
-
-	if (buf[0] != 0 || buf[7] != 0)
-		return true;
-	for (i = 1; i < 7; i++) {
-		if (buf[i] != 0xff)
-			return true;
-	}
-
-	return false;
 }
 
 /* return the blocks of extension CTA */
@@ -346,19 +318,23 @@ static bool _check_base_structure(u8 edid_check, unsigned char *buf)
  * base structure: header, checksum
  * extension: the first non-zero byte, checksum
  */
-bool meson_tx_edid_check_valid(u8 edid_check, unsigned char *buf)
+bool meson_tx_edid_check_valid(struct rx_cap *prxcap, unsigned char *buf)
 {
 	int i;
 	int blk_cnt = 1;
+	u8 edid_check = 0;
 
-	if (!buf)
+	if (!prxcap || !buf)
 		return false;
 
+	edid_check = prxcap->edid_check;
 	blk_cnt = tx_edid_get_block_count(buf);
 
 	/* check block 0 */
-	if (_check_base_structure(edid_check, &buf[0]) == 0)
+	if (_check_base_structure(edid_check, &buf[0]) == false) {
+		prxcap->head_err = 1;
 		return false;
+	}
 
 	if (blk_cnt == 1)
 		return true;
@@ -373,8 +349,10 @@ bool meson_tx_edid_check_valid(u8 edid_check, unsigned char *buf)
 			if (buf[i * 0x80] == 0)
 				return false;
 		}
-		if (_check_edid_blk_chksum(edid_check, &buf[i * 0x80]) == false)
+		if (_check_edid_blk_chksum(edid_check, &buf[i * 0x80]) == false) {
+			prxcap->chksum_err = 1;
 			return false;
+		}
 	}
 
 	return true;
@@ -440,18 +418,21 @@ static void edid_parsing_id_serial_number(struct rx_cap *prxcap,
 static void store_vesa_idx(struct rx_cap *prxcap, enum hdmi_vic vesa_timing)
 {
 	int i;
+	int already = 0;
 
 	if (!prxcap)
 		return;
 
-	for (i = 0; i < VESA_MAX_TIMING; i++) {
-		if (!prxcap->vesa_timing[i]) {
-			prxcap->vesa_timing[i] = vesa_timing;
+	for (i = 0; i < VESA_MAX_TIMING && prxcap->vesa_timing[i]; i++) {
+		if (prxcap->vesa_timing[i] == vesa_timing) {
+			already = 1;
 			break;
 		}
+	}
 
-		if (prxcap->vesa_timing[i] == vesa_timing)
-			break;
+	if (!already && i != VESA_MAX_TIMING) {
+		prxcap->vesa_timing[i] = vesa_timing;
+		prxcap->vesa_timing_count++;
 	}
 }
 
@@ -462,6 +443,12 @@ static void store_cea_idx(struct rx_cap *prxcap, enum hdmi_vic vic)
 
 	if (!prxcap)
 		return;
+
+	/* don't support 64:27 aspect ratio */
+	if (meson_tx_mode_get_vic_aspect_ratio(vic) == HDMI_PICTURE_ASPECT_64_27) {
+		pr_debug("aspect ratio is 64:27, vic=%d bypass\n", vic);
+		return;
+	}
 
 	for (i = 0; (i < VIC_MAX_NUM) && (i < prxcap->VIC_count); i++) {
 		if (vic == prxcap->VIC[i]) {
@@ -482,6 +469,12 @@ static void store_y420_idx(struct rx_cap *prxcap, enum hdmi_vic vic)
 
 	if (!prxcap)
 		return;
+
+	/* don't support 64:27 aspect ratio */
+	if (meson_tx_mode_get_vic_aspect_ratio(vic) == HDMI_PICTURE_ASPECT_64_27) {
+		pr_debug("aspect ratio is 64:27, vic=%d bypass\n", vic);
+		return;
+	}
 
 	/* Y420 is claimed in Y420VDB, y420_vic[] will list in dc_cap */
 	for (i = 0; i < Y420_VIC_MAX_NUM; i++) {
@@ -607,8 +600,12 @@ static void edid_receiverproductnameparse(struct rx_cap *prxcap,
 
 	if (!prxcap || !data)
 		return;
-	/* some Display Product name end with 0x20, not 0x0a */
-	while ((data[i] != 0x0a) && (data[i] != 0x20) && (i < 13)) {
+	/*
+	 * ASCII coded monitor name (13 bytes max)
+	 * if name < 13 bytes, terminate name with 0x0A
+	 * and fill remainder of 13 bytes with 0x20
+	 */
+	while ((i < 13) && (data[i] != 0x0a)) {
 		prxcap->ReceiverProductName[i] = data[i];
 		i++;
 	}
@@ -857,9 +854,9 @@ static void _edid_parsingvendspec(struct dv_info *dv,
 
 static void edid_parsingvendspec(struct rx_cap *prxcap, u8 *buf)
 {
-	struct dv_info *dv = &prxcap->dv_info;
-	struct hdr10_plus_info *hdr10_plus = &prxcap->hdr_info.hdr10plus_info;
-	struct cuva_info *cuva = &prxcap->hdr_info.cuva_info;
+	struct dv_info *dv;
+	struct hdr10_plus_info *hdr10_plus;
+	struct cuva_info *cuva;
 
 	u8 pos = 0;
 	u32 ieeeoui = 0;
@@ -867,6 +864,9 @@ static void edid_parsingvendspec(struct rx_cap *prxcap, u8 *buf)
 	if (!prxcap || !buf)
 		return;
 
+	dv = &prxcap->dv_info;
+	hdr10_plus = &prxcap->hdr_info.hdr10plus_info;
+	cuva = &prxcap->hdr_info.cuva_info;
 	pos++;
 
 	if (buf[pos] != 1) {
@@ -1195,7 +1195,7 @@ static bool edid_y420cmdb_fill_all_vic(struct rx_cap *rxcap)
 	if (!rxcap)
 		return false;
 
-	count = rxcap->VIC_count;
+	count = rxcap->SVD_VIC_count;
 
 	if (rxcap->y420_all_vic != 1)
 		return false;
@@ -1675,17 +1675,13 @@ static void tx_edid_parse_sbtm_db(struct rx_cap *prxcap,
 	info->max_sbtm_ver = GET_BITS_FILED(blockbuf[0], 0, 4);
 	info->grdm_support = GET_BITS_FILED(blockbuf[0], 5, 2);
 	info->drdm_ind = GET_BITS_FILED(blockbuf[0], 7, 1);
-	if (info->drdm_ind == 0)
+	if (info->drdm_ind == 0 || len < 2)
 		return;
 	info->hgig_cat_drdm_sel = GET_BITS_FILED(blockbuf[1], 0, 3);
 	info->use_hgig_drdm = GET_BITS_FILED(blockbuf[1], 4, 1);
 	info->maxrgb = GET_BITS_FILED(blockbuf[1], 5, 1);
 	info->gamut = GET_BITS_FILED(blockbuf[1], 6, 2);
 	blockbuf += 2;
-	if (len < 2) {
-		pr_info("%s[%d] len is %d smaller than 2 and return\n", __func__, __LINE__, len);
-		return;
-	}
 	len -= 2;
 	if (info->drdm_ind && !info->gamut && len >= 16) {
 		info->red_x = get_2_bytes(&blockbuf[0]);
@@ -1819,15 +1815,11 @@ int meson_tx_edid_audio_parse(struct rx_cap *prxcap, u8 *block_buf)
 {
 	int i;
 	unsigned char cta_block_count;
-	unsigned char edid_check = 0;
-
-	edid_check = prxcap->edid_check;
-	if (meson_tx_edid_check_valid(edid_check, block_buf) == false)
-		return 0;
 
 	cta_block_count = tx_edid_get_cta_block_count(block_buf);
 	for (i = 1; i <= cta_block_count; i++) {
-		if (block_buf[i * 0x80] == 0x02 || edid_check & 0x01)
+		if (block_buf[i * 0x80] == 0x02 || (prxcap->edid_check & 0x01 &&
+			block_buf[i * 0x80] != 0x70))
 			tx_edid_audio_block_parse(prxcap, &block_buf[i * 0x80]);
 	}
 	/*
@@ -1889,6 +1881,12 @@ static int tx_edid_cta_block_parse(struct rx_cap *prxcap, u8 *block_buf)
 			break;
 
 		switch (tag) {
+		case HDMI_EDID_BLOCK_TYPE_AUDIO:
+			/* The audio data block is parsed outside here */
+			offset++;
+			offset += count;
+			break;
+
 		case HDMI_EDID_BLOCK_TYPE_VIDEO:
 			offset++;
 			for (i = 0; i < count ; i++) {
@@ -1996,6 +1994,8 @@ static int tx_edid_cta_block_parse(struct rx_cap *prxcap, u8 *block_buf)
 					tx_edid_parse_ifdb(prxcap, &block_buf[offset]);
 					break;
 				default:
+					pr_info("warn: Unknown extended tag: %d, offset: %d\n",
+						ext_tag, offset);
 					break;
 				}
 			}
@@ -2003,16 +2003,10 @@ static int tx_edid_cta_block_parse(struct rx_cap *prxcap, u8 *block_buf)
 			break;
 
 		case HDMI_EDID_BLOCK_TYPE_RESERVED:
-			offset++;
-			offset += count;
-			break;
-
 		case HDMI_EDID_BLOCK_TYPE_RESERVED2:
-			offset++;
-			offset += count;
-			break;
-
 		default:
+			pr_info("warn: Unknown EDID block type. tag: %d, offset: %d\n",
+				tag, offset);
 			offset++;
 			offset += count;
 			break;
@@ -2079,7 +2073,7 @@ static bool hdmitx_edid_search_IEEEOUI(char *buf)
 	if (!buf)
 		return false;
 
-	for (i = 0; i < 0x180 - 2; i++) {
+	for (i = 0; i < (EDID_MAX_BLOCK - 1) * EDID_BLK_SIZE - 2; i++) {
 		if (buf[i] == 0x03 && buf[i + 1] == 0x0c &&
 		    buf[i + 2] == 0x00)
 			return true;
@@ -2145,24 +2139,6 @@ static void edid_physical_size_parse(struct rx_cap *prxcap,
 		prxcap->physical_width  = data[0] * 10;
 		prxcap->physical_height = data[1] * 10;
 	}
-}
-
-/* if edid block 0 are all zeros, then consider RX as HDMI device */
-static bool edid_zero_data(u8 *buf)
-{
-	int sum = 0;
-	int i = 0;
-
-	if (!buf)
-		return false;
-
-	for (i = 0; i < 128; i++)
-		sum += buf[i];
-
-	if (sum == 0)
-		return true;
-	else
-		return false;
 }
 
 static void dump_dtd_info(struct dtd *t)
@@ -2268,30 +2244,31 @@ next:
 
 static void hdmitx_edid_check_pcm_declare(struct rx_cap *prxcap)
 {
-	int idx_pcm = 0;
+	bool pcm = false;
 	int i;
 
 	if (!prxcap || !prxcap->AUD_count)
 		return;
 
-	/* Try to find more than 1 PCMs, RxAudioCap[0] is always basic audio */
-	for (i = 1; i < prxcap->AUD_count; i++) {
-		if (prxcap->RxAudioCap[i].audio_format_code ==
-			prxcap->RxAudioCap[0].audio_format_code) {
-			idx_pcm = i;
+	/* Try to find more than 1 PCMs */
+	for (i = 0; i < prxcap->AUD_count; i++) {
+		if (prxcap->RxAudioCap[i].audio_format_code == CT_PCM) {
+			pcm = true;
 			break;
 		}
 	}
 
-	/* Remove basic audio */
-	if (idx_pcm) {
-		for (i = 0; i < prxcap->AUD_count - 1; i++)
-			memcpy(&prxcap->RxAudioCap[i],
-			       &prxcap->RxAudioCap[i + 1],
-			       sizeof(struct rx_audio_cap));
-		/* Clear the last audio declaration */
-		memset(&prxcap->RxAudioCap[i], 0, sizeof(struct rx_audio_cap));
-		prxcap->AUD_count--;
+	/* not have pcm, add basic pcm cap */
+	if (!pcm) {
+		/* PCM */
+		prxcap->RxAudioCap[prxcap->AUD_count].audio_format_code = 1;
+		/* 2ch */
+		prxcap->RxAudioCap[prxcap->AUD_count].channel_num_max = 1;
+		/* 32/44.1/48 kHz */
+		prxcap->RxAudioCap[prxcap->AUD_count].freq_cc = 7;
+		/* 16bit */
+		prxcap->RxAudioCap[prxcap->AUD_count].cc3 = 1;
+		prxcap->AUD_count++;
 	}
 }
 
@@ -2639,13 +2616,28 @@ static int update_edid_chksum(struct rx_cap *prxcap, u8 *edid_buf)
 	return 0;
 }
 
+static int hdmitx_edid_parse_ieeeoui(u8 *edid_buf)
+{
+	u32 ieeeoui;
+
+	/* strictly DVI device judgement */
+	/* valid EDID & no audio tag & no IEEEOUI */
+	if (meson_tx_edid_check_valid(0, &edid_buf[0]) &&
+		!hdmitx_edid_search_IEEEOUI(&edid_buf[128])) {
+		ieeeoui = 0x0;
+		pr_info("EDID sink is DVI device\n");
+	} else {
+		ieeeoui = HDMI_IEEE_OUI;
+	}
+
+	return ieeeoui;
+}
+
 int meson_tx_edid_parse(struct rx_cap *prxcap, u8 *edid_buf, u8 edid_parse_mask)
 {
 	unsigned char cta_block_count;
-	unsigned char block_count;
 	int i;
 	struct dv_info *dv;
-	u8 edid_check = 0;
 
 	if (!edid_buf || !prxcap)
 		return -1;
@@ -2658,67 +2650,32 @@ int meson_tx_edid_parse(struct rx_cap *prxcap, u8 *edid_buf, u8 edid_parse_mask)
 			return display_id_parse(&prxcap->disp_id_cap, edid_buf);
 	}
 	/* case2: EDID raw data for both DPTX/HDMITX */
-	edid_check = prxcap->edid_check;
 	cta_block_count = tx_edid_get_cta_block_count(edid_buf);
-	block_count = tx_edid_get_block_count(edid_buf);
 	dv = &prxcap->dv_info;
-	prxcap->edid_parsing = meson_tx_edid_check_valid(edid_check, edid_buf);
 
-	prxcap->head_err = tx_edid_header_invalid(edid_check, &edid_buf[0]);
-	for (i = 0; i < block_count; i++) {
-		if (_check_edid_blk_chksum(edid_check, edid_buf + i * 128) == 0) {
-			prxcap->chksum_err = 1;
-			break;
-		}
-	}
+	pr_debug("EDID Parser:\n");
 
-	pr_info("EDID Parser:\n");
-	pr_info("edid_parse_mask = %d\n", edid_parse_mask);
-
-	if (_check_base_structure(edid_check, edid_buf))
-		_edid_parse_base_structure(prxcap, edid_buf);
+	_edid_parse_base_structure(prxcap, edid_buf);
 
 	for (i = 1; i <= cta_block_count; i++) {
 		if (edid_buf[i * 0x80] == 0x70) {
 			/* skip parse displayID structure contained in EDID */
 			if ((edid_parse_mask & BIT(1)) == 0)
-				return 0;
+				continue;
 			display_id_parse(&prxcap->disp_id_cap, &edid_buf[i * 0x80 + 1]);
 			if (i < cta_block_count)
 				pr_info("warning: exceed 1 displayID block in EDID\n");
 			if (prxcap->disp_id_cap.extension_count > 0)
 				pr_info("warning: exceed 1 section in displayID of EDID\n");
-		} else if (edid_buf[i * 0x80] == 0x02 || edid_check & 0x01) {
+		} else if (edid_buf[i * 0x80] == 0x02 || (prxcap->edid_check & 0x01 &&
+			edid_buf[i * 0x80] != 0x70)) {
 			tx_edid_cta_block_parse(prxcap, &edid_buf[i * 0x80]);
 		}
 	}
 
-	if (hdmitx_edid_search_IEEEOUI(&edid_buf[128])) {
-		prxcap->ieeeoui = HDMI_IEEE_OUI;
-		pr_info("find IEEEOUT\n");
-	} else {
-		prxcap->ieeeoui = 0x0;
-		pr_info("not find IEEEOUT\n");
-	}
-
-	/* strictly DVI device judgement */
-	/* valid EDID & no audio tag & no IEEEOUI */
-	if (meson_tx_edid_check_valid(edid_check, &edid_buf[0]) &&
-		!hdmitx_edid_search_IEEEOUI(&edid_buf[128])) {
-		prxcap->ieeeoui = 0x0;
-		pr_info("sink is DVI device\n");
-	} else {
-		prxcap->ieeeoui = HDMI_IEEE_OUI;
-	}
-	if (edid_zero_data(edid_buf))
-		prxcap->ieeeoui = HDMI_IEEE_OUI;
-
+	prxcap->ieeeoui = hdmitx_edid_parse_ieeeoui(edid_buf);
 	update_edid_chksum(prxcap, edid_buf);
 
-	if (!meson_tx_edid_valid_block_num(&edid_buf[0])) {
-		prxcap->ieeeoui = HDMI_IEEE_OUI;
-		pr_info("Invalid edid, consider RX as HDMI device\n");
-	}
 	/* EDID parsing complete - check if 4k60/50 DV can be truly supported */
 	dv = &prxcap->dv_info;
 	check_dv_truly_support(prxcap, dv);
@@ -2734,10 +2691,24 @@ int meson_tx_edid_parse(struct rx_cap *prxcap, u8 *edid_buf, u8 edid_parse_mask)
 		prxcap->physical_height = t->v_image_size;
 	}
 
-	/* if edid are all zeroes, or no VIC, set default vic */
-	if (edid_zero_data(edid_buf) || prxcap->VIC_count == 0)
-		hdmitx_edid_set_default_vic(prxcap);
-
+	if (edid_parse_mask & BIT(1)) {
+		/* for DPTX, if no available timing in CTA
+		 * block/displayID, then set default VESA timing
+		 */
+		if (prxcap->VIC_count == 0 &&
+			prxcap->vesa_timing_count == 0 &&
+			prxcap->disp_id_cap.timing_count == 0) {
+			prxcap->vesa_timing_count = 1;
+			prxcap->vesa_timing[0] = HDMI_1_640x480p60_4x3;
+			pr_info("warning: no timing in EDID/DisplayID, add 640x480p60hz by default\n");
+		}
+	} else {
+		/* for HDMITX(which won't parse displayID),
+		 * if edid no VIC, set default vic
+		 */
+		if (prxcap->VIC_count == 0)
+			hdmitx_edid_set_default_vic(prxcap);
+	}
 	return 0;
 }
 EXPORT_SYMBOL(meson_tx_edid_parse);
@@ -2929,6 +2900,7 @@ static int displayid_detailed(struct displayid_detailed_timings_1 *timings,
 	bool dsc_support = false;
 	bool y420_support = false;
 	int divisor = 0;
+	int len = 0;
 
 	if (!timings || !t)
 		return -1;
@@ -3046,6 +3018,26 @@ static int displayid_detailed(struct displayid_detailed_timings_1 *timings,
 	y420_support = type_7 && (block_revision & 0x2) && (timings->flags & 0x80);
 	if (y420_support)
 		t->flags |= DISPLAY_ID_TYPE_VII_YUV420;
+
+	t->v_freq = meson_tx_get_timing_vrefresh(t);
+
+	/* add name for timing:
+	 * assume the timings in DATA_BLOCK_TYPE_1_DETAILED_TIMING
+	 * and DATA_BLOCK_2_TYPE_7_DETAILED_TIMING blocks in displayID
+	 * are VESA timings, add suffix 'V' in the end of mode name;
+	 * and assume all the CEA timings are included in CTA extension data
+	 * blocks(128bytes) or CTA video data blocks(VDB/Y420 VDB...).
+	 */
+	t->name = kzalloc(32, GFP_KERNEL);
+	if (t->name) {
+		len = snprintf((char *)t->name, 32,  "%dx%d%s%lluhzV",
+			t->h_active, t->v_active, t->pi_mode ? "p" : "i",
+			DIV_ROUND_CLOSEST_ULL(t->v_freq, 1000));
+		if (len >= 32)
+			t->name[31] = '\0';
+	} else {
+		pr_err("DisplayID detailed timing alloc name mem failed\n");
+	}
 
 	return 0;
 }
@@ -3225,6 +3217,60 @@ static int displayid_parse_display_interface_v1(struct display_id_cap *disp_id_c
 	return 0;
 }
 
+static int displayid_parse_dynamic_video_timing_range_limits(struct display_id_cap *disp_id_cap,
+		struct displayid_block *block)
+{
+	struct dynamic_video_timing_range_limits_data_block *video_range_blk = NULL;
+	struct dynamic_video_timing_range_limits_info *dynamic_video_range = NULL;
+
+	if (!disp_id_cap || !block)
+		return -1;
+
+	dynamic_video_range = &disp_id_cap->dynamic_video_timing_range;
+	video_range_blk = (struct dynamic_video_timing_range_limits_data_block *)block;
+	dynamic_video_range->pixel_clock_min =
+		video_range_blk->dynamic_video_timing_range.pixel_clock_min[2] << 16 |
+		video_range_blk->dynamic_video_timing_range.pixel_clock_min[1] << 8 |
+		video_range_blk->dynamic_video_timing_range.pixel_clock_min[0];
+	dynamic_video_range->pixel_clock_max =
+		video_range_blk->dynamic_video_timing_range.pixel_clock_max[2] << 16 |
+		video_range_blk->dynamic_video_timing_range.pixel_clock_max[1] << 8 |
+		video_range_blk->dynamic_video_timing_range.pixel_clock_max[0];
+	/* The minimum value is 1, so an offset needs to be added */
+	dynamic_video_range->pixel_clock_min += 1;
+	dynamic_video_range->pixel_clock_max += 1;
+	dynamic_video_range->vertical_refresh_rate_min =
+		video_range_blk->dynamic_video_timing_range.vertical_refresh_rate_min;
+
+	/*
+	 * flags bit 1:0
+	 *   For Block Revision 0
+	 *   Cleared to all 0s
+	 *
+	 *   For Block Revision 1
+	 *   Maximum Vertical Refresh Rate bit 9:8
+	 *
+	 * flag bit 7
+	 *   0 = Seamless Dynamic Video Timing change shall not be supported
+	 *   with a fixed horizontal pixel rate and dynamic vertical blanking
+	 *
+	 *   1 = Seamless Dynamic Video Timing change shall be supported
+	 *   with a fixed horizontal pixel rate and dynamic vertical blanking
+	 */
+	if (video_range_blk->product_id_header.rev)
+		dynamic_video_range->vertical_refresh_rate_max =
+			((video_range_blk->dynamic_video_timing_range.flags & 0x3) << 8) |
+			video_range_blk->dynamic_video_timing_range.vertical_refresh_rate_max;
+	else
+		dynamic_video_range->vertical_refresh_rate_max =
+			video_range_blk->dynamic_video_timing_range.vertical_refresh_rate_max;
+
+	dynamic_video_range->seamless_support_flag =
+		(video_range_blk->dynamic_video_timing_range.flags & BIT(7)) >> 7;
+
+	return 0;
+}
+
 static int displayid_parse_display_interface_v2(struct display_id_cap *disp_id_cap,
 	struct displayid_block *block)
 {
@@ -3393,7 +3439,9 @@ static int display_id_section_parse(struct display_id_cap *disp_id_cap, u8 *disp
 			break;
 		case DATA_BLOCK_2_TYPE_8_ENUMERATED_TIMING:
 		case DATA_BLOCK_2_TYPE_9_FORMULA_TIMING:
+			break;
 		case DATA_BLOCK_2_DYNAMIC_VIDEO_TIMING:
+			displayid_parse_dynamic_video_timing_range_limits(disp_id_cap, block);
 			break;
 		case DATA_BLOCK_2_DISPLAY_INTERFACE_FEATURES:
 			displayid_parse_display_interface_v2(disp_id_cap, block);
@@ -3414,6 +3462,7 @@ static int display_id_section_parse(struct display_id_cap *disp_id_cap, u8 *disp
 static void display_id_cap_clear(struct display_id_cap *disp_id_cap)
 {
 	int i = 0;
+	int j = 0;
 	/* number of BLK_TIMING_CNT already alloc for timing */
 	int alloced_blocks = 0;
 
@@ -3424,6 +3473,8 @@ static void display_id_cap_clear(struct display_id_cap *disp_id_cap)
 		alloced_blocks = DIV_ROUND_UP(disp_id_cap->timing_count, BLK_TIMING_CNT);
 		/* free memory of each block */
 		for (i = 0; i < alloced_blocks; i++) {
+			for (j = 0; j < BLK_TIMING_CNT; j++)
+				kfree(disp_id_cap->timing[i][j].name);
 			kfree(disp_id_cap->timing[i]);
 			disp_id_cap->timing[i] = NULL;
 		}

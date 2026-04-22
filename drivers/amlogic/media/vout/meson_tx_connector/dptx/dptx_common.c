@@ -69,18 +69,48 @@ int dptx_hpd_plugout(struct meson_tx_dev *tx_dev)
 	return 0;
 }
 
-/* Note: timing list memory need to be freed after DRM get mode list
- * TODO:
- * 1.add vic related timing in EDID to timing list
- * 2.filter repeated timings?
+/* Remove duplicate timing parameters and update the timing count */
+static void dptx_remove_duplicates_timing(struct tx_timing *timing, int *count)
+{
+	int new_count = 0;
+	int i;
+	int duplicate = 0;
+
+	if (!timing || !count || *count <= 1)
+		return;
+
+	for (i = 0; i < *count; i++) {
+		duplicate = 0;
+		for (int j = 0; j < new_count; j++) {
+			if (meson_tx_mode_compare(&timing[i], &timing[j])) {
+				duplicate = 1;
+				break;
+			}
+		}
+		if (!duplicate) {
+			if (new_count != i)
+				timing[new_count] = timing[i];
+			new_count++;
+		}
+	}
+	*count = new_count;
+}
+
+/*
+ * Note: timing list memory need to be freed after DRM get mode list
  */
 int dptx_get_mode_list(struct dptx_common *tx_comm, struct tx_timing **timing_list)
 {
+	struct rx_cap *prxcap = NULL;
 	struct display_id_cap *disp_id_cap = NULL;
-	struct tx_timing *disp_id_timings = 0;
-	struct tx_timing *timing;
+	int *edid_vics = NULL;
+	const struct tx_timing *edid_timing;
+	struct tx_timing *display_id_timing = NULL;
 	u32 i = 0;
 	int count = 0;
+	enum hdmi_vic vic;
+	int len = 0;
+	struct tx_timing *dptx_timings = NULL;
 
 	if (!tx_comm || !timing_list) {
 		DPTX_ERROR("%s: invalid param\n", __func__);
@@ -89,36 +119,69 @@ int dptx_get_mode_list(struct dptx_common *tx_comm, struct tx_timing **timing_li
 
 	mutex_lock(&tx_comm->base.valid_mode_mutex);
 	disp_id_cap = &tx_comm->base.rxcap.disp_id_cap;
+	prxcap = &tx_comm->base.rxcap;
 
-	if (disp_id_cap->timing_count == 0) {
-		mutex_unlock(&tx_comm->base.valid_mode_mutex);
-		return 0;
+	if (prxcap->VIC_count + prxcap->vesa_timing_count > 0) {
+		edid_vics = vzalloc((prxcap->VIC_count + prxcap->vesa_timing_count) * sizeof(u32));
+		if (!edid_vics) {
+			DPTX_ERROR("edid_vics alloc fail\n");
+			goto out;
+		}
 	}
 
-	/* Allocate memory for timing list.
-	 * note timing list memory may be > PAGE_SIZE
-	 */
-	/* vzalloc define as kzalloc, so shuould use kfree*/
-	disp_id_timings = vzalloc(disp_id_cap->timing_count * sizeof(struct tx_timing));
-	if (!disp_id_timings) {
-		mutex_unlock(&tx_comm->base.valid_mode_mutex);
-		return -ENOMEM;
+	len = disp_id_cap->timing_count + prxcap->VIC_count + prxcap->vesa_timing_count;
+	if (len > 0) {
+		dptx_timings = vzalloc(len * sizeof(struct tx_timing));
+		if (!dptx_timings) {
+			DPTX_ERROR("dptx_timing alloc fail\n");
+			goto out;
+		}
 	}
 
-	/* Filter supported timings */
-	for (i = 0; i < disp_id_cap->timing_count; i++) {
-		timing = &disp_id_cap->timing[i / BLK_TIMING_CNT][i % BLK_TIMING_CNT];
+	/* step1: only select VIC which is supported in EDID */
+	/* copy edid vic list */
+	if (prxcap->VIC_count > 0)
+		memcpy(edid_vics, prxcap->VIC, sizeof(u32) * prxcap->VIC_count);
+	if (prxcap->vesa_timing_count > 0)
+		memcpy(&edid_vics[prxcap->VIC_count], prxcap->vesa_timing,
+			sizeof(u32) * prxcap->vesa_timing_count);
+
+	for (i = 0; i < prxcap->VIC_count + prxcap->vesa_timing_count; i++) {
+		vic = edid_vics[i];
+		if (vic == HDMI_0_UNKNOWN)
+			continue;
+		edid_timing = meson_tx_mode_vic_to_timing(vic);
+		if (!edid_timing) {
+			DPTX_INFO("%s: vic[%d] not found in edid timing list.\n", __func__, vic);
+			continue;
+		}
 		/* always treat timing supported under pxp */
 		if (!tx_comm->base.pxp_mode &&
-			!dptx_validate_timing_with_basic_cs(&tx_comm->base, timing))
+				!dptx_validate_timing_with_basic_cs(&tx_comm->base,
+					(struct tx_timing *)edid_timing))
 			continue;
-		memcpy(&disp_id_timings[count++], timing, sizeof(*timing));
+		memcpy(&dptx_timings[count++], edid_timing, sizeof(*edid_timing));
 	}
+
+	/* step2: filter supported timings in Display_ID */
+	for (i = 0; i < disp_id_cap->timing_count; i++) {
+		display_id_timing = &disp_id_cap->timing[i / BLK_TIMING_CNT][i % BLK_TIMING_CNT];
+		/* always treat timing supported under pxp */
+		if (!tx_comm->base.pxp_mode &&
+			!dptx_validate_timing_with_basic_cs(&tx_comm->base, display_id_timing))
+			continue;
+		memcpy(&dptx_timings[count++], display_id_timing, sizeof(*display_id_timing));
+	}
+	/* remove duplicate timings */
+	dptx_remove_duplicates_timing(dptx_timings, &count);
+
+out:
+	vfree(edid_vics);
 	if (count == 0) {
-		kfree(disp_id_timings);
+		vfree(dptx_timings);
 		*timing_list = NULL;
 	} else {
-		*timing_list = disp_id_timings;
+		*timing_list = dptx_timings;
 	}
 	mutex_unlock(&tx_comm->base.valid_mode_mutex);
 	return count;
@@ -205,15 +268,16 @@ static u32 calc_video_fmt_bw(u32 pixel_clk, enum colorimetry_format cs, color_de
 }
 
 /* calculate HW format para from sw para, such as tmds_clk, lane_count/link_rate */
-int dptx_calc_hw_fmt_para(struct meson_tx_hw *tx_hw, struct meson_tx_format_para *sw_para,
+int dptx_calc_hw_fmt_para(struct meson_tx_dev *tx_base, struct meson_tx_format_para *sw_para,
 	struct dptx_hw_fmt_para *hw_para)
 {
 	u32 bandwidth;
 	struct tx_timing *t;
 	enum dp_link_rate_e rate = DPTX_LINK_RATE_1P62GHZ;
 	enum dp_lane_count_e count = DPTX_LANE_COUNT_1;
+	struct dptx_common *tx_comm = to_dptx_common(tx_base);
 
-	if (!tx_hw || !sw_para || !hw_para) {
+	if (!sw_para || !hw_para) {
 		DPTX_ERROR("[%s]: invalid input param\n", __func__);
 		return -EINVAL;
 	}
@@ -258,11 +322,20 @@ int dptx_calc_hw_fmt_para(struct meson_tx_hw *tx_hw, struct meson_tx_format_para
 		return -1;
 	}
 
-	hw_para->link_rate = rate;
-	hw_para->lane_count = count;
+	DPTX_INFO("bandwidth: %s cs %d cd %d bandwidth %dkHz Rate %d Count %d\n",
+		sw_para->name, sw_para->cs, sw_para->cd, bandwidth, rate, count);
+	/* use force link rate and lane count if it's enabled */
+	if (tx_comm->link_train->force_lr >= DPTX_LINK_RATE_1P62GHZ &&
+		tx_comm->link_train->force_lr < DPTX_LINK_RATE_MAX)
+		hw_para->link_rate = tx_comm->link_train->force_lr;
+	else
+		hw_para->link_rate = rate;
+	if (tx_comm->link_train->force_lc >= DPTX_LANE_COUNT_1 &&
+		tx_comm->link_train->force_lc < DPTX_LANE_COUNT_MAX)
+		hw_para->lane_count = tx_comm->link_train->force_lc;
+	else
+		hw_para->lane_count = count;
 
-	DPTX_INFO("bandwidth: %s cs %d cd %d bandwidth %dkHz Rate %d Count %d\n", sw_para->name,
-		sw_para->cs, sw_para->cd, bandwidth, rate, count);
 	return 0;
 }
 
@@ -274,18 +347,30 @@ static int dptx_pre_mode_enable(struct meson_tx_dev *tx_dev, struct meson_tx_for
 static int dptx_mode_enable(struct meson_tx_dev *tx_dev, struct meson_tx_format_para *para)
 {
 	struct dptx_common *tx_comm = NULL;
-	int ret = 0;
 	struct meson_tx_clk *tx_clk = NULL;
+	int ret = -EINVAL;
+	u8 i = 0;
 
 	if (!tx_dev || !para)
-		return -EINVAL;
+		return ret;
+	/* skip core & phy setting */
+	if (tx_dev->skip_phy_setting)
+		return ret;
+
 	tx_comm = to_dptx_common(tx_dev);
 	tx_clk = tx_dev->tx_hw_base->tx_clk;
 
-	ret = dptx_link_training(tx_comm->link_train);
+	for (i = 0; i <= tx_comm->link_train->lt_retry_cnt; i++) {
+		ret = dptx_link_training(tx_comm->link_train);
+		if (ret == 0)
+			break;
+	}
 	if (ret != 0) {
-		DPTX_ERROR("%s link training failed, abort mode set\n", __func__);
-		return ret;
+		/* ignore link training fail under pxp mode */
+		if (!tx_comm->base.pxp_mode) {
+			DPTX_ERROR("%s link training failed, abort mode set\n", __func__);
+			return ret;
+		}
 	} else {
 		/* update the link rate/lane count as they may be
 		 * changed after link training
@@ -315,6 +400,7 @@ struct meson_tx_helper_ops dptx_common_helper_ops = {
 	.post_mode_enable	= dptx_post_mode_enable,
 };
 
+#if 0
 /* hpd_irq interrupt bottom handler */
 static void dptx_irq_hpd_process(void *para)
 {
@@ -363,7 +449,7 @@ static void dptx_irq_hpd_process(void *para)
 		DPTX_INFO("%s DOWN_REP_MSG_RDY, TODO for MST\n", __func__);
 		/* TODO for MST
 		 * per chapter 2.11.4.1.3 of dp1.4a, the Sideband DOWN_REP_MSG is read from
-		 * the MST DPRX DOWN_REP DPCD locations. The DPTX device shall clear the
+		 * the MST DP RX DOWN_REP DPCD locations. The DPTX device shall clear the
 		 * DOWN_REP_MSG_RDY bit to 0 when reading of the message is complete
 		 */
 	}
@@ -371,8 +457,8 @@ static void dptx_irq_hpd_process(void *para)
 		DPTX_INFO("%s UP_REQ_MSG_RDY, TODO for MST\n", __func__);
 		/* TODO for MST
 		 * per chapter 2.11.4.1.4 of dp1.4a, the Sideband UP_REQ_MSG is read from
-		 * the MST DPRX UP_REQ DPCD locations. The MST DPTX device shall clear the
-		 UP_REQ_MSG_RDY bit to 0 when reading of the message is complete.
+		 * the MST DP RX UP_REQ DPCD locations. The MST DPTX device shall clear the
+		 * UP_REQ_MSG_RDY bit to 0 when reading of the message is complete.
 		 */
 	}
 
@@ -493,12 +579,13 @@ static struct tx_task_info dptx_common_task_infos[] = {
 		.queue_flag = WQ_HIGHPRI | WQ_CPU_INTENSIVE,
 	}
 };
+#endif
 
 /* task init for dptx common */
 static int dptx_common_task_init(struct dptx_common *tx_comm)
 {
-	int i;
 #if 0
+	int i;
 	int ret = 0;
 
 	if (!tx_comm) {
@@ -516,10 +603,6 @@ static int dptx_common_task_init(struct dptx_common *tx_comm)
 				__func__, dptx_common_task_infos[i].name);
 	}
 #endif
-	//todo: nothing for build pass
-	for (i = 0; i < ARRAY_SIZE(dptx_common_task_infos); i++) {
-		/* nothing */
-	}
 
 	return 0;
 }

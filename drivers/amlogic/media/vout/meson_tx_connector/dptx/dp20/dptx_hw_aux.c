@@ -78,7 +78,6 @@ static void dptx_aux_start_transaction(struct dptx_hw_common *tx_comm, u8 cmd, u
 	dptx20_reg_write(tx_comm, CORE_LEVEL, DPTX20_AUX_COMMAND, cmd_value);
 }
 
-//todo delay 1ms and check again
 /*
  * Function: dptx_aux_wait_response
  *
@@ -89,12 +88,10 @@ static enum dptx_aux_status_t dptx_aux_wait_response(struct dptx_hw_common *tx_c
 	u32 int_state = 0;
 	u32 aux_status = 0;
 	u32 ret_stauts = DPTX_AUX_STATUS_REPLY_TIMEOUT;
-	int i;
-	//unsigned long timeout = jiffies + msecs_to_jiffies(tx_comm->tx_aux->aux_timeout_ms);
+	unsigned long timeout = get_timer(0) + tx_comm->tx_aux->aux_timeout_ms;
 
 	/* loop for about 1ms */
-	//while (time_before(jiffies, timeout)) {
-	for (i = 0; i < 2; i++) {
+	while (time_before(get_timer(0), timeout)) {
 		int_state = dptx20_reg_read(tx_comm, CORE_LEVEL, DPTX20_INTERRUPT_STATE);
 		if (int_state & INTERRUPT_STATE_REPLY_TIMEOUT) {
 			ret_stauts = DPTX_AUX_STATUS_TIMEOUT;
@@ -108,9 +105,7 @@ static enum dptx_aux_status_t dptx_aux_wait_response(struct dptx_hw_common *tx_c
 				ret_stauts = DPTX_AUX_STATUS_ERROR;
 			break;
 		}
-		udelay(1000);
 	}
-	//}
 
 	return ret_stauts;
 }
@@ -134,7 +129,7 @@ static ssize_t dptx_aux_cmd_submit(struct dptx_hw_common *tx_comm, u8 cmd, u16 a
 	ssize_t ret_size = 0;
 	u8 fifo_rd_size = 0;
 	struct dptx20_hw *tx20_hw = to_dptx20_hw(tx_comm);
-	//int stat = 0;
+	/* int stat = 0; */
 	u8 reply_cnt[16] = {0};
 
 	if (tx20_hw->aux_block_mode) {
@@ -156,19 +151,19 @@ static ssize_t dptx_aux_cmd_submit(struct dptx_hw_common *tx_comm, u8 cmd, u16 a
 	if (tx20_hw->aux_block_mode) {
 		aux_status = dptx_aux_wait_response(tx_comm);
 	} else {
-		//stat = wait_for_completion_timeout(&tx20_hw->aux_completion,
-		//	msecs_to_jiffies(tx_comm->tx_aux->aux_timeout_ms));
-		//if (stat == 0) {
-		//	DPTX_DEBUG("aux wait timeout\n");
-		//	aux_status = DPTX_AUX_STATUS_REPLY_TIMEOUT;
-		//} else {
+		/* stat = wait_for_completion_timeout(&tx20_hw->aux_completion, */
+		/* 	msecs_to_jiffies(tx_comm->tx_aux->aux_timeout_ms)); */
+		/* if (stat == 0) { */
+		/* 	DPTX_DEBUG("aux wait timeout\n"); */
+		/* 	aux_status = DPTX_AUX_STATUS_REPLY_TIMEOUT; */
+		/* } else { */
 			/*
 			 * aux reply received/timeout intr received before
 			 * completion timeout, then use aux status updated
 			 * in interrupt handler
 			 */
-		aux_status = tx20_hw->aux_status;
-		//}
+		/* aux_status = tx20_hw->aux_status; */
+		/* } */
 	}
 
 	aux_reply = dptx20_reg_read(tx_comm, CORE_LEVEL, DPTX20_AUX_REPLY_CODE) & AUX_REPLY_MASK;
@@ -297,6 +292,8 @@ ssize_t dptx_aux_xfer(struct dptx_hw_common *tx_comm, struct dptx_aux_msg *msg)
 	ssize_t ret;
 	ssize_t accessed_bytes = 0;
 	ssize_t tmp_cnt = 0;
+	u8 to_access;
+	ssize_t remaining = 0;
 
 	if (!msg) {
 		DPTX_ERROR("%s NULL aux msg!\n", __func__);
@@ -305,10 +302,7 @@ ssize_t dptx_aux_xfer(struct dptx_hw_common *tx_comm, struct dptx_aux_msg *msg)
 
 	do {
 		tmp_cnt = 0;
-		//ssize_t to_access = MIN(DP_AUX_MAX_PAYLOAD_BYTES, msg->size - accessed_bytes);
-		/* for coverity */
-		u8 to_access;
-		ssize_t remaining = msg->size - accessed_bytes;
+		remaining = msg->size - accessed_bytes;
 
 		if (remaining > DP_AUX_MAX_PAYLOAD_BYTES)
 			to_access = DP_AUX_MAX_PAYLOAD_BYTES;

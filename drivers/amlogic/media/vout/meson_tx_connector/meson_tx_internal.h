@@ -19,6 +19,7 @@ struct meson_tx_helper_ops {
 	int (*hpd_plugin)(struct meson_tx_dev *tx_dev);
 	int (*hpd_plugout)(struct meson_tx_dev *tx_dev);
 	int (*validate_fmt_para)(struct meson_tx_dev *tx_base, struct meson_tx_state *state);
+	int (*build_hw_fmt_para)(struct meson_tx_dev *tx_base, struct meson_tx_format_para *para);
 	int (*pre_mode_enable)(struct meson_tx_dev *tx_base, struct meson_tx_format_para *para);
 	int (*mode_enable)(struct meson_tx_dev *tx_base, struct meson_tx_format_para *para);
 	int (*post_mode_enable)(struct meson_tx_dev *tx_base, struct meson_tx_format_para *para);

@@ -15,11 +15,7 @@
 #define Y420_VIC_MAX_NUM 32 /* vic numbers for y420 */
 
 #define HDMITX_VESA_OFFSET	0x300
-enum hdmi_vic;
-struct dtd;
-struct vesa_standard_timing;
 
-#if 0
 enum hdmi_vic {
 	/* Refer to CEA 861-D */
 	HDMI_0_UNKNOWN = 0,
@@ -250,7 +246,6 @@ enum hdmi_vic {
 #define HDMIV_3440x1440p60hz	HDMIV_24_3440x1440p60hz
 #define HDMIV_2400x1200p90hz	HDMIV_25_2400x1200p90hz
 #define HDMIV_3840x1080p60hz	HDMIV_26_3840x1080p60hz
-#endif
 
 /* CEA TIMING STRUCT DEFINITION */
 struct tx_timing {
@@ -294,34 +289,34 @@ struct tx_timing {
 };
 
 /* Refer CEA861-D Page 116 Table 55 */
-//struct dtd {
-//	unsigned short pixel_clock;
-//	unsigned short h_active;
-//	unsigned short h_blank;
-//	unsigned short v_active;
-//	unsigned short v_blank;
-//	unsigned short h_sync_offset;
-//	unsigned short h_sync;
-//	unsigned short v_sync_offset;
-//	unsigned short v_sync;
-//	unsigned short h_image_size;
-//	unsigned short v_image_size;
-//	unsigned char h_border;
-//	unsigned char v_border;
-//	unsigned char flags;
-//
-//	u32 vic;
-//};
+struct dtd {
+	unsigned short pixel_clock;
+	unsigned short h_active;
+	unsigned short h_blank;
+	unsigned short v_active;
+	unsigned short v_blank;
+	unsigned short h_sync_offset;
+	unsigned short h_sync;
+	unsigned short v_sync_offset;
+	unsigned short v_sync;
+	unsigned short h_image_size;
+	unsigned short v_image_size;
+	unsigned char h_border;
+	unsigned char v_border;
+	unsigned char flags;
 
-//struct vesa_standard_timing {
-//	unsigned short hactive;
-//	unsigned short vactive;
-//	unsigned short hblank;
-//	unsigned short vblank;
-//	unsigned short vsync;
-//	unsigned short tmds_clk; /* Value = Pixel clock ?? 10,000 */
-//	enum hdmi_vic vesa_timing;
-//};
+	u32 vic;
+};
+
+struct vesa_standard_timing {
+	unsigned short hactive;
+	unsigned short vactive;
+	unsigned short hblank;
+	unsigned short vblank;
+	unsigned short vsync;
+	unsigned short tmds_clk; /* Value = Pixel clock ?? 10,000 */
+	enum hdmi_vic vesa_timing;
+};
 
 /**************************APIs to get search hdmi_timing**************************/
 /* always return valid struct tx_timing.
@@ -355,5 +350,6 @@ unsigned int meson_tx_mode_get_frame_duration(const struct tx_timing *t);
 int meson_tx_mode_update_timing(struct tx_timing *t, bool to_frac_mode);
 const char *meson_tx_mode_get_timing_name(enum hdmi_vic vic);
 const struct tx_timing *meson_tx_mode_index_to_timing(u32 idx);
-
+int meson_tx_get_timing_vrefresh(const struct tx_timing *t);
+enum hdmi_picture_aspect meson_tx_mode_get_vic_aspect_ratio(enum hdmi_vic vic);
 #endif

@@ -6,7 +6,7 @@
 #ifndef __MESON_TX_DEV_H
 #define __MESON_TX_DEV_H
 
-//#include <drm/amlogic/meson_connector_dev.h>
+/* #include <drm/amlogic/meson_connector_dev.h> */
 #include <amlogic/media/vout/vinfo.h>
 #include <amlogic/media/vout/meson_tx_connector/meson_tx_hw.h>
 #include <amlogic/media/vout/meson_tx_connector/meson_tx_log.h>
@@ -37,7 +37,7 @@ struct meson_tx_state {
 };
 
 struct meson_tx_dev {
-	//struct meson_connector_dev conn_dev;
+	/* struct meson_connector_dev conn_dev; */
 	/* connector device */
 	struct device *pdev;
 	/* drm connector kdev */
@@ -64,7 +64,7 @@ struct meson_tx_dev {
 	u32 already_used_state;
 	/* only for tx common task(hotplug) */
 	struct tx_task_manager *task_mgr;
-	//struct connector_hpd_cb drm_hpd_cb;
+	/* struct connector_hpd_cb drm_hpd_cb; */
 
 	struct meson_tx_tracer *tx_tracer;
 	struct meson_tx_event_mgr *event_mgr;
@@ -91,6 +91,12 @@ struct meson_tx_dev {
 	void *tx_cap;
 	struct meson_tx_helper_ops *ops;
 
+	/* set to true if hpd become low or sequence_id not match
+	 * during video mode set; still set venc clk for vsync,
+	 * skip phy(and core) setting
+	 */
+	bool skip_phy_setting;
+
 	bool pxp_mode;
 };
 
@@ -112,9 +118,10 @@ void meson_tx_get_init_state(struct meson_tx_dev *tx_dev,
 			   struct meson_tx_state *state);
 
 int meson_tx_validate_mode(struct meson_tx_dev *tx_dev, struct meson_tx_state *new_state);
-int meson_tx_format_para_init(struct meson_tx_format_para *para, struct tx_timing *timing,
+int meson_tx_format_para_init(struct meson_tx_dev *tx_dev, struct tx_timing *timing,
 	u32 frac_mode, enum hdmi_colorspace cs,
-	enum hdmi_color_depth cd, enum hdmi_quantization_range cr);
+	enum hdmi_color_depth cd, enum hdmi_quantization_range cr,
+	struct meson_tx_format_para *para);
 int meson_tx_build_clk_param(struct meson_tx_dev *tx_dev,
 	struct meson_tx_format_para *para, u32 enc_idx, u32 hdmi_if_idx);
 
