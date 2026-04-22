@@ -238,12 +238,12 @@ static int meson_tx_task_init(struct meson_tx_dev *tx_dev, struct meson_tx_hw *t
 
 static void meson_tx_task_release(struct meson_tx_dev *tx_dev)
 {
-	struct tx_task_manager *tx_task = (struct tx_task_manager *)tx_dev->task_mgr;
+	/* struct tx_task_manager *tx_task = (struct tx_task_manager *)tx_dev->task_mgr; */
 
 	kfree(tx_dev->tx_hw_base->event_ops);
 	tx_dev->tx_hw_base->event_ops = NULL;
 
-	tx_task_mgr_release(tx_task);
+	/* tx_task_mgr_release(tx_task); */
 }
 
 int meson_tx_sysfs_create(struct meson_tx_dev *tx_dev)

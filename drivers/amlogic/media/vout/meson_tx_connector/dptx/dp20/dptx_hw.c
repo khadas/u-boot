@@ -304,8 +304,8 @@ static int dptx20_task_init(struct dptx_common *tx_comm)
 	}
 	tx20_hw = to_dptx20_hw(tx_comm->hw_comm);
 	/* tx20_hw->task_mgr = tx_task_mgr_init(); */
-	if (!tx20_hw->task_mgr)
-		return -ENOMEM;
+	/* if (!tx20_hw->task_mgr) */
+		/* return -ENOMEM; */
 
 	for (i = 0; i < ARRAY_SIZE(dptx20_task_infos); i++) {
 		sprintf(dptx20_task_infos[i].queue_name, "dptx%d_%s", tx_comm->hw_comm->dev_idx,
