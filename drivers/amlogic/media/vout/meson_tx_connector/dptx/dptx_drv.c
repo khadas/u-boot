@@ -435,6 +435,7 @@ void dptx_init(void)
 {
 	u32 chip_type;
 	u8 idx = 0;
+	int ret = 0;
 
 	chip_type = get_cpu_id().family_id;
 	switch (chip_type) {
@@ -451,5 +452,7 @@ void dptx_init(void)
 
 	for (idx = 0; idx < dptx_chip_data->dptx_core_max && idx < DPTX_DEV_COUNT; idx++)
 		dptx_probe(idx);
-	meson_venc_init();
+	ret = meson_venc_init();
+	if (ret < 0)
+		DPTX_ERROR("dptx venc init with error\n");
 }

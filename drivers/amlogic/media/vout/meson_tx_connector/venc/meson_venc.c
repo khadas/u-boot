@@ -12,42 +12,62 @@
 #include <stdio.h>
 #include <malloc.h>
 #include <amlogic/media/vout/meson_tx_connector/venc/meson_venc.h>
+#include <amlogic/cpu_id.h>
 #include "meson_venc_reg.h"
 
 #define MAX_VENC	4
 
-#define VENC_BASE_ADDR 0xFF500000
+struct meson_tx_venc_data {
+	u32 venc_count;
+	/* vbus base address */
+	u32 reg_base;
+	/* there may be 2 VENC, thus there's address offset */
+	u32 venc_offset[MAX_VENC];
+};
 
-DECLARE_GLOBAL_DATA_PTR;
-
-static unsigned int venc_offset[MAX_VENC];
+/* private unique data for specific chip */
+static struct meson_tx_venc_data *venc_data;
 
 static void venc_reg_write(u32 enc_index, u32 reg, u32 val)
 {
-//	u32 rval;
-//	u32 phys_addr = VENC_BASE_ADDR + (venc_offset[enc_index] << 2) + (reg << 2);
-//
-//	/* TODO: Handling crashes related to register access */
-//	writel(val, phys_addr);
+	u32 phys_addr = 0;
+
+	if (enc_index >= venc_data->venc_count) {
+		pr_err("venc_idx(%d) exceed support count(%d)\n", enc_index, venc_data->venc_count);
+		return;
+	}
+	phys_addr = venc_data->reg_base + (venc_data->venc_offset[enc_index] << 2) + (reg << 2);
+	writel(val, phys_addr);
 }
 
 static void venc_reg_update_bits(u32 enc_index, u32 reg, u32 mask, u32 val)
 {
-//	u32 phys_addr = VENC_BASE_ADDR + (venc_offset[enc_index] << 2) + (reg << 2);
-//	u32 reg_val = readl(phys_addr);
-//	u32 new_val = (reg_val & ~mask) | (val & mask);
-//
-//	/* TODO: Handling crashes related to register access */
-//	writel(new_val, phys_addr);
+	u32 phys_addr = 0;
+	u32 reg_val = 0;
+
+	if (enc_index >= venc_data->venc_count) {
+		pr_err("venc_idx(%d) exceed support count(%d)\n", enc_index, venc_data->venc_count);
+		return;
+	}
+	phys_addr = venc_data->reg_base + (venc_data->venc_offset[enc_index] << 2) + (reg << 2);
+
+	reg_val = readl(phys_addr);
+	reg_val = (reg_val & ~mask) | (val & mask);
+	writel(reg_val, phys_addr);
 }
 
 static u32 venc_reg_read(u32 enc_index, u32 reg)
 {
 	u32 val = 10;
-//	u32 phys_addr = VENC_BASE_ADDR + (venc_offset[enc_index] << 2) + (reg << 2);
-//
-//	/* TODO: Handling crashes related to register access */
-//	val = readl(phys_addr);
+	u32 phys_addr = 0;
+
+	if (enc_index >= venc_data->venc_count) {
+		pr_err("venc_idx(%d) exceed support count(%d)\n", enc_index, venc_data->venc_count);
+		return 0;
+	}
+	phys_addr = venc_data->reg_base + (venc_data->venc_offset[enc_index] << 2) + (reg << 2);
+	val = readl(phys_addr);
+
 	return val;
 }
 
@@ -430,58 +450,32 @@ int meson_venc_mode_disable(u32 enc_index, u32 enc_type)
 	return 0;
 }
 
-static void meson_venc_load_dts_config(void)
-{
-	const void *dt_blob;
-	int node, i, ret;
-	char *propdata;
-
-	dt_blob = gd->fdt_blob;
-	if (!dt_blob) {
-		printf("ERR: venc: dt_blob is null\n");
-		goto defaults;
-	}
-
-	ret = fdt_check_header(dt_blob);
-	if (ret < 0) {
-		printf("ERR: venc: check dts: %s\n", fdt_strerror(ret));
-		goto defaults;
-	}
-
-	node = fdt_path_offset(dt_blob, "/tx_venc");
-	if (node < 0) {
-		printf("ERR: venc: cannot find tx_venc node\n");
-		goto defaults;
-	}
-
-	propdata = (char *)fdt_getprop(dt_blob, node, "venc_offset", NULL);
-	if (!propdata) {
-		printf("ERR: venc: cannot get venc_offset property\n");
-		goto defaults;
-	}
-
-	/* Initialize remaining offsets to 0 */
-	for (i = 0; i < MAX_VENC; i++)
-		venc_offset[i] = 0;
-
-	/* Read the two offset values */
-	venc_offset[0] = fdt32_to_cpu(*(const fdt32_t *)fdt_getprop(dt_blob, node, "venc_offset", NULL));
-	venc_offset[1] = fdt32_to_cpu(*(const fdt32_t *)(fdt_getprop(dt_blob, node, "venc_offset", NULL) + 4));
-	pr_info("%s: Loaded VENC offsets: [0]=0x%x, [1]=0x%x\n",
-		__func__, venc_offset[0], venc_offset[1]);
-	return;
-
-defaults:
-	/* Set default values */
-	for (i = 0; i < MAX_VENC; i++)
-		venc_offset[i] = 0;
-	pr_info("%s: Using default VENC offsets (all zero)\n", __func__);
-}
+static struct meson_tx_venc_data a9_venc_data = {
+	.venc_count = 2,
+	/* v bus base addr */
+	.reg_base = 0xFF500000,
+	/* offset for venc0/1 */
+	.venc_offset = {0x0, 0x600},
+};
 
 /* VENC initialization for U-Boot - based on kernel's meson_tx_venc_probe */
 int meson_venc_init(void)
 {
+	u32 chip_type = get_cpu_id().family_id;
+
 	pr_info("%s: Initializing VENC driver\n", __func__);
-	meson_venc_load_dts_config();
+
+	switch (chip_type) {
+	case MESON_CPU_MAJOR_ID_A9:
+		venc_data = &a9_venc_data;
+		break;
+	default:
+		pr_err("meson_venc_init not support chip type: %d\n", chip_type);
+		break;
+	}
+
+	if (!venc_data)
+		return -1;
+
 	return 0;
 }
