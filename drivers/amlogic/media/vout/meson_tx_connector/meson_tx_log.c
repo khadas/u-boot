@@ -20,17 +20,19 @@ void __meson_tx_print(struct meson_tx_log *log, struct va_format *vaf)
 
 	switch (log->print_level) {
 	case INFO_LEVEL:
+	case DEBUG_LEVEL:
 		printf("[%s:] ", log->driver_tag);
 		vprintf(vaf->fmt, *vaf->va);
 		break;
 	case WARN_LEVEL:
-		pr_err("[%s:] *WARNING* %pV", log->driver_tag, vaf);
+		printf("[%s:] *WARNING* ", log->driver_tag);
+		vprintf(vaf->fmt, *vaf->va);
 		break;
 	case ERROR_LEVEL:
-		pr_err("[%s:] *ERROR* %pV", log->driver_tag, vaf);
+		printf("[%s:] *ERROR* ", log->driver_tag);
+		vprintf(vaf->fmt, *vaf->va);
 		break;
-	case DEBUG_LEVEL:
-		pr_info("[%s:] %pV", log->driver_tag, vaf);
+	default:
 		break;
 	}
 }

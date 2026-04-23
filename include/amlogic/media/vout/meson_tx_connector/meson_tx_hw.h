@@ -42,7 +42,7 @@ struct meson_tx_hw {
 	struct meson_hw_event_ops *event_ops;
 
 	/* for HW iomem access */
-	struct reg_map *regs_region;
+	u32 *regs_region;
 
 	bool pxp_mode;
 };

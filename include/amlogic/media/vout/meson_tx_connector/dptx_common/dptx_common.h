@@ -16,12 +16,6 @@ enum dptx_chip_type_e {
 	DPTX_CHIP_ID_MAX
 };
 
-struct dptx_plat_data_s {
-	enum dptx_chip_type_e chip_type;
-	const char *chip_name;
-	u8  dptx_core_max;
-};
-
 struct meson_dp_aux_msg {
 	unsigned int address;
 	u8 request;
@@ -116,5 +110,6 @@ struct dptx_common {
 int dptx_get_mode_list(struct dptx_common *tx_comm, struct tx_timing **timing_list);
 void dptx_register_dev_to_txdev_xlate(struct meson_tx_dev *base,
 		conn_dev_to_txdev convert);
+int dptx_init(void);
 
 #endif

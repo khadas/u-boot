@@ -105,12 +105,50 @@
 		dev_index = <0>;
 		is_edp = <0>;
 		ext_edptx_en = <0>;
+		/*
+		 * the sequence is as below and should match kernel
+		 * dptx
+		 * sys_ctrl
+		 * ana_ctrl
+		 * pwr_ctrl
+		 * reset_ctrl
+		 * clk_ctrl
+		 * vpu_ctrl
+		 * pad_ctrl
+		 */
+		reg = <0xFE484000
+			0xFE010000
+			0xFE016000
+			0xFE00C000
+			0xFE002000
+			0xFE000000
+			0xFF500000
+			0xFE004000>;
 	};
 	/* edptx core */
 	dptx1: dptx1 {
 		dev_index = <1>;
 		is_edp = <1>;
 		ext_edptx_en = <1>;
+		/*
+		 * the sequence is as below and should match kernel
+		 * dptx
+		 * sys_ctrl
+		 * ana_ctrl
+		 * pwr_ctrl
+		 * reset_ctrl
+		 * clk_ctrl
+		 * vpu_ctrl
+		 * pad_ctrl
+		 */
+		reg = <0xFE074000
+			0xFE010000
+			0xFE016000
+			0xFE00C000
+			0xFE002000
+			0xFE000000
+			0xFF500000
+			0xFE004000>;
 	};
 };
 

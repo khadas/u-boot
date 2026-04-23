@@ -148,6 +148,7 @@ static ssize_t dptx_aux_cmd_submit(struct dptx_hw_common *tx_comm, u8 cmd, u16 a
 	dptx_aux_start_transaction(tx_comm, cmd, addr, size);
 
 	/* wait for response */
+	udelay(1000);
 	if (tx20_hw->aux_block_mode) {
 		aux_status = dptx_aux_wait_response(tx_comm);
 	} else {

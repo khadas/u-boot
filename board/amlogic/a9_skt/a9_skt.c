@@ -39,6 +39,9 @@
 #ifdef CONFIG_AMLOGIC_AMFC
 #include <amlogic/amfc.h>
 #endif
+#ifdef CONFIG_AMLOGIC_DPTX_DRIVER
+#include <amlogic/media/vout/meson_tx_connector/dptx_common/dptx_module.h>
+#endif
 
 DECLARE_GLOBAL_DATA_PTR;
 

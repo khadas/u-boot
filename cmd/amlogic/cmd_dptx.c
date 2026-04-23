@@ -72,6 +72,12 @@ static int dptx_load_fixed_edid(struct dptx_common *tx_comm)
 	return 0;
 }
 
+static int do_dptx_init(cmd_tbl_t *cmdtp, int flag, int argc, char *const argv[])
+{
+	dptx_init();
+	return 0;
+}
+
 /*
  * cmd usage: dp_tx output idx cmd
  * for example: "dp_tx output 0 test_attr" for dptx0
@@ -327,6 +333,67 @@ static int dptx_do_output(cmd_tbl_t *cmdtp, int flag, int argc, char *const argv
 	return CMD_RET_SUCCESS;
 }
 
+static int dptx_do_debug(cmd_tbl_t *cmdtp, int flag, int argc, char *const argv[])
+{
+	struct dptx_common *tx_comm = NULL;
+	int cnt = 0;
+	int ret = 0;
+	u32 idx = 0;
+	u32 addr = 0;
+	u32 len = 0;
+
+	if (argc < 2)
+		return cmd_usage(cmdtp);
+
+	idx = simple_strtoul(argv[1], NULL, 0);
+	tx_comm = get_dptx_device(idx & 0xFF);
+	if (!tx_comm)
+		return CMD_RET_FAILURE;
+
+	if (strncmp(argv[2], "aux", 3) == 0) {
+		if (argc < 4) {
+			DPTX_ERROR("%s invalid aux cmd param\n", __func__);
+			return CMD_RET_USAGE;
+		}
+		if (strncmp(argv[3], "dpcd", 4) == 0) {
+			ret = dptx_aux_read_dpcd_caps(tx_comm->tx_aux,
+				tx_comm->base.dpcd_buf, sizeof(tx_comm->base.dpcd_buf));
+			if (ret < 0) {
+				DPTX_INFO("read dpcd cap failed, ret%d\n", ret);
+			} else {
+				for (cnt = 0; cnt < ARRAY_SIZE(tx_comm->base.dpcd_buf); cnt++)
+					DPTX_INFO("aux[%d] = 0x%x\n", cnt,
+						tx_comm->base.dpcd_buf[cnt]);
+			}
+		} else if (strncmp(argv[3], "rd", 2) == 0) {
+			if (argc < 5) {
+				DPTX_ERROR("%s invalid aux addr\n", __func__);
+				return CMD_RET_USAGE;
+			}
+			addr = simple_strtoul(argv[4], NULL, 16);
+			if (argc < 6) {
+				DPTX_ERROR("%s invalid aux read len\n", __func__);
+				return CMD_RET_USAGE;
+			}
+			len = simple_strtoul(argv[5], NULL, 16);
+
+			DPTX_INFO("aux read offset: 0x%x, size: 0x%x\n", addr, len);
+			ret = dptx_aux_read_dpcd(tx_comm->tx_aux, addr,
+				tx_comm->base.dpcd_buf, len);
+			if (ret < 0) {
+				DPTX_INFO("read dpcd cap failed, ret: %d\n", ret);
+			} else {
+				DPTX_INFO("read dpcd ret length: %d\n", ret);
+				for (cnt = 0; cnt < ret; cnt++)
+					DPTX_INFO("aux[%d] = 0x%x\n", cnt,
+						tx_comm->base.dpcd_buf[cnt]);
+			}
+		}
+	}
+
+	return CMD_RET_SUCCESS;
+}
+
 /*
  * cmd usage: dp_tx get_parse_edid idx
  * for example: dp_tx get_parse_edid 0 for dptx0
@@ -397,10 +464,11 @@ int do_dptx_hpd_detect(cmd_tbl_t *cmdtp, int flag, int argc, char *const argv[])
 }
 
 static cmd_tbl_t cmd_dptx_sub[] = {
+	U_BOOT_CMD_MKENT(init, 2, 1, do_dptx_init, "", ""),
 	U_BOOT_CMD_MKENT(hpd, 2, 1, do_dptx_hpd_detect, "", ""),
-	//need and verify edid and mode setting flow
 	U_BOOT_CMD_MKENT(output, 4, 1, dptx_do_output, "", ""),
 	U_BOOT_CMD_MKENT(get_parse_edid, 2, 1, do_dptx_get_parse_edid, "", ""),
+	U_BOOT_CMD_MKENT(debug, 6, 1, dptx_do_debug, "", ""),
 };
 
 static int do_dptx(cmd_tbl_t *cmdtp, int flag, int argc, char *const argv[])
