@@ -153,18 +153,20 @@ __attribute__ ((section(".misc_param"))) = {
 	{ 0, VMIN_SS_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VMIN_FLAG_1, 0 },
 	{ 0, VMIN_TT_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VMIN_FLAG_2, 0 },
 	{ 0, VMIN_FF_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VMIN_FLAG_3, 0 },
-	/* config vcck pwm_a - pwm_d*/
+	/* config vcck pwm_a - pwm_e*/
 	{ AO_PWM_MISC_REG_A,	   (0x1 << 0),	  (0x1 << 0), 0, 0, 0 },
 	{ AO_PWM_MISC_REG_B,	   (0x1 << 0),	  (0x1 << 0), 0, 0, 0 },
 	{ AO_PWM_MISC_REG_C,	   (0x1 << 0),	  (0x1 << 0), 0, 0, 0 },
 	{ AO_PWM_MISC_REG_D,	   (0x1 << 0),	  (0x1 << 0), 0, 0, 0 },
-	/* set pwm a -pwm d clock rate to 24M, enable them */
+	{ AO_PWM_MISC_REG_E,	   (0x1 << 0),	  (0x1 << 0), 0, 0, 0 },
+	/* set pwm a -pwm e clock rate to 24M, enable them */
 	{ AO_CLKCTRL_PWM_CLK_A_CTRL, (0x1 << 8), 0xffffffff, 0, 0, 0 },
 	{ AO_CLKCTRL_PWM_CLK_B_CTRL, (0x1 << 8), 0xffffffff, 0, 0, 0 },
 	{ AO_CLKCTRL_PWM_CLK_C_CTRL, (0x1 << 8), 0xffffffff, 0, 0, 0 },
 	{ AO_CLKCTRL_PWM_CLK_D_CTRL, (0x1 << 8), 0xffffffff, 0, 0, 0 },
-	/* set GPIOAO_0 GPIOAO_3 mux to pwm_a - pwm_d */
-	{ PADCTRL_PIN_MUX_REGAO_0,	   (0x1111 << 0),	  (0xffff << 0), 0, 0, 0 },
+	{ AO_CLKCTRL_PWM_CLK_E_CTRL, (0x1 << 8), 0xffffffff, 0, 0, 0 },
+	/* set GPIOAO_0 GPIOAO_3 mux to pwm_a - pwm_e */
+	{ PADCTRL_PIN_MUX_REGAO_0,	   (0x11111 << 0),	  (0xfffff << 0), 0, 0, 0 },
 };
 
 #define DEV_FIP_SIZE 0x300000
