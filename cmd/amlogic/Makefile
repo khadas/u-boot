@@ -69,6 +69,8 @@ else
 
 ifdef CONFIG_MESON_T6D
 obj-y += cmd_ddr_test_t6d.o
+else ifdef CONFIG_MESON_A9
+obj-y += cmd_ddr_test_a9.o
 else ifdef CONFIG_MESON_X1
 obj-y += cmd_ddr_test_x1.o
 else ifdef CONFIG_MESON_C4

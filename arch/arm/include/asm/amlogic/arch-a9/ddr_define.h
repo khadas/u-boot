@@ -4,7 +4,7 @@
  */
 
 /* board id */
-#define ENABLE_PRINTF
+//#define ENABLE_PRINTF
 #define CONFIG_BOARD_ID_MASK 0xFF
 #define CONFIG_FW_INFO_MASK 0xFFFFFFFF
 
@@ -42,6 +42,9 @@
 
 #define CONFIG_DDR_TYPE_AUTO                                      0xf
 #define CONFIG_DDR_TYPE_AUTO_LIMIT                                CONFIG_DDR_TYPE_DDR4
+#define LPDDR5_8BANK_MODE  0
+#define LPDDR5_BG_MODE  1
+#define LPDDR5_16BANK_MODE  2
 
 /* lpddr3 related define */
 #define CONFIG_LPDDR3_CA_TRAINING_USE_LANE0                       0
@@ -108,6 +111,18 @@
 #define CONFIG_CS1_BYTE_01_SIZE_256_ID_OFFSET                     8
 #define CONFIG_CS1_BYTE_23_SIZE_256_ID_OFFSET                     12
 
+#define CONFIG_CH0_CS0_BYTE_01_SIZE_512_ID_OFFSET                 0
+#define CONFIG_CH0_CS0_BYTE_23_SIZE_512_ID_OFFSET                 4
+#define CONFIG_CH0_CS1_BYTE_01_SIZE_512_ID_OFFSET                 8
+#define CONFIG_CH0_CS1_BYTE_23_SIZE_512_ID_OFFSET                 12
+#define CONFIG_CH1_CS0_BYTE_01_SIZE_512_ID_OFFSET                 16
+#define CONFIG_CH1_CS0_BYTE_23_SIZE_512_ID_OFFSET                 20
+#define CONFIG_CH1_CS1_BYTE_01_SIZE_512_ID_OFFSET                 24
+#define CONFIG_CH1_CS1_BYTE_23_SIZE_512_ID_OFFSET                 28
+#define CONFIG_CS0_BYTE_01_SIZE_512_ID_OFFSET                     0
+#define CONFIG_CS0_BYTE_23_SIZE_512_ID_OFFSET                     4
+#define CONFIG_CS1_BYTE_01_SIZE_512_ID_OFFSET                     8
+#define CONFIG_CS1_BYTE_23_SIZE_512_ID_OFFSET                     12
 #define DRAM_SIZE_ID_256MBX0                                      0
 #define DRAM_SIZE_ID_256MBX1                                      1
 #define DRAM_SIZE_ID_256MBX2                                      2
@@ -124,6 +139,22 @@
 #define DRAM_SIZE_ID_256MBX13                                     13
 #define DRAM_SIZE_ID_256MBX14                                     14
 #define DRAM_SIZE_ID_256MBXAUTO                                   15
+#define DRAM_SIZE_ID_512MBX0                                      0
+#define DRAM_SIZE_ID_512MBX1                                      1
+#define DRAM_SIZE_ID_512MBX2                                      2
+#define DRAM_SIZE_ID_512MBX3                                      3
+#define DRAM_SIZE_ID_512MBX4                                      4
+#define DRAM_SIZE_ID_512MBX5                                      5
+#define DRAM_SIZE_ID_512MBX6                                      6
+#define DRAM_SIZE_ID_512MBX7                                      7
+#define DRAM_SIZE_ID_512MBX8                                      8
+#define DRAM_SIZE_ID_512MBX9                                      9
+#define DRAM_SIZE_ID_512MBX10                                     10
+#define DRAM_SIZE_ID_512MBX11                                     11
+#define DRAM_SIZE_ID_512MBX12                                     12
+#define DRAM_SIZE_ID_512MBX13                                     13
+#define DRAM_SIZE_ID_512MBX14                                     14
+#define DRAM_SIZE_ID_512MBXAUTO                                   15
 
 #endif
 
@@ -183,6 +214,11 @@
 
 /* ddr functions */
 #define DDR_FUNC_COPY_CHANNEL_CFG                                     (0 + (1 << 0))
+#define DDR_FUNC_CONFIG_FORCE_DISABLE_DDR_EFUSE                   (0 + (1 << 15))
+#define DDR_FUNC_CONFIG_RX_REPLICA_VT_ENABLE                   (0 + (1 << 16))
+#define DDR_FUNC_CONFIG_WR_ECC_FUNCTION                       (0 + (1 << 17))
+#define DDR_FUNC_CONFIG_FORCE_LP4_A17_ADD                   (0 + (1 << 18))
+#define DDR_FUNC_CONFIG_DISABLE_DDR_DVFS_FUNCTION                   (0 + (1 << 19))
 #define DDR_FUNC_CONFIG_ENABLE_PZQ_DET_DRAM_TYPE_RETURN                   (0 + (1 << 20))
 #define DDR_FUNC_CONFIG_AUTO_DET_DQ_PINMUX_FUNCTION                   (0 + (1 << 21))
 #define DDR_FUNC_CONFIG_RD_ECC_FUNCTION                                        (0 + (1 << 22))
@@ -298,6 +334,12 @@
 #define DDR_RFC_TYPE_LPDDR5_4Gbx1				15
 #define DDR_RFC_TYPE_LPDDR5_6Gbx1				16
 #define DDR_RFC_TYPE_LPDDR5_8Gbx1				17
+#define DDR_RFC_TYPE_LPDDR5_2Gbx1 19
+#define DDR_RFC_TYPE_LPDDR5_3Gbx1 20
+#define DDR_RFC_TYPE_LPDDR5_12Gbx1 21
+#define DDR_RFC_TYPE_LPDDR5_16Gbx1 22
+#define DDR_RFC_TYPE_LPDDR5_24Gbx1 23
+#define DDR_RFC_TYPE_LPDDR5_32Gbx1 24
 #define DDR_ENABLE_FINE_TUNE_FLAG_AC_DELAY (0 + (1 << 0))
 #define DDR_ENABLE_FINE_TUNE_FLAG_WRITE_DQS (0 + (1 << 1))
 #define DDR_ENABLE_FINE_TUNE_FLAG_READ_DQS (0 + (1 << 2))
@@ -423,11 +465,16 @@
 #define CONFIG_DIAGNOSE_2D 0x2
 #define CONFIG_DIAGNOSE_1D_2D 0x3
 
-#define DDR_RFC_TYPE_LPDDR4_6Gbx1 12
-#define DDR_RFC_TYPE_LPDDR4_8Gbx1 13
 
 #define CONFIG_BOARD_ID_DISABLE 0
-#define CONFIG_BOARD_ID_MASK 0xFF
+#define		CONFIG_BOARD_ID_MASK		0xFF
+
+#define		CONFIG_DDR_TYPE_DDR3		0
+#define		CONFIG_DDR_TYPE_DDR4		1
+#define		CONFIG_DDR_TYPE_LPDDR4		2
+#define		CONFIG_DDR_TYPE_LPDDR3		3
+#define		CONFIG_DDR_TYPE_LPDDR2		4
+#define		CONFIG_DDR_TYPE_LPDDR4X		5
 
 #define CONFIG_DDR0_16BIT_CH0 1
 #define CONFIG_DDR0_16BIT_RANK01_CH0 4
@@ -471,6 +518,8 @@
 #define CONFIG_DRAM_MODE_X4 1
 #define CONFIG_DRAM_MODE_X8 1
 #define CONFIG_DRAM_MODE_X16 0
+#define CONFIG_DRAM_MODE_FORCE_DISABLE_X8  0x81
+#define CONFIG_DRAM_MODE_FORCE_ENABLE_X8  0x1
 
 #define CONFIG_USE_DDR_1T_MODE 0
 #define CONFIG_USE_DDR_2T_MODE 1
@@ -596,6 +645,15 @@
 		[3] =  (20| 21 << 6 | 22 << 12 | 23 << 18 | 24 << 24),\
 		[4] =  (25| 26 << 6 | 27 << 12 | 28 << 18 | 29 << 24),\
 		[5] =  (12| 13 << 6 | 14 << 12 | 30 << 18 | 31 << 24),\
+	}
+#define DDR_DMC_REMAP_LPDDR5_16BIT                         \
+	{                                                        \
+		[0] =  (0 | 0 << 6 | 6 << 12 | 7 << 18 | 8 << 24), \
+		[1] =  (9 | 10 << 6 | 11 << 12 |  0 << 18 | 15 << 24), \
+		[2] =  (16| 17 << 6 | 18 << 12 | 19 << 18 | 20 << 24), \
+		[3] =  (21| 22 << 6 | 23 << 12 | 24 << 18 | 25 << 24), \
+		[4] =  (26| 27 << 6 | 28 << 12 | 29 << 18 | 30 << 24), \
+		[5] =  (12| 13 << 6 | 14 << 12 | 31 << 18 | 32 << 24), \
 	}
 #define DDR_DMC_REMAP_DDR4_16BIT_T3X                       \
 	{                                                          \
@@ -835,11 +893,20 @@
 #define    DES_CMD_INDEX  0xe3
 #define    READ_CMD_INDEX  0xe2
 #define    ACTIVE_CMD_INDEX  0xe1
+#define    LP5_CSH_CMD  0xdd
+#define    CMD_LP5_WCK_ON  0xdc
+#define    CMD_LP5_WCK_OFF  0xdb
 
 #define    LP4_MPC_CMD_START_DQS_OSC  0x4b
 #define    LP4_MPC_CMD_STOP_DQS_OSC  0x4d
 #define    LP4_MPC_CMD_ZQ_START  0x4f
 #define    LP4_MPC_CMD_ZQ_LATCH  0x51
+#define    LP5_MPC_CMD_START_DQI_OSC  0x81
+#define    LP5_MPC_CMD_STOP_DQI_OSC  0x82
+#define    LP5_MPC_CMD_START_DQO_OSC  0x83
+#define    LP5_MPC_CMD_STOP_DQO_OSC  0x84
+#define    LP5_MPC_CMD_ZQ_START  0x85
+#define    LP5_MPC_CMD_ZQ_LATCH  0x86
 
 #define    ACSM_HIGH_SPEED  0
 #define    ACSM_LOW_SPEED  1
@@ -866,9 +933,16 @@
 #define  ACSM_CMD_MRS  0x0
 #define  ACSM_CMD_WRITE  0x1
 #define  ACSM_CMD_MRR  0x2  //and read
+#define  ACSM_CMD_LP5_CSH 0x3
+#define  ACSM_CMD_LP5_WCK_ON  0x7
+#define  ACSM_CMD_LP5_WCK_OFF  0x8
 #define  ACSM_CMD_SRE  0xc
 #define  ACSM_CMD_SRX  0xe
 #define  ACSM_CMD_TRAINING  0xf
+#define  ACSM_CMD_LP5_WR_32  0x4
+#define  ACSM_CMD_LP5_RD_32  0x5
+#define  ACSM_CMD_LP5_WR_16  0x1
+#define  ACSM_CMD_LP5_RD_16  0x2
 
 #define 	TIME_CNT_TSRE	0
 #define 	TIME_CNT_TSEX	1
@@ -885,4 +959,4 @@
 #define 	TIME_CNT_TIME_CNT4	12
 #define 	TIME_CNT_TIME_CNT5	13
 #define 	TIME_CNT_TIME_CNT6	14
-#define 	TIME_CNT_TIME_CNT7	15
+#define 	TIME_CNT_TIME_ZERO	15
