@@ -278,8 +278,19 @@ int usb2_phy_init(struct phy *phy)
 	u2p_r1_t dev_u2p_r1;
 	int i, cnt;
 
-	writel((readl(RESET_LEVEL_BASE) & (~(1 << USB_PHY3_BIT))), RESET_LEVEL_BASE);
-	writel((readl(RESET_LEVEL_BASE + 0xc) & (~(1 << USB_PHY3_B_BIT))), RESET_LEVEL_BASE + 0xc);
+	writel(0x901, CLKCTRL_PP_CLK_CTRL);
+	udelay(500);
+
+	writel((readl(RESET_LEVEL_BASE) | ((1 << USB_PHY3_BIT))), RESET_LEVEL_BASE);
+	writel((readl(RESET_LEVEL_BASE + 0xc) | ((1 << USB_PHY3_B_BIT))), RESET_LEVEL_BASE + 0xc);
+
+	if (priv->usb_phy2_pll_base_addr[0] == PHY_20_BASE) {
+		writel(0xA0, 0xFE0086DC);
+		udelay(500);
+		writel(0xfc, 0xfe002000);
+	}
+
+	udelay(500);
 
 	usb_save_phy_dev(0, phy);
 	usb_enable_phy_pll(priv->base_addr);
@@ -328,8 +339,10 @@ int usb2_phy_init(struct phy *phy)
 		udelay(50);
 
 		usb_set_calibration_trim(priv->usb_phy2_pll_base_addr[i]);
-
 		udelay(50);
+
+		writel((readl(priv->base_addr + 0x90) | (1 << 3)), priv->base_addr + 0x90);
+		udelay(500);
 
 		/* wait for phy ready */
 		dev_u2p_r1.d32  = u2p_aml_reg->u2p_r1;
@@ -350,6 +363,7 @@ int usb2_phy_init(struct phy *phy)
 		debug("------set usb pll\n");
 		set_usb_pll(priv->usb_phy2_pll_base_addr[i]);
 	}
+
 	return 0;
 }
 

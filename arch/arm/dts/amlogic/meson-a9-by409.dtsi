@@ -237,8 +237,8 @@
 &usb30_phy_v2 {
 	status = "okay";
 	portnum = <0>;
-	//gpio-vbus-power = "GPIOA_2";
-	//gpios = <&gpio GPIOA_2 GPIO_ACTIVE_HIGH>;
+	gpio-vbus-power = "GPIOA_17";
+	gpios = <&gpio GPIOA_17 GPIO_ACTIVE_HIGH>;
 };
 
 &dwc31 {
@@ -254,8 +254,8 @@
 &usb31_phy_v2 {
 	status = "okay";
 	portnum = <0>;
-	//gpio-vbus-power = "GPIOA_2";
-	//gpios = <&gpio GPIOA_2 GPIO_ACTIVE_HIGH>;
+	gpio-vbus-power = "GPIOA_18";
+	gpios = <&gpio GPIOA_18 GPIO_ACTIVE_HIGH>;
 };
 
 &dwc32 {
@@ -271,8 +271,8 @@
 &usb32_phy_v2 {
 	status = "okay";
 	portnum = <0>;
-	//gpio-vbus-power = "GPIOA_2";
-	//gpios = <&gpio GPIOA_2 GPIO_ACTIVE_HIGH>;
+	gpio-vbus-power = "GPIOD_17";
+	gpios = <&gpio GPIOD_17 GPIO_ACTIVE_HIGH>;
 };
 
 &dwc33 {
@@ -288,8 +288,8 @@
 &usb33_phy_v2 {
 	status = "okay";
 	portnum = <0>;
-	//gpio-vbus-power = "GPIOA_2";
-	//gpios = <&gpio GPIOA_2 GPIO_ACTIVE_HIGH>;
+	gpio-vbus-power = "GPIOA_19";
+	gpios = <&gpio GPIOA_19 GPIO_ACTIVE_HIGH>;
 };
 
 &pwm_ef {
