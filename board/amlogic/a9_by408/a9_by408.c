@@ -130,6 +130,12 @@ int board_init(void)
 	aml_set_bootsequence(0);
 	//Please keep try usb boot first in board_init,
 	//as other init before usb may cause burning failure
+	pinctrl_devices_active(PIN_CONTROLLER_NUM);
+
+#ifdef CONFIG_AMLOGIC_AMFC
+	amfc_init();
+#endif
+
 #if defined(CONFIG_AML_V3_FACTORY_BURN) && defined(CONFIG_AML_V3_USB_TOOl)
 	if ((readl(SYSCTRL_SEC_STICKY_REG2) != 0x1b8ec003) &&
 	    (readl(SYSCTRL_SEC_STICKY_REG2) != 0x1b8ec004)) {
@@ -138,16 +144,8 @@ int board_init(void)
 	}
 #endif //#if defined(CONFIG_AML_V3_FACTORY_BURN) && defined(CONFIG_AML_V3_USB_TOOl)
 
-#if 0
-	active_clk();
-#endif
-	run_command("gpio set GPIOH_7", 0);
 #endif // #if !defined(CONFIG_PXP_DDR) //bypass below operations for pxp
-	pinctrl_devices_active(PIN_CONTROLLER_NUM);
 
-#ifdef CONFIG_AMLOGIC_AMFC
-	amfc_init();
-#endif
 	return 0;
 }
 
