@@ -28,6 +28,13 @@
 
 #define DEVICE_NAME "dptx"
 #define DPTX_DEV_COUNT 2
+
+struct dptx_plat_data_s {
+	enum dptx_chip_type_e chip_type;
+	const char *chip_name;
+	u8 dptx_core_max;
+};
+
 struct dptx_common *global_tx_comm[DPTX_DEV_COUNT] = {NULL};
 struct dptx_plat_data_s *dptx_chip_data;
 
@@ -50,7 +57,7 @@ static int dptx_get_dt_info(struct dptx_common *tx_comm,
 	u32 dev_index = 0;
 	//u32 irq_index;
 	//u32 val = 0;
-	//u32 i;
+	u32 i;
 	//struct resource res;
 	struct dptx_cap *tx_cap = NULL;
 	const void *dt_blob;
@@ -161,30 +168,28 @@ static int dptx_get_dt_info(struct dptx_common *tx_comm,
 		tx_comm->ext_edptx_drv_en = be32_to_cpup((u32 *)propdata);
 	else
 		tx_comm->ext_edptx_drv_en = 1;
-#if 0
+
 	hw_comm->hw_base.regs_region = kzalloc(sizeof(*hw_comm->hw_base.regs_region) * REG_IDX_MAX,
 		GFP_KERNEL);
 	if (!hw_comm->hw_base.regs_region) {
 		DPTX_ERROR("cannot alloc memory for regs_region\n");
 		return -ENOMEM;
 	}
-	//todo maybe get addr fauk
-	/* get the core, vpu, ana, ... etc address from dts */
-	for (i = 0; i < REG_IDX_MAX; i++) {
-		if (of_address_to_resource(np, i, &res)) {
-			DPTX_ERROR("not get regbase index %d\n", i);
-			return PTR_ERR(&res);
-		}
-		hw_comm->hw_base.regs_region[i].phy_addr = res.start;
-		hw_comm->hw_base.regs_region[i].size = resource_size(&res);
-		hw_comm->hw_base.regs_region[i].p = devm_ioremap(&pdev->dev, res.start,
-					     resource_size(&res));
-		if (IS_ERR(hw_comm->hw_base.regs_region[i].p))
-			return -ENOMEM;
 
-		DPTX_INFO("Mapped Addr: 0x%x\n", res.start);
+	propdata = (char *)fdt_getprop(dt_blob, node, "reg", NULL);
+	if (!propdata) {
+		DPTX_ERROR("cannot find reg resource\n");
+		kfree(hw_comm->hw_base.regs_region);
+		return -ENOMEM;
 	}
 
+	/* get the core, vpu, ana, ... etc address */
+	for (i = 0; i < REG_IDX_MAX; i++) {
+		hw_comm->hw_base.regs_region[i] = be32_to_cpup((((u32 *)propdata) + i));
+		DPTX_INFO("Mapped Addr: 0x%x\n", hw_comm->hw_base.regs_region[i]);
+	}
+
+#if 0
 	if (tx_comm->is_edp == 0) {
 		irq_index = platform_get_irq_byname(pdev, "apb_dp_int");
 		if (irq_index == -ENXIO) {
@@ -430,8 +435,7 @@ static struct dptx_plat_data_s dptx_data_a9 = {
 	.dptx_core_max = 2,
 };
 
-//todo get device from dts and judgement dp/edp
-void dptx_init(void)
+int dptx_init(void)
 {
 	u32 chip_type;
 	u8 idx = 0;
@@ -445,14 +449,18 @@ void dptx_init(void)
 	default:
 		dptx_chip_data = NULL;
 		DPTX_ERROR("not support chip type: %d\n", chip_type);
-		return;
+		return -1;
 	}
 
 	DPTX_INFO("chip: %d %s", dptx_chip_data->chip_type, dptx_chip_data->chip_name);
 
-	for (idx = 0; idx < dptx_chip_data->dptx_core_max && idx < DPTX_DEV_COUNT; idx++)
-		dptx_probe(idx);
+	for (idx = 0; idx < dptx_chip_data->dptx_core_max && idx < DPTX_DEV_COUNT; idx++) {
+		ret = dptx_probe(idx);
+		if (ret < 0)
+			return ret;
+	}
 	ret = meson_venc_init();
 	if (ret < 0)
 		DPTX_ERROR("dptx venc init with error\n");
+	return ret;
 }

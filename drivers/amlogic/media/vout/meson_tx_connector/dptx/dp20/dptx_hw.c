@@ -590,6 +590,7 @@ static int dptx_aux_nb_init(struct dptx_hw_common *hw_comm)
 		return -EINVAL;
 
 	tx20_hw = to_dptx20_hw(hw_comm);
+	tx20_hw->aux_block_mode = 1;
 	if (!tx20_hw->aux_block_mode)
 		init_completion(&tx20_hw->aux_completion);
 
@@ -838,8 +839,6 @@ static void dptx_hw_intr_init(struct dptx_common *tx_comm, struct dptx_hw_common
 		return;
 	}
 	tx20_hw = to_dptx20_hw(hw_comm);
-
-	tx20_hw->aux_block_mode = 1;
 
 	if (tx20_hw->aux_block_mode)
 		intr_mask |= (INTERRUPT_MASK_REPLY_RECEIVED_EVENT |

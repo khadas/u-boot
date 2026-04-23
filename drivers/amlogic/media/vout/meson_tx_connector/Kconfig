@@ -1,7 +1,10 @@
 
-config AMLOGIC_DPTX
-       bool "AMLOGIC_DPTX"
-
+config AMLOGIC_TX_CONNECTOR_COMMON_MODERN
+	bool "AMLOGIC TX_CONNECTOR common"
+	default n
+	help
+		This option is used to configure Amlogic drivers
+		of the tx_connector common software part
 
 #source "$(COMMON_DRIVERS_DIR)/drivers/media/vout/meson_tx_connector/hdmitx/Kconfig"
 source "drivers/amlogic/media/vout/meson_tx_connector/dptx/Kconfig"

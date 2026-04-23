@@ -43,6 +43,9 @@
 #ifdef CONFIG_AML_eDPTX
 #include <amlogic/media/vout/eDPTX/eDPTX_export.h>
 #endif
+#ifdef CONFIG_AMLOGIC_DPTX_DRIVER
+#include <amlogic/media/vout/meson_tx_connector/dptx_common/dptx_module.h>
+#endif
 #include <amlogic/storage.h>
 #include <image.h>
 
@@ -131,7 +134,9 @@ int board_init(void)
 	hdmitx21_chip_type_init(MESON_CPU_ID_A9);
 	hdmitx21_init();
 #endif
+#ifdef CONFIG_AMLOGIC_DPTX_DRIVER
 	dptx_init();
+#endif
 
 #if 0
 	run_command("startdsp 0 0x300a0000 0", 0);
