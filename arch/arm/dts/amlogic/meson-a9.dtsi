@@ -146,63 +146,6 @@
 	};
 };
 
-&ethmac {
-	compatible = "amlogic,t7-eth-dwmac";
-	reg = <0x0 0xfe388000 0x0 0x12ec
-		0x0 0xfe384000 0x0 0x8
-		0x0 0xfe380000 0x0 0xa0>;
-	reg-names = "eth_base", "eth_top", "eth_cfg";
-	phy_cntl1 = <0x41054147>;
-	internal_phy = <1>;
-	mc_val = <0x4be04>;
-	pll_val = <0x608200a0 0xea002000 0x00000150>;
-	analog_val = <0x20200000 0x0000c000 0x00000023>;
-	chip_num = <3>;
-//	soc_num = <5>;
-	/* 5: S1A, S7 */
-	//tx_amp_src = <0xfe005b30>;
-//	clocks = <&clkc CLKID_ETH_CORE>,
-//		 <&clkc CLKID_FCLK_DIV2>,
-//		 <&clkc CLKID_MPLL2>;
-//	clock-names = "stmmaceth", "clkin0", "clkin1";
-
-	mdio0: mdio {
-		#address-cells = <1>;
-		#size-cells = <0>;
-		compatible = "snps,dwmac-mdio";
-	};
-};
-
-&periphs {
-
-	eth-phy-mux {
-		compatible = "mdio-mux-mmioreg", "mdio-mux";
-		#address-cells = <1>;
-		#size-cells = <0>;
-		reg = <0x0 0x15c 0x0 0x4>;
-		mux-mask = <0xffffffff>;
-		mdio-parent-bus = <&mdio0>;
-
-		internal_mdio: mdio@e40908ff {
-			reg = <0xe40908ff>;
-			#address-cells = <1>;
-			#size-cells = <0>;
-
-			internal_phy: ethernet-phy@8 {
-				compatible = "ethernet-phy-id0181.4400", "ethernet-phy-ieee802.3-c22";
-				reg = <8>;
-				max-speed = <100>;
-			};
-		};
-
-		external_mdio: mdio@2009087f {
-			reg = <0x2009087f>;
-			#address-cells = <1>;
-			#size-cells = <0>;
-		};
-	};
-};
-
 &saradc {
 	compatible = "amlogic,meson-s7-saradc", "amlogic,meson-saradc";
 	clocks = <&xtal>,
@@ -810,42 +753,27 @@
 		};
 	};
 
-	external_eth_rmii_pins: external_eth_rmii_pins {
-		mux {
-			groups = "eth_mdio",
-				"eth_mdc",
-				"eth_rgmii_rx_clk",
-				"eth_rx_dv",
-				"eth_rxd0",
-				"eth_rxd1",
-				"eth_txen",
-				"eth_txd0",
-				"eth_txd1";
-			function = "eth";
-			drive-strength = <3>;
-		};
-	};
-
 	external_eth_rgmii_pins: external_eth_rgmii_pins {
-		mux {
-			groups = "eth_mdio",
-				"eth_mdc",
-				"eth_rgmii_rx_clk",
-				"eth_rx_dv",
-				"eth_rxd0",
-				"eth_rxd1",
-				"eth_rxd2_rgmii",
-				"eth_rxd3_rgmii",
-				"eth_rgmii_tx_clk",
-				"eth_txen",
-				"eth_txd0",
-				"eth_txd1",
-				"eth_txd2_rgmii",
-				"eth_txd3_rgmii";
-			function = "eth";
-			drive-strength = <3>;
-		};
-	};
+ 		mux {
+			groups = "eth_a_mdio_z",
+				 "eth_a_mdc_z",
+				 "eth_a_rgmii_rx_clk",
+				 "eth_a_rx_dv",
+				 "eth_a_rxd0",
+				 "eth_a_rxd1",
+				 "eth_a_txen",
+				 "eth_a_txd0",
+				 "eth_a_txd1",
+				 "eth_a_rxd2_rgmii",
+				 "eth_a_rxd3_rgmii",
+				 "eth_a_rgmii_tx_clk",
+				 "eth_a_txd2_rgmii",
+				 "eth_a_txd3_rgmii";
+			function = "eth_a";
+ 			drive-strength = <3>;
+ 		};
+ 	};
+
 	cd_vbyone_a_pins: lcd_vbyone_a_pin {
 		mux {
 			groups = "vx1_a_lockn","vx1_a_htpdn";

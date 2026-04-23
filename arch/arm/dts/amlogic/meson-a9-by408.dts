@@ -69,10 +69,15 @@ cvbsout {
 };
 
 &ethmac {
-	status = "disable";
-	internal_phy = <1>;
-	mc_val = <0x4be04>;
-	/*mc_val = <0x1621>;*/
+	status = "okay";
+	phy-mode = "rgmii";
+	phy-mii-clk-sel = <0x3>;
+	reset-gpios = <&gpio GPIOZ_15 (GPIO_ACTIVE_LOW | GPIO_OPEN_DRAIN)>;
+	pinctrl-names = "external_eth_rgmii_pins";
+	pinctrl-0 = <&external_eth_rgmii_pins>;
+	internal_phy = <0>;
+	mc_val = <0x1621>;
+	cali_val = <0x290000>;
 };
 
 &pinctrl_periphs {

@@ -413,13 +413,18 @@
 			};
 		};
 
-		ethmac: ethernet@ff3f0000 {
-			compatible = "amlogic,g12a-eth-dwmac";
-			phy_cntl1 = <0x41054147>;
-			pll_val = <0x9c0040a 0x927e0000 0xac5f49e5>;
-			analog_val = <0x20200000 0x0000c000 0x00000023>;
-			status = "disabled";
-		};
+		ethmac: ethernet@fe498000 {
+			compatible = "amlogic,t7-eth-dwmac";
+			reg = <0x0 0xfe498000 0x0 0x12ec
+			       0x0 0xfe494000 0x0 0x2c>;
+			reg-names = "eth_base", "eth_top";
+
+			mdio0: mdio {
+				#address-cells = <1>;
+				#size-cells = <0>;
+				compatible = "snps,dwmac-mdio";
+			};
+ 		};
 
 		saradc: adc {
 			compatible = "amlogic,meson-saradc";

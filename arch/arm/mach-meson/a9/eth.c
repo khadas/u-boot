@@ -164,24 +164,9 @@ static void setup_external_phy(struct udevice *dev)
 {
 	u32 mc_val = 0xffffffff;
 	u32 cali_val = 0xffffffff;
+	int phy_mii_clk_sel;
 	int ret = 0;
-	struct resource eth_top, eth_cfg;
-	//struct gpio_desc desc;
-
-#if 0
-	if (0) {
-		ret = gpio_request_by_name(dev, "reset-gpios", 0, &desc, GPIOD_IS_OUT);
-		if (ret) {
-			printf("request gpio failed!\n");
-		//	return ret;
-		}
-		if (dm_gpio_is_valid(&desc)) {
-			dm_gpio_set_value(&desc, 1);
-			mdelay(100);
-		}
-		dm_gpio_free(dev, &desc);
-	}
-#endif
+	struct resource eth_top;
 
 	if (dev_read_u32(dev, "mc_val", &mc_val) < 0)
 		printf("missing mc_val\n");
@@ -192,6 +177,9 @@ static void setup_external_phy(struct udevice *dev)
 		printf("missing cali_val\n");
 	else
 		printf("cali_val=0x%x\n", cali_val);
+
+	if (dev_read_u32(dev, "phy-mii-clk-sel", &phy_mii_clk_sel) < 0)
+		phy_mii_clk_sel = -1;
 
 	/*set rmii pinmux*/
 	if (mc_val & 0x4) {
@@ -208,19 +196,15 @@ static void setup_external_phy(struct udevice *dev)
 		printf("can't get eth_top resource(ret = %d)\n", ret);
 	}
 
-	ret = dev_read_resource_byname(dev, "eth_cfg", &eth_cfg);
-	if (ret) {
-		printf("can't get eth_cfg resource(ret = %d)\n", ret);
-	}
-//	printf("eth_top 0x%x eth_cfg 0x%x \n", eth_top.start, eth_cfg.start);
-
 	/* configure eth_top */
 	if (mc_val != -1)
 		setbits_le32(eth_top.start, mc_val);
 	if (cali_val != -1)
 		setbits_le32(eth_top.start + 4, cali_val);
 
-	writel(0x0, eth_cfg.start + AML_ETH_PHY_CNTL2);
+	/* mii_clk_sel */
+	if (phy_mii_clk_sel != -1)
+		setbits_le32(eth_top.start + 0x28, phy_mii_clk_sel);
 }
 #if 0
 int aml_phy_suspend(void *pm_ops)
