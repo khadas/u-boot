@@ -578,7 +578,7 @@ static AvbIOResult validate_vbmeta_public_key(AvbOps *ops, const uint8_t *public
 			 * it will boot images signed with both the built-in key
 			 * as well as the custom key
 			 */
-			printf("AVB2 verify with default kpub:%d, vbmeta kpub:%ld\n",
+			printf("AVB2 verify with default kpub:%d, vbmeta kpub:%d\n",
 					avb2_kpub_default_len, public_key_length);
 			if (avb2_kpub_default_len == public_key_length &&
 					!avb_safe_memcmp(public_key_data,
@@ -588,7 +588,7 @@ static AvbIOResult validate_vbmeta_public_key(AvbOps *ops, const uint8_t *public
 			}
 		}
 	} else {
-		printf("AVB2 verify with production kpub:%d, vbmeta kpub:%ld\n",
+		printf("AVB2 verify with production kpub:%d, vbmeta kpub:%d\n",
 				avb2_kpub_production_len, public_key_length);
 		if (avb2_kpub_production_len == public_key_length &&
 				!avb_safe_memcmp(public_key_data,
