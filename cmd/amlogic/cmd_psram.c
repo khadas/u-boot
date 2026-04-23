@@ -756,7 +756,7 @@ static char psram_detect_ap_size(psram_set_t *psram_p_dev) {
 
 //#define ENABLE_PSRAM_GET_AP_EID
 #define ENABLE_PSRAM_EXTRA_TEST
-char psram_calculate_drv(char chip_logic_index, char driver_strength_value) {
+char psram_calculate_drv(char chip_logic_index, unsigned char driver_strength_value) {
 	if (chip_logic_index == PSRAM_CHIP_LOGIC_INDEX_WINBOND_3_CMD_W956D8MKY) {
 		return (driver_strength_value > 114) ? 1 :
 		       (driver_strength_value > 0) ? (134 / driver_strength_value) : 0;
@@ -1297,7 +1297,7 @@ void psram_sweep_vddee_test(psram_set_t *psram_p_dev) {
 	//uint32_t org_test_value = 0x00220000;
 	//uint32_t c_step=0x0000ffff;
 	uint8_t serch = 0;
-	while (serch > 0)
+	while (serch < 35)
 	{
 		wr_reg(A1_PWM, tack[serch][1]);
 		//if (p_dev->ddr_global_message.stick_dmc_ddr_window_test_enable)
@@ -1311,11 +1311,11 @@ void psram_sweep_vddee_test(psram_set_t *psram_p_dev) {
 		psram_window_test(psram_p_dev);
 		bl2_print("\nDDR_SWEEP_end_EE_voltage psram ",tack[serch][0],1," mv \n");
 		}
-		if (serch == 34)
-		{//org_test_value = 0x00220000;
-		  serch = 0;
-		}
-		else
+		// if (serch == 34)
+		// {//org_test_value = 0x00220000;
+		//   serch = 0;
+		// }
+		//else
 		{
 			serch++;
 			//org_test_value = org_test_value-c_step;
@@ -1362,7 +1362,7 @@ void psram_config_winbond_sleep(void)
 	data32 = rd_reg(PSRAM_STATUS);
 
 		  //check psram idle
-	if (data32 && 0x7 == 0x7)
+	if ((data32 & 0x7) == 0x7)
 		serial_puts("Psram : psram idle\n");
 	else
 		serial_puts("Warning : Psram busy, can't entry hybirf sleep mode !\n");
@@ -1622,11 +1622,26 @@ char psram_uboot_drv_init(void)
 			1, 1, 1, 1, 1, 1, 1, 1,
 			1, 1, 1, 32, 32, 16, 16, 1
 		};
-		unsigned char *dst = (unsigned char *)psram_p_dev->psram_pin_dq_in_delay;
-		int i;
+		memcpy(psram_p_dev->psram_pin_dq_in_delay,
+			&init_delays[0],
+			sizeof(psram_p_dev->psram_pin_dq_in_delay));
 
-		for (i = 0; i < 32; i++)
-			dst[i] = init_delays[i];
+		memcpy(psram_p_dev->psram_pin_dq_out_delay,
+			&init_delays[8],
+			sizeof(psram_p_dev->psram_pin_dq_out_delay));
+
+		memcpy(psram_p_dev->psram_pin_dq_out_oe_delay,
+			&init_delays[16],
+			sizeof(psram_p_dev->psram_pin_dq_out_oe_delay));
+
+		psram_p_dev->psram_pin_dm_out_delay    = init_delays[24];
+		psram_p_dev->psram_pin_dm_out_oe_delay = init_delays[25];
+		psram_p_dev->psram_pin_cs_out_delay    = init_delays[26];
+		psram_p_dev->psram_pin_dqsp_in_delay   = init_delays[27];
+		psram_p_dev->psram_pin_dqsn_in_delay   = init_delays[28];
+		psram_p_dev->psram_pin_ckp_out_delay   = init_delays[29];
+		psram_p_dev->psram_pin_ckn_out_delay   = init_delays[30];
+		psram_p_dev->psram_pin_rden_delay      = init_delays[31];
 	}
 
 	*P_AO_RESETCTRL_RESET0_LEVEL &= ~(1 << 30);
