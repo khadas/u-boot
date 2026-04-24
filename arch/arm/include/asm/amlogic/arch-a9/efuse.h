@@ -18,36 +18,80 @@ struct efuse_hal_api_arg {
 	unsigned long retcnt_phy;
 };
 
-typedef struct efuse_cali {
-	unsigned int who_burn:4;
-	unsigned int cali_version:4;
-	unsigned int tsensor_data:15;
-	unsigned int tsensor_flag:1;
-	unsigned int cclogic_data:6;
-	unsigned int cclogic_flag:1;
-	unsigned int reserved:1;
-	unsigned int miscpzq_data:8;
-	unsigned int miscpzq_flag:1;
-	unsigned int hdmitx_data:4;
-	unsigned int hdmitx_flag:1;
-	unsigned int usbphy_data:6;
-	unsigned int usbphy_flag:1;
-	unsigned int odio33_data:2;
-	unsigned int odio33_flag:1;
-	unsigned int cvbs_data:7;
-	unsigned int cvbs_flag:1;
+typedef struct __attribute__((__packed__)) efuse_cali {
+	unsigned long long who_burn:4;
+	unsigned long long cali_version:4;
+	unsigned long long tsensor0_data:15;
+	unsigned long long tsensor0_flag:1;
+	unsigned long long tsensor1_data:15;
+	unsigned long long tsensor1_flag:1;
+	unsigned long long tsensor2_data:15;
+	unsigned long long tsensor2_flag:1;
+	unsigned long long tsensor3_data:15;
+	unsigned long long tsensor3_flag:1;
+	unsigned long long cclogic_data:6;
+	unsigned long long cclogic_flag:1;
+	unsigned long long csi_data:4;
+	unsigned long long csi_flag:1;
+	unsigned long long dpaux_tx_data:3;
+	unsigned long long dpaux_tx_flag:1;
+	unsigned long long usbphy_data:4;
+	unsigned long long usbphy_flag:1;
+	unsigned long long odio33_data:2;
+	unsigned long long odio33_flag:1;
+	unsigned long long earcrx_data:5;
+	unsigned long long earcrx_flag:1;
+	unsigned long long reserved0:2;
+	//Cali info2
+	unsigned long long saradc_vref_data:6;
+	unsigned long long saradc_vref_flag:1;
+	unsigned long long saradc_min_data:16;
+	unsigned long long saradc_min_flag:1;
+	unsigned long long saradc_max_data:16;
+	unsigned long long saradc_max_flag:1;
+	unsigned long long vref14_data:7;
+	unsigned long long vref14_flag:1;
+	unsigned long long upcdp_tx_io_data:6;
+	unsigned long long upcdp_tx_io_flag:1;
+	unsigned long long upcdp_tx_bootst_data:5;
+	unsigned long long upcdp_tx_bootst_flag:1;
+	unsigned long long upcdp_reg_dcha_data:4;
+	unsigned long long upcdp_reg_dcha_flag:1;
+	unsigned long long usb3_upctx_io_data:6;
+	unsigned long long usb3_upctx_io_flag:1;
+	unsigned long long usb3_upctx_bootst_data:5;
+	unsigned long long usb3_upctx_bootst_flag:1;
+	unsigned long long usb3_upcreg_dcha_data:4;
+	unsigned long long usb3_upcreg_dcha_flag:1;
+	unsigned long long u3pcie_tx_data:4;
+	unsigned long long u3pcie_tx_flag:1;
+	unsigned long long u3pcie_rx_data:4;
+	unsigned long long u3pcie_rx_flag:1;
+	unsigned long long hdmitx_data:4;
+	unsigned long long hdmitx_flag:1;
+	unsigned long long hdmirx20_data:4;
+	unsigned long long hdmirx20_flag:1;
+	unsigned long long earctx_data:5;
+	unsigned long long earctx_flag:1;
+	unsigned long long reserved1:1;
+	unsigned long long comb_vml_res_data:4;
+	unsigned long long comb_vml_res_flag:1;
+	unsigned long long comb_lvds_res_data:4;
+	unsigned long long comb_lvds_res_flag:1;
+	unsigned long long comb_current_data:5;
+	unsigned long long comb_current_flag:1;
 } efuse_cali_t;
 
-#define EFUSE_CALI_SIZE			8
-#define EFUSE_CALI_CVBS
+#define EFUSE_CALI_SIZE			29
 
-#define EFUSE_BYTES				512   /* (EFUSE_BITS/8) */
+#define EFUSE_BYTES				1024   /* (EFUSE_BITS/8) */
 
 #define EFUSE_HAL_API_READ	0
 #define EFUSE_HAL_API_WRITE 1
 #define EFUSE_HAL_API_WRITE_PATTERN 2
 #define EFUSE_HAL_API_USER_MAX 3
 #define EFUSE_HAL_API_READ_CALI 4
+#define EFUSE_HAL_API_READ_CALI_ITEM 5
 #define EFUSE_HAL_API_CHECKPATTERN_ITEM  6
 #define CONFIG_EFUSE_OBJ_API 1
 
