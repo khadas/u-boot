@@ -6,9 +6,9 @@
  * Author: Miquel RAYNAL <miquel.raynal@bootlin.com>
  * Based on a work from: Conor Culhane <conor.culhane@silvaco.com>
  */
-#define LOG_CATEGORY LOGC_DM
-#define LOG_DEBUG 1
-
+// #define LOG_CATEGORY LOGC_DM
+// #define LOG_DEBUG 1
+#include <stdio.h>
 #include <asm/io.h>
 #include <dm.h>
 #include <dw-i3c.h>
@@ -26,7 +26,6 @@
 // #include <linux/completion.h>
 #include <linux/i3c/master.h>
 
-#define TEST_FREAMWK //must comment when real test.
 /* Master Mode Registers */
 #define SVC_I3C_MCONFIG      0x000
 #define   SVC_I3C_MCONFIG_MASTER_EN BIT(0)
@@ -180,8 +179,9 @@
  */
 #define SVC_I3C_QUIRK_DAA_CORRUPT	BIT(2)
 #define I3C_TIMEOUT_MS				2
-#define SVC_I3C_FCLK_RATE			25000000
-#define SVC_I3C_PCLK_RATE			166000000
+#define EE_SVC_I3C_FCLK_SRC_RATE			25000000
+#define AO_SVC_I3C_FCLK_SRC_RATE			166000000
+#define EE_SVC_I3C_PCLK_SRC_RATE			166000000
 
 struct svc_i3c_cmd {
 	u8 addr;
@@ -253,8 +253,9 @@ struct svc_i3c_master {
 	// int num_clks;
 	u32 fclk_rate;
 	u32 pclk_rate;
-	// struct clk fclk;
-	// struct clk pclk;
+	struct clk fclk;
+	struct clk pclk;
+	struct clk div;
 	struct {
 		struct list_head list;
 		struct svc_i3c_xfer *cur;
@@ -949,7 +950,6 @@ static void svc_i3c_master_detach_i2c_dev(struct i2c_dev_desc *dev)
 	kfree(data);
 }
 
-#ifndef TEST_FREAMWK
 static int svc_i3c_master_readb(struct svc_i3c_master *master, u8 *dst,
 				unsigned int len)
 {
@@ -969,20 +969,10 @@ static int svc_i3c_master_readb(struct svc_i3c_master *master, u8 *dst,
 
 	return 0;
 }
-#endif
 
 static int svc_i3c_master_do_daa_locked(struct svc_i3c_master *master,
 					u8 *addrs, unsigned int *count)
 {
-#ifdef TEST_FREAMWK
-	// assign vitrul i3c device
-	addrs[0] = i3c_master_get_free_addr(&master->base, 0);
-	printf("DAA: device %d assigned to 0x%02x\n", 0, addrs[0]);
-	addrs[1] = i3c_master_get_free_addr(&master->base, addrs[0] + 1);
-	printf("DAA: device %d assigned to 0x%02x\n", 1, addrs[1]);
-	*count = 2;
-	return 0;
-#else
 	u64 prov_id[SVC_I3C_MAX_DEVS] = {}, nacking_prov_id = 0;
 	unsigned int dev_nb = 0, last_addr = 0, dyn_addr = 0;
 	u32 reg;
@@ -1142,7 +1132,6 @@ static int svc_i3c_master_do_daa_locked(struct svc_i3c_master *master,
 	svc_i3c_master_flush_fifo(master);
 
 	return ret;
-#endif
 }
 
 static int svc_i3c_update_ibirules(struct svc_i3c_master *master)
@@ -1936,28 +1925,43 @@ static int svc_i3c_master_probe(struct udevice *dev)
 		return -EINVAL;
 
 	master->regs = dev_read_addr_ptr(dev);
-	master->pclk_rate = SVC_I3C_PCLK_RATE;
-	master->fclk_rate = SVC_I3C_FCLK_RATE;
-#ifdef DO_NEXT
-	ret = clk_get_by_index(dev, 0, &master->pclk);
+
+	ret = clk_get_by_name(dev, "pclk", &master->pclk);
 	if (ret) {
 		dev_err(dev, "Can't get pclock: %d\n", ret);
 		return ret;
 	}
 
-	ret = clk_get_by_index(dev, 1, &master->fclk);
+	ret = clk_get_by_name(dev, "fclk", &master->fclk);
 	if (ret) {
 		dev_err(dev, "Can't get fclock: %d\n", ret);
 		return ret;
 	}
-
+	ret = clk_get_by_name(dev, "div", &master->div);
+	if (ret) {
+		dev_err(dev, "Can't get div clock: %d\n", ret);
+		return ret;
+	}
+	clk_set_rate(&master->div, EE_SVC_I3C_FCLK_SRC_RATE);
+	clk_enable(&master->fclk);
+	clk_enable(&master->pclk);
+	master->pclk_rate = clk_get_rate(&master->pclk);
+	master->fclk_rate = clk_get_rate(&master->fclk);
+	if (master->pclk_rate == 0) {
+		dev_err(dev, "Can't get pclk_rate rate\n");
+		return -EINVAL;
+	}
+	if (master->fclk_rate != EE_SVC_I3C_FCLK_SRC_RATE) {
+		dev_err(dev, "Can't get fclk_rate rate\n");
+		return -EINVAL;
+	}
+	master->fclk_rate = master->fclk_rate *2;
+#ifdef DO_NEXT
 	master->irq = platform_get_irq(pdev, 0);
 	if (master->irq < 0)
 		return master->irq;
 #endif
-	master->dev = dev;
-	// clk_enable(&master->pclk);
-	// clk_enable(&master->fclk);
+
 #ifdef DO_NEXT
 	INIT_WORK(&master->hj_work, svc_i3c_master_hj_work);
 #endif
@@ -1989,8 +1993,10 @@ static int svc_i3c_master_probe(struct udevice *dev)
 	ret = i3c_master_register(&master->base, dev,
 				  &svc_i3c_master_ops, false);
 	if (ret)
+	{
+		dev_err(dev, "fail register i3c host\n");
 		goto err_disable_clks;
-
+	}
 	return 0;
 
 err_disable_clks:
@@ -2049,10 +2055,19 @@ static int __maybe_unused svc_i3c_runtime_resume(struct device *dev)
 static int svc_i3c_master_priv_read(struct udevice *dev, u32 dev_number,
 				    u8 *buf, u32 buf_size)
 {
-	struct dw_i3c_master *master = dev_get_priv(dev);
-	struct i3c_dev_desc *i3cdev = master->i3cdev[dev_number];
+	struct svc_i3c_master *master = dev_get_priv(dev);
+#ifdef CONFIG_AMLOGIC_MODIFY
+	struct i3c_dev_desc *i3cdev;
+#else
+	struct i3c_dev_desc *i3cdev = master->descs[dev_number];
+#endif
 	struct i3c_priv_xfer i3c_xfers;
 
+#ifdef CONFIG_AMLOGIC_MODIFY
+	if (dev_number > SVC_I3C_MAX_DEVS - 1)
+		return EBADSLT;
+	i3cdev = master->descs[dev_number];
+#endif
 	i3c_xfers.data.in = buf;
 	i3c_xfers.len = buf_size;
 	i3c_xfers.rnw = I3C_MSG_READ;
@@ -2064,9 +2079,18 @@ static int svc_i3c_master_priv_write(struct udevice *dev, u32 dev_number,
 				     u8 *buf, u32 buf_size)
 {
 	struct svc_i3c_master *master = dev_get_priv(dev);
+#ifdef CONFIG_AMLOGIC_MODIFY
+	struct i3c_dev_desc *i3cdev;
+#else
 	struct i3c_dev_desc *i3cdev = master->descs[dev_number];
+#endif
 	struct i3c_priv_xfer i3c_xfers;
 
+#ifdef CONFIG_AMLOGIC_MODIFY
+	if (dev_number > SVC_I3C_MAX_DEVS - 1)
+		return EBADSLT;
+	i3cdev = master->descs[dev_number];
+#endif
 	i3c_xfers.data.out = buf;
 	i3c_xfers.len = buf_size;
 	i3c_xfers.rnw = I3C_MSG_WRITE;

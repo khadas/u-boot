@@ -3,8 +3,8 @@
  * Copyright (C) 2025 Altera Corporation <www.altera.com>
  */
 
-#define LOG_CATEGORY LOGC_DM
-#define LOG_DEBUG 1
+// #define LOG_CATEGORY LOGC_DM
+// #define LOG_DEBUG 1
 #include <dm.h>
 #include <i3c.h>
 #include <errno.h>
@@ -19,8 +19,12 @@ int dm_i3c_read(struct udevice *dev, u32 dev_number,
 
 	if (!ops->read)
 		return -ENOSYS;
-
+#ifdef CONFIG_AMLOGIC_MODIFY
+	//device 0 is master it not attached itself
+	return ops->read(dev, dev_number - 1, buf, num_bytes);
+#else
 	return ops->read(dev, dev_number, buf, num_bytes);
+#endif
 }
 
 int dm_i3c_write(struct udevice *dev, u32 dev_number,
@@ -30,8 +34,12 @@ int dm_i3c_write(struct udevice *dev, u32 dev_number,
 
 	if (!ops->write)
 		return -ENOSYS;
-
+#ifdef CONFIG_AMLOGIC_MODIFY
+	//device 0 is master it not attached itself
+	return ops->write(dev, dev_number - 1, buf, num_bytes);
+#else
 	return ops->write(dev, dev_number, buf, num_bytes);
+#endif
 }
 
 #ifdef CONFIG_AMLOGIC_MODIFY
@@ -88,19 +96,13 @@ exit_dev_bind:
 
 static int i3c_post_bind(struct udevice *dev)
 {
-	int ret = 0;
-
 	log_debug("%s master dev = 0x%p\n", __func__, dev);
 	log_debug("%s: %s, seq=%d\n", __func__, dev->name, dev_seq(dev));
 
 #if CONFIG_IS_ENABLED(OF_REAL)
-	ret = dm_scan_fdt_dev(dev);
-	if (ret)
-		return ret;
-	//must probe after child dev done.
-	ret = device_probe(dev);
+	dm_scan_fdt_dev(dev);
 #endif
-	return ret;
+	return 0;
 }
 #endif
 

@@ -12,6 +12,7 @@
 #include <amlogic/cpu_id.h>
 #include <asm/amlogic/arch/secure_apb.h>
 #include <asm/amlogic/arch/pinctrl_init.h>
+#include <asm/amlogic/arch/i3c_init.h>
 #include <linux/sizes.h>
 #include <asm-generic/gpio.h>
 #include <dm.h>
@@ -146,7 +147,7 @@ int board_init(void)
 	run_command("gpio set GPIOH_7", 0);
 #endif // #if !defined(CONFIG_PXP_DDR) //bypass below operations for pxp
 	pinctrl_devices_active(PIN_CONTROLLER_NUM);
-
+	i3c_devices_active(I3C_HOST_NUM);
 #ifdef CONFIG_AMLOGIC_AMFC
 	amfc_init();
 #endif

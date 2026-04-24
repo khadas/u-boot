@@ -366,11 +366,17 @@
 			status = "disabled";
 		};
 
-		i3c1: i3c@0xfe069000 {
+		i3c1: i3c@0xfe3a7000 {
 			compatible = "silvaco,i3c-master-meson";
-			reg = <0x0 0xfe069000 0x0 0xFFF>;
+			reg = <0x0 0xfe3a7000 0x0 0xFFF>;
 			#address-cells = <3>;
 			#size-cells = <0>;
+			clocks = <&clkc CLKID_SYS_CLK>,
+					 <&clkc CLKID_I3C>,
+					 <&clkc CLKID_I3C_DIV>;
+			clock-names = "pclk", "fclk", "div";
+			assigned-clocks =  <&clkc CLKID_I3C_SEL>;
+			assigned-clock-parents =  <&clkc CLKID_FCLK_DIV5>;
 			status = "disabled";
 		};
 

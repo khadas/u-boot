@@ -405,6 +405,7 @@
 				"i3c_b_sda_d0";
 			function = "i3c_b";
 			bias-disable;
+			// drive-strength-microamp = <2500>;
 		};
 	};
 

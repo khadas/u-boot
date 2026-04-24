@@ -1,5 +1,5 @@
 
-obj-y	:= sdio.o pinctrl_init.o
+obj-y	:= sdio.o pinctrl_init.o i3c_init.o
 obj-y   += bl31_apis.o
 obj-y	+= cpu_reset.o
 obj-y	+= timer.o

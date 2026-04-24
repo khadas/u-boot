@@ -5,8 +5,8 @@
  * Author: Boris Brezillon <boris.brezillon@bootlin.com>
  */
 
-#define LOG_CATEGORY LOGC_DM
-#define LOG_DEBUG 1
+// #define LOG_CATEGORY LOGC_DM
+// #define LOG_DEBUG 1
 
 #include <dm.h>
 #include <dm/device.h>
@@ -28,7 +28,7 @@
 
 #define MAX_IDR_ID	64
 // #define PXP_TEST
-#define TEST_FREAMWK
+// #define TEST_FREAMWK
 
 struct idr_layer {
 	int	used;
@@ -825,8 +825,6 @@ out:
 
 static int i3c_master_retrieve_dev_info(struct i3c_dev_desc *dev)
 {
-	static int i = 0;
-
 	struct i3c_master_controller *master = i3c_dev_get_master(dev);
 	enum i3c_addr_slot_status slot_status;
 	int ret;
@@ -1382,8 +1380,13 @@ static int i3c_master_bus_init(struct i3c_master_controller *master)
 	}
 #ifndef PXP_TEST
 	ret = i3c_master_do_daa(master);
-	if (ret)
+
+	if (ret) {
+#ifdef CONFIG_AMLOGIC_MODIFY
+		dev_err(master->dev,"fail to do DAA\n");
+#endif
 		goto err_rstdaa;
+	}
 #endif
 	return 0;
 

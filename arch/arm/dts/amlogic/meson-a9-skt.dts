@@ -59,11 +59,12 @@ cvbsout {
 &i3c1 {
 	status= "disabled";
 	pinctrl-names = "default";
-	pinctrl-0 = <&i3c1_pins2>;
-	aml_demo_dev: aml_demo_dev@0x68 {
+	pinctrl-0 = <&i3c1_pins1>;
+
+	icm_42688p: icm_42688p@0x69 {
 		//32bit static addr + 64bit PID
-		reg = <0x68 0x1234 0x5678>;
-		compatible = "amlogic, i3c-device-demo";
+		reg = <0x69 0x000004ff 0xffffffff>;
+		compatible = "icm, icm-42688p";
 		status = "disabled";
 	};
 };
