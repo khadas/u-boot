@@ -38,6 +38,9 @@
 #ifdef CONFIG_AMLOGIC_AMFC
 #include <amlogic/amfc.h>
 #endif
+#ifdef CONFIG_AML_eDPTX
+#include <amlogic/media/vout/eDPTX/eDPTX_export.h>
+#endif
 
 DECLARE_GLOBAL_DATA_PTR;
 
@@ -113,6 +116,14 @@ extern void usb_power_init(void);
 int board_init(void)
 {
 	printf("board init\n");
+
+	// apb2 2000M
+	// writel(0xfe000378, 0x701);
+#ifdef CONFIG_AML_eDPTX
+	edptx_driver_probe();
+#endif
+
+
 #ifdef CONFIG_AML_HDMITX21
 	hdmitx21_chip_type_init(MESON_CPU_ID_A9);
 	hdmitx21_init();

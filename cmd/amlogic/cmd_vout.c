@@ -34,6 +34,9 @@ __weak void vpp_viu3_matrix_update(int cfmt) {}
 #ifdef CONFIG_AML_LCD
 #include <amlogic/media/vout/lcd/aml_lcd.h>
 #endif
+#ifdef CONFIG_AML_eDPXT
+#include <amlogic/media/vout/reDPTX/eDPTX_export.h>
+#endif
 #ifdef CONFIG_ARMV8_MULTIENTRY
 #include <asm/arch-meson/smp.h>
 #endif

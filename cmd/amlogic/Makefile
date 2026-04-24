@@ -113,6 +113,7 @@ obj-$(CONFIG_AML_HDMITX20) += cmd_hdmitx20.o
 obj-$(CONFIG_AML_HDMITX21) += cmd_hdmitx21.o
 obj-$(CONFIG_AMLOGIC_DPTX_DRIVER) += cmd_dptx.o
 obj-$(CONFIG_AML_VOUT) += cmd_vout.o
+obj-$(CONFIG_AML_eDPTX) += cmd_eDPTX.o
 obj-$(CONFIG_AML_CVBS) += cmd_cvbs.o
 obj-$(CONFIG_AML_OSD) += cmd_osd.o
 obj-$(CONFIG_AML_VPP) += cmd_vpp.o
