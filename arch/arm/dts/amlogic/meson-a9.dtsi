@@ -259,6 +259,16 @@
 };
 
 &pinctrl_periphs {
+
+	i2c3_pins4:i2c3_pins4 {
+		mux {
+			groups = "i2c_d_sda",
+				"i2c_d_scl";
+			function = "i2c_d";
+			bias-disable;
+		};
+	};
+
 	i2c4_pins1:i2c4_pins1 {
 		mux {
 			groups = "i2c_e_sda",
