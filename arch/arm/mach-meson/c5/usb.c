@@ -286,6 +286,11 @@ int usb2_phy_init(struct phy *phy)
 		writel(1 << priv->usbphy_reset_bit[i], priv->reset_addr);
 		usb_udelay(50);
 
+		writel(readl(PIPE_CLK_REGS) | 0x101, PIPE_CLK_REGS);
+		usb_udelay(12);
+		writel((readl(priv->base_addr + 0x90) | (1 << 2) | (1 << 3)), priv->base_addr + 0x90);
+		usb_udelay(12);
+
 		/* wait for phy ready */
 		dev_u2p_r1.d32  = u2p_aml_reg->u2p_r1;
 		cnt = 0;
