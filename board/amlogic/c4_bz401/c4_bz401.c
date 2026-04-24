@@ -32,6 +32,7 @@
 #include <amlogic/amfc.h>
 #endif
 #include <amlogic/aml_profile.h>
+ #include <asm/system.h>
 
 DECLARE_GLOBAL_DATA_PTR;
 
@@ -168,8 +169,19 @@ phys_size_t get_effective_memsize(void)
 {
 	// >>16 -> MB, <<20 -> real size, so >>16<<20 = <<4
 #if defined(CONFIG_SYS_MEM_TOP_HIDE)
+	u32 rsv_size; //bl31+bl32
+	u32 reg_size;
+
+	reg_size = readl(SYSCTRL_SEC_STATUS_REG15);
+	if ((reg_size >> 16) & 0xff)
+		rsv_size = (((reg_size & ~0xffff) >> 16) << 16) + ((reg_size & 0xffff) << 16);
+	else
+		rsv_size = (((reg_size & ~0xffff) >> 16) << 10) + ((reg_size & 0xffff) << 10);
+
+	rsv_size = (rsv_size + 0xFFFFF) & (~0xFFFFF);
+
 	return ((readl(SYSCTRL_SEC_STATUS_REG4) & 0xFFF00000) << 4) > 0xe0000000 ? 0xe0000000 :
-	    (((readl(SYSCTRL_SEC_STATUS_REG4) & 0xFFF00000) << 4) - CONFIG_SYS_MEM_TOP_HIDE);
+	    (((readl(SYSCTRL_SEC_STATUS_REG4) & 0xFFF00000) << 4) - rsv_size);
 #else
 	return ((readl(SYSCTRL_SEC_STATUS_REG4) & 0xFFF00000) << 4) > 0xe0000000 ? 0xe0000000 :
 	    ((readl(SYSCTRL_SEC_STATUS_REG4) & 0xFFF00000) << 4);

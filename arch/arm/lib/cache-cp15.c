@@ -224,6 +224,7 @@ void mmu_set_page_table(void)
 #endif
 }
 
+#define DDR_SIZE_256 0X10000000
 void mmu_map_update(void)
 {
 	u32 rsv_ddr;
@@ -245,13 +246,14 @@ void mmu_map_update(void)
 
 	for (i = 1; i < (rsv_ddr >> MMU_SECTION_SHIFT); i++)
 		set_section_dcache(i, DCACHE_DEFAULT_OPTION);
+#ifdef CONFIG_MESON_C4
+	if (gd->bd->bi_dram[0].size > DDR_SIZE_256)
+#endif
+		for (i = (((rsv_ddr + rsv_size) + 0xfffff) >> MMU_SECTION_SHIFT); i < (gd->bd->bi_dram[0].size >> MMU_SECTION_SHIFT); i++)
+			set_section_dcache(i, DCACHE_DEFAULT_OPTION);
 
-	for (i = (((rsv_ddr + rsv_size) + 0xfffff) >> MMU_SECTION_SHIFT); i < (gd->bd->bi_dram[0].size >> MMU_SECTION_SHIFT); i++)
-		set_section_dcache(i, DCACHE_DEFAULT_OPTION);
-
-	for (i = (0xe0000000 >> MMU_SECTION_SHIFT); i < (0x100000000>> MMU_SECTION_SHIFT); i++)
-		set_section_dcache(i, DCACHE_OFF);
-
+	for (i = (0xe0000000 >> MMU_SECTION_SHIFT); i < (0x100000000 >> MMU_SECTION_SHIFT); i++)
+			set_section_dcache(i, DCACHE_OFF);
 	mmu_set_page_table();
 }
 #endif
