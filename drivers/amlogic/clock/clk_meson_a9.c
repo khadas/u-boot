@@ -13,11 +13,10 @@ static const struct pll_params_table a9_gp0_pll_table[] = {
 };
 
 static const struct reg_sequence a9_gp0_init_regs[] = {
-	{ .reg = ANACTRL_GP0PLL_CTRL0, .def = 0x01010000 },
+	{ .reg = ANACTRL_GP0PLL_CTRL0, .def = 0x08010000 },
 	{ .reg = ANACTRL_GP0PLL_CTRL1, .def = 0x11480000 },
-	{ .reg = ANACTRL_GP0PLL_CTRL2, .def = 0x1215b010 },
-	{ .reg = ANACTRL_GP0PLL_CTRL3, .def = 0x20008010 },
-	{ .reg = ANACTRL_GP0PLL_CTRL4, .def = 0x00001000 }
+	{ .reg = ANACTRL_GP0PLL_CTRL2, .def = 0x1219b010 },
+	{ .reg = ANACTRL_GP0PLL_CTRL3, .def = 0x00008010 }
 };
 
 static const struct pll_params_table a9_hifi_pll_table[] = {
@@ -25,11 +24,10 @@ static const struct pll_params_table a9_hifi_pll_table[] = {
 };
 
 static const struct reg_sequence a9_hifi_init_regs[] = {
-	{ .reg = ANACTRL_HIFI0PLL_CTRL0, .def = 0x01010000 },
+	{ .reg = ANACTRL_HIFI0PLL_CTRL0, .def = 0x08010000 },
 	{ .reg = ANACTRL_HIFI0PLL_CTRL1, .def = 0x11480000 },
-	{ .reg = ANACTRL_HIFI0PLL_CTRL2, .def = 0x121db010 },
-	{ .reg = ANACTRL_HIFI0PLL_CTRL3, .def = 0x20008010 },
-	{ .reg = ANACTRL_HIFI0PLL_CTRL4, .def = 0x00001000 }
+	{ .reg = ANACTRL_HIFI0PLL_CTRL2, .def = 0x1219b010 },
+	{ .reg = ANACTRL_HIFI0PLL_CTRL3, .def = 0x00008010 }
 };
 
 static const char * const a9_sar_adc_parents[] = {
@@ -131,7 +129,7 @@ struct aml_clk_data a9_clks[] = {
 		a9_gp0_pll_table, ARRAY_SIZE(a9_gp0_pll_table), /* table, num_table */
 		ANACTRL_GP0PLL_CTRL0, 28, 1, /* en */
 		ANACTRL_GP0PLL_CTRL0, 29, 1, /* rst */
-		ANACTRL_GP0PLL_CTRL3, 30, 1, /* l_detect_en */
+		ANACTRL_GP0PLL_CTRL0, 30, 1, /* l_detect_en */
 		ANACTRL_GP0PLL_CTRL0, 31, 1, /* l */
 		ANACTRL_GP0PLL_CTRL0, 0, 9, /* m */
 		ANACTRL_GP0PLL_CTRL0, 12, 3, /* n */
@@ -146,7 +144,7 @@ struct aml_clk_data a9_clks[] = {
 		a9_hifi_pll_table, ARRAY_SIZE(a9_hifi_pll_table), /* table, num_table */
 		ANACTRL_HIFI0PLL_CTRL0, 28, 1, /* en */
 		ANACTRL_HIFI0PLL_CTRL0, 29, 1, /* rst */
-		ANACTRL_HIFI0PLL_CTRL3, 30, 1, /* l_detect_en */
+		ANACTRL_HIFI0PLL_CTRL0, 30, 1, /* l_detect_en */
 		ANACTRL_HIFI0PLL_CTRL0, 31, 1, /* l */
 		ANACTRL_HIFI0PLL_CTRL0, 0, 9, /* m */
 		ANACTRL_HIFI0PLL_CTRL0, 12, 3, /* n */
