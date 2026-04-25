@@ -147,12 +147,12 @@
 };
 
 &saradc {
-	compatible = "amlogic,meson-s7-saradc", "amlogic,meson-saradc";
+	compatible = "amlogic,saradc", "amlogic,a9-saradc";
 	clocks = <&xtal>,
 		 <&clkc CLKID_SAR_ADC_SEL>,
 		 <&clkc CLKID_SAR_ADC_DIV>,
 		 <&clkc CLKID_SAR_ADC>;
-	clock-names = "xtal", "adc_mux", "adc_div", "adc_gate";
+	clock-names = "src", "mux", "div", "gate";
 };
 
 &sd_emmc_b {

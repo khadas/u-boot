@@ -38,7 +38,10 @@
 #define SARADC_REG2_NUM_SAMPLES_MASK(_chan)	(GENMASK(1, 0) << ((_chan) * 2))
 
 #define SARADC_REG3				0x0c
+
 #define SARADC_REG4				0x10
+#define SARADC_REG4_ADC_RESET			BIT(25)		/* reset analog (a9 only) */
+
 #define SARADC_REG5				0x14
 #define SARADC_REG6				0x18
 #define SARADC_REG7				0x1c
@@ -87,6 +90,10 @@
 #define SARADC_DEFAULT_VREF_VOLTAGE		1800000
 #define SARADC_DEFAULT_TIMEOUT			(120 * 1000)
 
+#define WORKAROUND_ID_NONE			0
+#define WORKAROUND_ID_S7D			1
+#define WORKAROUND_ID_A9			2
+
 struct amlogic_saradc {
 	phys_addr_t base;
 	struct clk clk_src;
@@ -97,7 +104,7 @@ struct amlogic_saradc {
 	u32 test_channel;
 	u32 fifo_data_width;
 	u32 out_data_width;
-	bool apply_workaround;
+	u8 workaround;
 	struct reset_ctl_bulk resets;
 	int info_offset;
 	int info_scale;
@@ -146,7 +153,10 @@ static int amlogic_saradc_parse_dt(struct udevice *dev)
 		priv->out_data_width = SARADC_DEFAULT_OUT_DATA_WIDTH;
 	debug("saradc out-data-width: %u\n", priv->out_data_width);
 
-	priv->apply_workaround = device_is_compatible(dev, "amlogic,s7d-saradc");
+	if (device_is_compatible(dev, "amlogic,s7d-saradc"))
+		priv->workaround = WORKAROUND_ID_S7D;
+	else if (device_is_compatible(dev, "amlogic,a9-saradc"))
+		priv->workaround = WORKAROUND_ID_A9;
 
 	return 0;
 }
@@ -187,7 +197,7 @@ static int amlogic_saradc_clk_init(struct udevice *dev)
 	}
 
 	ret = clk_set_rate(&priv->clk_div, priv->clock_frequency);
-	if (ret) {
+	if (ret < 0) {
 		dev_err(dev, "failed to set rate\n");
 		return ret;
 	}
@@ -239,7 +249,7 @@ static void amlogic_saradc_hw_init(struct udevice *dev)
 			SARADC_REG0_ADC_EN, 0);
 
 	/* Configure the averaging mode for all channels */
-	if (priv->apply_workaround) {
+	if (priv->workaround) {
 		for (index = 0; index < SARADC_CHANNEL_MAX; index++)
 			amlogic_saradc_set_averaging(priv, index, NO_AVERAGING, ONE_SAMPLE);
 	} else {
@@ -303,21 +313,28 @@ static int amlogic_saradc_start_sample(struct amlogic_saradc *priv)
 {
 	int ret;
 
-	if (priv->apply_workaround)
+	if (priv->workaround)
 		udelay(50);
 
 	clrsetbits_le32(priv->base + SARADC_REG0,
 			SARADC_REG0_ADC_EN,
 			SARADC_REG0_ADC_EN);
 
-	if (priv->apply_workaround) {
+	if (priv->workaround == WORKAROUND_ID_S7D) {
 		udelay(200);
 		ret = reset_assert_bulk(&priv->resets);
 		if (ret)
 			goto failed;
+		udelay(10);
 		ret = reset_deassert_bulk(&priv->resets);
 		if (ret)
 			goto failed;
+	} else if (priv->workaround == WORKAROUND_ID_A9) {
+		udelay(200);
+		clrsetbits_le32(priv->base + SARADC_REG4, SARADC_REG4_ADC_RESET, 0);
+		udelay(10);
+		clrsetbits_le32(priv->base + SARADC_REG4, SARADC_REG4_ADC_RESET,
+				SARADC_REG4_ADC_RESET);
 	}
 
 	udelay(20);
@@ -480,7 +497,7 @@ static int amlogic_saradc_channel_data(struct udevice *dev, int channel,
 	int count;
 	unsigned int tmp;
 
-	if (!priv->apply_workaround)
+	if (!priv->workaround)
 		return amlogic_saradc_channel_data_once(dev, channel, data);
 
 	for (count = 0; count < SARADC_SOFT_AVG_NUM; count++) {
@@ -571,7 +588,7 @@ int amlogic_saradc_probe(struct udevice *dev)
 	if (ret)
 		return ret;
 
-	if (priv->apply_workaround) {
+	if (priv->workaround == WORKAROUND_ID_S7D) {
 		ret = reset_get_bulk(dev, &priv->resets);
 		if (ret)
 			return ret;
