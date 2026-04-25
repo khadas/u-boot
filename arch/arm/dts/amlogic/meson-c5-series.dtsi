@@ -387,8 +387,22 @@
 		};
 
 		saradc: adc {
-			compatible = "amlogic,meson-saradc";
-			reg = <0x0 0xfe026000 0x0 0xf0>;
+			compatible = "amlogic,saradc";
+			reg = <0x00 0xfe026000 0x00 0x84>;
+			amlogic,clock-frequency = <3000000>;
+			amlogic,test-channel = <7>;
+			amlogic,fifo-data-width = <16>;
+			amlogic,out-data-width = <10>;
+			/* Filter control */
+			amlogic,reg7-init = <0x00000c11>;
+			amlogic,reg8-init = <0x0280614d>;
+			/* Delay configure */
+			amlogic,reg3-init = <0x10a02403>;
+			amlogic,reg4-init = <0x021dd080>;
+			/* Set aux and external vref */
+			amlogic,reg9-init = <0x0000f0f0>;
+			amlogic,reg10-init = <0x70503010>;
+			amlogic,reg11-init = <0xf0d0b090>;
 			status = "disabled";
 		};
 
