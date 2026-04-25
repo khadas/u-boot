@@ -751,6 +751,7 @@ void vout_probe(void)
 		vout_conf = &vout_config_dual;
 		break;
 	case MESON_CPU_MAJOR_ID_T7:
+	case MESON_CPU_MAJOR_ID_A9:
 		vout_conf = &vout_config_triple;
 		vout_reg_write(VPU_VIU_VENC_MUX_CTRL, 0x3f);
 		break;
