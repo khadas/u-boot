@@ -633,6 +633,11 @@ static int lcd_clk_generate_phy_clk_od_div_5_7(struct lcd_clk_config_s *cconf,
 		done = check_vco(cconf, LCD_PLL_SEL_PHY, pll_fvco);
 		if (done == 0)
 			continue;
+		if (cconf->pll_mode & LCD_PLL_MODE_DUAL_PLL) {
+			cconf->pll_tcon_div_sel = tcon_div_sel;
+			cconf->phy_clk = bit_rate;
+			goto generate_phy_clk_od_div_5_7_done;
+		}
 		for (xd = 1; xd <= cconf->data->xd_max; xd++) {
 			clk_div_out = cconf->fout * xd;
 			if (clk_div_out > cconf->data->pll_data[0]->div_out_fmax)
@@ -661,12 +666,12 @@ static int lcd_clk_generate_phy_clk_od_div_5_7(struct lcd_clk_config_s *cconf,
 				}
 				done = check_3od_div_5_7(cconf, LCD_PLL_SEL_PHY, pll_fout);
 				if (done)
-					goto p2p_clk_with_tcon_div_done;
+					goto generate_phy_clk_od_div_5_7_done;
 			}
 		}
 	}
 
-p2p_clk_with_tcon_div_done:
+generate_phy_clk_od_div_5_7_done:
 	return done;
 }
 
@@ -701,10 +706,8 @@ static unsigned char lcd_clk_generate_DSI_1PLL(struct aml_lcd_drv_s *pdrv)
 	unsigned long long bitrate_min = 0, bitrate_max;
 	uint8_t port_cnt = dconf->multi_port_cfg & BIT(0) ? 2 : 1;
 
-#ifdef CONFIG_AML_LCD_MIPI_DSI
 	bitrate_min = lcd_dsi_get_min_bitrate(pdrv);
-#endif
-	bitrate_max = dconf->bit_rate_max;
+	bitrate_max = dconf->bit_rate_target;
 	bitrate_max = bitrate_max * 1000000;
 
 	clk_div_tb = (struct dsi_clk_tb_s *)malloc(DSI_CLK_TB_SIZE * sizeof(struct dsi_clk_tb_s));
@@ -762,7 +765,8 @@ static unsigned char lcd_clk_generate_DSI_1PLL(struct aml_lcd_drv_s *pdrv)
 	if (!tb_idx) {
 		LCDERR("[%d]: %s: no div for pll_out:(%lluHz~%lluHz), bit_rate:(%lluHz~%uMHz)\n",
 			pdrv->index, __func__, cconf->data->pll_data[0]->pll_out_fmin,
-			cconf->data->pll_data[0]->pll_out_fmax, bitrate_min, dconf->bit_rate_max);
+			cconf->data->pll_data[0]->pll_out_fmax, bitrate_min,
+			dconf->bit_rate_target);
 		free(clk_div_tb);
 		return 0;
 	}
@@ -1432,8 +1436,10 @@ void lcd_clk_generate_od_div_5_7(struct aml_lcd_drv_s *pdrv)
 {
 	struct lcd_clk_config_s *cconf;
 	struct lcd_config_s *pconf = &pdrv->config;
+	struct dsi_config_s *dconf = &pdrv->config.control.mipi_cfg;
 	unsigned long long bit_rate = 0;
 	int done = 0, done_pix = 0;
+	uint8_t port_cnt;
 
 	cconf = get_lcd_clk_config(pdrv);
 	if (!cconf)
@@ -1449,9 +1455,17 @@ void lcd_clk_generate_od_div_5_7(struct aml_lcd_drv_s *pdrv)
 	bit_rate = pconf->timing.bit_rate;
 
 	switch (pconf->basic.lcd_type) {
+	case LCD_MIPI:
+		bit_rate = dconf->bit_rate_target * 1000000ULL;
+		pdrv->config.timing.bit_rate = bit_rate;
+		done = lcd_clk_generate_phy_clk_od_div_5_7(cconf, bit_rate);
+		if (cconf->pll_mode & LCD_PLL_MODE_DUAL_PLL) {
+			done_pix = lcd_clk_generate_pix_clk(cconf);
+		}
+		break;
 	case LCD_LVDS:
 	case LCD_VBYONE:
-			done = lcd_clk_generate_phy_clk_od_div_5_7(cconf, bit_rate);
+		done = lcd_clk_generate_phy_clk_od_div_5_7(cconf, bit_rate);
 		if (cconf->pll_mode & LCD_PLL_MODE_DUAL_PLL) {
 			done_pix = lcd_clk_generate_pix_clk(cconf);
 		}
@@ -1474,12 +1488,18 @@ generate_clk_dft_done:
 			(cconf->pll_config[0].pll_frac << CLK_CTRL_FRAC) |
 			(cconf->pll_config[0].pll_frac_half_shift << CLK_CTRL_FRAC_SHIFT);
 		cconf->pll_config[0].done = 1;
+		if (pconf->basic.lcd_type == LCD_MIPI) {
+			dconf->lane_byte_clk = div_around(cconf->phy_clk, 8);
+			dconf->factor_numerator = cconf->phy_clk / 8;
+			port_cnt = dconf->multi_port_cfg & BIT(0) ? 2 : 1;
+			dconf->factor_denominator = cconf->fout / port_cnt;
+		}
 	} else {
 		pconf->timing.pll_ctrl = 0;
 		pconf->timing.div_ctrl = 0;
 		pconf->timing.clk_ctrl = 0;
 		cconf->pll_config[0].done = 0;
-		LCDERR("[%d]: %s: Out of clock range\n", pdrv->index, __func__);
+		LCDERR("[%d]: %s: Out of phy clock range\n", pdrv->index, __func__);
 	}
 	if (done_pix && cconf->pll_conf_num > 1) {
 		pconf->timing.pll_ctrl2 =
@@ -1502,7 +1522,7 @@ generate_clk_dft_done:
 		if (cconf->pll_conf_num > 1)
 			cconf->pll_config[1].done = 0;
 		if (cconf->pll_mode & LCD_PLL_MODE_DUAL_PLL)
-			LCDERR("[%d]: %s: Out of clock range\n", pdrv->index, __func__);
+			LCDERR("[%d]: %s: Out of pix clock range\n", pdrv->index, __func__);
 	}
 }
 

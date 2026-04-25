@@ -281,8 +281,10 @@ struct vbyone_config_s {
 #define DSI_CMD_SIZE_INDEX       1  /* byte[1] */
 #define DSI_GPIO_INDEX           2  /* byte[2] */
 
-#define DSI_INIT_ON_MAX          2800
-#define DSI_INIT_OFF_MAX         30
+#define DSI_INIT_ON_MAX          3600
+#define DSI_INIT_OFF_MAX         400
+#define DSI_SUSPEND_MAX          400
+#define DSI_RESUME_MAX           400
 struct dsi_dphy_s {
 	unsigned int t_ui;
 
@@ -320,7 +322,10 @@ struct dsi_panel_det_attr_s {
 struct dsi_config_s {
 	/* user config */
 	unsigned char lane_num;
-	unsigned int bit_rate_max; /* MHz */
+	unsigned char deskew_en;
+	unsigned short deskew_initial_time;
+	unsigned short deskew_periodic_time;
+	unsigned int bit_rate_target; /* MHz */
 	unsigned char multi_port_cfg; /* bit[0:3]*/
 	unsigned char operation_mode_init; /* 0=video mode, 1=command mode */
 	unsigned char operation_mode_display; /* 0=video mode, 1=command mode */
@@ -330,6 +335,7 @@ struct dsi_config_s {
 	unsigned int factor_numerator;
 	unsigned int factor_denominator;
 	unsigned int lane_byte_clk;
+	unsigned int tear_en_ctrl; // 0=dis, 1=dcs, 2=gpio
 
 	/* non_burst vid packet */
 	unsigned int user_pkt_size;
@@ -347,6 +353,8 @@ struct dsi_config_s {
 
 	unsigned char *dsi_init_on;
 	unsigned char *dsi_init_off;
+	unsigned char *dsi_suspend;
+	unsigned char *dsi_resume;
 	unsigned char extern_init;
 
 	unsigned char dsi_rd_n;
@@ -362,6 +370,7 @@ struct dsi_config_s {
 	char *dt_addr;
 	unsigned char panel_det_attr; //[0]:det_en, [1]:store2env, [2]:0=bsp/1=dts [3]:on_matched
 };
+
 
 #define EDP_EDID_RETRY_MAX      3
 struct edp_config_s {

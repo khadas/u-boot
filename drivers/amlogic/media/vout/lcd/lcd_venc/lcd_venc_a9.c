@@ -335,7 +335,7 @@ static void dual_set_a9(struct aml_lcd_drv_s *pdrv, u8 to_port, u8 en, u8 dual_m
 	 * [4] reg_splt2_mode: enable 1ppc->2ppc
 	 * [2:0] reg_venc0_difx_link[2:0]:
 	 */
-	//lcd_vcbus_write(VPU_DISP_WRAP_CTRL, (1 << 4)|(1 << 1)|(1 << 0));
+	lcd_vcbus_write(VPU_DISP_WRAP_CTRL, (1 << 4)|(1 << 1)|(1 << 0));
 
 	/* @reg: VPU_VENC_RGN_CTRL 0x2789
 	 * [11:10] reg_gclk_ctrl: ram clk
@@ -408,10 +408,11 @@ static void lcd_venc_set(struct aml_lcd_drv_s *pdrv)
 						(0 << 28));
 		break;
 	case LCD_MIPI:
-		lcd_vcbus_write(VPU_DISP_VIU0_CTRL, (0 << 31) |
+		lcd_vcbus_write(reg_disp_viu_ctrl, (0 << 31) |
 						(0 << 30) |
 						(0 << 29) |
 						(1 << 28));
+		break;
 	case LCD_EDP:
 		lcd_vcbus_write(reg_disp_viu_ctrl, (0 << 31) |
 						(0 << 30) |

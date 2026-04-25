@@ -45,9 +45,10 @@ static void dsi_panel_detect_envset(struct aml_lcd_drv_s *pdrv)
 static void dsi_panel_try_match_dts(struct aml_lcd_drv_s *pdrv)
 {
 	int offset, rd_len = 0;
-	u8 t, k, match_len = 0;
-	u8 *_init_table = NULL, *_match_seq = NULL, *_rd_seq = NULL;
+	uint8_t t, k, match_len = 0;
+	uint8_t *_init_table = NULL, *_match_seq = NULL, *_rd_seq = NULL;
 	struct dsi_config_s *dconf = &pdrv->config.control.mipi_cfg;
+	int len_p;
 	char *dt_addr;
 
 	char table_name[18];
@@ -66,9 +67,9 @@ static void dsi_panel_try_match_dts(struct aml_lcd_drv_s *pdrv)
 	if (offset < 0)
 		return;
 
-	_init_table = (u8 *)malloc(sizeof(u8) * DSI_DET_TABLE_MAX);
-	_rd_seq     = (u8 *)malloc(sizeof(u8) * DSI_DET_SEQ_MAX);
-	_match_seq  = (u8 *)malloc(sizeof(u8) * DSI_DET_SEQ_MAX);
+	_init_table = (uint8_t *)malloc(sizeof(uint8_t) * DSI_DET_TABLE_MAX);
+	_rd_seq     = (uint8_t *)malloc(sizeof(uint8_t) * DSI_DET_SEQ_MAX);
+	_match_seq  = (uint8_t *)malloc(sizeof(uint8_t) * DSI_DET_SEQ_MAX);
 	if (!_init_table || !_rd_seq || !_init_table) {
 		free(_init_table);
 		free(_rd_seq);
@@ -81,7 +82,7 @@ static void dsi_panel_try_match_dts(struct aml_lcd_drv_s *pdrv)
 		snprintf(seq_name,   15, "det%u_match_seq", t);
 		snprintf(type_name,  10, "det%u_type", t);
 
-		table_propdata = (char *)fdt_getprop(dt_addr, offset, table_name, NULL);
+		table_propdata = (char *)fdt_getprop(dt_addr, offset, table_name, &len_p);
 		seq_propdata   = (char *)fdt_getprop(dt_addr, offset, seq_name, NULL);
 		type_propdata  = (char *)fdt_getprop(dt_addr, offset, type_name, NULL);
 
@@ -103,40 +104,40 @@ static void dsi_panel_try_match_dts(struct aml_lcd_drv_s *pdrv)
 		// copy out target panel and seq
 		memset(dconf->matched_panel, 0, sizeof(unsigned char) * MOD_LEN_MAX);
 		strncpy(dconf->matched_panel, type_propdata, MOD_LEN_MAX - 1);
-		memset(_match_seq, 0, sizeof(u8) * DSI_DET_SEQ_MAX);
-		match_len = (u8)(be32_to_cpup((u32 *)seq_propdata));
+		memset(_match_seq, 0, sizeof(uint8_t) * DSI_DET_SEQ_MAX);
+		match_len = (uint8_t)(be32_to_cpup((uint32_t *)seq_propdata));
 		match_len = (match_len > DSI_DET_SEQ_MAX) ? DSI_DET_SEQ_MAX : match_len;
 		for (k = 0; k <= match_len; k++)
-			_match_seq[k] = (u8)(be32_to_cpup((u32 *)seq_propdata + k + 1));
+			_match_seq[k] = (uint8_t)(be32_to_cpup((uint32_t *)seq_propdata + k + 1));
 
 		if (table_propdata) { // if no table, keep last read result, only update _rd_seq
-			memset(_init_table, 0, sizeof(u8) * DSI_DET_TABLE_MAX);
-			memset(_rd_seq,     0, sizeof(u8) * DSI_DET_SEQ_MAX);
+			memset(_init_table, 0, sizeof(uint8_t) * DSI_DET_TABLE_MAX);
+			memset(_rd_seq,     0, sizeof(uint8_t) * DSI_DET_SEQ_MAX);
 
-			dsi_table_load_dts(table_propdata, _init_table, DSI_DET_TABLE_MAX);
+			dsi_table_load_dts(table_propdata, _init_table, len_p / 4);
 			if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-				LCDPR("[%d]: %s match[%u]_table:\n", pdrv->index, __func__, t);
+				LCDPR("[%d]: %s match[%u]_table:", pdrv->index, __func__, t);
 				dsi_table_print(_init_table, DSI_DET_TABLE_MAX);
 			}
 
 			rd_len = dsi_exec_init_table(pdrv,
 				_init_table, DSI_DET_TABLE_MAX, _rd_seq, DSI_DET_SEQ_MAX);
-			pr_info("read seq[%d]: (%d): ", t, rd_len);
+			printf("read seq[%d]: (%d): ", t, rd_len);
 			for (k = 0; k < rd_len; k++)
-				pr_info("0x%02x ", _rd_seq[k]);
-			pr_info("\n");
+				printf("0x%02x ", _rd_seq[k]);
+			printf("\n");
 		}
 
 		if (rd_len != match_len) { // compare req and read out length
 			if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-				pr_info("  match[%u] seq[%u], read[%u]\n", t, match_len, rd_len);
+				printf("  match[%u] seq[%u], read[%u]\n", t, match_len, rd_len);
 			continue;
 		}
 
 		for (k = 0; k < match_len; k++) { // compare each character
 			if (_match_seq[k] != _rd_seq[k]) {
 				if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-					pr_info("  match[%d] seq=0x%02x rd=0x%02x\n",
+					printf("  match[%d] seq=0x%02x rd=0x%02x\n",
 						t, _match_seq[k], _rd_seq[k]);
 				}
 				break;
@@ -168,7 +169,7 @@ static void dsi_panel_try_match_dts(struct aml_lcd_drv_s *pdrv)
 static void dsi_panel_detect_drv_config_reload(struct aml_lcd_drv_s *pdrv)
 {
 	char fake_mode[7];
-	u8 load_id_temp;
+	uint8_t load_id_temp;
 	unsigned char *dt_addr_temp;
 
 	sprintf(fake_mode, "panel");

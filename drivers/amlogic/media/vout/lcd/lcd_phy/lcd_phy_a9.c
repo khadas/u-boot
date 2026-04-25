@@ -173,7 +173,6 @@ static void lcd_phy_ch_set(struct aml_lcd_drv_s *pdrv)
 		LCDPR("%s: ckdi:0x%x\n", __func__, phy_cfg->ckdi);
 
 	for (i = 0; i < phy_cfg->lane_num; i++) {
-
 		bit = pdrv->index ? 16 : 0;
 		if (i >= CH_NUM_EACH_GROUP)
 			bit = 16;
@@ -221,10 +220,10 @@ static void lcd_vx1_phy_set(struct aml_lcd_drv_s *pdrv, int status)
 
 static void lcd_mipi_phy_set(struct aml_lcd_drv_s *pdrv, int status)
 {
-	unsigned int common0 = 27;
-	unsigned int common1 = 0x4020;
-	unsigned int common2 = 0x4000;
-	unsigned int bias_common = 0xd430;
+	unsigned int common0 = 0x27;
+	unsigned int common1 = 0x6000;
+	unsigned int common2 = 0x59;
+	unsigned int bias_common = 0xe050;
 
 	lcd_phy_common_update(pdrv, common0, common1, common2);
 	lcd_phy_bias_common_update(pdrv, bias_common);
@@ -240,7 +239,7 @@ static unsigned int lcd_phy_preem_level_to_val_a9(struct aml_lcd_drv_s *pdrv, un
 
 static unsigned int lcd_phy_amp_dft_a9(struct aml_lcd_drv_s *pdrv)
 {
-	return 0x8;
+	return 0xf;
 }
 
 static void phy_glb_param_dft_a9(struct aml_lcd_drv_s *pdrv)
@@ -254,8 +253,7 @@ static void phy_glb_param_dft_a9(struct aml_lcd_drv_s *pdrv)
 	case LCD_VBYONE:
 		phy->vcm = 0x4;
 		phy->odt = PHY_DEF_ODT;
-		phy->vswing = 8;
-		phy->vcm = 4;
+		phy->vswing = 0xf;
 		phy->cv_mode = 0;
 		break;
 	default:

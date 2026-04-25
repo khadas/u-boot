@@ -587,6 +587,20 @@ void lcd_mipi_dphy_set(struct aml_lcd_drv_s *pdrv, unsigned char on_off)
 	//	}
 	//	lcd_lane_map_set(pdrv);
 	//	break;
+	case LCD_CHIP_A9:
+		if (on_off) {
+			lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL0, 1, 2, 1);
+			if (pdrv->config.control.mipi_cfg.multi_port_cfg & BIT(0))
+				lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL0, 1, 5, 1);
+			lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL1, 3, 0, 2);
+			if (pdrv->config.control.mipi_cfg.multi_port_cfg & BIT(0))
+				lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL1, 3, 2, 2);
+			lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL2, 0x0, 0, 20);
+			lcd_lane_map_set(pdrv);
+		} else {
+			lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL1, 0, 0, 2);
+		}
+		break;
 	case LCD_CHIP_TXHD2:
 		if (on_off) {
 			lcd_combo_dphy_setb(COMBO_DPHY_CNTL1, 0x0, 0, 10);

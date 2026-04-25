@@ -58,18 +58,10 @@ void str_add_reg_sets(struct aml_lcd_drv_s *pdrv,
 #ifdef CONFIG_AML_LCD_MIPI_DSI
 		case LCD_REG_DBG_MIPIHOST_BUS:
 			reg_addr = reg_table[idx].reg + reg_offset;
-			if (pdrv->index)
-				reg_addr = REG_ADDR_DSI_1_HOST_A(reg_addr);
-			else
-				reg_addr = REG_ADDR_DSI_0_HOST_A(reg_addr);
 			reg_val = dsi_host_read(pdrv, 0, reg_addr);
 			break;
 		case LCD_REG_DBG_MIPIPHY_BUS:
 			reg_addr = reg_table[idx].reg + reg_offset;
-			if (pdrv->index)
-				reg_addr = REG_ADDR_DSI_1_PHY_A(reg_addr);
-			else
-				reg_addr = REG_ADDR_DSI_0_PHY_A(reg_addr);
 			reg_val = dsi_phy_read(pdrv, 0, reg_addr);
 			break;
 #endif
@@ -367,7 +359,7 @@ static void lcd_reg_print_vbyone(struct aml_lcd_drv_s *pdrv)
 	offset = pdrv->data->offset_venc_if[pdrv->index];
 
 	struct reg_name_set_s reg_table[] = {
-		{VBO_STATUS_L       , "BO_STATUS_L       "},
+		{VBO_STATUS_L       , "VBO_STATUS_L       "},
 		{VBO_LANE_OUTPUT    , "VBO_LANE_OUTPUT   "},
 		{LCD_PORT_SWAP      , "LCD_PORT_SWAP     "},
 		{VBO_CTRL_L         , "VBO_CTRL_L         "},
@@ -625,7 +617,7 @@ static struct lcd_debug_info_s lcd_debug_info_a9 = {
 	.reg_dump_vbyone = lcd_reg_print_vbyone,
 #endif
 #ifdef CONFIG_AML_LCD_MIPI_DSI
-	.reg_dump_mipi   = NULL,
+	.reg_dump_mipi   = lcd_reg_print_mipi,
 #endif
 #ifdef CONFIG_AML_LCD_TCON
 	.reg_dump_mlvds  = lcd_reg_print_tcon,

@@ -202,7 +202,7 @@ static void lcd_set_pll_a9(struct aml_lcd_drv_s *pdrv)
 		cnt = 0;
 		ret = 0;
 		do {
-			pll_ctrl0 = 0xe00000 |
+			pll_ctrl0 = 0xe00a000 |
 				((cconf->pll_config[1].pll_od1_sel & 0x3) << 19) |
 				(cconf->pll_config[1].pll_m & 0x1ff) |
 				((cconf->pll_config[1].pll_od2_sel & 0x3) << 22);
@@ -214,7 +214,7 @@ static void lcd_set_pll_a9(struct aml_lcd_drv_s *pdrv)
 			udelay(20);
 			lcd_ana_setb(ANACTRL_TCON_PLL2_CNTL0, 1, 29, 1);
 			udelay(20);
-			lcd_ana_setb(ANACTRL_TCON_PLL2_CNTL0, 0, 30, 1);
+			lcd_ana_setb(ANACTRL_TCON_PLL2_CNTL0, 1, 30, 1);
 			ret = lcd_pll_wait_lock(cconf->pll_config[1].pll_id,
 						ANACTRL_TCON_PLL2_STS, 31);
 		} while (ret && ++cnt < PLL_RETRY_MAX);
@@ -416,6 +416,30 @@ static void lcd_clk_reg_dump_a9(struct aml_lcd_drv_s *pdrv)
 
 }
 
+static void lcd_clk_generate_a9(struct aml_lcd_drv_s *pdrv)
+{
+	struct lcd_clk_config_s *cconf;
+
+	cconf = get_lcd_clk_config(pdrv);
+	if (!cconf)
+		return;
+	if (pdrv->config.basic.lcd_type == LCD_MIPI) {
+		LCDPR("[%d]: %s: dual pll config\n", pdrv->index, __func__);
+		if (cconf->pll_conf_num < 2) {
+			LCDERR("[%d]: %s: clk_conf_num %d error\n",
+				pdrv->index, __func__, cconf->pll_conf_num);
+			return;
+		}
+		cconf->pll_mode |= LCD_PLL_MODE_DUAL_PLL;
+		cconf->data->vclk_sel = 1;
+	} else {
+		cconf->pll_mode &= ~LCD_PLL_MODE_DUAL_PLL;
+		cconf->data->vclk_sel = 2;
+	}
+
+	lcd_clk_generate_od_div_5_7(pdrv);
+}
+
 static struct lcd_pll_data_s lcd_tcon_pll_data = {
 	.pll_od_fb = 0,
 	.pll_0_5_div_en = 1,
@@ -441,7 +465,7 @@ static struct lcd_pll_data_s lcd_tcon_pll_data = {
 
 static struct lcd_pll_data_s lcd_pix_pll_data = {
 	.pll_od_fb = 0,
-	.pll_0_5_div_en = 0,
+	.pll_0_5_div_en = 1,
 	.pll_m_max = 511,
 	.pll_m_min = 2,
 	.pll_n_max = 1,
@@ -485,7 +509,7 @@ static struct lcd_clk_data_s lcd_clk_data_a9_0 = {
 	.ss_str_m_max = 10,
 
 	.clk_parameter_init = NULL,
-	.clk_generate_parameter = lcd_clk_generate_od_div_5_7,
+	.clk_generate_parameter = lcd_clk_generate_a9,
 	.pll_frac_generate = NULL,
 	.set_ss = NULL,
 	.clk_ss_enable = lcd_pll_ss_enable_a9,
@@ -551,7 +575,11 @@ struct lcd_clk_config_s *lcd_clk_config_chip_init_a9(struct aml_lcd_drv_s *pdrv)
 
 	memset(cconf, 0, sizeof(struct lcd_clk_config_s));
 
-	cconf->pll_conf_num = 1;
+	if (pdrv->config.basic.lcd_type == LCD_MIPI)
+		cconf->pll_conf_num = 2;
+	else
+		cconf->pll_conf_num = 1;
+
 	size = cconf->pll_conf_num * sizeof(struct lcd_pll_config_s);
 	cconf->pll_config = (struct lcd_pll_config_s *)malloc(size);
 	if (!cconf->pll_config) {
