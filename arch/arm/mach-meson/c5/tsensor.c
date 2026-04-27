@@ -12,10 +12,10 @@
 #include <linux/delay.h>
 #include <linux/arm-smccc.h>
 
-int ts_a = 7243, ts_b = 2610, ts_m = 461, ts_n = 361;
-unsigned int ts_cfg_reg1[2] = {TS_PLL_CFG_REG1, TS_EPP_CFG_REG1};
-unsigned int ts_state0_reg[2] = {TS_PLL_STAT0, TS_EPP_STAT0};
-char *sensor_name[2] = {"pll", "epp"};
+int ts_a = 9164, ts_b = 2747, ts_m = 370, ts_n = 270;
+unsigned int ts_cfg_reg1[3] = {TS_NNA_CFG_REG1, TS_ISP_CFG_REG1, TS_PLL_CFG_REG1};
+unsigned int ts_state0_reg[3] = {TS_NNA_STAT0, TS_ISP_STAT0, TS_PLL_STAT0};
+char *sensor_name[3] = {"nna", "isp", "pll"};
 
 int tsensor_tz_calibration(unsigned int type, unsigned int data)
 {
@@ -231,6 +231,7 @@ int temp_read_entry(void)
 	case 0x1:
 		r1p1_temp_read(0);
 		r1p1_temp_read(1);
+		r1p1_temp_read(2);
 		printf("read the thermal\n");
 		break;
 	default:
