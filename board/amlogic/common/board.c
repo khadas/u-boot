@@ -445,7 +445,7 @@ board_model_detect_exit:
 #endif
 #endif
 
-static void aml_board_display_env_handler(void)
+void aml_board_display_env_handler(void)
 {
 	char *bootup_display;
 #ifdef CONFIG_AML_LCD

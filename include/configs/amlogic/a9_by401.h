@@ -61,12 +61,17 @@
 /* args/envs */
 #define CONFIG_SYS_MAXARGS  64
 
+// "connector0_type=VBYONE-A\0"
+// "connector1_type=HDMI-A-A\0"
+
 //for common env list, please maintain it in board/amlogic/env/linux.env
 #define CONFIG_EXTRA_ENV_SETTINGS \
 	"scramble_reg=0xfe02e030\0"\
 	"uart_base=0xfe07a000\0"\
 	"usb_burning=" CONFIG_USB_TOOL_ENTRY "\0"\
+	"panel_type=vbyone_1\0"\
 	"outputmode=1080p60hz\0"\
+	"outputmode2=2160p60hz\0"\
 	"connector0_type=HDMI-A-A\0" \
 	"hdmimode=none\0"\
 	"colorattribute=444,8bit\0"\

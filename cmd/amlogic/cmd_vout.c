@@ -34,8 +34,8 @@ __weak void vpp_viu3_matrix_update(int cfmt) {}
 #ifdef CONFIG_AML_LCD
 #include <amlogic/media/vout/lcd/aml_lcd.h>
 #endif
-#ifdef CONFIG_AML_eDPXT
-#include <amlogic/media/vout/reDPTX/eDPTX_export.h>
+#ifdef CONFIG_AML_eDPTX
+#include <amlogic/media/vout/eDPTX/eDPTX_export.h>
 #endif
 #ifdef CONFIG_ARMV8_MULTIENTRY
 #include <asm/arch-meson/smp.h>
@@ -91,7 +91,7 @@ int aml_display_process(unsigned char vout_idx)
 		return 0;
 	}
 
-#ifdef CONFIG_AML_LCD
+#if defined(CONFIG_AML_LCD) || defined(CONFIG_AML_eDPTX)
 	unsigned int smp_flow = 0;
 #ifdef CONFIG_ARMV8_MULTIENTRY
 	int smp_ret;
@@ -231,7 +231,8 @@ int aml_vout_output(uint8_t vout_idx, char *mode)
 static int do_vout_output_job(unsigned char vout_idx, char *mode_str)
 {
 	unsigned short on_connector_dev = vout_connector_check(vout_idx);
-#if defined(CONFIG_AML_CVBS) || defined(CONFIG_AML_HDMITX) || defined(CONFIG_AML_LCD)
+#if defined(CONFIG_AML_CVBS) || defined(CONFIG_AML_HDMITX) || \
+	defined(CONFIG_AML_LCD)  || defined(CONFIG_AML_eDPTX)
 	unsigned int mux_sel = VIU_MUX_MAX, venc_sel = VIU_MUX_MAX;
 	char vout_init_str[64];
 #endif
@@ -240,11 +241,15 @@ static int do_vout_output_job(unsigned char vout_idx, char *mode_str)
 	unsigned int fmt_mode = vinfo->vpp_post_out_color_fmt;
 	char str[64];
 #endif
-#if defined(CONFIG_AML_LCD)
+#if defined(CONFIG_AML_LCD) || defined(CONFIG_AML_eDPTX)
 	unsigned int venc_index = on_connector_dev & 0xf;
 #endif
+#ifdef CONFIG_AML_eDPTX
+	unsigned int dptx_color_type = 1;
+#endif
 
-#if defined(CONFIG_AML_CVBS) || defined(CONFIG_AML_HDMITX) || defined(CONFIG_AML_LCD)
+#if defined(CONFIG_AML_CVBS) || defined(CONFIG_AML_HDMITX) || \
+	defined(CONFIG_AML_LCD)  || defined(CONFIG_AML_eDPTX)
 	if (vout_idx)
 		sprintf(vout_init_str, "setenv vout%u_init enable", vout_idx);
 	else
@@ -268,6 +273,31 @@ static int do_vout_output_job(unsigned char vout_idx, char *mode_str)
 			vpp_viu3_matrix_update(VPP_CM_RGB);
 		}
 		aml_lcd_driver_enable(venc_index, mode_str);
+		run_command(vout_init_str, 0);
+		return 0;
+#endif
+		break;
+
+	case CONNECTOR_DEV_eDP:
+#ifdef CONFIG_AML_eDPTX
+		mux_sel = edptx_driver_outputmode_check(venc_index, mode_str);
+
+		venc_sel = mux_sel & 0xf;
+		if (venc_sel != VIU_MUX_ENCL)
+			break;
+
+		dptx_color_type = edptx_driver_enable(venc_index, mode_str);
+		if (vout_idx == 0) {
+			vout_viu_mux(VOUT_VIU1_SEL, mux_sel | venc_index << 4);
+			vpp_matrix_update(dptx_color_type ? VPP_CM_YUV : VPP_CM_RGB);
+		} else if (vout_idx == 1) {
+			vout_viu_mux(VOUT_VIU2_SEL, mux_sel | venc_index << 4);
+			vpp_viu2_matrix_update(dptx_color_type ? VPP_CM_YUV : VPP_CM_RGB);
+		} else if (vout_idx == 2) {
+			vout_viu_mux(VOUT_VIU3_SEL, mux_sel | venc_index << 4);
+			vpp_viu3_matrix_update(dptx_color_type ? VPP_CM_YUV : VPP_CM_RGB);
+		}
+
 		run_command(vout_init_str, 0);
 		return 0;
 #endif
@@ -329,15 +359,19 @@ static int do_vout_output_job(unsigned char vout_idx, char *mode_str)
 static int do_vout_prepare_job(unsigned char vout_idx, char *mode_str)
 {
 	unsigned short on_connector_dev = vout_connector_check(vout_idx);
-#if defined(CONFIG_AML_CVBS) || defined(CONFIG_AML_HDMITX) || defined(CONFIG_AML_LCD)
+#if defined(CONFIG_AML_CVBS) || defined(CONFIG_AML_HDMITX) || \
+	defined(CONFIG_AML_LCD)  || defined(CONFIG_AML_eDPTX)
 	unsigned int mux_sel = VIU_MUX_MAX, venc_sel = VIU_MUX_MAX;
 #endif
-#ifdef CONFIG_AML_LCD
+#if defined(CONFIG_AML_LCD) || defined(CONFIG_AML_eDPTX)
 	unsigned int venc_index = on_connector_dev & 0xf;
 #endif
 #ifdef CONFIG_AML_HDMITX
 	struct vinfo_s *vinfo  = vout_get_current_vinfo();
 	unsigned int fmt_mode = vinfo->vpp_post_out_color_fmt;
+#endif
+#ifdef CONFIG_AML_eDPTX
+	unsigned int dptx_color_type = 1;
 #endif
 
 	switch (on_connector_dev & CONNECTOR_DEV_MASK) {
@@ -358,6 +392,28 @@ static int do_vout_prepare_job(unsigned char vout_idx, char *mode_str)
 			vpp_viu3_matrix_update(VPP_CM_RGB);
 		}
 		aml_lcd_driver_prepare(venc_index, mode_str);
+		return 0;
+#endif
+		break;
+	case CONNECTOR_DEV_eDP:
+#if defined(CONFIG_AML_eDPTX)
+		mux_sel = edptx_driver_outputmode_check(venc_index, mode_str);
+		venc_sel = mux_sel & 0xf;
+		if (venc_sel != VIU_MUX_ENCL)
+			break;
+		// vout_viu_mux(VOUT_VIU1_SEL, VIU_MUX_ENCL | venc_index << 4);
+		dptx_color_type = edptx_driver_prepare(venc_index, mode_str);
+
+		if (vout_idx == 0) {
+			vout_viu_mux(VOUT_VIU1_SEL, VIU_MUX_ENCL | venc_index << 4);
+			vpp_matrix_update(dptx_color_type ? VPP_CM_YUV : VPP_CM_RGB);
+		} else if (vout_idx == 1) {
+			vout_viu_mux(VOUT_VIU2_SEL, VIU_MUX_ENCL | venc_index << 4);
+			vpp_viu2_matrix_update(dptx_color_type ? VPP_CM_YUV : VPP_CM_RGB);
+		} else if (vout_idx == 2) {
+			vout_viu_mux(VOUT_VIU3_SEL, VIU_MUX_ENCL | venc_index << 4);
+			vpp_viu3_matrix_update(dptx_color_type ? VPP_CM_YUV : VPP_CM_RGB);
+		}
 		return 0;
 #endif
 		break;
@@ -549,6 +605,12 @@ static int do_vout_list(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[
 #ifdef CONFIG_AML_LCD
 	printf("\nvalid lcd mode:\n");
 	aml_lcd_driver_list_support_mode();
+#endif
+
+#ifdef CONFIG_AML_eDPTX
+	printf("\nvalid eDP mode:\n");
+	edptx_driver_list_vmode(0);
+	edptx_driver_list_vmode(1);
 #endif
 
 	return CMD_RET_SUCCESS;

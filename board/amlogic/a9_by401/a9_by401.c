@@ -22,6 +22,7 @@
 #include <amlogic/aml_mtd.h>
 #include <asm-generic/u-boot.h>
 #include <command.h>
+#include <amlogic/board.h>
 
 #ifdef CONFIG_AML_VPU
 #include <amlogic/media/vpu/vpu.h>
@@ -119,10 +120,6 @@ int board_init(void)
 
 	// apb2 2000M
 	// writel(0xfe000378, 0x701);
-#ifdef CONFIG_AML_eDPTX
-	edptx_driver_probe();
-#endif
-
 
 #ifdef CONFIG_AML_HDMITX21
 	hdmitx21_chip_type_init(MESON_CPU_ID_A9);
@@ -163,6 +160,16 @@ int board_init(void)
 int board_late_init(void)
 {
 	printf("board late init\n");
+
+	int ret;
+#ifdef CONFIG_AML_LCD
+	struct udevice *lcd_dev;
+#endif
+#ifdef CONFIG_AML_LCD_BACKLIGHT
+	struct udevice *backlight_dev;
+#endif
+
+
 #ifdef CONFIG_PXP_EMULATOR
 	return 0;
 #endif
@@ -208,6 +215,25 @@ int board_late_init(void)
 #ifdef CONFIG_AML_VPP
 	vpp_init();
 #endif
+
+	aml_board_display_env_handler();
+#ifdef CONFIG_AML_eDPTX
+	run_command("mw 0xfe000378 0x701", 0);
+	edptx_driver_probe();
+#endif
+#ifdef CONFIG_AML_LCD
+	run_command("mw 0xfe004030 0x10000000", 0);
+	run_command("mw 0xfe004048 0x100000", 0);
+	ret = uclass_get_device_by_name(UCLASS_MISC, "lcd", &lcd_dev);
+	if (ret)
+		printf("device lcd not found\n");
+#endif
+#ifdef CONFIG_AML_LCD_BACKLIGHT
+	ret = uclass_get_device_by_name(UCLASS_MISC, "backlight", &backlight_dev);
+	if (ret)
+		printf("device backlight not found\n");
+#endif
+
 #ifdef CONFIG_AML_CVBS
 	cvbs_init();
 #endif
