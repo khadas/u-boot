@@ -932,6 +932,19 @@ static int do_image_read_kernel(cmd_tbl_t *cmdtp, int flag, int argc, char * con
 #endif
 		}
 		debugP("totalSz=0x%x\n", actualbootimgsz);
+#if !defined(CONFIG_SKIP_KERNEL_DTB_SECBOOT_CHECK) && defined(CONFIG_IMAGE_CHECK)
+		if (IS_FEAT_BOOT_VERIFY()) {
+			rc = secure_image_check((uint8_t *)(unsigned long)
+				loadaddr, actualbootimgsz, 0);
+			memmove(loadaddr, loadaddr + android_image_check_offset(),
+				actualbootimgsz - android_image_check_offset());
+			if (rc) {
+				errorP("\n[boot]aml log : Sig Check is %d\n", rc);
+				return __LINE__;
+			}
+			MsgP("boot decrypt at 0x%p\n", loadaddr);
+		}
+#endif /* CONFIG_SKIP_KERNEL_DTB_SECBOOT_CHECK && defined(CONFIG_IMAGE_CHECK) */
 
 		//because secure boot will use DMA which need disable MMU temp
 		//here must update the cache, otherwise nand will fail (eMMC is OK)
@@ -1069,6 +1082,19 @@ static int do_image_read_kernel(cmd_tbl_t *cmdtp, int flag, int argc, char * con
 				part_dec(partname, (u8*)(loadaddr + IMG_PRELOAD_SZ), leftsz,
 					(u8*)(loadaddr + IMG_PRELOAD_SZ), leftsz, flashreadoff);
 #endif
+#if !defined(CONFIG_SKIP_KERNEL_DTB_SECBOOT_CHECK) && defined(CONFIG_IMAGE_CHECK)
+			if (IS_FEAT_BOOT_VERIFY()) {
+				rc = secure_image_check((uint8_t *)(unsigned long)
+					loadaddr, actualbootimgsz, 0);
+				memmove(loadaddr, loadaddr + android_image_check_offset(),
+					actualbootimgsz - android_image_check_offset());
+				if (rc) {
+					errorP("\n[boot]aml log : Sig Check is %d\n", rc);
+					return __LINE__;
+				}
+				MsgP("boot decrypt at 0x%p\n", loadaddr);
+			}
+#endif /* CONFIG_SKIP_KERNEL_DTB_SECBOOT_CHECK && defined(CONFIG_IMAGE_CHECK) */
 #ifdef CONFIG_AVB2
 				if (kernel_preload)
 					set_avb_parts(partname, loadaddr, leftsz + IMG_PRELOAD_SZ);
