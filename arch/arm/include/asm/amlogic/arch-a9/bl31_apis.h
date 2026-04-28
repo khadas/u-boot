@@ -201,6 +201,8 @@ struct sram_hal_api_arg {
 #define JTAG_A53_EE 3
 #define CLUSTER_BIT 2
 
+#define PSCI_CPU_ON			0x84000003
+
 /* AVB2 */
 #define GET_AVBKEY_FROM_FIP              0x820000b0
 
@@ -247,4 +249,5 @@ int32_t aml_get_bootloader_version(uint8_t *outbuf);
 int efuse_audio_id_get_checknum(void *out, int len);
 int meson_efuse_audio_id_get_checknum(void *out, int len);
 #endif
+void power_core_for_freetos(uint8_t cpuid, uint64_t entrypoint);
 #endif

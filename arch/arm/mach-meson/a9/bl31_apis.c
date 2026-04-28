@@ -631,3 +631,11 @@ int32_t aml_get_bootloader_version(uint8_t *outbuf)
 	}
 	return -1;
 }
+
+
+void power_core_for_freetos(uint8_t cpuid, uint64_t entrypoint)
+{
+	struct arm_smccc_res res;
+
+	arm_smccc_smc(PSCI_CPU_ON, cpuid, entrypoint, 0, 0, 0, 0, 0, &res);
+}

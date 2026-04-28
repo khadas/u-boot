@@ -613,6 +613,11 @@ config A9_BY409
 	help
 		Select A9 BY409(XXXX) config
 
+config A9_BY401_VENUS
+	bool "A9 Venus"
+	select TARGET_A9_BY401_VENUS
+	help
+	  Select A9 Venus config
 endchoice
 
 config TARGET_A9_SKT
@@ -631,6 +636,9 @@ config TARGET_A9_BY409
 	bool "A9 BY409 board"
 	depends on A9_BY409
 
+config TARGET_A9_BY401_VENUS
+	bool "A9 Venus board"
+	depends on A9_BY401_VENUS
 endif
 
 config BUILD_DEBIAN_SYSTEM
@@ -667,3 +675,5 @@ source "board/amlogic/a9_by401/Kconfig"
 source "board/amlogic/a9_by408/Kconfig"
 
 source "board/amlogic/a9_by409/Kconfig"
+
+source "board/amlogic/a9_by401_venus/Kconfig"
