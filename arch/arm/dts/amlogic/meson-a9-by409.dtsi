@@ -12,8 +12,9 @@
 		serial0 = &uart_a;
 		serial1 = &uart_b;
 		spi0 = &spi_nfc;
-		spi1 = &spicc0;
-		spi2 = &spicc1;
+		spi1 = &spisg_c;
+		spi2 = &spisg_e;
+		spi3 = &spisg_f;
 		i2c0 = &i2c0;
 		i2c1 = &i2c1;
 		i2c2 = &i2c2;
@@ -318,14 +319,20 @@
 	};
 };
 
-&spicc0 {	//for TCON
-	status = "okay";
-	pinctrl-names = "default";
-	pinctrl-0 = <&spicc0_pins_h>;
-};
-
-&spicc1 {
+&spisg_c {
 	status = "disabled";
 	pinctrl-names = "default";
-	pinctrl-0 = <&spicc1_pins_z>;
+	pinctrl-0 = <&spisg_c_pins_a>;
+};
+
+&spisg_e {
+	status = "disabled";
+	pinctrl-names = "default";
+	pinctrl-0 = <&spisg_e_pins_z>;
+};
+
+&spisg_f {
+	status = "disabled";
+	pinctrl-names = "default";
+	pinctrl-0 = <&spisg_f_pins_z>;
 };

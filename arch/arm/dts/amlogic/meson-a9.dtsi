@@ -185,7 +185,7 @@
 	clock-names = "mux", "div", "gate", "fdiv2", "xtal";
 };
 
-&spicc0 {
+&spisg_c {
 	clocks = <&clkc CLKID_SPISG_0_DIV>, <&clkc CLKID_SPISG_0>;
 	clock-names = "spi_clk", "sys_clk";
 	assigned-clocks = <&clkc CLKID_SPISG_0_SEL>, <&clkc CLKID_SPISG_0_DIV>;
@@ -193,10 +193,18 @@
 	assigned-clock-rates = <0>, <500000000>;
 };
 
-&spicc1 {
+&spisg_e {
 	clocks = <&clkc CLKID_SPISG_1_DIV>, <&clkc CLKID_SPISG_1>;
 	clock-names = "spi_clk", "sys_clk";
 	assigned-clocks = <&clkc CLKID_SPISG_1_SEL>, <&clkc CLKID_SPISG_1_DIV>;
+	assigned-clock-parents = <&clkc CLKID_FCLK_DIV2>;
+	assigned-clock-rates = <0>, <500000000>;
+};
+
+&spisg_f {
+	clocks = <&clkc CLKID_SPISG_2_DIV>, <&clkc CLKID_SPISG_2>;
+	clock-names = "spi_clk", "sys_clk";
+	assigned-clocks = <&clkc CLKID_SPISG_2_SEL>, <&clkc CLKID_SPISG_2_DIV>;
 	assigned-clock-parents = <&clkc CLKID_FCLK_DIV2>;
 	assigned-clock-rates = <0>, <500000000>;
 };
@@ -551,47 +559,65 @@
 		};
 	};
 
-	spicc0_pins_h: spicc0_pins_h {
+	spisg_c_pins_a: spisg_c_pins_a {
 		mux {
-			groups = "spi_mosi_a_h10",
-				 "spi_miso_a_h9",
-				 "spi_ss0_a_h8",
-				 "spi_clk_a_h11";
-			function = "spi";
+			 /* GPIOA_8/9/11/10 */
+			groups = "spi_c_mosi",
+				 "spi_c_miso",
+				 "spi_c_ss0",
+				 "spi_c_sclk";
+			function = "spi_c";
 			drive-strength-microamp = <3000>;
 		};
 	};
 
-	spicc0_pins_m: spicc0_pins_m {
+	spisg_c_pins_m: spisg_c_pins_m {
 		mux {
-			groups = "spi_mosi_a_m20",
-				 "spi_miso_a_m19",
-				 "spi_ss0_a_m22",
-				 "spi_clk_a_m21";
-			function = "spi";
-			drive-strength-microamp = <30000>;
+			 /* GPIOM_0/1/3/2 */
+			groups = "spi_c_mosi_m",
+				 "spi_c_miso_m",
+				 "spi_c_ss0_m",
+				 "spi_c_sclk_m";
+			function = "spi_c";
+			drive-strength-microamp = <3000>;
 		};
 	};
 
-	spicc1_pins_c: spicc1_pins_c {
+	spisg_e_pins_z: spisg_e_pins_z {
 		mux {
-			groups = "spi_mosi_b_c1",
-				 "spi_miso_b_c0",
-				 "spi_ss0_b_c3",
-				 "spi_clk_b_c2";
-			function = "spi";
-			drive-strength-microamp = <30000>;
+			 /* GPIOZ_0/1/3/2 */
+			groups = "spi_e_mosi",
+				 "spi_e_miso",
+				 "spi_e_ss0",
+				 "spi_e_sclk";
+			function = "spi_e";
+			drive-strength-microamp = <3000>;
 		};
 	};
 
-	spicc1_pins_z: spicc1_pins_z {
+	spisg_f_pins_z: spisg_f_pins_z {
 		mux {
-			groups = "spi_mosi_b_z1",
-				 "spi_miso_b_z0",
-				 "spi_ss0_b_z3",
-				 "spi_clk_b_z2";
-			function = "spi";
-			drive-strength-microamp = <30000>;
+			 /* GPIOZ_4/5/7/6 */
+			groups = "spi_f_mosi",
+				 "spi_f_miso",
+				 "spi_f_ss0",
+				 "spi_f_sclk";
+			function = "spi_f";
+			drive-strength-microamp = <3000>;
+		};
+	};
+
+	spisg_b_pins_z: spisg_b_pins_z {
+		mux {
+			 /* GPIOZ_10/11/13/9/8/12 */
+			groups = "spi_b_mosi",
+				 "spi_b_miso",
+				 "spi_b_ss0",
+				 "spi_b_ss1",
+				 "spi_b_ss2",
+				 "spi_b_sclk";
+			function = "spi_b";
+			drive-strength-microamp = <3000>;
 		};
 	};
 
@@ -979,4 +1005,58 @@
                       bias-pull-down;
               };
       };
+
+	spisg_a_pins_d: spisg_a_pins_d {
+		mux {
+			 /* GPIOD_3/4/5/6/7/2 */
+			groups = "spi_a_mosi_ao",
+				 "spi_a_miso_ao",
+				 "spi_a_ss0_ao",
+				 "spi_a_ss1_ao",
+				 "spi_a_ss2_ao",
+				 "spi_a_sclk_ao";
+			function = "spi_a_ao";
+			drive-strength-microamp = <3000>;
+		};
+	};
+
+	spisg_a_pins_ao: spisg_a_pins_ao {
+		mux {
+			 /* GPIOAO_1/2/3/0 */
+			groups = "spi_a_mosi_ao_ao",
+				 "spi_a_miso_ao_ao",
+				 "spi_a_ss0_ao_ao",
+				 "spi_a_sclk_ao_ao";
+			function = "spi_a_ao";
+			drive-strength-microamp = <3000>;
+		};
+	};
+
+	spisg_b_pins_ao: spisg_b_pins_ao {
+		mux {
+			 /* GPIOAO_4/5/7/8/9/6 */
+			groups = "spi_b_mosi_ao",
+				 "spi_b_miso_ao",
+				 "spi_b_ss0_ao",
+				 "spi_b_ss1_ao",
+				 "spi_b_ss2_ao",
+				 "spi_b_sclk_ao";
+			function = "spi_b_ao";
+			drive-strength-microamp = <3000>;
+		};
+	};
+
+	spisg_d_pins_c: spisg_d_pins_c {
+		mux {
+			 /* GPIOC_0/1/3/4/5/2 */
+			groups = "spi_d_mosi_ao",
+				 "spi_d_miso_ao",
+				 "spi_d_ss0_ao",
+				 "spi_d_ss1_ao",
+				 "spi_d_ss2_ao",
+				 "spi_d_sclk_ao";
+			function = "spi_d_ao";
+			drive-strength-microamp = <3000>;
+		};
+	};
 };
