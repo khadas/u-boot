@@ -424,7 +424,6 @@ void set_hdr_matrix(enum hdr_module_sel module_sel,
 
 	if (module_sel & VD1_HDR) {
 		MATRIXI_COEF00_01 = VD1_HDR2_MATRIXI_COEF00_01;
-		MATRIXI_COEF00_01 = VD1_HDR2_MATRIXI_COEF00_01;
 		MATRIXI_COEF02_10 = VD1_HDR2_MATRIXI_COEF02_10;
 		MATRIXI_COEF11_12 = VD1_HDR2_MATRIXI_COEF11_12;
 		MATRIXI_COEF20_21 = VD1_HDR2_MATRIXI_COEF20_21;
@@ -439,7 +438,6 @@ void set_hdr_matrix(enum hdr_module_sel module_sel,
 		/*MATRIXI_CLIP = VD1_HDR2_MATRIXI_CLIP;*/
 		MATRIXI_EN_CTRL = VD1_HDR2_MATRIXI_EN_CTRL;
 
-		MATRIXO_COEF00_01 = VD1_HDR2_MATRIXO_COEF00_01;
 		MATRIXO_COEF00_01 = VD1_HDR2_MATRIXO_COEF00_01;
 		MATRIXO_COEF02_10 = VD1_HDR2_MATRIXO_COEF02_10;
 		MATRIXO_COEF11_12 = VD1_HDR2_MATRIXO_COEF11_12;
@@ -476,7 +474,6 @@ void set_hdr_matrix(enum hdr_module_sel module_sel,
 		hdr_ctrl = VD1_HDR2_CTRL;
 	} else if (module_sel & VD2_HDR) {
 		MATRIXI_COEF00_01 = VD2_HDR2_MATRIXI_COEF00_01;
-		MATRIXI_COEF00_01 = VD2_HDR2_MATRIXI_COEF00_01;
 		MATRIXI_COEF02_10 = VD2_HDR2_MATRIXI_COEF02_10;
 		MATRIXI_COEF11_12 = VD2_HDR2_MATRIXI_COEF11_12;
 		MATRIXI_COEF20_21 = VD2_HDR2_MATRIXI_COEF20_21;
@@ -491,7 +488,6 @@ void set_hdr_matrix(enum hdr_module_sel module_sel,
 		/*MATRIXI_CLIP = VD2_HDR2_MATRIXI_CLIP;*/
 		MATRIXI_EN_CTRL = VD2_HDR2_MATRIXI_EN_CTRL;
 
-		MATRIXO_COEF00_01 = VD2_HDR2_MATRIXO_COEF00_01;
 		MATRIXO_COEF00_01 = VD2_HDR2_MATRIXO_COEF00_01;
 		MATRIXO_COEF02_10 = VD2_HDR2_MATRIXO_COEF02_10;
 		MATRIXO_COEF11_12 = VD2_HDR2_MATRIXO_COEF11_12;
@@ -528,7 +524,6 @@ void set_hdr_matrix(enum hdr_module_sel module_sel,
 		hdr_ctrl = VD2_HDR2_CTRL;
 	} else if (module_sel & OSD1_HDR) {
 		MATRIXI_COEF00_01 = OSD1_HDR2_MATRIXI_COEF00_01;
-		MATRIXI_COEF00_01 = OSD1_HDR2_MATRIXI_COEF00_01;
 		MATRIXI_COEF02_10 = OSD1_HDR2_MATRIXI_COEF02_10;
 		MATRIXI_COEF11_12 = OSD1_HDR2_MATRIXI_COEF11_12;
 		MATRIXI_COEF20_21 = OSD1_HDR2_MATRIXI_COEF20_21;
@@ -543,7 +538,6 @@ void set_hdr_matrix(enum hdr_module_sel module_sel,
 		/*MATRIXI_CLIP = OSD1_HDR2_MATRIXI_CLIP;*/
 		MATRIXI_EN_CTRL = OSD1_HDR2_MATRIXI_EN_CTRL;
 
-		MATRIXO_COEF00_01 = OSD1_HDR2_MATRIXO_COEF00_01;
 		MATRIXO_COEF00_01 = OSD1_HDR2_MATRIXO_COEF00_01;
 		MATRIXO_COEF02_10 = OSD1_HDR2_MATRIXO_COEF02_10;
 		MATRIXO_COEF11_12 = OSD1_HDR2_MATRIXO_COEF11_12;
@@ -1266,7 +1260,8 @@ void hdr_func(enum hdr_module_sel module_sel,
 		if (get_cpu_id().family_id != MESON_CPU_MAJOR_ID_T3 &&
 			get_cpu_id().family_id != MESON_CPU_MAJOR_ID_S7D &&
 			get_cpu_id().family_id != MESON_CPU_MAJOR_ID_S6 &&
-			get_cpu_id().family_id != MESON_CPU_MAJOR_ID_T6D)
+			get_cpu_id().family_id != MESON_CPU_MAJOR_ID_T6D &&
+			get_cpu_id().family_id != MESON_CPU_MAJOR_ID_A9)
 			return;
 		break;
 	case OSD3_HDR:
@@ -1281,7 +1276,8 @@ void hdr_func(enum hdr_module_sel module_sel,
 			return;
 		break;
 	case VD3_HDR:
-		if (get_cpu_id().family_id != MESON_CPU_MAJOR_ID_T7)
+		if (get_cpu_id().family_id != MESON_CPU_MAJOR_ID_T7 &&
+			get_cpu_id().family_id != MESON_CPU_MAJOR_ID_A9)
 			return;
 		break;
 	case VD1_HDR:
@@ -1333,6 +1329,11 @@ void hdr_func(enum hdr_module_sel module_sel,
 		get_cpu_id().family_id == MESON_CPU_MAJOR_ID_S6 ||
 		get_cpu_id().family_id == MESON_CPU_MAJOR_ID_T6D) &&
 		(module_sel == OSD1_HDR ||
+		module_sel == OSD2_HDR))
+		bit_depth = 10;
+
+	if (get_cpu_id().family_id == MESON_CPU_MAJOR_ID_A9 &&
+		(module_sel == VD3_HDR ||
 		module_sel == OSD2_HDR))
 		bit_depth = 10;
 
@@ -1491,7 +1492,8 @@ void hdr_func(enum hdr_module_sel module_sel,
 		(hdr_process_select & HDR_BYPASS)) {
 		/* sdr process, always rgb osd here*/
 		if (get_cpu_id().family_id == MESON_CPU_MAJOR_ID_S7D ||
-			get_cpu_id().family_id == MESON_CPU_MAJOR_ID_S6) {
+			get_cpu_id().family_id == MESON_CPU_MAJOR_ID_S6 ||
+			get_cpu_id().family_id == MESON_CPU_MAJOR_ID_A9) {
 			coeff_in = bypass_coeff;
 			oft_pre_in = bypass_pre;
 			oft_post_in = bypass_pos;
@@ -1674,7 +1676,8 @@ void hdr_func(enum hdr_module_sel module_sel,
 		hdr_mtx_param.mtx_only = HDR_ONLY;
 		hdr_mtx_param.mtx_gamut_mode = 1;
 		if ((get_cpu_id().family_id == MESON_CPU_MAJOR_ID_S7D ||
-			get_cpu_id().family_id == MESON_CPU_MAJOR_ID_S6) &&
+			get_cpu_id().family_id == MESON_CPU_MAJOR_ID_S6 ||
+			get_cpu_id().family_id == MESON_CPU_MAJOR_ID_A9) &&
 		    (module_sel & (OSD1_HDR | OSD2_HDR))) {
 			for (i = 0; i < 15; i++) {
 				hdr_mtx_param.mtx_in[i] = bypass_coeff[i];
@@ -1758,7 +1761,8 @@ void hdr_func(enum hdr_module_sel module_sel,
 		hdr_mtx_param.mtx_only = HDR_ONLY;
 		hdr_mtx_param.mtx_gamut_mode = 1;
 		if ((get_cpu_id().family_id == MESON_CPU_MAJOR_ID_S7D ||
-			get_cpu_id().family_id == MESON_CPU_MAJOR_ID_S6) &&
+			get_cpu_id().family_id == MESON_CPU_MAJOR_ID_S6 ||
+			get_cpu_id().family_id == MESON_CPU_MAJOR_ID_A9) &&
 		    (module_sel & (OSD1_HDR | OSD2_HDR))) {
 			for (i = 0; i < 15; i++) {
 				hdr_mtx_param.mtx_in[i] = bypass_coeff[i];
@@ -1916,7 +1920,8 @@ void hdr_func(enum hdr_module_sel module_sel,
 
 	if ((get_cpu_id().family_id == MESON_CPU_MAJOR_ID_S7D ||
 		get_cpu_id().family_id == MESON_CPU_MAJOR_ID_S6 ||
-		get_cpu_id().family_id == MESON_CPU_MAJOR_ID_T6D) &&
+		get_cpu_id().family_id == MESON_CPU_MAJOR_ID_T6D ||
+		get_cpu_id().family_id == MESON_CPU_MAJOR_ID_A9) &&
 		(module_sel & (OSD1_HDR | OSD2_HDR)) &&
 		(hdr_process_select & (HDR_BYPASS | SDR_HDR | SDR_HLG))) {
 		if (IS_ENABLED(CONFIG_AML_DOLBY))
