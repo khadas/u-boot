@@ -331,7 +331,7 @@ void hdmitx_set_phypara(enum hdmi_phy_para mode)
 	/* this will get from efuse */
 	u8 rterm = 0;
 
-	hd21_write_reg(ANACTRL_HDMIPHY_CTRL0, 0x0);
+	hd21_write_reg(ANACTRL_HDMIPHY_CTRL0_A9, 0x0);
 	/* P_ANACTRL_HDMIPHY_CTRL1	bit[1]: enable clock	bit[0]: soft reset */
 	hd21_set_reg_bits(ANACTRL_HDMIPHY_CTRL1_A9, 0x0390, 16, 16);
 	hd21_set_reg_bits(ANACTRL_HDMIPHY_CTRL1_A9, 0x0, 0, 4);

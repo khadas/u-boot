@@ -1953,6 +1953,7 @@ static void hdmi_phy_suspend(void)
 		hd21_write_reg(phy_cntl5, 0x0);
 		break;
 	case MESON_CPU_ID_A9:
+		phy_cntl0 = ANACTRL_HDMIPHY_CTRL0_A9;
 		phy_cntl3 = ANACTRL_HDMIPHY_CTRL3_A9;
 		phy_cntl5 = ANACTRL_HDMIPHY_CTRL5_A9;
 		hd21_write_reg(phy_cntl3, 0x0);
