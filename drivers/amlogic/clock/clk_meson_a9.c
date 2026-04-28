@@ -101,6 +101,12 @@ static const char * const a9_vapb_parents[] = {
 	"vapb_1"
 };
 
+static const char * const a9_i3c_parents[] = {
+	"sys_clk",
+	"xtal",
+	"fclk_div5"
+};
+
 struct aml_clk_data a9_clks[] = {
 	CLK_PLL(CLKID_FIX_PLL, "fix_pll", /* clkid, name */
 		NULL, 0, /* initregs, num_initregs */
@@ -405,7 +411,21 @@ struct aml_clk_data a9_clks[] = {
 	CLK_GATE(CLKID_SYS_SAR_ADC, "sys_sar_adc", /* clkid, name */
 		 CLKCTRL_SYS_CLK_EN0_REG2, 28, /* reg, mask, shift */
 		 "sys_clk", /* pname */
-		 0 /* flags */)
+		 0 /* flags */),
+	CLK_MUX(CLKID_I3C_SEL, "i3c_sel", /* clkid, name */
+		CLKCTRL_I3C_CLK_CTRL, 0x7, 9, /* reg, mask, shift */
+		a9_i3c_parents, ARRAY_SIZE(a9_i3c_parents), /* pnames, num_pnames */
+		NULL, 0 /* table, flag */),
+	CLK_DIVIDER(CLKID_I3C_DIV, "i3c_div", /* clkid, name */
+		    CLKCTRL_I3C_CLK_CTRL, 0, 8, /* reg, mask, shift */
+		    0, /* dflags */
+		    NULL, /* table */
+		    "i3c_sel", /* pname */
+		    0 /* _flags */),
+	CLK_GATE(CLKID_I3C, "i3c", /* clkid, name */
+		 CLKCTRL_I3C_CLK_CTRL, 8, /* reg, mask, shift */
+		 "i3c_div", /* pname */
+		 0 /* flags */),
 };
 
 static int aml_clk_probe(struct udevice *dev)

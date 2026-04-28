@@ -76,5 +76,8 @@
 #define CLKID_SYS_SPISG_0			63
 #define CLKID_SYS_VPU_INTR			64
 #define CLKID_SYS_SAR_ADC			65
+#define CLKID_I3C_SEL				66
+#define CLKID_I3C_DIV				67
+#define CLKID_I3C				68
 
 #endif /* __A9_CLKC_H */
