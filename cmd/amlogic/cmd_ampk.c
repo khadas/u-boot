@@ -180,7 +180,7 @@ static int do_ampk(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 			return CMD_RET_SUCCESS;
 		}
 	} else if (strcmp(argv[1], "regen_enc_key") == 0) {
-		return (regen_enc_key() == CMD_RET_SUCCESS);
+		return regen_enc_key();
 	}
 	return CMD_RET_USAGE;
 }
