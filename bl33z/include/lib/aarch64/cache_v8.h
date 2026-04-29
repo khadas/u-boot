@@ -26,4 +26,6 @@ void disable_icache(void);
 void disable_dcache(void);
 void enable_caches(unsigned long ddr_size);
 void disable_caches(void);
+void get_bl2e_mmu_state(void);
+void set_bl2e_mmu_state(void);
 #endif /*__BL2_CACHE_V8_H_*/

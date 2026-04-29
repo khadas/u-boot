@@ -2,6 +2,7 @@
 
 SCRIPT_PATH=${SCRIPT_PATH:-$(dirname $(readlink -f $0))}
 declare -i TOTAL_CFG=1
+AARCH=${AARCH:-aarch64}
 
 arry=`find ./include/asm/ -name "regs.h" | cut  -d  '/' -f 4 | cut -d '-' -f 2- | sort`
 arry=(${arry//' '/})
@@ -49,7 +50,9 @@ echo "FINALE BUILD: ${arry[*]}"
 RESULT=$RESULT"Build bl33z.bin for SoC: "${arry[*]}'\n''\n'
 for item in ${arry[@]}
 {
-	make PLAT=$item
+	CUR_AARCH=$AARCH
+	[ "$item" = "c4" ] && CUR_AARCH=aarch32
+	make PLAT=$item AARCH=$CUR_AARCH
 
 	if [ $? != 0 ]; then
 		RESULT=$RESULT"$TOTAL_CFG."'\t'${item}'\t\033[41;37m--- build failed\033[0m\n'
