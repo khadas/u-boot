@@ -141,6 +141,45 @@
 				0xff 0 0 0>; /*ending*/
 			backlight_index = <0xff>;
 		};
+		lvds_1{
+			model_name = "lvds-1port";
+			interface = "lvds"; /*lcd_interface(lvds, vbyone)*/
+			basic_setting = <
+				1024 600 /*h_active, v_active*/
+				1364 638 /*h_period, v_period*/
+				8      /*lcd_bits */
+				16 9>; /*screen_widht, screen_height*/
+			range_setting = <
+				1300 1400  /*h_period_min,max*/
+				629  660  /*v_period_min,max*/
+				50000000 60000000>; /*pclk_min,max*/
+			lcd_timing = <
+				20 160 0  /*hs_width, hs_bp, hs_pol*/
+				3  23  0>; /*vs_width, vs_bp, vs_pol*/
+			clk_attr = <
+				2 /*fr_adj_type: 0=clk, 1=htotal, 2=vtotal, 3=auto, 4=hdmi */
+				0 /*clk_ss: [0:7]:level, [8:11]:freq, [12:15]: mode*/
+				1 /*clk_auto_generate*/
+				0>; /*pixel_clk(unit in Hz)*/
+			lvds_attr = <
+				1  /*lvds_repack*/
+				0  /*dual_port*/
+				0  /*pn_swap*/
+				0  /*port_swap*/
+				0>; /*lane_reverse*/
+			phy_attr=<0x3 0>; /*vswing_level, preem_level*/
+			hw_filter=<0 0>;  /* filter_time, filter_cnt*/
+
+			/* power step: type, index, value, delay(ms) */
+			power_on_step = <
+				0 0 1 200  /*panel power on*/
+				2 0 0 10  /*signal enable*/
+				0xff 0 0 0>; /*ending*/
+			power_off_step = <
+				2 0 0 10  /*signal disable*/
+				0xff 0 0 0>; /*ending*/
+			backlight_index = <0xff>;
+		};
 		vbyone_0{
 			model_name = "public_2region";
 			interface = "vbyone"; /*lcd_interface(lvds, vbyone)*/
@@ -1031,6 +1070,8 @@
 			0    /*hfp, 0 for no need*/
 			20   /*vsw+vbp*/
 			15>; /*vfp*/
+		lcd_cpu-gpios = <&gpio GPIOY_4 GPIO_ACTIVE_LOW>;
+		lcd_cpu_gpio_names = "GPIOY_4";
 		lvds_0{
 			model_name = "1080p-vfreq";
 			interface = "lvds"; /*lcd_interface(lvds, vbyone)*/
@@ -1069,7 +1110,45 @@
 				0xff 0 0 0>; /*ending*/
 			backlight_index = <0xff>;
 		};
+		lvds_1{
+			model_name = "lvds-1port";
+			interface = "lvds"; /*lcd_interface(lvds, vbyone)*/
+			basic_setting = <
+				1024 600 /*h_active, v_active*/
+				1364 638 /*h_period, v_period*/
+				8      /*lcd_bits */
+				16 9>; /*screen_widht, screen_height*/
+			range_setting = <
+				1300 1400  /*h_period_min,max*/
+				629  660  /*v_period_min,max*/
+				50000000 60000000>; /*pclk_min,max*/
+			lcd_timing = <
+				20 160 0  /*hs_width, hs_bp, hs_pol*/
+				3  23  0>; /*vs_width, vs_bp, vs_pol*/
+			clk_attr = <
+				2 /*fr_adj_type: 0=clk, 1=htotal, 2=vtotal, 3=auto, 4=hdmi */
+				0 /*clk_ss: [0:7]:level, [8:11]:freq, [12:15]: mode*/
+				1 /*clk_auto_generate*/
+				0>; /*pixel_clk(unit in Hz)*/
+			lvds_attr = <
+				1  /*lvds_repack*/
+				0  /*dual_port*/
+				0  /*pn_swap*/
+				0  /*port_swap*/
+				0>; /*lane_reverse*/
+			phy_attr=<0x3 0>; /*vswing_level, preem_level*/
+			hw_filter=<0 0>;  /* filter_time, filter_cnt*/
 
+			/* power step: type, index, value, delay(ms) */
+			power_on_step = <
+				0 0 1 200  /*panel power on*/
+				2 0 0 10  /*signal enable*/
+				0xff 0 0 0>; /*ending*/
+			power_off_step = <
+				2 0 0 10  /*signal disable*/
+				0xff 0 0 0>; /*ending*/
+			backlight_index = <0xff>;
+		};
 		mipi_0{
 			model_name = "TL070WSH27";
 			interface = "mipi";

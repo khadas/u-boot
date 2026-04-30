@@ -102,10 +102,26 @@ static int lcd_phy_param_get_from_reg(struct aml_lcd_drv_s *pdrv,
 static void lcd_phy_common_update(struct aml_lcd_drv_s *pdrv, unsigned int common0,
 					unsigned int common1, unsigned int common2)
 {
-	struct phy_config_s *phy_cfg = &pdrv->config.phy_cfg;
 	struct phy_attr_s *phy = pdrv->config.phy_cfg.act_phy;
+	unsigned int dual_port = 0;
 
-	if (phy_cfg->lane_num > CH_NUM_EACH_GROUP) {
+	switch (pdrv->config.basic.lcd_type) {
+	case LCD_LVDS:
+		if (pdrv->config.control.lvds_cfg.dual_port)
+			dual_port = 1;
+		break;
+	case LCD_MIPI:
+		if (pdrv->config.control.mipi_cfg.multi_port_cfg & BIT(0))
+			dual_port = 1;
+		break;
+	case LCD_VBYONE:
+		dual_port = 1;
+		break;
+	default:
+		break;
+	}
+
+	if (dual_port) {
 		lcd_ana_setb(ANACTRL_DIF_PHY_CNTL6, common0, 0, 16);
 		lcd_ana_setb(ANACTRL_DIF_PHY_CNTL6, common0, 16, 16);
 		lcd_ana_setb(ANACTRL_DIF_PHY_CNTL7, common1 | lcd_phy_get_write_odt(phy), 0, 16);
@@ -133,32 +149,41 @@ static void lcd_phy_bias_common_update(struct aml_lcd_drv_s *pdrv, unsigned int 
 static void lcd_phy_serializer_common_update(struct aml_lcd_drv_s *pdrv)
 {
 	unsigned char model_set = 0;
-	struct phy_config_s *phy_cfg = &pdrv->config.phy_cfg;
+	unsigned int dual_port = 0;
 
 	switch (pdrv->config.basic.lcd_type) {
 	case LCD_LVDS:
 		model_set = 0;
+		if (pdrv->config.control.lvds_cfg.dual_port)
+			dual_port = 1;
 		break;
 	case LCD_MIPI:
+		if (pdrv->config.control.mipi_cfg.multi_port_cfg & BIT(0))
+			dual_port = 1;
 		model_set = 1;
 		break;
 	case LCD_VBYONE:
+		dual_port = 1;
 		model_set = 2;
 		break;
 	default:
 		break;
 	}
 
-	if (phy_cfg->lane_num > CH_NUM_EACH_GROUP) {
+	if (dual_port) {
 		lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 1 | (model_set << 2), 16, 4);
 		lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 1 | (model_set << 2), 20, 4);
+		lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 0, 24, 2);
 	} else {
-		if (pdrv->index)
+		if (pdrv->index) {
 			lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 1 | (model_set << 2), 20, 4);
-		else
+			lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 1, 24, 2);
+		} else {
 			lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 1 | (model_set << 2), 16, 4);
+			lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 0, 24, 2);
+		}
 	}
-	lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 2, 24, 3);
+	lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 1, 25, 2);
 }
 
 
@@ -195,7 +220,7 @@ static void lcd_lvds_phy_set(struct aml_lcd_drv_s *pdrv, int status)
 	unsigned int common0 = 0;
 	unsigned int common1 = 0x4020;
 	unsigned int common2 = 0x4026;
-	unsigned int bias_common = 0x2450;
+	unsigned int bias_common = 0xe450;
 
 	lcd_phy_common_update(pdrv, common0, common1, common2);
 	lcd_phy_bias_common_update(pdrv, bias_common);

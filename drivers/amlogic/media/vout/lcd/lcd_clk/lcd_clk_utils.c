@@ -2145,6 +2145,7 @@ void lcd_clk_config_init_print_dft(struct aml_lcd_drv_s *pdrv)
 		pll_config = &cconf->pll_config[i];
 		pll_data = cconf->data->pll_data[i];
 		LCDPR("[%d]: pll[%d] data init:\n"
+			"pll_offset:          0x%x\n"
 			"pll_m_max:           %d\n"
 			"pll_m_min:           %d\n"
 			"pll_n_max:           %d\n"
@@ -2162,6 +2163,7 @@ void lcd_clk_config_init_print_dft(struct aml_lcd_drv_s *pdrv)
 			"div_in_fmax:         %lld\n"
 			"div_out_fmax:        %d\n\n",
 			pdrv->index, pll_config->pll_id,
+			pll_data->pll_offset,
 			pll_data->pll_m_max, pll_data->pll_m_min,
 			pll_data->pll_n_max, pll_data->pll_n_min,
 			pll_data->pll_od_fb, pll_data->pll_0_5_div_en,
@@ -2188,7 +2190,6 @@ void lcd_clk_config_print_dft(struct aml_lcd_drv_s *pdrv)
 	for (i = 0; i < pll_num; i++) {
 		pll_config = &cconf->pll_config[i];
 		LCDPR("[%d]: pll[%d] config:\n"
-			"  pll_offset: 0x%x\n"
 			"  pll_m:      %d\n"
 			"  pll_n:      %d\n"
 			"  pll_frac:   0x%x\n"
@@ -2201,7 +2202,6 @@ void lcd_clk_config_print_dft(struct aml_lcd_drv_s *pdrv)
 			"  div_sel:    %s(index %d)\n"
 			"  pll_div_fout: %uHz\n\n",
 			pdrv->index, pll_config->pll_id,
-			pll_config->pll_offset,
 			pll_config->pll_m, pll_config->pll_n,
 			pll_config->pll_frac, pll_config->pll_frac_half_shift,
 			pll_config->pll_fvco,

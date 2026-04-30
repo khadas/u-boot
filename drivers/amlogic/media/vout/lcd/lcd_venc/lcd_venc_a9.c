@@ -455,11 +455,11 @@ static void lcd_venc_mute_set(struct aml_lcd_drv_s *pdrv, unsigned char flag)
 		lcd_vcbus_write(ENCL_TST_Y + offset, 0);
 		lcd_vcbus_write(ENCL_TST_CB + offset, 0);
 		lcd_vcbus_write(ENCL_TST_CR + offset, 0);
-		lcd_vcbus_write(ENCL_TST_EN + offset, 1);
+		lcd_vcbus_setb(ENCL_TST_EN + offset, 1, 0, 1);
 		lcd_vcbus_setb(ENCL_VIDEO_MODE_ADV + offset, 0, 3, 1);
 	} else {
 		lcd_vcbus_setb(ENCL_VIDEO_MODE_ADV + offset, 1, 3, 1);
-		lcd_vcbus_write(ENCL_TST_EN + offset, 0);
+		lcd_vcbus_setb(ENCL_TST_EN + offset, 0, 0, 1);
 	}
 }
 
@@ -508,11 +508,14 @@ static void lcd_venc_reg_dump(struct aml_lcd_drv_s *pdrv)
 		ENCL_INBUF_CNTL0,
 		ENCL_INBUF_CNTL1
 	};
+	unsigned int offset;
 
+	offset = pdrv->data->offset_venc[pdrv->index];
 	reg_table = encl_0_reg;
 	size_encl = ARRAY_SIZE(encl_0_reg);
 	for (i = 0; i < size_encl; i++)
-		printf("vcbus [0x%04x] = 0x%08x\n", reg_table[i], lcd_vcbus_read(reg_table[i]));
+		printf("vcbus [0x%04x] = 0x%08x\n",
+			reg_table[i] + offset, lcd_vcbus_read(reg_table[i] + offset));
 }
 
 static void lcd_venc_save_bootctrl_to_reg(struct aml_lcd_drv_s *pdrv)

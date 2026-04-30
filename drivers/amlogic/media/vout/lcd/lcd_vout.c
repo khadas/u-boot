@@ -102,7 +102,7 @@ __maybe_unused static struct aml_lcd_data_s lcd_data_a9 = {
 	.rev_type = 0,
 	.drv_max = 2,
 	.offset_venc = {0x0, (0x600 << 2)},
-	.offset_venc_if = {0x0, (0x600 << 2)},
+	.offset_venc_if = {0x0, (0x500 << 2)},
 	.offset_venc_data = {0x0, (0x100 << 2)},
 	.dft_conf = {NULL, NULL, NULL},
 };

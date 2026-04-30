@@ -28,25 +28,27 @@ static void lcd_pll_frac_set_a9(struct aml_lcd_drv_s *pdrv, unsigned int frac)
 {
 	struct lcd_clk_config_s *cconf;
 	unsigned int reg, val;
+	int offset;
 
 	cconf = get_lcd_clk_config(pdrv);
 	if (!cconf)
 		return;
-
+	offset = cconf->data->pll_data[0]->pll_offset;
 	reg = ANACTRL_TCON_PLL0_CNTL2;
 	val = lcd_ana_read(reg);
 	lcd_ana_setb(reg, frac, 0, 17);
 	udelay(10);
-	lcd_ana_setb(ANACTRL_TCON_PLL_VLOCK, 1, 4, 1);
+	lcd_ana_setb(ANACTRL_TCON_PLL_VLOCK + offset, 1, 4, 1);
 	udelay(10);
-	lcd_ana_setb(ANACTRL_TCON_PLL_VLOCK, 0, 4, 1);
+	lcd_ana_setb(ANACTRL_TCON_PLL_VLOCK + offset, 0, 4, 1);
 	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
 		LCDPR("[%d]: %s: reg 0x%x: 0x%08x->0x%08x\n",
 		      pdrv->index, __func__, reg, val, lcd_ana_read(reg));
 	}
 	LCDPR("[%d]: %s: pll_frac=0x%x\n", pdrv->index, __func__, frac);
 	if (cconf->pll_mode & LCD_PLL_MODE_DUAL_PLL) {
-		reg = ANACTRL_GP2PLL_CTRL1;
+		offset = cconf->data->pll_data[1]->pll_offset;
+		reg = ANACTRL_GP2PLL_CTRL1 + offset;
 		val = lcd_ana_read(reg);
 		lcd_ana_setb(reg, cconf->pll_config[1].pll_frac, 0, 17);
 		if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
@@ -64,13 +66,15 @@ static void lcd_set_pll_ss_a9(struct aml_lcd_drv_s *pdrv, unsigned int ss_flag)
 	unsigned int pll_ctrl0, pll_ctrl1;
 	char prt_str[64] = {0};
 	int len = 0;
+	int offset;
 
 	cconf = get_lcd_clk_config(pdrv);
 	if (!cconf)
 		return;
 
-	pll_ctrl0 = lcd_ana_read(ANACTRL_TCON_PLL0_CNTL0);
-	pll_ctrl1 = lcd_ana_read(ANACTRL_TCON_PLL0_CNTL1);
+	offset = cconf->data->pll_data[0]->pll_offset;
+	pll_ctrl0 = lcd_ana_read(ANACTRL_TCON_PLL0_CNTL0 + offset);
+	pll_ctrl1 = lcd_ana_read(ANACTRL_TCON_PLL0_CNTL1 + offset);
 
 	if (ss_flag & LCD_SSC_LEVEL) {
 		pll_ctrl0 &= ~((1 << 19) | (0xff << 20));
@@ -98,8 +102,8 @@ static void lcd_set_pll_ss_a9(struct aml_lcd_drv_s *pdrv, unsigned int ss_flag)
 		len += sprintf(prt_str + len, "%smode=%d", len ? ", " : "", cconf->ss_mode);
 	}
 
-	lcd_ana_write(ANACTRL_TCON_PLL0_CNTL1, pll_ctrl1);
-	lcd_ana_write(ANACTRL_TCON_PLL0_CNTL0, pll_ctrl0);
+	lcd_ana_write(ANACTRL_TCON_PLL0_CNTL1 + offset, pll_ctrl1);
+	lcd_ana_write(ANACTRL_TCON_PLL0_CNTL0 + offset, pll_ctrl0);
 
 	LCDPR("[%d]: set ssc: %s\n", pdrv->index, len ? prt_str : "none");
 }
@@ -109,12 +113,14 @@ static void lcd_pll_ss_enable_a9(struct aml_lcd_drv_s *pdrv, int status)
 	struct lcd_clk_config_s *cconf;
 	unsigned int pll_ctrl0;
 	unsigned int flag;
+	int offset;
 
 	cconf = get_lcd_clk_config(pdrv);
 	if (!cconf)
 		return;
 
-	pll_ctrl0 = lcd_ana_read(ANACTRL_TCON_PLL0_CNTL0);
+	offset = cconf->data->pll_data[0]->pll_offset;
+	pll_ctrl0 = lcd_ana_read(ANACTRL_TCON_PLL0_CNTL0 + offset);
 	pll_ctrl0 &= ~((1 << 19) | (1 << 19) | (0xff << 20));
 
 	if (status) {
@@ -136,7 +142,7 @@ static void lcd_pll_ss_enable_a9(struct aml_lcd_drv_s *pdrv, int status)
 		cconf->ss_en = 0;
 		LCDPR("[%d]: pll ss disable\n", pdrv->index);
 	}
-	lcd_ana_write(ANACTRL_TCON_PLL0_CNTL0, pll_ctrl0);
+	lcd_ana_write(ANACTRL_TCON_PLL0_CNTL0 + offset, pll_ctrl0);
 }
 
 static unsigned int tcon_div[][4] = {
@@ -154,6 +160,7 @@ static void lcd_set_pll_a9(struct aml_lcd_drv_s *pdrv)
 	unsigned int pll_ctrl0, pll_ctrl1, pll_ctrl2, pll_ctrl3;
 	unsigned int tcon_div_sel;
 	int ret, cnt = 0;
+	int offset;
 
 	if (lcd_debug_print_flag & LCD_DBG_PR_ADV2)
 		LCDPR("[%d]: %s\n", pdrv->index, __func__);
@@ -176,46 +183,51 @@ static void lcd_set_pll_a9(struct aml_lcd_drv_s *pdrv)
 		(1 << 8) | /*tcon_od_en*/
 		(tcon_div[tcon_div_sel][3]); /*tcon_bypass_en*/
 	do {
-		lcd_ana_write(ANACTRL_TCON_PLL0_CNTL0, pll_ctrl0);
-		lcd_ana_write(ANACTRL_TCON_PLL0_CNTL1, 0x94401545);
-		lcd_ana_write(ANACTRL_TCON_PLL0_CNTL2, pll_ctrl2);
-		lcd_ana_write(ANACTRL_TCON_PLL0_CNTL3, pll_ctrl3);
-		lcd_ana_setb(ANACTRL_TCON_PLL0_CNTL0, 1, 28, 1);
+		offset = cconf->data->pll_data[0]->pll_offset;
+		lcd_ana_write(ANACTRL_TCON_PLL0_CNTL0 + offset, pll_ctrl0);
+		lcd_ana_write(ANACTRL_TCON_PLL0_CNTL1 + offset, 0x94401545);
+		lcd_ana_write(ANACTRL_TCON_PLL0_CNTL2 + offset, pll_ctrl2);
+		lcd_ana_write(ANACTRL_TCON_PLL0_CNTL3 + offset, pll_ctrl3);
+		lcd_ana_setb(ANACTRL_TCON_PLL0_CNTL0 + offset, 1, 28, 1);
 		udelay(10);
-		lcd_ana_setb(ANACTRL_TCON_PLL0_CNTL0, 1, 30, 1);
+		lcd_ana_setb(ANACTRL_TCON_PLL0_CNTL0 + offset, 1, 30, 1);
 		udelay(80);
-		lcd_ana_setb(ANACTRL_TCON_PLL0_CNTL0, 1, 29, 1);
-		ret = lcd_pll_wait_lock(cconf->pll_config[0].pll_id, ANACTRL_TCON_PLL0_STS, 31);
+		lcd_ana_setb(ANACTRL_TCON_PLL0_CNTL0 + offset, 1, 29, 1);
+		offset = pdrv->index << 2;
+		ret = lcd_pll_wait_lock(cconf->pll_config[0].pll_id,
+					ANACTRL_TCON_PLL0_STS + offset, 31);
 	} while (ret && ++cnt < PLL_RETRY_MAX);
 	if (ret)
 		LCDERR("[%d]: vx1 pll lock failed\n", pdrv->index);
 
 	/* set load to 0 */
-	lcd_ana_setb(ANACTRL_TCON_PLL_VLOCK, 0, 4, 1);
+	lcd_ana_setb(ANACTRL_TCON_PLL_VLOCK + offset, 0, 4, 1);
 	/* select ANACTRL_TCON_PLL_VLOCK[4] as load */
-	lcd_ana_setb(ANACTRL_TCON_PLL_VLOCK, 0, 3, 1);
+	lcd_ana_setb(ANACTRL_TCON_PLL_VLOCK + offset, 0, 3, 1);
 	/* enable load en*/
-	lcd_ana_setb(ANACTRL_TCON_PLL0_CNTL0, 1, 14, 1);
+	lcd_ana_setb(ANACTRL_TCON_PLL0_CNTL0 + offset, 1, 14, 1);
 
 	if (cconf->pll_mode & LCD_PLL_MODE_DUAL_PLL) {
 		cnt = 0;
 		ret = 0;
 		do {
+			offset = cconf->data->pll_data[1]->pll_offset;
 			pll_ctrl0 = 0xe00a000 |
 				((cconf->pll_config[1].pll_od1_sel & 0x3) << 19) |
 				(cconf->pll_config[1].pll_m & 0x1ff) |
 				((cconf->pll_config[1].pll_od2_sel & 0x3) << 22);
 			pll_ctrl1 = 0x11480000 | (cconf->pll_config[1].pll_frac & 0x1ffff);
-			lcd_ana_write(ANACTRL_TCON_PLL2_CNTL0, pll_ctrl0);
-			lcd_ana_write(ANACTRL_TCON_PLL2_CNTL1, pll_ctrl1);
-			lcd_ana_write(ANACTRL_TCON_PLL2_CNTL2, 0x12001230);
-			lcd_ana_setb(ANACTRL_TCON_PLL2_CNTL0, 1, 28, 1);
+			lcd_ana_write(ANACTRL_TCON_PLL2_CNTL0 + offset, pll_ctrl0);
+			lcd_ana_write(ANACTRL_TCON_PLL2_CNTL1 + offset, pll_ctrl1);
+			lcd_ana_write(ANACTRL_TCON_PLL2_CNTL2 + offset, 0x12001230);
+			lcd_ana_setb(ANACTRL_TCON_PLL2_CNTL0 + offset, 1, 28, 1);
 			udelay(20);
-			lcd_ana_setb(ANACTRL_TCON_PLL2_CNTL0, 1, 29, 1);
+			lcd_ana_setb(ANACTRL_TCON_PLL2_CNTL0 + offset, 1, 29, 1);
 			udelay(20);
-			lcd_ana_setb(ANACTRL_TCON_PLL2_CNTL0, 1, 30, 1);
+			lcd_ana_setb(ANACTRL_TCON_PLL2_CNTL0 + offset, 1, 30, 1);
+			offset = pdrv->index << 2;
 			ret = lcd_pll_wait_lock(cconf->pll_config[1].pll_id,
-						ANACTRL_TCON_PLL2_STS, 31);
+						ANACTRL_TCON_PLL2_STS + offset, 31);
 		} while (ret && ++cnt < PLL_RETRY_MAX);
 		if (ret)
 			LCDERR("[%d]: gp2 pll lock failed\n", pdrv->index);
@@ -234,6 +246,7 @@ static void lcd_set_vid_pll_div_a9(struct aml_lcd_drv_s *pdrv)
 {
 	struct lcd_clk_config_s *cconf;
 	unsigned int shift_val, shift_sel;
+	int offset = pdrv->index ? (ANACTRL_VID_PLL1_CLK_DIV - ANACTRL_VID_PLL0_CLK_DIV) : 0;
 
 	cconf = get_lcd_clk_config(pdrv);
 	if (!cconf || cconf->pll_mode & LCD_PLL_MODE_DUAL_PLL)
@@ -246,8 +259,8 @@ static void lcd_set_vid_pll_div_a9(struct aml_lcd_drv_s *pdrv)
 	udelay(5);
 
 	/* Disable the div output clock */
-	lcd_ana_setb(ANACTRL_VID_PLL0_CLK_DIV, 0, 19, 1);
-	lcd_ana_setb(ANACTRL_VID_PLL0_CLK_DIV, 0, 15, 1);
+	lcd_ana_setb(ANACTRL_VID_PLL0_CLK_DIV + offset, 0, 19, 1);
+	lcd_ana_setb(ANACTRL_VID_PLL0_CLK_DIV + offset, 0, 15, 1);
 
 	if (cconf->pll_mode & LCD_PLL_MODE_DUAL_PLL) {
 		if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
@@ -266,18 +279,18 @@ static void lcd_set_vid_pll_div_a9(struct aml_lcd_drv_s *pdrv)
 	shift_sel = lcd_clk_div_table[cconf->pll_config[0].div_sel].shift_sel;
 
 	if (shift_val == 0xffff) { /* if divide by 1 */
-		lcd_ana_setb(ANACTRL_VID_PLL0_CLK_DIV, 1, 18, 1);
+		lcd_ana_setb(ANACTRL_VID_PLL0_CLK_DIV + offset, 1, 18, 1);
 	} else {
-		lcd_ana_setb(ANACTRL_VID_PLL0_CLK_DIV, 0, 15, 3);
-		lcd_ana_setb(ANACTRL_VID_PLL0_CLK_DIV, 0, 0, 14);
+		lcd_ana_setb(ANACTRL_VID_PLL0_CLK_DIV + offset, 0, 15, 3);
+		lcd_ana_setb(ANACTRL_VID_PLL0_CLK_DIV + offset, 0, 0, 14);
 
-		lcd_ana_setb(ANACTRL_VID_PLL0_CLK_DIV, shift_sel, 16, 2);
-		lcd_ana_setb(ANACTRL_VID_PLL0_CLK_DIV, 1, 15, 1);
-		lcd_ana_setb(ANACTRL_VID_PLL0_CLK_DIV, (shift_val & 0x7fff), 0, 15);
-		lcd_ana_setb(ANACTRL_VID_PLL0_CLK_DIV, 0, 15, 1);
+		lcd_ana_setb(ANACTRL_VID_PLL0_CLK_DIV + offset, shift_sel, 16, 2);
+		lcd_ana_setb(ANACTRL_VID_PLL0_CLK_DIV + offset, 1, 15, 1);
+		lcd_ana_setb(ANACTRL_VID_PLL0_CLK_DIV + offset, (shift_val & 0x7fff), 0, 15);
+		lcd_ana_setb(ANACTRL_VID_PLL0_CLK_DIV + offset, 0, 15, 1);
 	}
 	/* Enable the final output clock */
-	lcd_ana_setb(ANACTRL_VID_PLL0_CLK_DIV, 1, 19, 1);
+	lcd_ana_setb(ANACTRL_VID_PLL0_CLK_DIV + offset, 1, 19, 1);
 }
 
 static void lcd_set_vclk_crt_a9(struct aml_lcd_drv_s *pdrv)
@@ -356,13 +369,15 @@ static void lcd_set_vclk_crt_a9(struct aml_lcd_drv_s *pdrv)
 
 static void lcd_clk_disable_a9(struct aml_lcd_drv_s *pdrv)
 {
+	int offset = pdrv->index ? (ANACTRL_TCON_PLL1_CNTL0 - ANACTRL_TCON_PLL0_CNTL0) : 0;
+
 	lcd_clk_setb(CLKCTRL_VIID_CLK_CTRL, 0, VCLK2_EN, 1);
 	lcd_clk_setb(CLKCTRL_VID_CLK_CTRL2, 0, ENCL_GATE_VCLK, 1);
 
-	lcd_ana_write(ANACTRL_DSIPLL_CTRL0, 0x0);
-	lcd_ana_write(ANACTRL_DSIPLL_CTRL1, 0x0);
-	lcd_ana_write(ANACTRL_DSIPLL_CTRL2, 0x0);
-	lcd_ana_write(ANACTRL_DSIPLL_CTRL3, 0x0);
+	lcd_ana_write(ANACTRL_DSIPLL_CTRL0 + offset, 0x0);
+	lcd_ana_write(ANACTRL_DSIPLL_CTRL1 + offset, 0x0);
+	lcd_ana_write(ANACTRL_DSIPLL_CTRL2 + offset, 0x0);
+	lcd_ana_write(ANACTRL_DSIPLL_CTRL3 + offset, 0x0);
 }
 
 static int lcd_prbs_test_a9(struct aml_lcd_drv_s *pdrv, unsigned int ms,
@@ -395,10 +410,18 @@ static void lcd_clk_reg_dump_a9(struct aml_lcd_drv_s *pdrv)
 		}
 	};
 	unsigned int key_clk_msr_id[] = {52, 53};
+	struct lcd_clk_config_s *cconf;
+	int offset;
+
+	cconf = get_lcd_clk_config(pdrv);
+	if (!cconf)
+		return;
+	offset = cconf->data->pll_data[0]->pll_offset;
+
 	table = pll_reg_table;
 	size = ARRAY_SIZE(pll_reg_table);
 	for (i = 0; i < size; i++)
-		printf("pll [0x%08x] = 0x%08x\n", table[i], lcd_ana_read(table[i]));
+		printf("pll [0x%08x] = 0x%08x\n", table[i], lcd_ana_read(table[i] + offset));
 
 	table = clk_reg_table[pdrv->index];
 	size = ARRAY_SIZE(clk_reg_table[pdrv->index]);
@@ -423,14 +446,20 @@ static void lcd_clk_generate_a9(struct aml_lcd_drv_s *pdrv)
 	if (!cconf)
 		return;
 	if (pdrv->config.basic.lcd_type == LCD_MIPI) {
+		LCDPR("[%d]: %s: dual pll config\n", pdrv->index, __func__);
+		if (cconf->pll_conf_num < 2) {
+			LCDERR("[%d]: %s: clk_conf_num %d error\n",
+				pdrv->index, __func__, cconf->pll_conf_num);
+			return;
+		}
+		cconf->pll_mode |= LCD_PLL_MODE_DUAL_PLL;
+		cconf->data->vclk_sel = pdrv->index ? 3 : 1;
 		lcd_clk_generate_dft(pdrv);
-		return;
+	} else {
+		cconf->pll_mode &= ~LCD_PLL_MODE_DUAL_PLL;
+		cconf->data->vclk_sel = pdrv->index ? 7 : 2;
+		lcd_clk_generate_od_div_5_7(pdrv);
 	}
-
-	cconf->pll_mode &= ~LCD_PLL_MODE_DUAL_PLL;
-	cconf->data->vclk_sel = 2;
-
-	lcd_clk_generate_od_div_5_7(pdrv);
 }
 
 static struct lcd_pll_data_s lcd_tcon_pll_data = {
@@ -523,21 +552,27 @@ static struct lcd_clk_data_s lcd_clk_data_a9_1 = {
 	.xd_out_fmax = 2800000000,
 	.phy_clk_location = 1,
 
-	.vclk_sel = 3, // dsi_pll_clk
-	.enc_clk_msr_id = 53,
-	.fifo_clk_msr_id = 71,
+	.vclk_sel = 7, // dsi_pll_clk
+	.enc_clk_msr_id = 54,
+	.fifo_clk_msr_id = 72,
 
 	.xd_max = 128,
 	.phy_div_max = 128,
 
 	.ss_support = 1,
+	.ss_level_max = 60,
+	.ss_freq_max = 6,
+	.ss_mode_max = 2,
+	.ss_dep_base = 500, //ppm
+	.ss_dep_sel_max = 12,
+	.ss_str_m_max = 10,
 
 	.clk_parameter_init = NULL,
 	.clk_generate_parameter = lcd_clk_generate_a9,
 	.pll_frac_generate = NULL,
 	.set_ss = NULL,
 	.clk_ss_enable = lcd_pll_ss_enable_a9,
-	.pll_frac_set = NULL,
+	.pll_frac_set = lcd_pll_frac_set_a9,
 	.clk_set = lcd_clk_set_a9,
 	.vclk_crt_set = lcd_set_vclk_crt_a9,
 	.clk_disable = lcd_clk_disable_a9,
@@ -585,11 +620,15 @@ struct lcd_clk_config_s *lcd_clk_config_chip_init_a9(struct aml_lcd_drv_s *pdrv)
 	if (pdrv->index == 0) {
 		cconf->data = &lcd_clk_data_a9_0;
 		cconf->pll_config->pll_id = 0;
-		cconf->pll_config->pll_offset = 0;
+		cconf->data->pll_data[0]->pll_offset = 0;
+		cconf->data->pll_data[1]->pll_offset = 0;
 	} else if (pdrv->index == 1) {
 		cconf->data = &lcd_clk_data_a9_1;
 		cconf->pll_config->pll_id = 1;
-		cconf->pll_config->pll_offset = (0x5 << 2);
+		cconf->data->pll_data[0]->pll_offset =
+			ANACTRL_TCON_PLL1_CNTL0 - ANACTRL_TCON_PLL0_CNTL0;
+		cconf->data->pll_data[1]->pll_offset =
+			ANACTRL_TCON_PLL1_CNTL0 - ANACTRL_TCON_PLL0_CNTL0;
 	}
 	return cconf;
 }
