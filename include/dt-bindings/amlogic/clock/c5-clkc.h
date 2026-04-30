@@ -54,17 +54,21 @@
 #define CLKID_VAPB_1                    43
 #define CLKID_VAPB                      44
 #define CLKID_GE2D                      45
-#define CLKID_SYS_ETH_PHY               46
-#define CLKID_SYS_AMFC                  47
-#define CLKID_SYS_SD_EMMC_A             48
-#define CLKID_SYS_SD_EMMC_B             49
-#define CLKID_SYS_SD_EMMC_C             50
-#define CLKID_SYS_ETH_1G_MAC            51
-#define CLKID_SYS_ETH_1G_AXI            52
-#define CLKID_SYS_TS_A55                53
-#define CLKID_SYS_TS_DOS                54
-#define CLKID_SYS_TS_PLL                55
-#define CLKID_SYS_GE2D                  56
-#define CLKID_SYS_SPISG0                57
+#define CLKID_I3C_SEL                   46
+#define CLKID_I3C_DIV                   47
+#define CLKID_I3C                       48
+#define CLKID_SYS_ETH_PHY               49
+#define CLKID_SYS_AMFC                  50
+#define CLKID_SYS_SD_EMMC_A             51
+#define CLKID_SYS_SD_EMMC_B             52
+#define CLKID_SYS_SD_EMMC_C             53
+#define CLKID_SYS_ETH_MAC               54
+#define CLKID_SYS_ETH_AXI               55
+#define CLKID_SYS_TS_A55                56
+#define CLKID_SYS_TS_DOS                57
+#define CLKID_SYS_TS_PLL                58
+#define CLKID_SYS_GE2D                  59
+#define CLKID_SYS_SPISG0                60
+#define CLKID_SYS_I3C                   61
 
 #endif /* __DT_BINDINGS_CLOCK_C5_H */

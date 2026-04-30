@@ -14,11 +14,10 @@ static const struct pll_params_table c5_gp0_pll_table[] = {
 };
 
 static const struct reg_sequence c5_gp0_init_regs[] = {
-	{ .reg = ANACTRL_GP0PLL_CTRL0, .def = 0x01010000 },
+	{ .reg = ANACTRL_GP0PLL_CTRL0, .def = 0x08010000 },
 	{ .reg = ANACTRL_GP0PLL_CTRL1, .def = 0x11480000 },
-	{ .reg = ANACTRL_GP0PLL_CTRL2, .def = 0x1215b010 },
-	{ .reg = ANACTRL_GP0PLL_CTRL3, .def = 0x20008010 },
-	{ .reg = ANACTRL_GP0PLL_CTRL4, .def = 0x00001000 }
+	{ .reg = ANACTRL_GP0PLL_CTRL2, .def = 0x1219b010 },
+	{ .reg = ANACTRL_GP0PLL_CTRL3, .def = 0x00008010 }
 };
 
 static const struct pll_params_table c5_hifi_pll_table[] = {
@@ -26,11 +25,10 @@ static const struct pll_params_table c5_hifi_pll_table[] = {
 };
 
 static const struct reg_sequence c5_hifi_init_regs[] = {
-	{ .reg = ANACTRL_HIFI0PLL_CTRL0, .def = 0x01010000 },
+	{ .reg = ANACTRL_HIFI0PLL_CTRL0, .def = 0x08010000 },
 	{ .reg = ANACTRL_HIFI0PLL_CTRL1, .def = 0x11480000 },
-	{ .reg = ANACTRL_HIFI0PLL_CTRL2, .def = 0x121db010 },
-	{ .reg = ANACTRL_HIFI0PLL_CTRL3, .def = 0x20008010 },
-	{ .reg = ANACTRL_HIFI0PLL_CTRL4, .def = 0x00001000 }
+	{ .reg = ANACTRL_HIFI0PLL_CTRL2, .def = 0x1219b010 },
+	{ .reg = ANACTRL_HIFI0PLL_CTRL3, .def = 0x00008010 }
 };
 
 static const char * const c5_sar_adc_parents[] = {
@@ -91,6 +89,12 @@ static const char * const c5_vapb_parents[] = {
 	"vapb_1"
 };
 
+static const char * const c5_i3c_parents[] = {
+	"sys_clk",
+	"xtal",
+	"fclk_div5"
+};
+
 static struct aml_clk_data c5_clks[] = {
 	CLK_PLL(CLKID_FIX_PLL, "fix_pll", /* clkid, name */
 		NULL, 0, /* initregs, num_initregs */
@@ -119,30 +123,29 @@ static struct aml_clk_data c5_clks[] = {
 		c5_gp0_pll_table, ARRAY_SIZE(c5_gp0_pll_table), /* table, num_table */
 		ANACTRL_GP0PLL_CTRL0, 28, 1, /* en */
 		ANACTRL_GP0PLL_CTRL0, 29, 1, /* rst */
-		ANACTRL_GP0PLL_CTRL3, 30, 1, /* l_detect_en */
+		ANACTRL_GP0PLL_CTRL0, 30, 1, /* l_detect_en */
 		ANACTRL_GP0PLL_CTRL0, 31, 1, /* l */
 		ANACTRL_GP0PLL_CTRL0, 0, 9, /* m */
 		ANACTRL_GP0PLL_CTRL0, 12, 3, /* n */
 		ANACTRL_GP0PLL_CTRL1, 0, 17, /* frac */
 		ANACTRL_GP0PLL_CTRL0, 20, 3, /* od */
 		CLK_AML_PLL_POWER_OF_TWO | CLK_AML_PLL_M_EN0P5 |
-		CLK_AML_PLL_RSTN | CLK_AML_PLL_L_DETECTN, /* pll_flags */
+		CLK_AML_PLL_RSTN, /* pll_flags */
 		"xtal", /* pname */
 		0 /* flag */),
-	CLK_PLL(CLKID_HIFI_PLL, "hifi0_pll", /* clkid, name */
+	CLK_PLL(CLKID_HIFI_PLL, "hifi_pll", /* clkid, name */
 		c5_hifi_init_regs, ARRAY_SIZE(c5_hifi_init_regs), /* initregs, num_initregs */
 		c5_hifi_pll_table, ARRAY_SIZE(c5_hifi_pll_table), /* table, num_table */
 		ANACTRL_HIFI0PLL_CTRL0, 28, 1, /* en */
 		ANACTRL_HIFI0PLL_CTRL0, 29, 1, /* rst */
-		ANACTRL_HIFI0PLL_CTRL3, 30, 1, /* l_detect_en */
+		ANACTRL_HIFI0PLL_CTRL0, 30, 1, /* l_detect_en */
 		ANACTRL_HIFI0PLL_CTRL0, 31, 1, /* l */
 		ANACTRL_HIFI0PLL_CTRL0, 0, 9, /* m */
 		ANACTRL_HIFI0PLL_CTRL0, 12, 3, /* n */
 		ANACTRL_HIFI0PLL_CTRL1, 0, 17, /* frac */
 		ANACTRL_HIFI0PLL_CTRL0, 20, 3, /* od */
 		CLK_AML_PLL_POWER_OF_TWO | CLK_AML_PLL_M_EN0P5 |
-		CLK_AML_PLL_RSTN | CLK_AML_PLL_L_DETECTN |
-                CLK_AML_PLL_FIXED_FRAC_WEIGHT_PRECISION, /* pll_flags */
+		CLK_AML_PLL_RSTN | CLK_AML_PLL_FIXED_FRAC_WEIGHT_PRECISION, /* pll_flags */
 		"xtal", /* pname */
 		0 /* flag */),
 	CLK_MUX(CLKID_SAR_ADC_SEL, "sar_adc_sel", /* clkid, name */
@@ -313,6 +316,20 @@ static struct aml_clk_data c5_clks[] = {
 		 CLKCTRL_VAPBCLK_CTRL, 30, /* reg, shift */
 		 "vapb", /* pname */
 		 0 /* flags */),
+	CLK_MUX(CLKID_I3C_SEL, "i3c_sel", /* clkid, name */
+		CLKCTRL_I3C_CLK_CTRL, 0x7, 9, /* reg, mask, shift */
+		c5_i3c_parents, ARRAY_SIZE(c5_i3c_parents), /* pnames, num_pnames */
+		NULL, 0 /* table, flag */),
+	CLK_DIVIDER(CLKID_I3C_DIV, "i3c_div", /* clkid, name */
+		    CLKCTRL_I3C_CLK_CTRL, 0, 8, /* reg, mask, shift */
+		    0, /* dflags */
+		    NULL, /* table */
+		    "i3c_sel", /* pname */
+		    0 /* _flags */),
+	CLK_GATE(CLKID_I3C, "i3c", /* clkid, name */
+		 CLKCTRL_I3C_CLK_CTRL, 8, /* reg, mask, shift */
+		 "i3c_div", /* pname */
+		 0 /* flags */),
 	CLK_GATE(CLKID_SYS_ETH_PHY, "sys_eth_phy", /* clkid, name */
 		 CLKCTRL_SYS_CLK_EN0_REG0, 4, /* reg, shift */
 		 "sys_clk", /* pname */
@@ -333,11 +350,11 @@ static struct aml_clk_data c5_clks[] = {
 		 CLKCTRL_SYS_CLK_EN0_REG0, 26, /* reg, shift */
 		 "sys_clk", /* pname */
 		 0 /* flags */),
-	CLK_GATE(CLKID_SYS_ETH_1G_MAC, "sys_eth_1g_mac", /* clkid, name */
+	CLK_GATE(CLKID_SYS_ETH_MAC, "sys_eth_mac", /* clkid, name */
 		 CLKCTRL_SYS_CLK_EN0_REG1, 4, /* reg, shift */
 		 "sys_clk", /* pname */
 		 0 /* flags */),
-	CLK_GATE(CLKID_SYS_ETH_1G_AXI, "sys_eth_1g_axi", /* clkid, name */
+	CLK_GATE(CLKID_SYS_ETH_AXI, "sys_eth_axi", /* clkid, name */
 		 CLKCTRL_SYS_CLK_EN0_REG1, 12, /* reg, shift */
 		 "sys_clk", /* pname */
 		 0 /* flags */),
@@ -359,6 +376,10 @@ static struct aml_clk_data c5_clks[] = {
 		 0 /* flags */),
 	CLK_GATE(CLKID_SYS_SPISG0, "sys_spisg0", /* clkid, name */
 		 CLKCTRL_SYS_CLK_EN0_REG1, 21, /* reg, shift */
+		 "sys_clk", /* pname */
+		 0 /* flags */),
+	CLK_GATE(CLKID_SYS_I3C, "sys_i3c", /* clkid, name */
+		 CLKCTRL_SYS_CLK_EN0_REG2, 28, /* reg, shift */
 		 "sys_clk", /* pname */
 		 0 /* flags */),
 };
