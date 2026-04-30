@@ -15,26 +15,27 @@
 int dptx_probe(void);
 
 /* global api for cmd */
-unsigned int edptx_driver_outputmode_check(u8 index, char *mode);
+unsigned int edptx_driver_outputmode_check(uint8_t index, char *mode);
 void edptx_driver_vmode_list(void);
 
 void edptx_driver_probe(void);
-uint8_t edptx_driver_prepare(u8 index, char *mode);
-uint8_t edptx_driver_enable(u8 index, char *mode);
-void edptx_driver_disable(u8 index);
-void edptx_driver_info(u8 index);
-void edptx_driver_reg_print(u8 index);
-void edptx_driver_test(u8 index, u8 num);
-void edptx_driver_list_vmode(u8 index);
-void edptx_driver_set_vmode(u8 index, u8 num);
-void edptx_driver_reset(u8 index, u8 num);
-void edptx_driver_PSR1_en(u8 index, u8 num);
-void edptx_driver_PSR2_en(u8 index, u8 num);
+uint8_t edptx_driver_prepare(uint8_t index, char *mode);
+uint8_t edptx_driver_enable(uint8_t index, char *mode);
+void edptx_driver_disable(uint8_t index);
+void edptx_driver_info(uint8_t index);
+void edptx_driver_reg_print(uint8_t index);
+void edptx_driver_test(uint8_t index, uint8_t num);
+void edptx_driver_list_vmode(uint8_t index);
+void edptx_driver_set_vmode(uint8_t index, uint8_t num);
+void edptx_driver_reset(uint8_t index, uint8_t num);
+void edptx_driver_PSR1_en(uint8_t index, uint8_t num);
+void edptx_driver_PSR2_en(uint8_t index, uint8_t num);
+void edptx_driver_set_pattern(uint8_t index, uint8_t pattern, uint32_t d0, uint32_t d1, uint32_t d2);
 void edptx_driver_set_link(uint8_t index, uint8_t lane, uint8_t rate);
 
-// void edptx_driver_clk_info(u8 index);
-// void edptx_driver_debug_print(u8 index, unsigned int val);
-// void edptx_driver_reg_info(u8 index);
+// void edptx_driver_clk_info(uint8_t index);
+// void edptx_driver_debug_print(uint8_t index, unsigned int val);
+// void edptx_driver_reg_info(uint8_t index);
 
 // void edptx_driver_list_support_mode(void);
 // int aml_lcd_edp_debug(int index, char *str, int num);

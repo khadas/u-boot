@@ -157,7 +157,7 @@ enum dsi_vid_type_e {
 /* (lpx, 2*lpx) */
 #define DPHY_TIME_LP_TA_SURE(ui)  DPHY_TIME_LP_LPX(ui)
 /* 4*lpx */
-#define DPHY_TIME_LP_TA_GO(ui)    (4 * DPHY_TIME_LP_LPX(ui))
+#define DPHY_TIME_LP_TA_GO(ui)    (1 * DPHY_TIME_LP_LPX(ui))
 /* 5*lpx */
 #define DPHY_TIME_LP_TA_GETX(ui)  (5 * DPHY_TIME_LP_LPX(ui))
 /* >100ns */

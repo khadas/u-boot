@@ -51,13 +51,21 @@
 		device_name = "amlogic-eDPTX0";
 		HPD-ignore = <100>;
 		// edptx_vcc-gpio      = <&gpio GPIOD_2 GPIO_ACTIVE_HIGH>;
-		edptx_vcc-gpio-name = "GPIOD_2";
+		//edptx_vcc-gpio-name = "GPIOD_2";
 		edptx_vcc_on_dir = <1>;
 		edptx_vcc-off_dir = <0>;
 
+		//edptx_bl_en-gpio      = <&gpio GPIOY_0 GPIO_ACTIVE_HIGH>;
+		edptx_bl_en-gpio-name = "GPIOY_0";
+		edptx_bl_en-on_dir = <1>;
+		edptx_bl_en-off_dir = <0>;
+		//edptx_bl_pwm-gpio      = <&gpio GPIOY_1 GPIO_ACTIVE_HIGH>;
+		edptx_bl_pwm-gpio-name = "GPIOY_1";
+		edptx_bl_pwm-on_dir = <1>;
+		edptx_bl_pwm-off_dir = <0>;
 		// edptx_hpd-gpio      = <&gpio GPIOY_9 GPIO_ACTIVE_HIGH>;
 		edptx_hpd-gpio-name = "GPIOY_9";
-		edptx_hpd_on_func = <2>;
+		edptx_hpd_on-func = <2>;
 		edptx_hpd-off_func = <0>;
 
 		drive-strength-lut =
@@ -625,7 +633,7 @@
 			clk_attr = <2 0 1 164000000>;
 			/* <lane, bit_rate, /, mode_init(0=video,1=cmd), mode_disp(0=video,1=cmd)*/
 			/* video_mode(0=sync_pulse,1=sync_event,2=burst), clk_hs, />*/
-			mipi_attr = <4 990 0 1 0 2 1 0>;
+			mipi_attr = <4 984 0 1 0 2 1 0>;
 			/* dsi_init: data_type, num, data... */
 			dsi_init_on = <
 				0xfd 1 150

@@ -13,7 +13,7 @@
 #include <linux/types.h>
 #include <amlogic/media/vout/eDPTX/eDPTX_timing.h>
 
-#define DPTX_GPIO_NAME_MAX    12
+#define eDPTX_GPIO_NAME_MAX    12
 
 //#define LCD_DEBUG_INFO
 extern uint8_t dptx_print_level;
@@ -112,15 +112,24 @@ struct edptx_board_info_s {
 	uint8_t status;
 	char dev_name[16];
 
-	char edptx_vcc_gpio_name[DPTX_GPIO_NAME_MAX];
+	char edptx_vcc_gpio_name[eDPTX_GPIO_NAME_MAX];
 	uint16_t edptx_vcc;
 	uint8_t edptx_vcc_on_dir;
 	uint8_t edptx_vcc_off_dir;
 
-	char edptx_hpd_gpio_name[DPTX_GPIO_NAME_MAX];
+	char edptx_hpd_gpio_name[eDPTX_GPIO_NAME_MAX];
 	uint16_t edptx_hpd;
 	uint8_t edptx_vcc_on_func;
 	uint8_t edptx_vcc_off_func;
+
+	char edptx_bl_en_gpio_name[eDPTX_GPIO_NAME_MAX];
+	uint16_t edptx_bl_en;
+	uint8_t edptx_bl_en_on_dir;
+	uint8_t edptx_bl_en_off_dir;
+	char edptx_bl_pwm_gpio_name[eDPTX_GPIO_NAME_MAX];
+	uint16_t edptx_bl_pwm;
+	uint8_t edptx_bl_pwm_on_dir;
+	uint8_t edptx_bl_pwm_off_dir;
 
 	uint8_t driver_strength_lut[10][3];
 

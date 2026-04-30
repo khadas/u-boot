@@ -92,7 +92,7 @@ void edptx_driver_ready(struct dptx_drv_s *dptx)
 
 	dptx_venc_enable(dptx, 0);
 
-	dptx_gpio_set(dptx->board_data.edptx_vcc_gpio_name, 1); // gpio DP PWR
+	edptx_gpio_set(dptx->board_data.edptx_vcc_gpio_name, 1); // gpio DP PWR
 	// disp_mdelay(dptx->sink.config->sig.eDP.power_delay);
 
 
@@ -101,7 +101,7 @@ void edptx_driver_ready(struct dptx_drv_s *dptx)
 			continue;
 		dptx_if_transmitter_init(dptx, port);
 	}
-	dptx_HPD_pinmux_set(dptx);
+	edptx_HPD_pinmux_set(dptx);
 
 	dptx->status |= DPTX_STA_DRV_READY;
 
@@ -251,15 +251,10 @@ void dptx_drv_disp_on(struct dptx_drv_s *dptx)
 		return;
 	}
 
-	// dptx_mute_set(dptx, 0);
-	// mdelay(10);
+	//temp, wait bl
+	edptx_gpio_set(dptx->board_data.edptx_bl_en_gpio_name, 1);
+	edptx_gpio_set(dptx->board_data.edptx_bl_pwm_gpio_name, 1);
 
-	//if (dptx->idx == 0)
-	//	run_command("gpio set GPIOY_1", 0);
-	//else
-	//	run_command("gpio set GPIOY_8", 0);
-
-	// bl
 	dptx->status |= DPTX_STA_DISP_ON;
 }
 
@@ -269,11 +264,10 @@ void dptx_drv_disp_off(struct dptx_drv_s *dptx)
 		DPTX_ERR(dptx, "DPTX sta=0x%x, not ready for %s", dptx->status, __func__);
 		return;
 	}
-	// if (dptx->idx == 0)
-	// 	run_command("gpio clr GPIOY_1", 0);
-	// else
-	// 	run_command("gpio clr GPIOY_8", 0);
-	// bl
+
+	//temp, wait bl
+	edptx_gpio_set(dptx->board_data.edptx_bl_en_gpio_name, 0);
+	edptx_gpio_set(dptx->board_data.edptx_bl_pwm_gpio_name, 0);
 
 	mdelay(5);
 	dptx_mute_set(dptx, 1);
@@ -325,7 +319,7 @@ void edptx_driver_close(struct dptx_drv_s *dptx)
 
 	// edptx_power_init(dptx, 0, 0);
 
-	// dptx_gpio_set(dptx->board_data.edptx_vcc, 0); // gpio DP PWR
+	edptx_gpio_set(dptx->board_data.edptx_vcc_gpio_name, 0); // gpio eDP PWR
 	// dptx->vcc_off_at_ticks = xTaskGetTickCountFrom?ISR();
 
 	dptx->status &= ~DPTX_STA_LINK_ON;

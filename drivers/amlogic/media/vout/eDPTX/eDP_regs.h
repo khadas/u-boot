@@ -34,9 +34,6 @@
 #define REG_ADDR_VCBUS(reg)   (((reg) > 0x10000) ? (reg) : (REG_BASE_VCBUS + REG_OFFSET_VCBUS(reg)))
 
 
-
-
-
 #ifndef EDPTX0_A_BASE
 #define EDPTX0_A_BASE          EDPTX0_BASE
 #endif

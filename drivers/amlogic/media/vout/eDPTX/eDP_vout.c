@@ -117,12 +117,26 @@ static int dptx_board_data_add(char *dt_addr, struct dptx_drv_s *dptx)
 
 	propdata = (char *)fdt_getprop(dt_addr, parent_offset, "edptx_vcc-gpio-name", NULL);
 	if (propdata && (strlen(propdata) != 0)) {
-		strncpy(dptx->board_data.edptx_vcc_gpio_name, propdata, (DPTX_GPIO_NAME_MAX - 1));
-		DPTX_PR(dptx, "PWR GPIO: %s", dptx->board_data.edptx_vcc_gpio_name);
+		strncpy(dptx->board_data.edptx_vcc_gpio_name, propdata, (eDPTX_GPIO_NAME_MAX - 1));
+		DPTX_PR(dptx, "vcc GPIO: %s", dptx->board_data.edptx_vcc_gpio_name);
 	} else {
 		strcpy(dptx->board_data.edptx_vcc_gpio_name, "invalid");
 	}
 
+	propdata = (char *)fdt_getprop(dt_addr, parent_offset, "edptx_bl_en-gpio-name", NULL);
+	if (propdata && (strlen(propdata) != 0)) {
+		strncpy(dptx->board_data.edptx_bl_en_gpio_name, propdata, (eDPTX_GPIO_NAME_MAX - 1));
+		DPTX_PR(dptx, "bl en GPIO: %s", dptx->board_data.edptx_bl_en_gpio_name);
+	} else {
+		strcpy(dptx->board_data.edptx_bl_en_gpio_name, "invalid");
+	}
+	propdata = (char *)fdt_getprop(dt_addr, parent_offset, "edptx_bl_pwm-gpio-name", NULL);
+	if (propdata && (strlen(propdata) != 0)) {
+		strncpy(dptx->board_data.edptx_bl_pwm_gpio_name, propdata, (eDPTX_GPIO_NAME_MAX - 1));
+		DPTX_PR(dptx, "bl pwm GPIO: %s", dptx->board_data.edptx_bl_pwm_gpio_name);
+	} else {
+		strcpy(dptx->board_data.edptx_bl_pwm_gpio_name, "invalid");
+	}
 	propdata = (char *)fdt_getprop(dt_addr, parent_offset, "drive-strength-lut", NULL);
 	if (propdata) {
 		for (i = 0; i < 30; i++) {
@@ -173,7 +187,7 @@ static int dptx_board_data_add(char *dt_addr, struct dptx_drv_s *dptx)
 // }
 
 
-static struct dptx_drv_s *edptx_driver_check_valid(u8 index)
+static struct dptx_drv_s *edptx_driver_check_valid(uint8_t index)
 {
 	if (index >= eDPTX_MAX_DRV)
 		return NULL;
@@ -730,7 +744,7 @@ static void dptx_user_env_load(struct dptx_drv_s *dptx)
 	}
 }
 
-static int edptx_driver_remove(u8 index)
+static int edptx_driver_remove(uint8_t index)
 {
 	if (index >= dptx_drivers[index]->data->drv_max)
 		return 0;
@@ -838,7 +852,7 @@ int dptx_probe(void)
 
 int dptx_remove(void)
 {
-	u8 i;
+	uint8_t i;
 
 	// if (!dptx_dev_data)
 	// 	return 0;
@@ -855,7 +869,7 @@ void edptx_driver_probe(void)
 	dptx_probe();
 }
 
-uint8_t edptx_driver_prepare(u8 index, char *mode)
+uint8_t edptx_driver_prepare(uint8_t index, char *mode)
 {
 	struct dptx_drv_s *dptx;
 	uint8_t port;
@@ -890,7 +904,7 @@ uint8_t edptx_driver_prepare(u8 index, char *mode)
 	return dptx_module_prepare(dptx, mode);
 }
 
-uint8_t edptx_driver_enable(u8 index, char *mode)
+uint8_t edptx_driver_enable(uint8_t index, char *mode)
 {
 	struct dptx_drv_s *dptx;
 	uint8_t port;
@@ -929,7 +943,7 @@ uint8_t edptx_driver_enable(u8 index, char *mode)
 	return dptx_module_enable(dptx, mode);
 }
 
-void edptx_driver_disable(u8 index)
+void edptx_driver_disable(uint8_t index)
 {
 	struct dptx_drv_s *dptx;
 	uint8_t port;
@@ -952,7 +966,7 @@ void edptx_driver_disable(u8 index)
 	}
 }
 
-void edptx_driver_info(u8 index)
+void edptx_driver_info(uint8_t index)
 {
 	struct dptx_drv_s *dptx;
 
@@ -963,7 +977,7 @@ void edptx_driver_info(u8 index)
 	dptx_info_print(dptx);
 }
 
-void edptx_driver_reg_print(u8 index)
+void edptx_driver_reg_print(uint8_t index)
 {
 	struct dptx_drv_s *dptx;
 
@@ -974,7 +988,7 @@ void edptx_driver_reg_print(u8 index)
 	dptx_reg_print(dptx);
 }
 
-void edptx_driver_test(u8 index, u8 num)
+void edptx_driver_test(uint8_t index, uint8_t num)
 {
 	struct dptx_drv_s *dptx;
 
@@ -985,7 +999,7 @@ void edptx_driver_test(u8 index, u8 num)
 	dptx_debug_test(dptx, num);
 }
 
-unsigned int edptx_driver_outputmode_check(u8 index, char *mode)
+unsigned int edptx_driver_outputmode_check(uint8_t index, char *mode)
 {
 	struct dptx_drv_s *dptx;
 
@@ -998,7 +1012,7 @@ unsigned int edptx_driver_outputmode_check(u8 index, char *mode)
 	return 0;
 }
 
-void edptx_driver_list_vmode(u8 index)
+void edptx_driver_list_vmode(uint8_t index)
 {
 	struct dptx_drv_s *dptx;
 
@@ -1009,7 +1023,7 @@ void edptx_driver_list_vmode(u8 index)
 	dptx_list_support_vmode(dptx);
 }
 
-void edptx_driver_set_vmode(u8 index, u8 num)
+void edptx_driver_set_vmode(uint8_t index, uint8_t num)
 {
 	struct dptx_drv_s *dptx;
 
@@ -1020,7 +1034,7 @@ void edptx_driver_set_vmode(u8 index, u8 num)
 	dptx_user_set_vmode(dptx, num);
 }
 
-void edptx_driver_reset(u8 index, u8 num)
+void edptx_driver_reset(uint8_t index, uint8_t num)
 {
 	struct dptx_drv_s *dptx;
 
@@ -1031,7 +1045,7 @@ void edptx_driver_reset(u8 index, u8 num)
 	dptx_debug_reset(dptx, 0xf, num);
 }
 
-void edptx_driver_PSR1_en(u8 index, u8 num)
+void edptx_driver_PSR1_en(uint8_t index, uint8_t num)
 {
 	struct dptx_drv_s *dptx;
 
@@ -1042,7 +1056,7 @@ void edptx_driver_PSR1_en(u8 index, u8 num)
 	dptx_drv_eDP_PSR1_en(dptx, 0xf, num);
 }
 
-void edptx_driver_PSR2_en(u8 index, u8 num)
+void edptx_driver_PSR2_en(uint8_t index, uint8_t num)
 {
 	struct dptx_drv_s *dptx;
 
@@ -1051,6 +1065,17 @@ void edptx_driver_PSR2_en(u8 index, u8 num)
 		return;
 
 	dptx_drv_eDP_PSR2_en(dptx, 0xf, num);
+}
+
+void edptx_driver_set_pattern(uint8_t index, uint8_t pattern, uint32_t d0, uint32_t d1, uint32_t d2)
+{
+	struct dptx_drv_s *dptx;
+
+	dptx = edptx_driver_check_valid(index);
+	if (!dptx)
+		return;
+
+	edptx_set_pattern_to_all_port(dptx, pattern, d0, d1, d2);
 }
 
 void edptx_driver_set_link(uint8_t index, uint8_t lane, uint8_t rate)

@@ -139,7 +139,6 @@ static void lcd_pll_ss_enable_a9(struct aml_lcd_drv_s *pdrv, int status)
 	lcd_ana_write(ANACTRL_TCON_PLL0_CNTL0, pll_ctrl0);
 }
 
-
 static unsigned int tcon_div[][4] = {
 	/* vx1pll_div214h, tcon_bypass_en, vx1pll_clk1x_selh */
 	{0, 0, 1, 0x80},  /* div1 */
@@ -424,18 +423,12 @@ static void lcd_clk_generate_a9(struct aml_lcd_drv_s *pdrv)
 	if (!cconf)
 		return;
 	if (pdrv->config.basic.lcd_type == LCD_MIPI) {
-		LCDPR("[%d]: %s: dual pll config\n", pdrv->index, __func__);
-		if (cconf->pll_conf_num < 2) {
-			LCDERR("[%d]: %s: clk_conf_num %d error\n",
-				pdrv->index, __func__, cconf->pll_conf_num);
-			return;
-		}
-		cconf->pll_mode |= LCD_PLL_MODE_DUAL_PLL;
-		cconf->data->vclk_sel = 1;
-	} else {
-		cconf->pll_mode &= ~LCD_PLL_MODE_DUAL_PLL;
-		cconf->data->vclk_sel = 2;
+		lcd_clk_generate_dft(pdrv);
+		return;
 	}
+
+	cconf->pll_mode &= ~LCD_PLL_MODE_DUAL_PLL;
+	cconf->data->vclk_sel = 2;
 
 	lcd_clk_generate_od_div_5_7(pdrv);
 }
@@ -456,7 +449,7 @@ static struct lcd_pll_data_s lcd_tcon_pll_data = {
 	.pll_vco_fmin = 3000000000ULL,
 	.pll_out_fmax = 4250000000ULL,
 	.pll_out_fmin = 5859375,
-	.od_cnt = 3,
+	.od_model = LCD_OD_MODEL_3DIV_2P5_1517_2P5,
 	.have_tcon_div = 1,
 	.div_in_fmax = 4250000000ULL,
 	.div_out_fmax = 840000000,
@@ -479,7 +472,7 @@ static struct lcd_pll_data_s lcd_pix_pll_data = {
 	.pll_vco_fmin = 1600000000ULL,
 	.pll_out_fmax = 3200000000ULL,
 	.pll_out_fmin = 200000000,
-	.od_cnt = 1,
+	.od_model = LCD_OD_MODEL_1DIV_2P5,
 	.have_tcon_div = 0,
 	.div_in_fmax = 3200000000ULL,
 	.div_out_fmax = 840000000,
@@ -540,7 +533,7 @@ static struct lcd_clk_data_s lcd_clk_data_a9_1 = {
 	.ss_support = 1,
 
 	.clk_parameter_init = NULL,
-	.clk_generate_parameter = lcd_clk_generate_dft,
+	.clk_generate_parameter = lcd_clk_generate_a9,
 	.pll_frac_generate = NULL,
 	.set_ss = NULL,
 	.clk_ss_enable = lcd_pll_ss_enable_a9,
@@ -558,7 +551,7 @@ static struct lcd_clk_data_s lcd_clk_data_a9_1 = {
 struct lcd_clk_config_s *lcd_clk_config_chip_init_a9(struct aml_lcd_drv_s *pdrv)
 {
 	struct lcd_clk_config_s *cconf;
-	unsigned int size;
+	// unsigned int size;
 
 	if (!pdrv)
 		return NULL;
@@ -575,19 +568,20 @@ struct lcd_clk_config_s *lcd_clk_config_chip_init_a9(struct aml_lcd_drv_s *pdrv)
 
 	memset(cconf, 0, sizeof(struct lcd_clk_config_s));
 
-	if (pdrv->config.basic.lcd_type == LCD_MIPI)
-		cconf->pll_conf_num = 2;
-	else
-		cconf->pll_conf_num = 1;
+	cconf->pll_conf_num = 2;
+	//if (pdrv->config.basic.lcd_type == LCD_MIPI)
+	//	cconf->pll_conf_num = 2;
+	//else
+	//	cconf->pll_conf_num = 1;
 
-	size = cconf->pll_conf_num * sizeof(struct lcd_pll_config_s);
-	cconf->pll_config = (struct lcd_pll_config_s *)malloc(size);
-	if (!cconf->pll_config) {
-		LCDERR("[%d]: %s: Not enough memory for pll config\n", pdrv->index, __func__);
-		free(cconf);
-		return NULL;
-	}
-	memset(cconf->pll_config, 0, size);
+	//size = cconf->pll_conf_num * sizeof(struct lcd_pll_config_s);
+	//cconf->pll_config = (struct lcd_pll_config_s *)malloc(size);
+	//if (!cconf->pll_config) {
+	//	LCDERR("[%d]: %s: Not enough memory for pll config\n", pdrv->index, __func__);
+	//	free(cconf);
+	//	return NULL;
+	//}
+	//memset(cconf->pll_config, 0, size);
 	if (pdrv->index == 0) {
 		cconf->data = &lcd_clk_data_a9_0;
 		cconf->pll_config->pll_id = 0;

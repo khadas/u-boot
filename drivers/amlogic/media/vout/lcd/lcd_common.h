@@ -91,9 +91,9 @@ static inline int lcd_s32_constraint(int v, int min, int max)
 	return v > max ? max : v < min ? min : v;
 }
 
-static inline unsigned short gcd(unsigned short a, unsigned short b)
+static inline unsigned long long gcd(unsigned long long a, unsigned long long b)
 {
-	unsigned short temp;
+	unsigned long long temp;
 
 	while (b != 0) {
 		temp = b;

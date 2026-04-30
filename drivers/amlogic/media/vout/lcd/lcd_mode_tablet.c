@@ -329,7 +329,7 @@ static void lcd_vmode_update(struct aml_lcd_drv_s *pdrv)
 		pdrv->config.timing.act_timing.frame_rate =
 			pdrv->vmode_mgr.cur_vmode_info->base_fr;
 	}
-	lcd_frame_rate_change(pdrv);
+	//lcd_frame_rate_change(pdrv);
 
 	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
 		LCDPR("[%d]: %s: %dx%dp%dhz, duration=%d:%d, dur_index=%d\n",

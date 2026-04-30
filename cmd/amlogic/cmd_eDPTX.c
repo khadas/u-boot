@@ -106,6 +106,24 @@ static int do_edptx0_PSR2(cmd_tbl_t *cmdtp, int flag, int argc, char * const arg
 	return 0;
 }
 
+static int do_edptx0_pattern(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
+{
+	uint8_t pattern;
+	uint32_t d0 = 0, d1 = 0, d2 = 0;
+
+	if (argc == 1)
+		return -1;
+
+	pattern = (unsigned char)simple_strtoul(argv[1], NULL, 10);
+	if (argc >= 5) {
+		d0 = (unsigned int)simple_strtoul(argv[2], NULL, 16);
+		d1 = (unsigned int)simple_strtoul(argv[3], NULL, 16);
+		d2 = (unsigned int)simple_strtoul(argv[4], NULL, 16);
+	}
+	edptx_driver_set_pattern(0, pattern, d0, d1, d2);
+	return 0;
+}
+
 static int do_edptx0_link(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 {
 	unsigned char lane;
@@ -206,7 +224,25 @@ static int do_edptx1_PSR2(cmd_tbl_t *cmdtp, int flag, int argc, char * const arg
 		return -1;
 
 	num = (unsigned char)simple_strtoul(argv[1], NULL, 10);
-	edptx_driver_PSR2_en(0, num);
+	edptx_driver_PSR2_en(1, num);
+	return 0;
+}
+
+static int do_edptx1_pattern(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
+{
+	uint8_t pattern;
+	uint32_t d0 = 0, d1 = 0, d2 = 0;
+
+	if (argc == 1)
+		return -1;
+
+	pattern = (unsigned char)simple_strtoul(argv[1], NULL, 10);
+	if (argc >= 5) {
+		d0 = (unsigned int)simple_strtoul(argv[2], NULL, 16);
+		d1 = (unsigned int)simple_strtoul(argv[3], NULL, 16);
+		d2 = (unsigned int)simple_strtoul(argv[4], NULL, 16);
+	}
+	edptx_driver_set_pattern(1, pattern, d0, d1, d2);
 	return 0;
 }
 
@@ -236,6 +272,7 @@ static cmd_tbl_t cmd_dptx0_sub[] = {
 	U_BOOT_CMD_MKENT(rst,     2, 0, do_edptx0_reset,      "", ""),
 	U_BOOT_CMD_MKENT(psr1,    2, 0, do_edptx0_PSR1,       "", ""),
 	U_BOOT_CMD_MKENT(psr2,    2, 0, do_edptx0_PSR2,       "", ""),
+	U_BOOT_CMD_MKENT(pattern, 2, 0, do_edptx0_pattern,    "", ""),
 	U_BOOT_CMD_MKENT(link,    2, 0, do_edptx0_link,       "", ""),
 };
 
@@ -251,6 +288,7 @@ static cmd_tbl_t cmd_dptx1_sub[] = {
 	U_BOOT_CMD_MKENT(rst,     2, 0, do_edptx1_reset,      "", ""),
 	U_BOOT_CMD_MKENT(psr1,    2, 0, do_edptx1_PSR1,       "", ""),
 	U_BOOT_CMD_MKENT(psr2,    2, 0, do_edptx1_PSR2,       "", ""),
+	U_BOOT_CMD_MKENT(pattern, 2, 0, do_edptx1_pattern,    "", ""),
 	U_BOOT_CMD_MKENT(link,    2, 0, do_edptx1_link,       "", ""),
 };
 
@@ -289,18 +327,17 @@ static int do_edptx1(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 }
 
 U_BOOT_CMD(edptx, 8, 0, do_edptx0, "eDPTX 0 module",
-	" - probe        - probe   DPTX Driver\n"
-	" - enable       - enable  DPTX module\n"
-	" - disable      - disable DPTX module\n"
-	" - list         - list DPTX all vmode\n"
-	" - set          - change DPTX vmode\n"
-	" - info         - show DPTX parameters\n"
-	" - reg          - dump DPTX registers\n"
-	" - test         - show DPTX bist pattern\n");
+	" - probe          - probe   DPTX Driver\n"
+	" - enable/disable - enable  DPTX module\n"
+	" - test           - venc bist pattern module\n"
+	" - info           - cat eDP info\n"
+	" - list/set       - list/set eDPTX vmode\n"
+	" - rst            - do link reset\n"
+	" - psr1/psr2      - dump DPTX registers\n"
+	" - pattern        - transmit link pattern\n"
+	" - link           - set link param\n");
 
-U_BOOT_CMD(edptx0, 8, 0, do_edptx0, "eDPTX 0 module",
-	" - probe / enable / disable / list / set / info / reg / test\n");
+U_BOOT_CMD(edptx0, 8, 0, do_edptx0, "eDPTX 0", " eDP0 debug cmd\n");
 
-U_BOOT_CMD(edptx1, 8, 0, do_edptx1, "eDPTX 1 module",
-	" - probe / enable / disable / list / set / info / reg / test\n");
+U_BOOT_CMD(edptx1, 8, 0, do_edptx1, "eDPTX 1", " eDP0 debug cmd\n");
 

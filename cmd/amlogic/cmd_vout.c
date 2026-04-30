@@ -138,8 +138,9 @@ int aml_display_process(unsigned char vout_idx)
 		run_command(VOUT_HDMITX_HDMI_CMD2, 0);
 		break;
 #endif
-#ifdef CONFIG_AML_LCD
+#if defined(CONFIG_AML_LCD) || defined(CONFIG_AML_eDPTX)
 	case CONNECTOR_DEV_LCD:
+	case CONNECTOR_DEV_eDP:
 		if (smp_flow) {
 #ifdef CONFIG_ARMV8_MULTIENTRY
 			if (vout_idx == 0)
@@ -192,6 +193,16 @@ int aml_vout_output(uint8_t vout_idx, char *mode)
 		return -1;
 
 	switch (on_connector_dev & CONNECTOR_DEV_MASK) {
+	case CONNECTOR_DEV_eDP:
+#ifdef CONFIG_AML_eDPTX
+		mux_sel = edptx_driver_outputmode_check(venc_index, mode);
+		venc_sel = mux_sel & 0xf;
+		if (venc_sel != VIU_MUX_ENCL)
+			break;
+		edptx_driver_enable(venc_index, mode);
+		ret = 0;
+#endif
+		break;
 	case CONNECTOR_DEV_LCD:
 #ifdef CONFIG_AML_LCD
 		mux_sel = aml_lcd_driver_outputmode_check(venc_index, mode);

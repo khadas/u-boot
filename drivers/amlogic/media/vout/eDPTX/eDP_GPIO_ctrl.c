@@ -13,7 +13,7 @@
 #include "eDP_regs.h"
 #include "eDP_dummy_reg.h"
 
-void dptx_gpio_set(const char *name, int value)
+void edptx_gpio_set(const char *name, int value)
 {
 	int gpio;
 	int ret = 0;
@@ -35,7 +35,7 @@ void dptx_gpio_set(const char *name, int value)
 	DPTXPR(0, LOG_I, "%s %d, value=%d", __func__, gpio, value);
 
 	/* grab the pin before we tweak it */
-	ret = gpio_request(gpio, "MESON_DPTX_GPIO");
+	ret = gpio_request(gpio, "MESON_eDPTX_GPIO");
 	if (ret && ret != -EBUSY) {
 		DPTXPR(0, LOG_E, "gpio requesting pin %d failed", gpio);
 		return;
@@ -44,7 +44,7 @@ void dptx_gpio_set(const char *name, int value)
 	gpio_direction_output(gpio, value);
 }
 
-unsigned int dptx_gpio_input_get(const char *name)
+unsigned int edptx_gpio_input_get(const char *name)
 {
 	unsigned int value;
 	int gpio;
@@ -70,7 +70,7 @@ unsigned int dptx_gpio_input_get(const char *name)
 	return value;
 }
 
-void dptx_HPD_pinmux_set(struct dptx_drv_s *dptx)
+void edptx_HPD_pinmux_set(struct dptx_drv_s *dptx)
 {
 	switch (dptx->data->chip_type) {
 #if defined(CONFIG_MESON_T7) || defined(CONFIG_MESON_T7C)

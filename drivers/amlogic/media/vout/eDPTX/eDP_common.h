@@ -94,9 +94,9 @@ struct dptx_aux_req_s {
 };
 
 /* dptx GPIO */
-void dptx_gpio_set(const char *name, int value);
-unsigned int dptx_gpio_input_get(const char *name);
-void dptx_HPD_pinmux_set(struct dptx_drv_s *dptx);
+void edptx_gpio_set(const char *name, int value);
+unsigned int edptx_gpio_input_get(const char *name);
+void edptx_HPD_pinmux_set(struct dptx_drv_s *dptx);
 
 /* VENC */
 unsigned int dptx_get_encl_line_cnt(struct dptx_drv_s *dptx);
@@ -215,7 +215,8 @@ void edptx_set_phy_config(struct dptx_drv_s *dptx, uint8_t port, uint8_t use_pre
 void edptx_set_lane_config(struct dptx_drv_s *dptx, uint8_t port);
 void dptx_eDP_PSR1(struct dptx_drv_s *dptx, uint8_t port, uint8_t flag);
 void dptx_eDP_PSR2(struct dptx_drv_s *dptx, uint8_t port, uint8_t flag);
-
+void edptx_set_pattern_to_all_port(struct dptx_drv_s *dptx, unsigned char pattern,
+			uint32_t cos_80b_0,  uint32_t cos_80b_1, uint32_t cos_80b_2);
 /* ************* DPTX VMODE related ************/
 struct dptx_vmode_s *dptx_get_vmode(struct dptx_drv_s *dptx, uint8_t th);
 struct dptx_vmode_s *dptx_get_optimum_vmode(struct dptx_drv_s *dptx);
