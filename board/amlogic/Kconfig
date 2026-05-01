@@ -633,6 +633,11 @@ config TARGET_A9_BY409
 
 endif
 
+config BUILD_DEBIAN_SYSTEM
+	bool "Config flag of building debian system"
+	help
+		Config flag of building debian system.
+
 # Amlogic boards
 
 source "board/amlogic/t6d_br301/Kconfig"

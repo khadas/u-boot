@@ -64,8 +64,18 @@
 // "connector0_type=VBYONE-A\0"
 // "connector1_type=HDMI-A-A\0"
 
+/* define for debian system */
+#ifdef CONFIG_BUILD_DEBIAN_SYSTEM
+#include "a9_by401_debian.h"
+#else
+#define SYSTEM_PRI_COMMANDS " \0"
+#define SYSTEM_PRI_ENV_SETTINGS  " \0"
+#endif
+
 //for common env list, please maintain it in board/amlogic/env/linux.env
 #define CFG_EXTRA_ENV_SETTINGS \
+	SYSTEM_PRI_COMMANDS \
+	SYSTEM_PRI_ENV_SETTINGS \
 	"scramble_reg=0xfe02e030\0"\
 	"uart_base=0xffa1e000\0"\
 	"usb_burning=" CONFIG_USB_TOOL_ENTRY "\0"\
