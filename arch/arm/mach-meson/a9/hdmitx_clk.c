@@ -198,7 +198,7 @@ void hdmitx21_set_default_clk(void)
 	hd21_write_reg(CLKCTRL_HTX_CLK_CTRL0_A9, 0x7010701);
 
 	// Bring HDMITX MEM output of power down
-	hd21_set_reg_bits(PWRCTRL_MEM_PD11, 0, 8, 8);
+	hd21_set_reg_bits(PWRCTRL_MEM_PD11_A9, 0, 8, 8);
 	// Bring out of reset
 	hdmitx21_wr_reg(HDMITX_TOP_SW_RESET, 0);
 	// Test after initial out of reset, cannot write to IP register, unless enable access
