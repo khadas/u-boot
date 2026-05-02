@@ -328,6 +328,44 @@ static void hdmitx21_output_blank(unsigned int blank)
 	/* TODO */
 }
 
+static void get_kernel_enc_idx_clk_source(struct hdmitx_dev *hdev)
+{
+	char *dt_addr = NULL;
+	int nodeoffset;
+	char *propdata;
+
+	dt_addr = (char *)env_get_ulong("dtb_mem_addr", 16, 0x1000000);
+	if (!dt_addr)
+		return;
+	if (fdt_check_header(dt_addr) != 0)
+		return;
+	nodeoffset = fdt_path_offset(dt_addr, "/amhdmitx");
+	if (nodeoffset < 0)
+		return;
+
+	propdata = (char *)fdt_getprop((const void *)dt_addr, nodeoffset, "enc_idx", NULL);
+	if (propdata) {
+		if (be32_to_cpup((u32 *)propdata) == 2)
+			hdev->enc_idx = 2;
+		else if (be32_to_cpup((u32 *)propdata) == 1)
+			hdev->enc_idx = 1;
+		else
+			hdev->enc_idx = 0;
+	}
+	printf("hdmitx enc_idx: %d\n", hdev->enc_idx);
+
+	propdata = (char *)fdt_getprop((const void *)dt_addr, nodeoffset, "clk_source_idx", NULL);
+	if (propdata) {
+		if (be32_to_cpup((u32 *)propdata) == 1)
+			hdev->clk_source_idx = 1;
+		else
+			hdev->clk_source_idx = 0;
+	}
+	printf("hdmitx clk source: %d\n", hdev->clk_source_idx);
+
+	return;
+}
+
 static void hdmitx_load_dts_config(struct hdmitx_dev *hdev)
 {
 	const void *dt_blob;
@@ -405,22 +443,6 @@ static void hdmitx_load_dts_config(struct hdmitx_dev *hdev)
 		txcap->dsc_capable = true;
 	else
 		txcap->dsc_capable = false;
-
-	propdata = (char *)fdt_getprop(dt_blob, node, "enc_idx", NULL);
-	if (propdata) {
-		if (be32_to_cpup((u32 *)propdata) == 2)
-			hdev->enc_idx = 2;
-		else if (be32_to_cpup((u32 *)propdata) == 1)
-			hdev->enc_idx = 1;
-	}
-	printf("hdmitx enc_idx: %d\n", hdev->enc_idx);
-
-	propdata = (char *)fdt_getprop(dt_blob, node, "clk_source_idx", NULL);
-	if (propdata) {
-		if (be32_to_cpup((u32 *)propdata) == 1)
-			hdev->clk_source_idx = 1;
-	}
-	printf("hdmitx clk_source_idx: %d\n", hdev->clk_source_idx);
 
 	hdev->tx_max_frl_rate = FRL_NONE; /* default */
 	propdata = (char *)fdt_getprop(dt_blob, node, "tx_max_frl_rate", NULL);
@@ -1292,6 +1314,8 @@ void hdmitx21_set(struct hdmitx_dev *hdev)
 	struct vinfo_s *info = vout_get_current_vinfo();
 #endif
 	struct dsc_notifier_data_s dsc_notifier_data;
+
+	get_kernel_enc_idx_clk_source(hdev);
 
 	para->frl_rate = hdmitx_select_frl_rate(&para->dsc_en,
 						hdev->tx_common.tx_hw->hdmi_tx_cap.dsc_policy,
