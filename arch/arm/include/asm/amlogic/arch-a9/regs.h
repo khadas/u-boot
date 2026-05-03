@@ -25,7 +25,7 @@
  * REG_MDUMP_COMPRESS_SIZE   use SYSCTRL_DEBUG_REG7 (P_AO_SEC_GP_CFG13)
  * REG_MDUMP_REBOOT_MODE     use AO_SEC_SD_CFG15
  */
-#define REG_MDUMP_CPUBOOT_STATUS    ((0x00b6  << 2) + 0xfe010000) /* boot status */
+#define REG_MDUMP_CPUBOOT_STATUS    ((0x0016  << 2) + 0xffa80000) /* boot status */
 #define REG_MDUMP_COMPRESS_BASE     ((0x0096  << 2) + 0xfe010000) /* ram compress size */
 #define REG_MDUMP_COMPRESS_SIZE     ((0x0097  << 2) + 0xfe010000) /* ram compress start addrs */
 #define REG_MDUMP_REBOOT_MODE       ((0x00df  << 2) + 0xfe010000) /* reboot mode */
@@ -37,7 +37,7 @@
  */
 #define REG_MDUMP_SERIAL_PINMUX     ((0x0000  << 2) + 0xfe000400)
 #define REG_MDUMP_TIMEBASE_CNTL     ((0x0016  << 2) + 0xfe000800)
-#define REG_MDUMP_UART_WFIFO        ((0x0000  << 2) + 0xfe07a000)
+#define REG_MDUMP_UART_WFIFO        ((0x0000  << 2) + 0xffa1e000) /* for uart_put */
 
 #define REG_MDUMP_RSVMEM_SIZE       ((0x00cf  << 2) + 0xfe010000)
 #define REG_MDUMP_RSVMEM_BL32_START ((0x00d0  << 2) + 0xfe010000)

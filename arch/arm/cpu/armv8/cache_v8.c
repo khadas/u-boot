@@ -1247,8 +1247,9 @@ void __weak enable_caches(void)
 #if CONFIG_IS_ENABLED(AMLOGIC_RAMDUMP)
 void load_bl33z(void)
 {
-	uintptr_t bl33z_entry = (uintptr_t)_end;
-	void (*func_tpl)(void) = (void (*)(void))bl33z_entry;
+	unsigned long bl33z_entry = (unsigned long)_end;
+	typedef unsigned long (*__FUNC_TPL)(void);
+	__FUNC_TPL func_tpl = (__FUNC_TPL)bl33z_entry;
 
 	func_tpl();
 }

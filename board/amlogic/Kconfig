@@ -10,6 +10,16 @@ config AMLOGIC_MODIFY
         help
                 Support Amlogic to modify
 
+config AMLOGIC_RAMDUMP
+	bool "Amlogic ramdump tools for kernel panic debugging"
+	default n
+	help
+		Enable Amlogic RAM dump support used for kernel panic debugging.
+		This option provides tools and hooks to capture memory contents,
+		register states, and crash-related information when a kernel panic
+		occurs, which helps post-mortem debugging.
+		It is mainly used in Amlogic platform BSP for crash analysis.
+
 config PXP_DDR
 	bool "Amlogic Pxp ddr flag"
 	help
@@ -490,16 +500,6 @@ config CHIPSET_VARIANT
 config AMLOGIC_KEY_TYPE
 	string "C4 AMLOGIC KEY TYPE"
 	default "dev-keys"
-
-config AMLOGIC_RAMDUMP
-	bool "Amlogic ramdump tools for kernel panic debugging"
-	default n
-	help
-		Enable Amlogic RAM dump support used for kernel panic debugging.
-		This option provides tools and hooks to capture memory contents,
-		register states, and crash-related information when a kernel panic
-		occurs, which helps post-mortem debugging.
-		It is mainly used in Amlogic platform BSP for crash analysis.
 
 config BOOT_FASTBOOT
         bool "Bootloader start with fastboot flow"
