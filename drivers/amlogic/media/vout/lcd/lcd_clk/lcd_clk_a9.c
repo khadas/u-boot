@@ -628,7 +628,7 @@ struct lcd_clk_config_s *lcd_clk_config_chip_init_a9(struct aml_lcd_drv_s *pdrv)
 		cconf->data->pll_data[0]->pll_offset =
 			ANACTRL_TCON_PLL1_CNTL0 - ANACTRL_TCON_PLL0_CNTL0;
 		cconf->data->pll_data[1]->pll_offset =
-			ANACTRL_TCON_PLL1_CNTL0 - ANACTRL_TCON_PLL0_CNTL0;
+			ANACTRL_TCON_PLL3_CNTL0 - ANACTRL_TCON_PLL2_CNTL0;
 	}
 	return cconf;
 }

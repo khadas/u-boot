@@ -589,21 +589,17 @@ void lcd_mipi_dphy_set(struct aml_lcd_drv_s *pdrv, unsigned char on_off)
 	//	break;
 	case LCD_CHIP_A9:
 		if (on_off) {
-			if (pdrv->index) {
-				lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL0, 1, 5, 1);
-				lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL0, 0, 6, 2);
-				lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL1, 3, 2, 2);
-				lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL2, 0, 10, 10);
-			} else {
-				lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL0, 1, 2, 1);
-				lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL1, 3, 0, 2);
-				lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL2, 0, 0, 10);
+			if (pdrv->index == 0) {
+				lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL0, 0x4, 0, 3); //sel dsi
+				lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL1, 3, 0, 2); // fifo en, er en
+				lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL2, 0, 0, 10); // ch_dsi
 				if (pdrv->config.control.mipi_cfg.multi_port_cfg & BIT(0)) {
-					lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL0, 1, 5, 1);
-					lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL0, 0, 6, 2);
-					lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL1, 3, 2, 2);
 					lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL2, 0, 10, 10);
 				}
+			} else {
+				lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL0, 0x4, 3, 3); //sel dsi
+				lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL1, 3, 2, 2); // fifo en, er en
+				lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL2, 0, 10, 10); // ch_dsi
 			}
 			lcd_lane_map_set(pdrv);
 		} else {
@@ -699,17 +695,21 @@ void lcd_lvds_dphy_set(struct aml_lcd_drv_s *pdrv, unsigned char on_off)
 		break;
 	case LCD_CHIP_A9:
 		if (on_off) {
-			if (pdrv->index) {
-				lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL0, 1, 3, 1);
-				lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL0, 0, 6, 2);
-				lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL1, 3, 2, 2);
-				lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL2, 0x2aa, 10, 10);
-			} else {
-				lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL0, 1, 0, 1);
-				lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL1, 3, 0, 2);
-				lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL2, 0x155, 0, 10);
-				if (pdrv->config.control.lvds_cfg.dual_port)
+			if (pdrv->index == 0) {
+				lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL0, 0x1, 0, 3); //sel lvds_vx1
+				lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL1, 0x1, 0, 1); // phy0_fifo_en
+				lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL1, 0x1, 1, 1); // phy0_wr_en
+				lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL2, 0x155, 0, 10); // ch_phy0
+				if (pdrv->config.control.lvds_cfg.dual_port) {
 					lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL2, 0x155, 10, 10);
+				}
+			} else {
+				lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL0, 0x1, 3, 3); //sel lvds_vx1
+				lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL0, 0, 6, 1); //phy1_pll_sel
+				lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL0, 0, 7, 1); //phy1_p2s_sel
+				lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL1, 1, 2, 1); // phy1_wr_en
+				lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL1, 1, 3, 1); // phy1_wr_en
+				lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL2, 0x2aa, 10, 10); // ch_dsi
 			}
 			lcd_lane_map_set(pdrv);
 		} else {

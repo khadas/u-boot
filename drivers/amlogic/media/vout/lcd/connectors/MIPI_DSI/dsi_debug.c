@@ -156,7 +156,16 @@ void lcd_dsi_dphy_test(struct aml_lcd_drv_s *pdrv, unsigned char test_item)
 		dsi_phy_write(pdrv, 0, MIPI_DSI_TEST_CTRL1, 0x008003ff);
 		break;
 	case 0x13: //HS PRBS11
+		dsi_phy_write(pdrv, 0, MIPI_DSI_TEST_CTRL0, 0x0c600000);
+		dsi_phy_write(pdrv, 0, MIPI_DSI_TEST_CTRL1, 0x000003ff);
+		break;
 	case 0x14: //HS PRBS15
+		dsi_phy_write(pdrv, 0, MIPI_DSI_TEST_CTRL0, 0x0c600000);
+		dsi_phy_write(pdrv, 0, MIPI_DSI_TEST_CTRL1, 0x004003ff);
+		break;
+	case 0x15: //HS PRBS31
+		dsi_phy_write(pdrv, 0, MIPI_DSI_TEST_CTRL0, 0x0c600000);
+		dsi_phy_write(pdrv, 0, MIPI_DSI_TEST_CTRL1, 0x00c003ff);
 		break;
 	case 0x00: //LP HIGH
 		dsi_phy_write(pdrv, 0, MIPI_DSI_TEST_CTRL0, 0x09200000);
@@ -171,8 +180,22 @@ void lcd_dsi_dphy_test(struct aml_lcd_drv_s *pdrv, unsigned char test_item)
 		dsi_phy_write(pdrv, 0, MIPI_DSI_TEST_CTRL1, 0x008ffc00);
 		break;
 	case 0x03: //LP PRBS11
+		dsi_phy_write(pdrv, 0, MIPI_DSI_TEST_CTRL0, 0x0c200000);
+		dsi_phy_write(pdrv, 0, MIPI_DSI_TEST_CTRL1, 0x000ffc00);
+		break;
 	case 0x04: //LP PRBS15
-	default: //LP PRBS15
+		dsi_phy_write(pdrv, 0, MIPI_DSI_TEST_CTRL0, 0x0c200000);
+		dsi_phy_write(pdrv, 0, MIPI_DSI_TEST_CTRL1, 0x004ffc00);
+		break;
+	case 0x05: //LP PRBS15
+		dsi_phy_write(pdrv, 0, MIPI_DSI_TEST_CTRL0, 0x0c200000);
+		dsi_phy_write(pdrv, 0, MIPI_DSI_TEST_CTRL1, 0x00cffc00);
+		break;
+	case 0x20: //LPCD+LPRX
+		dsi_phy_write(pdrv, 0, MIPI_DSI_TEST_CTRL0, 0x00000000);
+		dsi_phy_write(pdrv, 0, MIPI_DSI_TEST_CTRL1, 0x00300000);
+		break;
+	default:
 		break;
 	}
 }

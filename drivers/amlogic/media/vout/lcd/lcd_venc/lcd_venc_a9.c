@@ -85,7 +85,7 @@ static int lcd_venc_debug_test(struct aml_lcd_drv_s *pdrv, unsigned int num)
 
 	offset = pdrv->data->offset_venc[pdrv->index];
 	start = pdrv->config.timing.hstart;
-	width = pdrv->config.timing.act_timing.h_active / 9;
+	width = pdrv->config.timing.act_timing.h_active / 8;
 
 	lcd_venc_wait_vsync(pdrv);
 	lcd_vcbus_write(ENCL_VIDEO_RGBIN_CTRL + offset, lcd_enc_tst_a9[num].rgb_in);

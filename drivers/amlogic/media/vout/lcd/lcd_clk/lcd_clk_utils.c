@@ -1197,9 +1197,6 @@ dsi_2pll_phy_clk_done:
 	dconf->factor_numerator = num / comm;
 	dconf->factor_denominator = den / comm;
 
-	cconf->pll_mode |= LCD_PLL_MODE_DUAL_PLL;
-	cconf->data->vclk_sel = 1;
-
 	return 1;
 }
 #endif
@@ -1722,8 +1719,6 @@ void lcd_clk_generate_dft(struct aml_lcd_drv_s *pdrv)
 			done = lcd_clk_generate_p2p_without_tcon_div(cconf, bit_rate);
 		if (cconf->pll_mode & LCD_PLL_MODE_DUAL_PLL) {
 			done_pix = lcd_clk_generate_pix_clk(cconf);
-		}
-		break;
 #endif
 #ifdef CONFIG_AML_LCD_MIPI_DSI
 	case LCD_MIPI:
@@ -1731,8 +1726,12 @@ void lcd_clk_generate_dft(struct aml_lcd_drv_s *pdrv)
 		case LCD_CHIP_A9:
 			if (0) {
 				done = lcd_clk_generate_DSI_1PLL_tcon_div(pdrv);
+				cconf->pll_mode &= ~LCD_PLL_MODE_DUAL_PLL;
+				cconf->data->vclk_sel = pdrv->index ? 7 : 2;
 			} else {
 				done = lcd_clk_generate_DSI_2PLL(pdrv);
+				cconf->pll_mode |= LCD_PLL_MODE_DUAL_PLL;
+				cconf->data->vclk_sel = pdrv->index ? 3 : 1;
 				done_pix = 1;
 			}
 			break;

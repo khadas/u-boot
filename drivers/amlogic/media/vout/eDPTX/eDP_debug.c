@@ -9,6 +9,7 @@
 #include "eDP_regs.h"
 #include "eDP_common.h"
 #include "eDP_debug.h"
+#include <amlogic/clk_measure.h>
 
 static void dptx_act_timing_info_print(struct dptx_drv_s *dptx)
 {
@@ -72,13 +73,27 @@ static void dptx_phy_cfg_info_print(struct dptx_drv_s *dptx)
 	printf("\n");
 }
 
+static void edptx_clk_info_print(struct dptx_drv_s *dptx)
+{
+#if defined(CONFIG_MESON_A9)
+	uint8_t i;
+	uint16_t clk_idx_a9[] = {
+		51, 52, 53, 50, 56, 86, 87, 90, 91, 130, 138, 139, 140, 141, 145,
+	};
+
+	for (i = 0; i < ARRAY_SIZE(clk_idx_a9); i++)
+		clk_msr(clk_idx_a9[i]);
+#endif
+	printf("\n");
+}
+
 void dptx_info_print(struct dptx_drv_s *dptx)
 {
 	DPTX_PR(dptx, "eDPTX driver version: %s", DPTX_DRV_VERSION);
 
 	dptx_phy_cfg_info_print(dptx);
 
-	//dptx_clk_info_print(dptx);
+	edptx_clk_info_print(dptx);
 
 	//dptx_venc_info_print(dptx);
 

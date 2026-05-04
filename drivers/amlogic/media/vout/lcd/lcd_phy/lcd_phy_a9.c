@@ -148,41 +148,38 @@ static void lcd_phy_bias_common_update(struct aml_lcd_drv_s *pdrv, unsigned int 
 
 static void lcd_phy_serializer_common_update(struct aml_lcd_drv_s *pdrv)
 {
-	unsigned char model_set = 0;
-	unsigned int dual_port = 0;
+	uint8_t model_set = 0, dual_port = 0;
 
 	switch (pdrv->config.basic.lcd_type) {
 	case LCD_LVDS:
 		model_set = 0;
-		if (pdrv->config.control.lvds_cfg.dual_port)
-			dual_port = 1;
+		dual_port = pdrv->config.control.lvds_cfg.dual_port ? 1 : 0;
 		break;
 	case LCD_MIPI:
-		if (pdrv->config.control.mipi_cfg.multi_port_cfg & BIT(0))
-			dual_port = 1;
-		model_set = 1;
+		dual_port = pdrv->config.control.mipi_cfg.multi_port_cfg & BIT(0) ? 1 : 0;
 		break;
 	case LCD_VBYONE:
 		dual_port = 1;
 		model_set = 2;
 		break;
 	default:
-		break;
+		return;
 	}
 
-	if (dual_port) {
-		lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 1 | (model_set << 2), 16, 4);
-		lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 1 | (model_set << 2), 20, 4);
-		lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 0, 24, 2);
-	} else {
-		if (pdrv->index) {
-			lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 1 | (model_set << 2), 20, 4);
-			lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 1, 24, 2);
-		} else {
-			lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 1 | (model_set << 2), 16, 4);
+	if (pdrv->index == 0) {
+		lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 0x1, 16, 1);
+		lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, model_set, 18, 2);
+		if (dual_port) {
+			lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 0x1, 20, 1);
+			lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, model_set, 22, 2);
 			lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 0, 24, 2);
 		}
+	} else if (pdrv->index == 1) {
+		lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 0x1, 20, 1);
+		lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, model_set, 22, 2);
+		lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 1, 24, 2);
 	}
+
 	lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 1, 25, 2);
 }
 
@@ -243,18 +240,84 @@ static void lcd_vx1_phy_set(struct aml_lcd_drv_s *pdrv, int status)
 	lcd_phy_ch_set(pdrv);
 }
 
+#define DSI_VCM_SETTING 0x4
+#define DSI_PREEM_SETTING 0x0
+#define DSI_CURRENT_SETTING 0xf
+
 static void lcd_mipi_phy_set(struct aml_lcd_drv_s *pdrv, int status)
 {
-	unsigned int common0 = 0x27;
-	unsigned int common1 = 0x6000;
-	unsigned int common2 = 0x59;
-	unsigned int bias_common = 0xe050;
+	struct phy_attr_s *phy = pdrv->config.phy_cfg.act_phy;
 
-	lcd_phy_common_update(pdrv, common0, common1, common2);
-	lcd_phy_bias_common_update(pdrv, bias_common);
-	lcd_phy_serializer_common_update(pdrv);
+	uint32_t common0 =
+		((0x0 & 0x1f) << 8) |
+		// serilizer output data inv,bite<12:8> control ch5,ch4,ch3,ch2,ch1,ch0 respectively
+		((0x0 &  0x1) << 7) | // lvds rterm  trim enable signal, enable for rterm trim
+		((0x0 &  0x1) << 6) | // prbs check enable signal
+		((0x1 &  0x1) << 5) | // ccp enable signal;
+		((0x0 &  0x1) << 4) | // input data select 0:digital 1:analog prbs
+		((0x7 &  0xf) << 0);  // vml resistance trim
+	uint32_t common1 =
+		((0x0 &  0x1) << 15) | // voltage lp_vref，0:bg current 1:resistance division of avdd18
+		((0x6 &  0x7) << 12) | // lptx slew setting
+		((0x8 &  0x1f) << 7) | // vml iboost control signal;
+		((0x1 & 0x1) << 6) | // ch1~ch4 vml boost enable signal;
+		((0x0 & 0x1) << 5) | // ch1~ch4 vml ldo power 0:ldo on；1:ldo off1.8V drive 0.8V nmos
+		((0x0 & 0x1) << 4) | // channel ldo for clk, 1:on; 0:0ff;
+		((phy->odt & 0xf) << 4);  // lvds rterm  resistance control bite;
+	uint32_t common2 =
+		((0x1 & 0x1) << 15) | //ch0 vml iboost enable signal;
+		((0x0 & 0x1) << 14) | //ch0 vml ldo power 0: ldo on; 1: ldo off，1.8V drive 0.8V nmos
+		((0x0 & 0x3) << 12) | //dsi hs slew control bite;
+		((0x0 & 0x1) << 11) | //auxrx/mipi_lp output data inverse,1b'1 is inversed;
+		((0x0 & 0x1) << 10) | //lprx refh voltagesetting;    1: 0.74V ;  0: 0.88V;
+		((0x0 & 0x1) << 9) | // lpcd reference low voltage select; 0: REFL 0.6v 1: ULV 0.3v;
+		((0x0 & 0x1) << 8) | // lpcd/lprx reference voltage select;   0: vbg   1: avdd18
+		((0x1 & 0x3) << 6) | //lprx high 00: 0.82v 01:0.86v 10: 0.89v 11: 0.93v
+		((0x1 & 0x3) << 4) | //lprx low 00: 0.52v 01:0.56v 10: 0.60v 11: 0.64v
+		((0x2 & 0x3) << 2) | //lpcd high 00: 0.37v 01:0.41v 10: 0.45v 11: 0.49v
+		((0x1 & 0x3) << 0);  //lpcd low 00: 0.17v 01:0.20v 10: 0.24v 11: 0.27v
+	uint32_t bias_common = 0xe050;
+	uint32_t chctrl;
+	uint8_t i;
+	uint8_t dsi_2p = pdrv->config.control.mipi_cfg.multi_port_cfg & BIT(0) ? 1 : 0;
 
-	lcd_phy_ch_set(pdrv);
+	chctrl = (1 << 13) | // channel enable signal
+		((0x4 & 0x7) << 10) | // vml adjust the number of Slicers manually;
+		((DSI_VCM_SETTING & 0x7) << 7) | //vcm
+		((DSI_PREEM_SETTING & 0x7) << 4) | //lvds pre_emphasis control bite;
+		(DSI_CURRENT_SETTING & 0xf << 0); //lvds main &post current control bite;
+
+	if (pdrv->index == 0) {
+		lcd_ana_setb(ANACTRL_DIF_PHY_CNTL6, common0, 0, 16);
+		lcd_ana_setb(ANACTRL_DIF_PHY_CNTL7, common1, 0, 16);
+		lcd_ana_setb(ANACTRL_DIF_PHY_CNTL8, common2, 0, 16);
+
+		lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 0x1, 16, 1);
+		lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 1, 18, 2);
+
+		for (i = 0; i < 5; i++)
+			lcd_ana_setb(chctrl_reg[i], chctrl | (((i == 2) ? 1 : 0) << 14), 0, 16);
+	}
+	if (pdrv->index == 1 || dsi_2p) {
+		lcd_ana_setb(ANACTRL_DIF_PHY_CNTL6, common0, 16, 16);
+		lcd_ana_setb(ANACTRL_DIF_PHY_CNTL7, common1, 16, 16);
+		lcd_ana_setb(ANACTRL_DIF_PHY_CNTL8, common2, 16, 16);
+
+		lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 0x1, 20, 1);
+		lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 1, 22, 2); // mode set
+
+		if (pdrv->index == 1)
+			lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 1, 24, 2);
+		else // dsi_2p
+			lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 0, 24, 2);
+
+		for (i = 0; i < 5; i++)
+			lcd_ana_setb(chctrl_reg[i], chctrl | (((i == 2) ? 1 : 0) << 14), 16, 16);
+	}
+
+	lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, bias_common, 0, 16);
+
+	lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 1, 25, 2);
 }
 
 static unsigned int lcd_phy_preem_level_to_val_a9(struct aml_lcd_drv_s *pdrv, unsigned int level)

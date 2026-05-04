@@ -1187,8 +1187,15 @@ static int do_mipi_dsi_cmd(int index, cmd_tbl_t *cmdtp, int flag, int argc, char
 			temp |= 0x3;
 		if (!strcmp(argv[2], "PRBS15"))
 			temp |= 0x4;
+		if (!strcmp(argv[2], "PRBS31"))
+			temp |= 0x5;
 
 		aml_lcd_mipi_dsi_dphy_test(index, temp);
+		return 0;
+	}
+
+	if (!strcmp(argv[1], "LPCD") || !strcmp(argv[1], "LPRX")) {
+		aml_lcd_mipi_dsi_dphy_test(index, 0x20);
 		return 0;
 	}
 

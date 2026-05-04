@@ -54,17 +54,33 @@ static void dptx0_ana_phy_cntl_set(struct dptx_drv_s *dptx, uint8_t status)
 {
 	// struct dptx_phy_cfg_s *phy = &dptx->phy_cfg;
 
-	dptx_ana_write(ANACTRL_DIF_PHY_CNTL6, 0x0027);
-	dptx_ana_write(ANACTRL_DIF_PHY_CNTL7, 0x4fb0);
+	dptx_ana_setb(ANACTRL_DIF_PHY_CNTL6, 0x0027, 0, 16);
+	dptx_ana_setb(ANACTRL_DIF_PHY_CNTL7, 0x4fb0, 0, 16);
 	// dptx_ana_write(ANACTRL_DIF_PHY_CNTL8, 0x4026);
-	dptx_ana_write(ANACTRL_DIF_PHY_CNTL8, 0xc026);
-	dptx_ana_write(ANACTRL_DIF_PHY_CNTL9, 0x03dde450);
+	dptx_ana_setb(ANACTRL_DIF_PHY_CNTL8, 0xc026, 0, 16);
+	// dptx_ana_write(ANACTRL_DIF_PHY_CNTL9, 0mwx03dde450);
 
-	dptx_ana_write(ANACTRL_DIF_PHY_CNTL1, 0x3208);
-	dptx_ana_write(ANACTRL_DIF_PHY_CNTL2, 0x3208);
-	dptx_ana_write(ANACTRL_DIF_PHY_CNTL3, 0x3208);
-	dptx_ana_write(ANACTRL_DIF_PHY_CNTL4, 0x3208);
-	dptx_ana_write(ANACTRL_DIF_PHY_CNTL5, 0x3208);
+	dptx_ana_setb(ANACTRL_DIF_PHY_CNTL1, 0x3208, 0, 16);
+	dptx_ana_setb(ANACTRL_DIF_PHY_CNTL2, 0x3208, 0, 16);
+	dptx_ana_setb(ANACTRL_DIF_PHY_CNTL3, 0x3208, 0, 16);
+	dptx_ana_setb(ANACTRL_DIF_PHY_CNTL4, 0x3208, 0, 16);
+	dptx_ana_setb(ANACTRL_DIF_PHY_CNTL5, 0x3208, 0, 16);
+
+
+	dptx_ana_setb(ANACTRL_DIF_PHY_CNTL9, 0, 26, 1); //prbs_en
+	dptx_ana_setb(ANACTRL_DIF_PHY_CNTL9, 0, 25, 1); //reset_en
+	dptx_ana_setb(ANACTRL_DIF_PHY_CNTL9, 3, 18, 2); //a_mode set eDP
+	dptx_ana_setb(ANACTRL_DIF_PHY_CNTL9, 1, 16, 1); //a clktree en
+	dptx_ana_setb(ANACTRL_DIF_PHY_CNTL9, 1, 15, 1); //clk_tree ldo for clk
+	dptx_ana_setb(ANACTRL_DIF_PHY_CNTL9, 1, 14, 1); //clk tree ldo en for clk
+	dptx_ana_setb(ANACTRL_DIF_PHY_CNTL9, 0x4, 11, 3); //clktree ldo sel
+	// dptx_ana_setb(ANACTRL_DIF_PHY_CNTL9, 0x4, 8, 3); //dsi LP Vref
+	dptx_ana_setb(ANACTRL_DIF_PHY_CNTL9, 0, 7, 1); //bg vol sel:0:bg_vol,1:res div od advv18
+	dptx_ana_setb(ANACTRL_DIF_PHY_CNTL9, 1, 6, 1); //bg en
+	dptx_ana_setb(ANACTRL_DIF_PHY_CNTL9, 0, 5, 1); //bg en
+	dptx_ana_setb(ANACTRL_DIF_PHY_CNTL9, 0x10, 0, 5); //current trim mode
+	dptx_ana_setb(ANACTRL_DIF_PHY_CNTL9, 1, 25, 1); //data_en
+
 
 	// dptx_ana_write(ANACTRL_DIF_PHY_CNTL8, data_lane);
 	// dptx_ana_write(ANACTRL_DIF_PHY_CNTL9, data_lane);
