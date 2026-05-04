@@ -1700,6 +1700,8 @@ no_scale:
 	disp_data.y_end = axis[1] + axis[3] - 1;
 	if (osd_hw.osd_ver == OSD_HIGH_ONE && is_vpp0(osd_index))
 		osd_update_blend(&disp_data);
+	if (osd_get_chip_type() == MESON_CPU_MAJOR_ID_A9 && is_vpp1(osd_index))
+		vpp1_post_blend_update_a9(osd_index);
 #endif
 #ifdef AML_C3_DISPLAY
 	osd_update_blend_c3();

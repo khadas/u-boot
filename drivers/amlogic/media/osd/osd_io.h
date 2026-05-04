@@ -354,6 +354,26 @@
 #define VIU_OSD4_MIF_CTRL                          0x3de2
 #endif
 
+#ifndef VPP1_VD1_BLEND_SRC_CTRL
+#define VPP1_VD1_BLEND_SRC_CTRL                    0x64af
+#endif
+
+#ifndef VPP1_VD2_BLEND_SRC_CTRL
+#define VPP1_VD2_BLEND_SRC_CTRL                    0x64b0
+#endif
+
+#ifndef VPP1_OSD1_BLEND_SRC_CTRL
+#define VPP1_OSD1_BLEND_SRC_CTRL                   0x64b1
+#endif
+
+#ifndef VPP1_OSD2_BLEND_SRC_CTRL
+#define VPP1_OSD2_BLEND_SRC_CTRL                   0x64b2
+#endif
+
+#ifndef OSD3_FIELD_SEL
+#define OSD3_FIELD_SEL                             0x1af2
+#endif
+
 #define UBOOT_INFO_FLAG                VIU_OSD1_TCOLOR_AG1
 
 #define REG_OFFSET_VCBUS(reg)           ((reg << 2))

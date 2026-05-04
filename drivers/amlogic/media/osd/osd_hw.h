@@ -105,6 +105,7 @@ extern void osd_get_hw_para(struct hw_para_s **para);
 extern void osd_update_blend(struct pandata_s *disp_data);
 extern void osd_hist_enable(u32 osd_index);
 extern int osd_get_hist_stat(u32 *hist_result);
+void vpp1_post_blend_update_a9(u32 index);
 #ifdef AML_C3_DISPLAY
 int test_for_c3(u32 osd_index, u32 fb_data);
 void osd_update_blend_c3(void);

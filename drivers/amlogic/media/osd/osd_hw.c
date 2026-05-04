@@ -1743,6 +1743,15 @@ void osd_update_blend(struct pandata_s *disp_data)
 }
 #endif
 
+void vpp1_post_blend_update_a9(u32 index)
+{
+	osd_reg_write(VPP1_VD1_BLEND_SRC_CTRL, 0);
+	osd_reg_write(VPP1_VD2_BLEND_SRC_CTRL, 0);
+	osd_reg_write(VPP1_OSD1_BLEND_SRC_CTRL, 2);
+	osd_reg_write(VPP1_OSD2_BLEND_SRC_CTRL, 0);
+	osd_reg_write(OSD3_FIELD_SEL, 1);
+}
+
 #ifdef AML_C3_DISPLAY
 void osd_update_blend_c3(void)
 {
