@@ -530,17 +530,12 @@ static void set_vid_clk_div(struct hdmitx_dev *hdev, u32 div)
 	/* default clk source : 0 */
 	if (hdev->chip_type == MESON_CPU_ID_A9) {
 		if (hdev->clk_source_idx == 1) {
+			/* select vid_pll_clk_pre */
 			hd21_set_reg_bits(CLKCTRL_VIID_CLK0_CTRL_A9, 0, 16, 3);
 			/* for clk div */
 			hd21_set_reg_bits(CLKCTRL_VIID_CLK0_DIV_A9, div - 1, 0, 8);
 			/* clk div gate */
 			hd21_set_reg_bits(CLKCTRL_VIID_CLK0_CTRL_A9, 1, 0, 1);
-			if (hdev->clk_analog_path)
-				/*
-				 * [18:16] cntl_clk_in_sel
-				 * select crt video clk source
-				 */
-				hd21_set_reg_bits(CLKCTRL_VIID_CLK0_CTRL_A9, 0, 16, 3);
 		} else {
 			/* select vid_pll_clk_pre */
 			hd21_set_reg_bits(CLKCTRL_VID_CLK0_CTRL_A9, 0, 16, 3);
@@ -548,12 +543,6 @@ static void set_vid_clk_div(struct hdmitx_dev *hdev, u32 div)
 			hd21_set_reg_bits(CLKCTRL_VID_CLK0_DIV_A9, div - 1, 0, 8);
 			/* clk div gate */
 			hd21_set_reg_bits(CLKCTRL_VID_CLK0_CTRL_A9, 7, 0, 3);
-			if (hdev->clk_analog_path)
-				/*
-				 * [18:16] cntl_clk_in_sel
-				 * select crt video clk source
-				 */
-				hd21_set_reg_bits(CLKCTRL_VID_CLK0_CTRL_A9, 0, 16, 3);
 		}
 	} else {
 		/* select vid_pll_clk */
