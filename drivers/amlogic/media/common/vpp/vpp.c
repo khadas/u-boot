@@ -2330,14 +2330,20 @@ void vpp_init(void)
 			set_osd1_rgb2yuv(0);
 		else
 			set_osd1_rgb2yuv(1);
+
 		set_osd2_rgb2yuv(0);
+
 		if (chip_id != MESON_CPU_MAJOR_ID_TL1 &&
 		    chip_id != MESON_CPU_MAJOR_ID_S4  &&
 		    chip_id != MESON_CPU_MAJOR_ID_S1A &&
 		    chip_id != MESON_CPU_MAJOR_ID_S7 &&
 		    chip_id != MESON_CPU_MAJOR_ID_S7D &&
-		    chip_id != MESON_CPU_MAJOR_ID_S6)
+		    chip_id != MESON_CPU_MAJOR_ID_S6 &&
+		    chip_id != MESON_CPU_MAJOR_ID_A9)
 			set_osd3_rgb2yuv(0);
+
+		if (chip_id == MESON_CPU_MAJOR_ID_A9)
+			set_osd3_rgb2yuv(1);
 
 		if (chip_id != MESON_CPU_MAJOR_ID_T7)
 			set_vpp_osd2_rgb2yuv(1);
