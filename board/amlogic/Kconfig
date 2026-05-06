@@ -657,7 +657,7 @@ config DDRFW_TYPE
 
 config CHIPSET_NAME
 	string "c5 CHIPSET NAME"
-	default "c305x2"
+	default "a123x"
 
 config CHIPSET_VARIANT
 	string "c5 CHIPSET VARIANT"
