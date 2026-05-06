@@ -357,8 +357,19 @@ const struct mtd_partition *get_spinand_partition_table(int *partitions)
 int checkhw(char *name)
 {
 	char dtb_name[64] = { 0 };
+	ulong ddr_size = (readl(SYSCTRL_SEC_STATUS_REG4) & ~0xfffffUL) << 4;
 
-	strcpy(dtb_name, "c5_c305x2_cb409\0");
+	switch (ddr_size) {
+		case 0x80000000UL:
+			strcpy(dtb_name, "c5_c305x2_cb409-2g\0");
+			break;
+		case 0x200000000UL:
+			strcpy(dtb_name, "c5_c305x2_cb409-8g\0");
+			break;
+		default:
+			strcpy(dtb_name, "c5_c305x2_cb409\0");
+			break;
+	}
 
 	strcpy(name, dtb_name);
 	env_set("aml_dt", dtb_name);
