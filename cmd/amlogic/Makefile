@@ -77,7 +77,6 @@ else ifdef CONFIG_MESON_C4
 obj-y += cmd_ddr_test_c4.o
 else ifdef CONFIG_MESON_C5
 obj-y += cmd_ddr_test_c5.o cmd_psram.o
-
 endif
 endif
 
