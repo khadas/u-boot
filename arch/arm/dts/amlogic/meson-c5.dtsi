@@ -449,6 +449,43 @@
 			input-enable;
 		};
 	};
+
+	external_eth_rmii_pins: external_eth_rmii_pins {
+		mux {
+			groups = "eth_mdio",
+				"eth_mdc",
+				"eth_rgmii_rx_clk",
+				"eth_rx_dv",
+				"eth_rxd0",
+				"eth_rxd1",
+				"eth_txen",
+				"eth_txd0",
+				"eth_txd1";
+			function = "eth";
+			drive-strength = <3>;
+		};
+	};
+
+	external_eth_rgmii_pins: external_eth_rgmii_pins {
+		mux {
+			groups = "eth_a_mdio",
+				"eth_a_mdc",
+				"eth_a_rgmii_rx_clk",
+				"eth_a_rx_dv",
+				"eth_a_rxd0",
+				"eth_a_rxd1",
+				"eth_a_rxd2_rgmii",
+				"eth_a_rxd3_rgmii",
+				"eth_a_rgmii_tx_clk",
+				"eth_a_txen",
+				"eth_a_txd0",
+				"eth_a_txd1",
+				"eth_a_txd2_rgmii",
+				"eth_a_txd3_rgmii";
+			function = "eth";
+			drive-strength = <3>;
+		};
+	};
 };
 
 &pinctrl_periphs {
@@ -1054,43 +1091,6 @@
 		mux {
 			groups = "pwm_h_t20";
 			function = "pwm_h";
-		};
-	};
-
-	external_eth_rmii_pins: external_eth_rmii_pins {
-		mux {
-			groups = "eth_mdio",
-				"eth_mdc",
-				"eth_rgmii_rx_clk",
-				"eth_rx_dv",
-				"eth_rxd0",
-				"eth_rxd1",
-				"eth_txen",
-				"eth_txd0",
-				"eth_txd1";
-			function = "eth";
-			drive-strength = <3>;
-		};
-	};
-
-	external_eth_rgmii_pins: external_eth_rgmii_pins {
-		mux {
-			groups = "eth_mdio",
-				"eth_mdc",
-				"eth_rgmii_rx_clk",
-				"eth_rx_dv",
-				"eth_rxd0",
-				"eth_rxd1",
-				"eth_rxd2_rgmii",
-				"eth_rxd3_rgmii",
-				"eth_rgmii_tx_clk",
-				"eth_txen",
-				"eth_txd0",
-				"eth_txd1",
-				"eth_txd2_rgmii",
-				"eth_txd3_rgmii";
-			function = "eth";
-			drive-strength = <3>;
 		};
 	};
 };
