@@ -68,7 +68,7 @@
 //for common env list, please maintain it in board/amlogic/env/linux.env
 #define CFG_EXTRA_ENV_SETTINGS \
 	"scramble_reg=0xfe02e030\0"\
-	"uart_base=0xfe078000\0"\
+	"uart_base=0xffa1e000\0"\
 	"baudrate=921600\0"\
 	"usb_burning=" CONFIG_USB_TOOL_ENTRY "\0"\
 	"qms_en=1\0"\
@@ -82,7 +82,7 @@
 		"run upgrade_key_base;"\
 		"echo usr key;"\
 		"\0"\
-	"board=qurra\0"\
+	"board=c5_cb400\0"\
 
 #ifndef CONFIG_PXP_EMULATOR
 #define CONFIG_PREBOOT  \
