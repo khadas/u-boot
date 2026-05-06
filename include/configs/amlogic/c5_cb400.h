@@ -11,9 +11,9 @@
 /*
  * platform power init config
  */
-
-#define AML_VCCK_INIT_VOLTAGE	  1029	    //VCCK power up voltage
-#define AML_VDDEE_INIT_VOLTAGE    900       // VDDEE power up voltage
+#define AML_VCCK_INIT_VOLTAGE	  949	    //VCCK power up voltage
+#define AML_VDDEE_INIT_VOLTAGE    810       // VDDEE power up voltage
+#define AML_VDDDDR_INIT_VOLTAGE   810       // VDDDDR power up voltage for lp5
 
 /*Distinguish whether to use efuse to adjust vddee*/
 #define CONFIG_PDVFS_ENABLE
