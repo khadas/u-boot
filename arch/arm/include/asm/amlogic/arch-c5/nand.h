@@ -8,7 +8,7 @@
 #include <asm/arch/cpu_config.h>
 
 #ifndef SD_EMMC_BASE_C
-#define SD_EMMC_BASE_C 0xd0074000
+#define SD_EMMC_BASE_C 0xfe08c000
 #endif
 
 #define P_NAND_BASE (SD_EMMC_BASE_C | (1 << 12))

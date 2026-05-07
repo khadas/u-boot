@@ -269,7 +269,7 @@
 };
 
 &spi_nfc {
-	status = "okay";
+	status = "disabled";
 	pinctrl-names = "default";
 	pinctrl-0 = <&spi_nfc_pins>;
 	spi-flash@0 {
