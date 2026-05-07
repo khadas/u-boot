@@ -67,6 +67,7 @@ int amfc_init(void)
 		break;
 
 	case MESON_CPU_MAJOR_ID_A9:
+	case MESON_CPU_MAJOR_ID_C5:
 		// 666MHz
 		writel(0 | (1 << 8) | (4 << 9), CLKCTRL_AMFC_CLK_CTRL);
 		break;

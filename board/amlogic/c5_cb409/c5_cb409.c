@@ -25,6 +25,9 @@
 #include <asm-generic/u-boot.h>
 #include <command.h>
 #include <asm/amlogic/arch/stick_mem.h>
+#ifdef CONFIG_AMLOGIC_AMFC
+#include <amlogic/amfc.h>
+#endif
 
 #ifdef CONFIG_AML_VPU
 #include <amlogic/media/vpu/vpu.h>
@@ -133,6 +136,9 @@ int board_init(void)
 #endif // #if !defined(CONFIG_PXP_EMULATOR) //bypass below operations for pxp
 
 	usb_power_init();
+#ifdef CONFIG_AMLOGIC_AMFC
+	amfc_init();
+#endif
 	return 0;
 }
 
