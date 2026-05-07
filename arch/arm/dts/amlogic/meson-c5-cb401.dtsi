@@ -160,8 +160,7 @@
 &sd_emmc_b {
 	status = "okay";
 	pinctrl-0 = <&sdcard_pins>;
-	pinctrl-1 = <&sdcard_pins &to_sduart_pins>;
-	pinctrl-names = "sd_all_pins", "sd_uart";
+	pinctrl-names = "sd_all_pins";
 
 	bus-width = <4>;
 	cap-sd-highspeed;
@@ -191,8 +190,7 @@
 
 	bus-width = <8>;
 	cap-mmc-highspeed;
-	// mmc-ddr-1_8v;
-	// mmc-hs200-1_8v;
+	mmc-hs200-1_8v;
 	max-frequency = <200000000>;
 	non-removable;
 	disable-wp;
