@@ -57,7 +57,7 @@ enum uboot_unsafe_cmd_type {
 	CMD_BOOTD,
 	CMD_BOOTZ,
 	CMD_MEMORY,
-	CMD_FAT,
+	AML_DISABLE_DEV_CMDS,
 	CMD_MAX
 };
 
@@ -124,7 +124,7 @@ static int do_secinfo(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 	sec_v |= CONFIG_IS_ENABLED(CMD_BOOTD) << CMD_BOOTD;
 	sec_v |= CONFIG_IS_ENABLED(CMD_BOOTZ) << CMD_BOOTZ;
 	sec_v |= CONFIG_IS_ENABLED(CMD_MEMORY) << CMD_MEMORY;
-	sec_v |= CONFIG_IS_ENABLED(CMD_FAT) << CMD_FAT;
+	sec_v |= !CONFIG_IS_ENABLED(AML_DISABLE_DEV_CMDS) << AML_DISABLE_DEV_CMDS;
 	tlv_put(&sec_info_buf[3], SEC_INFO_UNSAFE_CMD, 1, &sec_v);
 
 	// the SEC_INFO_NETWORK_TYPE (bitmap)
