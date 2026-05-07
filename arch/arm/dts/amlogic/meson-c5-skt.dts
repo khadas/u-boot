@@ -26,11 +26,25 @@
 	status = "okay";
 };
 
+&i2c0 {
+	status = "disabled";
+	pinctrl-names = "default";
+	pinctrl-0 = <&i2c0_ao_pins1>;
+	clock-frequency = <100000>; /* default 100k */
+};
+
 &i2c2 {
-	status= "okay";
-	clock-frequency = <100000>;
+	status = "okay";
 	pinctrl-names = "default";
 	pinctrl-0 = <&i2c2_ao_pins1>;
+	clock-frequency = <100000>; /* default 100k */
+};
+
+&i2c3 {
+	status = "disabled";
+	pinctrl-names = "default";
+	pinctrl-0 = <&i2c3_pins2>;
+	clock-frequency = <100000>; /* default 100k */
 };
 
 &ethmac {
