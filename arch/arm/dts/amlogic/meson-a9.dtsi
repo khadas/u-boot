@@ -441,42 +441,6 @@
 		};
 	};
 
-	jtag_a_pins: jtag_a_pin {
-		mux {
-			groups = "jtag_a_clk_d6",
-				 "jtag_a_tms_d7",
-				 "jtag_a_tdi_d8",
-				 "jtag_a_tdo_d9";
-			function = "jtag_a";
-		};
-
-		mux-unused {
-			groups = "GPIOW_2",
-				 "GPIOW_3",
-				 "GPIOW_6",
-				 "GPIOW_7";
-			function = "gpio_periphs";
-		};
-	};
-
-	jtag_b_pins:jtag_b_pin {
-		mux {
-			groups = "jtag_a_clk_w2",
-				 "jtag_a_tms_w3",
-				 "jtag_a_tdi_w6",
-				 "jtag_a_tdo_w7";
-			function = "jtag_a";
-		};
-
-		mux-unused {
-			groups = "GPIOD_6",
-				 "GPIOD_7",
-				 "GPIOD_8",
-				 "GPIOD_9";
-			function = "gpio_periphs";
-		};
-	};
-
 	emmc_pins: emmc {
 		mux {
 			groups = "emmc_d0",
@@ -839,6 +803,42 @@
 };
 
 &pinctrl_aobus {
+	jtag_a_pins: jtag_a_pin {
+		mux {
+			groups = "jtag_a_clk_ao",
+				 "jtag_a_tms_ao",
+				 "jtag_a_tdi_ao",
+				 "jtag_a_tdo_ao";
+			function = "jtag_a_ao";
+		};
+
+		mux-unused {
+			groups = "GPIOD_8",
+				 "GPIOD_9",
+				 "GPIOD_10",
+				 "GPIOD_11";
+			function = "gpio_periphs";
+		};
+	};
+
+	jtag_b_pins:jtag_b_pin {
+		mux {
+			groups = "jtag_b_clk_ao",
+				 "jtag_b_tms_ao",
+				 "jtag_b_tdi_ao",
+				 "jtag_b_tdo_ao";
+			function = "jtag_b_ao";
+		};
+
+		mux-unused {
+			groups = "GPIOC_0",
+				 "GPIOC_1",
+				 "GPIOC_4",
+				 "GPIOC_5";
+			function = "gpio_periphs";
+		};
+	};
+
 	i2c0_pins1:i2c0_pins1 {
 		mux {
 			groups = "i2c_a_scl_ao",
