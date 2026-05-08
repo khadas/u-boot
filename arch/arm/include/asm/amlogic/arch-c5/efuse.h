@@ -24,39 +24,35 @@ typedef struct __attribute__((__packed__)) efuse_cali {
 	unsigned long long tsensor0_flag:1;
 	unsigned long long tsensor1_data:15;
 	unsigned long long tsensor1_flag:1;
+	unsigned long long tsensor2_data:15;
+	unsigned long long tsensor2_flag:1;
 	unsigned long long usbphy_data:4;
 	unsigned long long usbphy_flag:1;
+	unsigned long long csi_data:4;
+	unsigned long long csi_flag:1;
+	unsigned long long dsi_data:4;
+	unsigned long long dsi_flag:1;
 	unsigned long long usb3_upctx_io_data:6;
 	unsigned long long usb3_upctx_io_flag:1;
-	unsigned long long usb3_upctx_bootst_data:4;
+	unsigned long long usb3_upctx_bootst_data:5;
 	unsigned long long usb3_upctx_bootst_flag:1;
 	unsigned long long usb3_upcreg_dcha_data:4;
 	unsigned long long usb3_upcreg_dcha_flag:1;
-	unsigned long long pcie_upctx_calibdrv_data:4;
-	unsigned long long pcie_upctx_calibdrv_flag:1;
-	unsigned long long pcie_upctx_bootst_data:4;
-	unsigned long long pcie_upctx_bootst_flag:1;
-	unsigned long long pcie_upcreg_dcha_data:4;
-	unsigned long long pcie_upcreg_dcha_flag:1;
-	unsigned long long reserved1:3;
-	//Cali info2
-	unsigned long long eth_a_gphy_rext_data:4;
-	unsigned long long eth_a_gphy_rext_flag:1;
-	unsigned long long eth_a_gphy_driver_data:8;
-	unsigned long long eth_a_gphy_driver_flag:1;
-	unsigned long long eth_b_gphy_driver_data:8;
-	unsigned long long eth_b_gphy_driver_flag:1;
-	unsigned long long eth_c_gphy_driver_data:8;
-	unsigned long long eth_c_gphy_driver_flag:1;
-	unsigned long long eth_d_gphy_driver_data:8;
-	unsigned long long eth_d_gphy_driver_flag:1;
 	unsigned long long saradc_vref_data:6;
 	unsigned long long saradc_vref_flag:1;
-	unsigned long long saradc_rsv2_data:7;
-	unsigned long long saradc_rsv2_flag:1;
+	unsigned long long vref14_data:7;
+	unsigned long long vref14_flag:1;
+	//Cali info2
+	unsigned long long saradc_min_data:16;
+	unsigned long long saradc_min_flag:1;
+	unsigned long long saradc_max_data:16;
+	unsigned long long saradc_max_flag:1;
+	unsigned long long rtc_osc_data:3;
+	unsigned long long rtc_osc_flag:1;
+	unsigned long long reserved:2;
 } efuse_cali_t;
 
-#define EFUSE_CALI_SIZE			17
+#define EFUSE_CALI_SIZE			18
 
 #define EFUSE_BYTES				512   /* (EFUSE_BITS/8) */
 

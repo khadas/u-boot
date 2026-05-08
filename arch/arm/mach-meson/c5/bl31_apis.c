@@ -207,21 +207,18 @@ struct t_efuse_item {
 const struct t_efuse_item efusecaliitem_cfg[] = {
 	{.name = "sensor0", .item = EFUSE_CALI_SUBITEM_SENSOR0},
 	{.name = "sensor1", .item = EFUSE_CALI_SUBITEM_SENSOR1},
+	{.name = "sensor2", .item = EFUSE_CALI_SUBITEM_SENSOR2},
 	{.name = "usbphy", .item = EFUSE_CALI_SUBITEM_USBPHY},
+	{.name = "csi", .item = EFUSE_CALI_SUBITEM_CSI},
+	{.name = "dsi", .item = EFUSE_CALI_SUBITEM_DSI},
 	{.name = "usb3_upctx_io", .item = EFUSE_CALI_SUBITEM_UPCTX_IO},
 	{.name = "usb3_upctx_bootst", .item = EFUSE_CALI_SUBITEM_UPCTX_BOOTST},
 	{.name = "usb3_upcreg_dcha", .item = EFUSE_CALI_SUBITEM_UPCREG_DCHA},
-	{.name = "pcie_upctx_calibdrv", .item = EFUSE_CALI_SUBITEM_PCIE_UPCTX_CALIBDRV},
-	{.name = "pcie_upctx_bootst", .item = EFUSE_CALI_SUBITEM_PCIE_UPCTX_BOOTST},
-	{.name = "pcie_upcreg_dcha", .item = EFUSE_CALI_SUBITEM_PCIE_UPCREG_DCHA},
-	{.name = "eth_a_gphy_rext", .item = EFUSE_CALI_SUBITEM_ETH_A_GPHY_REXT},
-	{.name = "eth_a_gphy_driver", .item = EFUSE_CALI_SUBITEM_ETH_A_GPHY_DRIVER},
-	{.name = "eth_b_gphy_driver", .item = EFUSE_CALI_SUBITEM_ETH_B_GPHY_DRIVER},
-	{.name = "eth_c_gphy_driver", .item = EFUSE_CALI_SUBITEM_ETH_C_GPHY_DRIVER},
-	{.name = "eth_d_gphy_driver", .item = EFUSE_CALI_SUBITEM_ETH_D_GPHY_DRIVER},
 	{.name = "saradc_vref", .item = EFUSE_CALI_SUBITEM_SARADC_VREF},
-	{.name = "saradc_rsv2", .item = EFUSE_CALI_SUBITEM_SARADC_RSV2},
-
+	{.name = "vref14", .item = EFUSE_CALI_SUBITEM_VREF14},
+	{.name = "saradc_min", .item = EFUSE_CALI_SUBITEM_SARADC_MIN},
+	{.name = "saradc_max", .item = EFUSE_CALI_SUBITEM_SARADC_MAX},
+	{.name = "rtc_osc", .item = EFUSE_CALI_SUBITEM_RTC_OSC},
 };
 
 #define EFUSE_CALIITE_CNT ARRAY_SIZE(efusecaliitem_cfg)
