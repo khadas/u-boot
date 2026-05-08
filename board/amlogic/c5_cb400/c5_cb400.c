@@ -114,9 +114,11 @@ void board_init_mem(void)
 }
 
 extern void usb_power_init(void);
+extern int charger_power_init(void);
 
 int board_init(void)
 {
+	int ret = 0;
 	printf("board init\n");
 	pinctrl_devices_active(PIN_CONTROLLER_NUM);
 
@@ -136,6 +138,9 @@ int board_init(void)
 #endif // #if !defined(CONFIG_PXP_EMULATOR) //bypass below operations for pxp
 
 	usb_power_init();
+	ret = charger_power_init();
+	if (ret)
+		return ret;
 #ifdef CONFIG_AMLOGIC_AMFC
 	amfc_init();
 #endif
