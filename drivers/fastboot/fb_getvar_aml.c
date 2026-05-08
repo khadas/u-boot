@@ -19,7 +19,7 @@
 #include <amlogic/emmc_partitions.h>
 #include <amlogic/aml_efuse.h>
 
-u32 kMaxDownloadSizeDefault = 0x8000000;
+u32 kMaxDownloadSizeDefault = 0x7000000;
 u32 kMaxFetchSizeDefault = 0x8000000;
 
 static void getvar_version(char *var_parameter, char *response);
@@ -133,10 +133,6 @@ static const struct {
 		.list = true,
 	}, {
 		.variable = "downloadsize",
-		.dispatch = getvar_downloadsize,
-		.list = true
-	}, {
-		.variable = "max-download-size",
 		.dispatch = getvar_downloadsize,
 		.list = true
 	}, {
@@ -282,9 +278,11 @@ static void getvar_is_logical(char *var_parameter, char *response)
 			(strcmp(var_parameter, "recovery") == 0) ||
 			(strcmp(var_parameter, "oem") == 0) ||
 			(strcmp(var_parameter, "vbmeta_system") == 0) ||
+			(strcmp(var_parameter, "vbmeta_vendor") == 0) ||
 			(strcmp(var_parameter, "freertos") == 0) ||
 			(strcmp(var_parameter, "init_boot") == 0) ||
 			(strcmp(var_parameter, "vendor_boot") == 0) ||
+			(strcmp(var_parameter, "bist") == 0) ||
 			(strcmp(var_parameter, "vbmeta") == 0)) {
 			if (slot_name && (strcmp(slot_name, "0") == 0)) {
 				strcat(name, "_a");
@@ -326,6 +324,7 @@ static void getvar_downloadsize(char *var_parameter, char *response)
 
 static void getvar_maxdownloadsize(char *var_parameter, char *response)
 {
+	printf("kMaxDownloadSizeDefault: 0x%08x\n", kMaxDownloadSizeDefault);
 	fastboot_response("OKAY", response, "0x%08x", kMaxDownloadSizeDefault);
 }
 
@@ -404,8 +403,10 @@ static void getvar_has_slot(char *part_name, char *response)
 			(strcmp(part_name, "boot") == 0) ||
 			(strcmp(part_name, "recovery") == 0) ||
 			(strcmp(part_name, "vendor_boot") == 0) ||
+			(strcmp(part_name, "bist") == 0) ||
 			(strcmp(part_name, "vbmeta") == 0) ||
 			(strcmp(part_name, "vbmeta_system") == 0) ||
+			(strcmp(part_name, "vbmeta_vendor") == 0) ||
 			(strcmp(part_name, "freertos") == 0) ||
 			(strcmp(part_name, "init_boot") == 0) ||
 			(strcmp(part_name, "odm_ext") == 0) || (strcmp(part_name, "oem") == 0)) {
@@ -468,9 +469,11 @@ static void getvar_partition_type(char *part_name, char *response)
 			(strcmp_l1(part_name, "dtbo") == 0) ||
 			(strcmp_l1(part_name, "vbmeta") == 0) ||
 			(strcmp_l1(part_name, "vbmeta_system") == 0) ||
+			(strcmp_l1(part_name, "vbmeta_vendor") == 0) ||
 			(strcmp_l1(part_name, "super") == 0) ||
 			(strcmp_l1(part_name, "car_param") == 0) ||
 			(strcmp_l1(part_name, "odm_ext") == 0) ||
+			(strcmp_l1(part_name, "production_ext") == 0) ||
 			(strcmp_l1(part_name, "oem") == 0)) {
 		partition_type_reply(part_name, response, "ext4");
 	} else if ((strcmp(part_name, "data") == 0) || (strcmp(part_name, "userdata") == 0)) {
