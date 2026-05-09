@@ -46,6 +46,30 @@ config PXP_SCS
 		fast PXP bring up. This config should be closed if SCS feature
 		is ready.
 
+config BOOT_FASTBOOT
+        bool "Bootloader start with fastboot flow"
+	default n
+        help
+          Enable bootloader to start using the fastboot boot flow.
+          When enabled, the bootloader will enter fastboot mode during boot
+          instead of the normal boot process.
+
+choice
+        prompt "Fastboot boot Medium"
+	depends on BOOT_FASTBOOT
+
+config FASTBOOT_MEDIUM_SPINOR
+        bool "spinor"
+        help
+                Select spinor as the fastboot medium.
+
+config FASTBOOT_MEDIUM_EMMC
+        bool "emmc"
+        help
+                Select eMMC as the fastboot medium.
+endchoice
+
+
 config AML_KASLR_SEED
 	bool "Amlogic random kaslr seed"
 	default y
@@ -508,14 +532,6 @@ config CHIPSET_VARIANT
 config AMLOGIC_KEY_TYPE
 	string "C4 AMLOGIC KEY TYPE"
 	default "dev-keys"
-
-config BOOT_FASTBOOT
-        bool "Bootloader start with fastboot flow"
-	default n
-        help
-          Enable bootloader to start using the fastboot boot flow.
-          When enabled, the bootloader will enter fastboot mode during boot
-          instead of the normal boot process.
 
 choice
 	prompt "C4 Board"

@@ -197,7 +197,7 @@ LDFLAGS			+=	--fatal-warnings -O1
 LDFLAGS			+=	--gc-sections
 
 OCFLAGS		+= -j .dev_header -j .vendor_key -j .generic_param \
-			   -j .clk_param -j .misc_param -j .store_param \
+			   -j .clk_param -j .store_partition -j .misc_param -j .store_param \
 			   -j .ddr_param -j .ddr_2acs_index -j .ddr_2acs_data \
 			   --gap-fill 0x0
 

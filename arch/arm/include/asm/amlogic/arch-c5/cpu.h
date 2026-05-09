@@ -9,6 +9,10 @@
 /* #include <asm/plat-cpu.h> */
 /* #include <asm/arch/ddr.h> */
 
+#ifndef BIT
+#define BIT(nr)                 (1UL << (nr))
+#endif
+
 #if 0
 #define CONFIG_AML_MESON 1
 #define CONFIG_AML_MESON_GX 1

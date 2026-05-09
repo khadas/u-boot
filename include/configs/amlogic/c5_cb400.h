@@ -7,6 +7,7 @@
 #define __BOARD_CFG_H__
 
 #include <asm/amlogic/arch/cpu.h>
+#include <linux/kconfig.h>
 
 /*
  * platform power init config

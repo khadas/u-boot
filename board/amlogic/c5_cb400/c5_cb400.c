@@ -113,6 +113,36 @@ void board_init_mem(void)
 	}
 }
 
+#if defined(CONFIG_OF_BOARD_FIXUP)
+struct fix_table {
+	const char *node_path;
+	enum fdt_status status;
+};
+
+int board_fix_fdt(void *fdt)
+{
+
+#if defined(CONFIG_FASTBOOT_MEDIUM_SPINOR)
+	int i, node_offset;
+	struct fix_table table[] = {
+		{"/soc/apb@fe000000/emmc", FDT_STATUS_DISABLED},
+		{"/soc/spi@0xfe08d000", FDT_STATUS_OKAY},
+	};
+
+	for (i = 0; i < ARRAY_SIZE(table); i++) {
+		node_offset = fdt_path_offset(fdt, table[i].node_path);
+		if (node_offset < 0) {
+			printf("%s node not found : %s\n", table[i].node_path, fdt_strerror(node_offset));
+			return -1;
+		}
+
+		fdt_set_node_status((void *)fdt, node_offset, table[i].status);
+	}
+#endif
+	return 0;
+}
+#endif
+
 extern void usb_power_init(void);
 extern int charger_power_init(void);
 
@@ -120,8 +150,8 @@ int board_init(void)
 {
 	int ret = 0;
 	printf("board init\n");
-	pinctrl_devices_active(PIN_CONTROLLER_NUM);
 
+	pinctrl_devices_active(PIN_CONTROLLER_NUM);
 
 #if !defined(CONFIG_PXP_EMULATOR)	//bypass below operations for pxp
 	aml_set_bootsequence(0);
