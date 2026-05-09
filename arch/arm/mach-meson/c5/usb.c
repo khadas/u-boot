@@ -26,8 +26,8 @@
 #define USB_PHY20_APB_BIT		7
 
 #define USB_PHY_21_BIT			11
-#define USB_21_DRD_BIT		    9
-#define USB_21_GENERAL_BIT		8
+#define USB_21_DRD_BIT		    8
+#define USB_21_GENERAL_BIT		9
 #define USB_PHY21_APB_BIT		10
 
 #define PIPE_CLK_REGS 			0xfe000360
@@ -219,6 +219,10 @@ __retry:
 	// wait for 200us
 	usb_udelay(200);
 	//check lock bit
+	writel(0x39, (phy_reg_base + 0x0c));
+	writel(0x7e18, (phy_reg_base + 0x50));
+	writel(0x523, (phy_reg_base + 0x60));
+
 	if (readl((phy_reg_base + 0x40)) >> 31) {
 		return;
 	} else {
