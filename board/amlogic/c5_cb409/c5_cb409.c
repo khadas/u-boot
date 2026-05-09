@@ -367,13 +367,13 @@ int checkhw(char *name)
 
 	switch (ddr_size) {
 		case 0x80000000UL:
-			strcpy(dtb_name, "c5_c305x2_cb409-2g\0");
+			strcpy(dtb_name, "c5_a123x_cb409-2g\0");
 			break;
 		case 0x200000000UL:
-			strcpy(dtb_name, "c5_c305x2_cb409-8g\0");
+			strcpy(dtb_name, "c5_a123x_cb409-8g\0");
 			break;
 		default:
-			strcpy(dtb_name, "c5_c305x2_cb409\0");
+			strcpy(dtb_name, "c5_a123x_cb409\0");
 			break;
 	}
 

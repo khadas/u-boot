@@ -364,7 +364,7 @@ int checkhw(char *name)
 {
 	char dtb_name[64] = { 0 };
 
-	strcpy(dtb_name, "c5_c305x2_cb409\0");
+	strcpy(dtb_name, "c5_a123x_cb409\0");
 
 	strcpy(name, dtb_name);
 	env_set("aml_dt", dtb_name);
