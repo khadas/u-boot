@@ -48,7 +48,7 @@
 };
 
 &ethmac {
-	status = "okay";
+	status = "disabled";
 	pinctrl-names = "external_eth_rgmii_pins";
 	pinctrl-0 = <&external_eth_rgmii_pins>;
 	internal_phy = <0>;
