@@ -544,6 +544,14 @@ static void set_vid_clk_div(struct hdmitx_dev *hdev, u32 div)
 			/* clk div gate */
 			hd21_set_reg_bits(CLKCTRL_VID_CLK0_CTRL_A9, 7, 0, 3);
 		}
+		if (hdev->clk_analog_path) {
+			/* bit15
+			 * 1: Analog frequency division
+			 * 0: Digital frequency division(default)
+			 */
+			hd21_set_reg_bits(CLKCTRL_HDMI_CLK_CTRL_A9, 1, 15, 1);
+			pr_info("select vid_pix_clk source for encp/pixel_clk\n");
+		}
 	} else {
 		/* select vid_pll_clk */
 		hd21_set_reg_bits(CLKCTRL_VID_CLK0_CTRL, 0, 16, 3);

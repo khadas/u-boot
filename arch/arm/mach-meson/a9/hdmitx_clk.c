@@ -194,7 +194,7 @@ void hdmitx21_set_default_clk(void)
 	/* Enable clk81_hdmitx_pclk */
 	hd21_set_reg_bits(CLKCTRL_SYS_CLK_EN0_REG2_A9, 1, 4, 1);
 
-	hd21_write_reg(CLKCTRL_HDMI_CLK_CTRL_A9, 0x8303);
+	hd21_write_reg(CLKCTRL_HDMI_CLK_CTRL_A9, 0x303);
 	hd21_write_reg(CLKCTRL_HTX_CLK_CTRL0_A9, 0x7010701);
 
 	// Bring HDMITX MEM output of power down
@@ -460,15 +460,9 @@ static void set_hdmitx_htx_pll(struct hdmitx_dev *hdev)
 	sspll_dis = env_get("sspll_dis");
 	if ((!sspll_dis || !strcmp(sspll_dis, "0")) && cd == COLORDEPTH_24B)
 		set_hpll_sspll_a9(hdev->para->vic);
-	if (hdev->clk_analog_path) {
-		/* bit15
-		 * 1: Analog frequency division
-		 * 0: Digital frequency division(default)
-		 */
-		hd21_set_reg_bits(CLKCTRL_HDMI_CLK_CTRL_A9, 1, 15, 1);
-		pr_info("select vid_pix_clk source for encp/pixel_clk\n");
+	if (hdev->clk_analog_path)
 		return;
-	}
+
 	if (cs != HDMI_COLORSPACE_YUV422) {
 		if (cd == COLORDEPTH_36B)
 			clk_div_val = VID_PLL_DIV_7p5;
