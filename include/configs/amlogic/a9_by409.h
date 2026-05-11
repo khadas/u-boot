@@ -61,41 +61,87 @@
 /* args/envs */
 #define CONFIG_SYS_MAXARGS  64
 
-//for common env list, please maintain it in board/amlogic/env/linux.env
-#define CFG_EXTRA_ENV_SETTINGS \
-	"scramble_reg=0xfe02e030\0"\
-	"uart_base=0xffa1e000\0"\
-	"usb_burning=" CONFIG_USB_TOOL_ENTRY "\0"\
-	"outputmode=1080p60hz\0"\
-	"connector0_type=HDMI-A-A\0" \
-	"hdmimode=none\0"\
-	"colorattribute=444,8bit\0"\
-	"cvbsmode=576cvbs\0"\
-	"cvbs_drv=0\0"\
-	"display_width=1920\0"\
-	"display_height=1080\0"\
-	"display_bpp=16\0"\
-	"display_color_index=16\0"\
-	"display_layer=osd0\0"\
-	"display_color_fg=0xffff\0"\
-	"display_color_bg=0\0"\
-	"dtb_mem_addr=0x01000000\0"\
-	"hdmichecksum=0x00000000\0"\
-	"fb_addr=0x00300000\0"\
-	"fb_width=1920\0"\
-	"fb_height=1080\0"\
-	"dolby_status=0\0"\
-	"dolby_vision_on=0\0"\
-	"boot_part=boot\0"\
-	"recovery_part=recovery\0"\
-	"Irq_check_en=0\0"\
-	"dv_fw_dir_vendor=/vendor/firmware/dovi_fw.bin\0"\
-	"dv_fw_dir_odm_ext=/odm_ext/firmware/dovi_fw.bin\0"\
-	"dv_fw_dir=/oem/firmware/dovi_fw.bin\0"\
-	"hdr_policy=0\0"\
-	"frac_rate_policy=1\0"\
-	"board=Akee\0"\
-	"kvm_arm_mode=none\0"
+#define VOUT_HDMITX_HPD_CHECK_CMD "hdmitx hpd;hdmitx get_parse_edid;"
+
+#define VOUT_OSD_LOGO_CMD         "osd open;osd clear;run load_bmp_logo;bmp scale;"
+
+#define VOUT_HDMITX_HDMI_CMD2     "vpp hdrpkt;"
+
+#ifdef CONFIG_BOARD_COMPILE_HDMITX_ONLY
+	//for common env list, please maintain it in board/amlogic/env/linux.env
+	#define CFG_EXTRA_ENV_SETTINGS \
+		"scramble_reg=0xfe02e030\0"\
+		"uart_base=0xffa1e000\0"\
+		"usb_burning=" CONFIG_USB_TOOL_ENTRY "\0"\
+		"outputmode=1080p60hz\0"\
+		"connector0_type=HDMI-A-A\0" \
+		"hdmimode=none\0"\
+		"colorattribute=444,8bit\0"\
+		"cvbsmode=576cvbs\0"\
+		"cvbs_drv=0\0"\
+		"display_width=1920\0"\
+		"display_height=1080\0"\
+		"display_bpp=16\0"\
+		"display_color_index=16\0"\
+		"display_layer=osd0\0"\
+		"display_color_fg=0xffff\0"\
+		"display_color_bg=0\0"\
+		"dtb_mem_addr=0x01000000\0"\
+		"hdmichecksum=0x00000000\0"\
+		"fb_addr=0x00300000\0"\
+		"fb_width=1920\0"\
+		"fb_height=1080\0"\
+		"dolby_status=0\0"\
+		"dolby_vision_on=0\0"\
+		"boot_part=boot\0"\
+		"recovery_part=recovery\0"\
+		"Irq_check_en=0\0"\
+		"dv_fw_dir_vendor=/vendor/firmware/dovi_fw.bin\0"\
+		"dv_fw_dir_odm_ext=/odm_ext/firmware/dovi_fw.bin\0"\
+		"dv_fw_dir=/oem/firmware/dovi_fw.bin\0"\
+		"hdr_policy=0\0"\
+		"frac_rate_policy=1\0"\
+		"board=Akee\0"
+#else
+	#define CFG_EXTRA_ENV_SETTINGS \
+		"scramble_reg=0xfe02e030\0"\
+		"uart_base=0xffa1e000\0"\
+		"usb_burning=" CONFIG_USB_TOOL_ENTRY "\0"\
+		"panel_type=vbyone_1\0"\
+		"panel1_type=lvds_1\0"\
+		"connector0_type=VBYONE-A\0" \
+		"connector1_type=HDMI-A-A\0" \
+		"outputmode=2160p60hz\0"\
+		"outputmode2=2160p60hz\0"\
+		"hdmimode=none\0"\
+		"colorattribute=444,8bit\0"\
+		"cvbsmode=576cvbs\0"\
+		"cvbs_drv=0\0"\
+		"display_width=1920\0"\
+		"display_height=1080\0"\
+		"display_bpp=16\0"\
+		"display_color_index=16\0"\
+		"display_layer=osd0\0"\
+		"display_color_fg=0xffff\0"\
+		"display_color_bg=0\0"\
+		"dtb_mem_addr=0x01000000\0"\
+		"hdmichecksum=0x00000000\0"\
+		"fb_addr=0x00300000\0"\
+		"fb_width=1920\0"\
+		"fb_height=1080\0"\
+		"dolby_status=0\0"\
+		"dolby_vision_on=0\0"\
+		"boot_part=boot\0"\
+		"recovery_part=recovery\0"\
+		"Irq_check_en=0\0"\
+		"dv_fw_dir_vendor=/vendor/firmware/dovi_fw.bin\0"\
+		"dv_fw_dir_odm_ext=/odm_ext/firmware/dovi_fw.bin\0"\
+		"dv_fw_dir=/oem/firmware/dovi_fw.bin\0"\
+		"hdr_policy=0\0"\
+		"frac_rate_policy=1\0"\
+		"board=Akee\0"
+
+#endif
 
 #ifndef CONFIG_PXP_DDR
 #define CONFIG_PREBOOT  \

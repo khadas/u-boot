@@ -180,6 +180,15 @@ static void ddr_save_fastboot_para(void)
 
 int board_late_init(void)
 {
+#ifdef CONFIG_AML_LCD
+	int ret;
+	struct udevice *lcd0_dev;
+	struct udevice *lcd1_dev;
+#ifdef CONFIG_AML_LCD_BACKLIGHT
+	struct udevice *backlight_dev;
+	struct udevice *backlight1_dev;
+#endif
+#endif
 	printf("board late init\n");
 	env_set("defenv_para", "-c");
 	if (env_get_ulong("default_env", 10, 0))
@@ -197,6 +206,22 @@ int board_late_init(void)
 #endif
 #ifdef CONFIG_AML_VPP
 	vpp_init();
+#endif
+#ifdef CONFIG_AML_LCD
+	ret = uclass_get_device_by_name(UCLASS_MISC, "lcd", &lcd0_dev);
+	if (ret)
+		printf("device lcd not found\n");
+	ret = uclass_get_device_by_name(UCLASS_MISC, "lcd1", &lcd1_dev);
+	if (ret)
+		printf("device lcd1 not found\n");
+#endif
+#ifdef CONFIG_AML_LCD_BACKLIGHT
+	ret = uclass_get_device_by_name(UCLASS_MISC, "backlight", &backlight_dev);
+	if (ret)
+		printf("device backlight not found\n");
+	ret = uclass_get_device_by_name(UCLASS_MISC, "backlight1", &backlight1_dev);
+	if (ret)
+		printf("device backlight1 not found\n");
 #endif
 #ifdef CONFIG_AML_CVBS
 	cvbs_init();
