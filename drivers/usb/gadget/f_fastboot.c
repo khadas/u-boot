@@ -813,7 +813,7 @@ static void rx_handler_command(struct usb_ep *ep, struct usb_request *req)
 		}
 	}
 
-	fastboot_tx_write_str(response);
+	//fastboot_tx_write_str(response);
 	*cmdbuf = '\0';
 	req->actual = 0;
 	usb_ep_queue(ep, req, 0);
