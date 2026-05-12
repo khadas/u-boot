@@ -1717,7 +1717,7 @@ void lcd_clk_generate_dft(struct aml_lcd_drv_s *pdrv)
 			done = lcd_clk_generate_p2p_with_tcon_div(cconf, bit_rate);
 		else
 			done = lcd_clk_generate_p2p_without_tcon_div(cconf, bit_rate);
-		if (cconf->pll_mode & LCD_PLL_MODE_DUAL_PLL) {
+		if (cconf->pll_mode & LCD_PLL_MODE_DUAL_PLL)
 			done_pix = lcd_clk_generate_pix_clk(cconf);
 #endif
 #ifdef CONFIG_AML_LCD_MIPI_DSI

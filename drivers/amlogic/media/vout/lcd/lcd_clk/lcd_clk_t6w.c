@@ -840,7 +840,6 @@ static struct lcd_clk_data_s lcd_clk_data_t6w = {
 struct lcd_clk_config_s *lcd_clk_config_chip_init_t6w(struct aml_lcd_drv_s *pdrv)
 {
 	struct lcd_clk_config_s *cconf = NULL;
-	unsigned int size;
 	struct lcd_config_s *pconf;
 
 	if (!pdrv)
@@ -863,14 +862,6 @@ struct lcd_clk_config_s *lcd_clk_config_chip_init_t6w(struct aml_lcd_drv_s *pdrv
 		cconf->pll_conf_num = 2;
 	else
 		cconf->pll_conf_num = 1;
-	size = cconf->pll_conf_num * sizeof(struct lcd_pll_config_s);
-	cconf->pll_config = (struct lcd_pll_config_s *)malloc(size);
-	if (!cconf->pll_config) {
-		LCDERR("[%d]: %s: Not enough memory for pll config\n", pdrv->index, __func__);
-		free(cconf);
-		return NULL;
-	}
-	memset(cconf->pll_config, 0, size);
 
 	cconf->data = &lcd_clk_data_t6w;
 	cconf->pll_config[0].pll_id = 0;
