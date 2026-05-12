@@ -18,17 +18,13 @@
 #define LOG_NDEBUG  0
 
 #ifndef CONFIG_YOCTO
-#define DEFAULT_MODEL_SUM_PATH1 "/odm/etc/tvconfig/model/model_sum.ini"
-#define DEFAULT_MODEL1_SUM_PATH1 "/odm/etc/tvconfig/model/model1_sum.ini"
-#define DEFAULT_MODEL2_SUM_PATH1 "/odm/etc/tvconfig/model/model2_sum.ini"
+#define DEFAULT_MODEL_PATH1      "/odm/etc/tvconfig/model"
 #else
-#define DEFAULT_MODEL_SUM_PATH1 "/vendor/etc/tvconfig/model/model_sum.ini"
-#define DEFAULT_MODEL1_SUM_PATH1 "/vendor/etc/tvconfig/model/model1_sum.ini"
-#define DEFAULT_MODEL2_SUM_PATH1 "/vendor/etc/tvconfig/model/model2_sum.ini"
+#define DEFAULT_MODEL_PATH1      "/vendor/etc/tvconfig/model"
 #endif
-#define DEFAULT_MODEL_SUM_PATH2 "/odm_ext/etc/tvconfig/model/model_sum.ini"
-#define DEFAULT_MODEL1_SUM_PATH2 "/odm_ext/etc/tvconfig/model/model1_sum.ini"
-#define DEFAULT_MODEL2_SUM_PATH2 "/odm_ext/etc/tvconfig/model/model2_sum.ini"
+#define DEFAULT_MODEL_PATH2      "/odm_ext/etc/tvconfig/model"
+
+#define DEFAULT_SECTION "GENERAL_CONFIG_FROM_MODEL_SUM"
 
 /*********************************  common api  *************************************/
 static int get_model_multi_max_cnt(void)
@@ -213,17 +209,16 @@ static int parse_model_sum(int index, const char *file_name, char *model_name)
 	}
 
 	psec = handle_ini_get_section(local_ini_mem, model_name);
-	if (!psec) {
-		ALOGE("%s: section %s: error: %s\n", __func__, model_name, file_name);
-		goto parse_model_sum_end;
-	}
+	if (!psec)
+		goto parse_model_sum_err;
+	ALOGD("%s: find model_name: %s, in file: %s\n", __func__, model_name, file_name);
 
 #ifdef CONFIG_AML_LCD
 	rm_panel_file_path(index);
 	str = handle_ini_get_str(local_ini_mem, psec, "PANELINI_PATH", "null");
 	if (strcmp(str, "null") == 0) {
 		ALOGE("%s: %s: invalid PANELINI_PATH!\n", __func__, model_name);
-		goto parse_model_sum_end;
+		goto parse_model_sum_err;
 	}
 	p = strrchr(str, '.');
 	if (p && (!strncmp(p + 1, "ini", 3) || !strncmp(p + 1, "INI", 3)))
@@ -291,11 +286,14 @@ static int parse_model_sum(int index, const char *file_name, char *model_name)
 
 parse_model_sum_end:
 	handle_ini_parser_uninit(local_ini_mem);
-
 	return 0;
+
+parse_model_sum_err:
+	handle_ini_parser_uninit(local_ini_mem);
+	return -1;
 }
 
-static const char *get_model_sum_path(int index)
+static const char *get_model_path(int index)
 {
 	char *model_path, str[16];
 
@@ -306,24 +304,13 @@ static const char *get_model_sum_path(int index)
 
 	model_path = env_get(str);
 	if (!model_path) {
-		if (dynamic_partition) {
-			if (index == 2)
-				return DEFAULT_MODEL2_SUM_PATH2;
-			else if (index == 1)
-				return DEFAULT_MODEL1_SUM_PATH2;
-			else
-				return DEFAULT_MODEL_SUM_PATH2;
-		} else {
-			if (index == 2)
-				return DEFAULT_MODEL2_SUM_PATH1;
-			else if (index == 1)
-				return DEFAULT_MODEL1_SUM_PATH1;
-			else
-				return DEFAULT_MODEL_SUM_PATH1;
-		}
+		if (dynamic_partition)
+			return DEFAULT_MODEL_PATH2;
+		else
+			return DEFAULT_MODEL_PATH1;
 	}
 
-	printf("%s: %s\n", __func__, model_path);
+	printf("%s: %s: %s\n", __func__, str, model_path);
 	return model_path;
 }
 
@@ -424,7 +411,7 @@ static int get_panel_model_name_param(int index, char *model_buf, int buf_size,
 static int handle_model_list(void)
 {
 	void *local_ini_mem;
-	const char *model_path;
+	char model_path[128], model_ini_path[128];
 	char str[32], model_val[64];
 	int i, cnt_max, ret;
 
@@ -438,8 +425,13 @@ static int handle_model_list(void)
 		model_list_panel_path(i);
 #endif
 
-		model_path = get_model_sum_path(i);
-		local_ini_mem = handle_ini_file_parse(model_path, 0);
+		snprintf(model_path, 127, "%s", get_model_path(i));
+		if (i)
+			snprintf(model_ini_path, 127, "%s/model%d_sum.ini", model_path, i);
+		else
+			snprintf(model_ini_path, 127, "%s/model_sum.ini", model_path);
+
+		local_ini_mem = handle_ini_file_parse(model_ini_path, 0);
 		if (!local_ini_mem) {
 			ALOGE("%s: error: %s\n", __func__, model_path);
 			return -1;
@@ -456,7 +448,8 @@ static int handle_model_list(void)
 
 static int handle_model_sum(void)
 {
-	char str[32], model_val[64];
+	char str[32], model_val[64], config_sec[64];
+	char model_path[128], model_ini_path[128];
 	unsigned int print_flag;
 	int i, cnt_max, ret;
 
@@ -471,8 +464,27 @@ static int handle_model_sum(void)
 		ret = get_panel_model_name_param(i, model_val, 64, str, 32);
 		if (ret)
 			continue;
-		ALOGI("%s: %s: %s\n", __func__, str, model_val);
-		parse_model_sum(i, get_model_sum_path(i), model_val);
+		snprintf(model_path, 127, "%s", get_model_path(i));
+
+		if (i)
+			snprintf(model_ini_path, 127, "%s/model%d_sum.ini", model_path, i);
+		else
+			snprintf(model_ini_path, 127, "%s/model_sum.ini", model_path);
+		snprintf(config_sec, 63, "%s", model_val);
+		ret = parse_model_sum(i, model_ini_path, config_sec);
+		if (ret < 0) {
+			if (i) {
+				snprintf(model_ini_path, 127, "%s%d/Project_index_%s.ini",
+					 model_path, i, model_val);
+			} else {
+				snprintf(model_ini_path, 127, "%s/Project_index_%s.ini",
+					 model_path, model_val);
+			}
+			snprintf(config_sec, 63, "%s", DEFAULT_SECTION);
+			ret = parse_model_sum(i, model_ini_path, config_sec);
+		}
+		ALOGI("%s: %s: %s %s\n",
+		      __func__, model_ini_path, config_sec, ret ? "fail" : "ok");
 	}
 
 	return 0;
