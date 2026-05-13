@@ -873,7 +873,7 @@ static void lcd_global_init_once(void)
 	lcd_phy_config_init(lcd_data);
 	lcd_venc_probe(lcd_data);
 #ifdef CONFIG_AML_LCD_BACKLIGHT
-	aml_bl_pwm_reg_config_init(lcd_data);
+	aml_bl_pwm_chip_init(lcd_data);
 #endif
 	lcd_power_domain_off(lcd_data);
 
