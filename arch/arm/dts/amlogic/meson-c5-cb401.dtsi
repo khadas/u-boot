@@ -12,8 +12,9 @@
 		serial0 = &uart_a;
 		serial1 = &uart_b;
 		spi0 = &spi_nfc;
-		spi1 = &spicc0;
-		spi2 = &spicc1;
+		spi1 = &spisg_b;
+		spi2 = &spisg_c;
+		spi3 = &spisg_d;
 		i2c0 = &i2c0;
 		i2c1 = &i2c1;
 		i2c2 = &i2c2;
@@ -280,14 +281,20 @@
 	};
 };
 
-&spicc0 {
-	status = "okay";
-	pinctrl-names = "default";
-	pinctrl-0 = <&spicc0_pins_a>;
-};
-
-&spicc1 {
+&spisg_b {
 	status = "disabled";
 	pinctrl-names = "default";
-	pinctrl-0 = <&spicc1_pins>;
+	pinctrl-0 = <&spisg_b_pins_x>;
+};
+
+&spisg_c {
+	status = "disabled";
+	pinctrl-names = "default";
+	pinctrl-0 = <&spisg_c_pins_x>;
+};
+
+&spisg_d {
+	status = "disabled";
+	pinctrl-names = "default";
+	pinctrl-0 = <&spisg_d_pins_x>;
 };
