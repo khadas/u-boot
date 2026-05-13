@@ -693,6 +693,12 @@ config C5_CB409
 	select TARGET_C5_CB409
 	help
 		Select C5 CB409 config
+
+config C5_CB410
+	bool "C5_CB410"
+	select TARGET_C5_CB410
+	help
+		Select C5 CB410 config
 endchoice
 
 config TARGET_C5_SKT
@@ -710,6 +716,10 @@ config TARGET_C5_CB401
 config TARGET_C5_CB409
 	bool "C5 CB409 board"
 	depends on C5_CB409
+
+config TARGET_C5_CB410
+	bool "C5 CB410 board"
+	depends on C5_CB410
 endif
 
 # Amlogic boards
@@ -751,3 +761,5 @@ source "board/amlogic/c5_cb400/Kconfig"
 source "board/amlogic/c5_cb401/Kconfig"
 
 source "board/amlogic/c5_cb409/Kconfig"
+
+source "board/amlogic/c5_cb410/Kconfig"
