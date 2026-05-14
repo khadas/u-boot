@@ -190,7 +190,7 @@ config DISABLE_AML_SERIAL
 config USB_TOOL_ENTRY
 	string "support usb burn tool in run update"
 	default "echo productmode" if AML_PRODUCT_MODE
-	default "adnl 1200" if !AML_PRODUCT_MODE
+	default "adnl 2500" if !AML_PRODUCT_MODE
 
 config KNL_LOG_LEVEL
 	int "restrict kernel log level"
