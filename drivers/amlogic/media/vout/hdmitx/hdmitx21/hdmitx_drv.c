@@ -2363,39 +2363,6 @@ static int hdmi_move_hdr_pkt(bool flag)
 	return 0;
 }
 
-/* config yuv422 gcp real bpc */
-static void config_gcp_real_bpc(enum hdmi_colorspace cs, enum hdmi_color_depth cd)
-{
-	u8 data8 = 0;
-
-	if (cs == HDMI_COLORSPACE_YUV422) {
-		switch (cd) {
-		case COLORDEPTH_24B:
-			data8 |= (cd << 0);
-			data8 |= (1 << 6);
-			hdmitx21_wr_reg(PACK_MODE_SW0_IVCTX, data8);
-			break;
-		case COLORDEPTH_30B:
-			data8 |= (cd << 3);
-			data8 |= (1 << 6);
-			hdmitx21_wr_reg(PACK_MODE_SW0_IVCTX, data8);
-			break;
-		case COLORDEPTH_36B:
-			data8 |= (cd << 0);
-			hdmitx21_wr_reg(PACK_MODE_SW1_IVCTX, data8);
-			hdmitx21_wr_reg(PACK_MODE_SW0_IVCTX, (1 << 6));
-			break;
-		case COLORDEPTH_48B:
-			data8 |= (cd << 3);
-			hdmitx21_wr_reg(PACK_MODE_SW1_IVCTX, data8);
-			hdmitx21_wr_reg(PACK_MODE_SW0_IVCTX, (1 << 6));
-			break;
-		default:
-			break;
-		 }
-	}
-}
-
 #define NUM_INT_VSYNC   INT_VEC_VIU1_VSYNC
 
 /*
@@ -2594,10 +2561,6 @@ static void config_hdmi21_tx(struct hdmitx_dev *hdev)
 		hdmitx21_wr_reg(VP_OUTPUT_MAPPING_IVCTX + 1, (data32 >> 8) & 0xff);
 		hdmitx21_wr_reg(VP_OUTPUT_MASK_IVCTX, data8);
 	}
-
-	//for a9 cfg yuv422 gcp real bpc
-	if (hdev->chip_type == MESON_CPU_ID_A9)
-		config_gcp_real_bpc(para->cs, color_depth);
 
 	/*
 	 * ---------------
