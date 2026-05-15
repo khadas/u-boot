@@ -146,6 +146,7 @@ int board_init(void)
 	}
 #endif //#if defined(CONFIG_AML_V3_FACTORY_BURN) && defined(CONFIG_AML_V3_USB_TOOl)
 
+	usb_power_init();
 #endif // #if !defined(CONFIG_PXP_DDR) //bypass below operations for pxp
 
 	return 0;

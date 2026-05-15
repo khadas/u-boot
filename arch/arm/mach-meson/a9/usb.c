@@ -401,6 +401,63 @@ void set_usb_power_on(void)
 	writel(usb_powerctrl_reg_3, RESETCTRL_RESET3_LEVEL);
 }
 
+static int set_usbphy_vbus_off(void)
+{
+	struct udevice *bus;
+	struct uclass *uc;
+	int ret, i;
+	int count;
+	struct phy usb_phy;
+
+	ret = uclass_get(UCLASS_USB, &uc);
+	if (ret)
+		return ret;
+
+	uclass_foreach_dev(bus, uc) {
+		debug("bus->name=%s, bus->driver->name =%s\n", bus->name, bus->driver->name);
+		count = dev_count_phandle_with_args(bus, "phys", "#phy-cells", 1);
+		debug("usb phy count=%u\n", count);
+		if (count <= 0) {
+			pr_err("Error %s no USB PHY.\n", bus->name);
+			return count;
+		}
+
+		for (i = 0; i < count; i++) {
+			ret = generic_phy_get_by_index(bus, i, &usb_phy);
+			if (ret && ret != -ENOENT) {
+				pr_err("Failed to get USB PHY%d for %s\n",
+				       i, bus->name);
+				return ret;
+			}
+
+			if (IS_ENABLED(CONFIG_DM_GPIO)) {
+				int ret;
+				struct gpio_desc gd;
+
+				debug("turing off %s usb gpios\n",
+				      ofnode_get_name(dev_ofnode(usb_phy.dev)));
+
+				ret = gpio_request_by_name(usb_phy.dev,
+							   "gpios", 0, &gd,
+							   GPIOD_IS_OUT);
+				if (!ret) {
+					if (dm_gpio_set_value(&gd, 0))
+						pr_err("failed to set VBUS logical low\n");
+					dm_gpio_free(usb_phy.dev, &gd);
+				}
+			}
+		}
+	}
+	return 0;
+}
+
+void usb_hw_cleanup(void)
+{
+	set_usb_power_off();
+	set_usbphy_vbus_off();
+	printf("usb hw cleanup done.\n");
+}
+
 /**************************************************************/
 /*           device mode config                               */
 /**************************************************************/

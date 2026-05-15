@@ -151,6 +151,7 @@ int board_init(void)
 #ifdef CONFIG_AMLOGIC_AMFC
 	amfc_init();
 #endif
+	usb_power_init();
 	return 0;
 }
 
