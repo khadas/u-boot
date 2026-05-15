@@ -273,7 +273,7 @@
 	status = "okay";
 	portnum = <0>;
 	gpio-vbus-power = "GPIOD_17";
-	gpios = <&gpio GPIOD_17 GPIO_ACTIVE_HIGH>;
+	gpios = <&gpio_ao GPIOD_17 GPIO_ACTIVE_HIGH>;
 };
 
 &dwc33 {
