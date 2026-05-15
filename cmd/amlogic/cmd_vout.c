@@ -136,6 +136,7 @@ int aml_display_process(unsigned char vout_idx)
 		run_command(vout_cmd, 0);
 		run_command(VOUT_OSD_LOGO_CMD, 0);
 		run_command(VOUT_HDMITX_HDMI_CMD2, 0);
+		run_command(vout_init_str, 0);
 		break;
 #endif
 #if defined(CONFIG_AML_LCD) || defined(CONFIG_AML_eDPTX)
