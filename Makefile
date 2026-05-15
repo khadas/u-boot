@@ -501,6 +501,12 @@ CFLAGS += -DCONFIG_NOVERBOSE_BUILD
 export CFLAGS
 endif
 
+ifeq ("$(BOARD_COMPILE_HDMITX_ONLY)", "true")
+KBUILD_CFLAGS += -DCONFIG_HDMITX_ONLY
+CFLAGS += -DCONFIG_HDMITX_ONLY
+export CFLAGS
+endif
+
 ifeq ($(cc-name),clang)
 ifneq ($(CROSS_COMPILE),)
 CLANG_TARGET	:= --target=$(notdir $(CROSS_COMPILE:%-=%))
