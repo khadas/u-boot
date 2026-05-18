@@ -264,6 +264,11 @@ static void hdmitx21_test_bist(unsigned int mode)
 				width /= 2;
 		}
 		height = hdev->para->timing.v_active;
+		if (hdev->para->vic == HDMI_6_720x480i60_4x3 ||
+			hdev->para->vic == HDMI_7_720x480i60_16x9 ||
+			hdev->para->vic == HDMI_21_720x576i50_4x3 ||
+			hdev->para->vic == HDMI_22_720x576i50_16x9)
+			height /= 2;
 		hd21_write_reg(VENC_VIDEO_TST_Y, 0x3ff);
 		hd21_write_reg(VENC_VIDEO_TST_CB, 0x16);
 		hd21_write_reg(VENC_VIDEO_TST_CR, 0x9);
