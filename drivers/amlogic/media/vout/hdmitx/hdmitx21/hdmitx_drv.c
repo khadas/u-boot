@@ -1367,7 +1367,6 @@ void hdmitx21_set(struct hdmitx_dev *hdev)
 	/* gp2 setting has been set for fe/enc for dsc*/
 	hdmitx21_set_clk(hdev);
 	hdmitx_phy_pre_init(hdev);
-	hdmi_hwp_init();
 	/* if (hdev->chip_type < MESON_CPU_ID_S5) */
 	_hdmitx21_set_clk(hdev);
 	/* [92]cts_htx_tmds clk config */
