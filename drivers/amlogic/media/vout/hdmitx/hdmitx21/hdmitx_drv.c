@@ -1499,6 +1499,7 @@ void hdmitx21_set(struct hdmitx_dev *hdev)
 				(para->cs == HDMI_COLORSPACE_YUV422) ? 1 : 0) << 0) |
 				(((para->cd == COLORDEPTH_24B) ? 1 : 0) << 10) |
 				(2 << 22) |
+				(para->timing.pixel_repetition_factor << 24) |
 				(((para->cs == HDMI_COLORSPACE_RGB) ? 1 : 0) << 31);
 		break;
 	case MESON_CPU_ID_S1A:
@@ -3024,7 +3025,8 @@ void hdmitx21_dither_config(struct hdmitx_dev *hdev)
 	else
 		vpu_hdmi_dith_cntl = VPU_HDMI_DITH_CNTL;
 
-	if (para->cd == COLORDEPTH_24B && hdmitx_dv_en(hdev) == 0)
+	if (para->cd == COLORDEPTH_24B && !para->timing.pixel_repetition_factor &&
+		hdmitx_dv_en(hdev) == 0)
 		hd21_set_reg_bits(vpu_hdmi_dith_cntl, 1, 4, 1);
 	else
 		hd21_set_reg_bits(vpu_hdmi_dith_cntl, 0, 4, 1);
