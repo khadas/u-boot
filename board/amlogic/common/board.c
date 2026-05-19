@@ -150,18 +150,10 @@ typedef struct __ddr_savedparams {
 static void ddr_save_fastboot_para(void)
 {
 	unsigned long addr = 0x2000000UL;
-	uint32_t *P1 = NULL;
 
-	P1 = (uint32_t *)addr;
 	if (!memcmp((void *)addr, "DDRPARAMS", 8)) { // match tag
 		store_ddr_save_fastboot_para(sizeof(ddr_savedparams_t), (void *)(addr + 8));
-		//mmc_write_rsv(MMC_DDR_PARAMETER_NAME, sizeof(ddr_savedparams_t),
-		//		(void *)(addr + 8));
 		printf("Saved ddr fastboot\n");
-		//int store_read(const char *name, loff_t off, size_t size, void *buf)
-		//addr = 0x108000UL;
-		//store_read("ddr_param", 0, 4096, (void *)addr);
-		//run_command("md 0x108000 ", 0);
 		run_command("reset", 0);
 	}
 }
