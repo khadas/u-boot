@@ -181,7 +181,9 @@ int aml_board_late_init_front(void *arg)
 	ddr_save_fastboot_para();
 #endif
 	board_init_mem();
+#ifdef CONFIG_CMD_BOOTCTOL_VAB
 	run_command("run bcb_cmd", 0);
+#endif
 
 #ifndef CONFIG_SYSTEM_RTOS //prue rtos not need dtb
 	PUSH_TIME_TE("load dtb", BL33_LOAD_DTB_s);
