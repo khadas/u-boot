@@ -178,7 +178,6 @@
 };
 
 &pinctrl_periphs {
-
 	i2c3_pins4:i2c3_pins4 {
 		mux {
 			groups = "i2c_d_sda",
@@ -701,6 +700,14 @@
 };
 
 &pinctrl_aobus {
+	remote_input_ao_pins:remote_input_ao_pins {
+		mux {
+			groups = "ir_in_ao";
+			function = "ir_in_ao";
+			bias-disable;
+		};
+	};
+
 	jtag_a_pins: jtag_a_pin {
 		mux {
 			groups = "jtag_a_clk_ao",

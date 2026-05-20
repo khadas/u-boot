@@ -197,13 +197,6 @@
 				status = "okay";
 			};
 
-			ir: ir@8040 {
-				compatible = "amlogic,meson-gx-ir", "amlogic,meson-gxbb-ir";
-				reg = <0x0 0x8040 0x0 0x40>;
-				interrupts = <GIC_SPI 196 IRQ_TYPE_EDGE_RISING>;
-				status = "disabled";
-			};
-
 			reset: reset-controller@1000 {
 				compatible = "amlogic,meson-gx-reset", "amlogic,meson-gxbb-reset";
 				reg = <0x0 0x01000 0x0 0x1000>;
@@ -226,6 +219,14 @@
 				pinctrl-0=<&jtag_a_pins>;
 				pinctrl-1=<&jtag_b_pins>;
 			};
+		};
+
+		ir: meson-ir {
+			compatible = "amlogic, meson-ir";
+			reg = <0x0 0xfe084080 0x0 0x44>, /*Multi-format IR controller*/
+			      <0x0 0xfe084000 0x0 0x44>; /*Legacy IR controller*/
+			protocol = <REMOTE_TYPE_NEC>;
+			status = "disabled";
 		};
 
 		periphs: periphs@0xfe440700 {
