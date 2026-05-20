@@ -868,10 +868,11 @@ int optimus_burn_with_cfg_file(const char *cfgFile)
 			}
 			setenv("usbDiskNewBoot", "1");
 			setenv("sdcburncfg", cfgFile);
-			setenv("usbDiskUpgrade", "run init_display; usb_burn $sdcburncfg");
+			setenv("usbDiskUpgrade", "usb_burn $sdcburncfg");
 			setenv("preboot", "printenv usbDiskUpgrade; run usbDiskUpgrade");
 			run_command("saveenv", 0);
 			run_command("echo Resetting boot-info;store erase misc 0 0", 0);
+			run_command("echo reboot quiescent; reboot quiescent", 0);
 		} else {//sdc_burn
 			DWN_MSG("To erase OLD bootloader !\n");
 			ret = optimus_erase_bootloader("sdc");

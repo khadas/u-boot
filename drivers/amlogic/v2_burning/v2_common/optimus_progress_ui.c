@@ -19,9 +19,9 @@ extern int lcd_drawchars (ushort x, ushort y, uchar *str, int count);
 
 #ifdef CONFIG_AML_VOUT
 #ifdef OSD_SCALE_ENABLE
-#define _VIDEO_DEV_OPEN "hdmitx hpd;osd open;osd clear;vout output ${outputmode};bmp scale;"
+#define _VIDEO_DEV_OPEN "echo 1; hdmitx hpd;hdmitx get_parse_edid; echo 2; osd open;osd clear; echo 3;vout output ${outputmode};"
 #else
-#define _VIDEO_DEV_OPEN "hdmitx hpd;osd open;osd clear;vout output ${outputmode};"
+#define _VIDEO_DEV_OPEN "echo 11; hdmitx hpd;hdmitx get_parse_edid; echo 22; osd open;osd clear; echo 33;vout output ${outputmode};"
 #endif//#ifdef OSD_SCALE_ENABLE
 #else
 #define _VIDEO_DEV_OPEN "video dev bl_on;"
@@ -91,7 +91,6 @@ static int optimus_prepare_upgrading_bmps(HIMAGE hImg)
 //if env upgrade_logo_offset exist, use bmp resources existed in memory
 int video_res_prepare_for_upgrade(HIMAGE hImg)
 {
-	const char *env_name  = NULL;
 	int ret = 0;
 
 	memset((void *)UpgradeLogoAddr, 0, 16);//clear to force reload whole logo.img
@@ -110,20 +109,20 @@ int video_res_prepare_for_upgrade(HIMAGE hImg)
 #endif// #ifdef CONFIG_VIDEO_AMLLCD
 
 	DWN_MSG("echo video prepare for upgrade\n");
-	env_name = _VIDEO_DEV_OPEN;
-	ret = run_command(env_name, 0);
-	/*if (ret) goto _fail;*/
+	if (!env_get("upgrade_display_init"))
+		env_set("upgrade_display_init", _VIDEO_DEV_OPEN);
+	ret = run_command("printenv upgrade_display_init; run upgrade_display_init;", 0);
+	if (ret) {
+		DWN_ERR("Fail to run cmd for video prepare for upgrade\n");
+	}
 
-	return 0;
-
-	DWN_ERR("Fail in run_command[%s]\n", env_name);
 	return ret;
 }
 
 static int _show_burn_logo(const char *bmpOffsetName) //Display logo to report burning result is failed
 {
 	int ret = 0;
-	char bmpCmd[64] = "bmp display %s";
+	char bmpCmd[64] = "bmp display %s; bmp scale";
 	char *bmpAddrEnv = getenv((char *)bmpOffsetName);
 
 	if (!bmpAddrEnv) {
@@ -135,7 +134,7 @@ static int _show_burn_logo(const char *bmpOffsetName) //Display logo to report b
 		}
 		bmpAddrEnv = getenv((char *)bmpOffsetName);
 	}
-	sprintf(bmpCmd, "bmp display %s ", bmpAddrEnv);
+	sprintf(bmpCmd, "bmp display %s; bmp scale", bmpAddrEnv);
 
 	ret = run_command(bmpCmd, 0);
 	if (ret) {
