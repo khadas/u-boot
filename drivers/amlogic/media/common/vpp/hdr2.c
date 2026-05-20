@@ -132,6 +132,26 @@ int eo_y_lut_bypass[143] = {
 	522496, 522752, 523008, 523264, 523520, 523776, 524032, 524287
 };
 
+int eo_y_lut_bypass_new[HDR2_EOTF_LUT_SIZE_NEW] = {
+	0, 360448, 376832, 385024, 393216, 397312, 401408, 405504, 409600,
+	411648, 413696, 417792, 421888, 425984, 428032, 430080, 432128, 434176,
+	438272, 442368, 444416, 446464, 448512, 450560, 452608, 454656, 456704,
+	458752, 460800, 462848, 464896, 466944, 468992, 471040, 473088, 475136,
+	476160, 477184, 478208, 479232, 480256, 481280, 482304, 483328, 484352,
+	485376, 486400, 487424, 488448, 489472, 490496, 491520, 492032, 492544,
+	493056, 493568, 494080, 494592, 495104, 495616, 496128, 496640, 497152,
+	497664, 498176, 498688, 499200, 499712, 500224, 500736, 501248, 501760,
+	502272, 502784, 503296, 503808, 504320, 504832, 505344, 505856, 506368,
+	506880, 507392, 507904, 508160, 508416, 508672, 508928, 509184, 509440,
+	509696, 509952, 510208, 510464, 510720, 510976, 511232, 511488, 511744,
+	512000, 512256, 512512, 512768, 513024, 513280, 513536, 513792, 514048,
+	514304, 514560, 514816, 515072, 515328, 515584, 515840, 516096, 516352,
+	516608, 516864, 517120, 517376, 517632, 517888, 518144, 518400, 518656,
+	518912, 519168, 519424, 519680, 519936, 520192, 520448, 520704, 520960,
+	521216, 521472, 521728, 521984, 522240, 522496, 522752, 523008, 523264,
+	523520, 523776, 524032, 524287
+};
+
 int oe_y_lut_hdr[149] = {0, 3, 5, 8, 12, 19, 28, 41, 60, 67, 74, 80, 85,
 	96, 105, 113, 120, 134, 146, 157, 167, 184, 200, 214, 227, 250, 270,
 	288, 304, 332, 357, 380, 400, 435, 465, 492, 517, 559, 595, 628, 656,
@@ -1252,6 +1272,8 @@ void hdr_func(enum hdr_module_sel module_sel,
 	enum vpp_matrix_e mtx_sel = MTX_NULL;
 	enum mtx_csc_e mtx_csc = MATRIX_NULL;
 	int mtx_on = 1;
+	int osd1_hdr_path_sel = 0;/*0:after osdblend, 1:before osdblend*/
+	int osd2_hdr_path_sel = 1;
 
 	/* t3 have osd1/2/3 and vd1/2, no vd3 */
 	/* t7 have osd1/3 and vd1/2/3, no osd2 */
@@ -1346,9 +1368,15 @@ void hdr_func(enum hdr_module_sel module_sel,
 			for (i = 0; i < HDR2_OETF_LUT_SIZE; i++) {
 				hdr_lut_param.oetf_lut[i]  = oe_y_lut_bypass[i];
 				hdr_lut_param.ogain_lut[i] = OO_Y_LUT_BYPASS_VAL;
-				if (i < HDR2_EOTF_LUT_SIZE)
-					hdr_lut_param.eotf_lut[i] =
-						eo_y_lut_bypass[i];
+				if (get_cpu_id().family_id > MESON_CPU_MAJOR_ID_T6D) {
+					if (i < HDR2_EOTF_LUT_SIZE_NEW)
+						hdr_lut_param.eotf_lut[i] =
+							eo_y_lut_bypass_new[i];
+				} else {
+					if (i < HDR2_EOTF_LUT_SIZE)
+						hdr_lut_param.eotf_lut[i] =
+							eo_y_lut_bypass[i];
+				}
 				if (i < HDR2_CGAIN_LUT_SIZE)
 					hdr_lut_param.cgain_lut[i] =
 						cgain_lut_bypass[i] - 1;
@@ -1486,6 +1514,10 @@ void hdr_func(enum hdr_module_sel module_sel,
 	} else {
 		return;
 	}
+
+//	if (get_cpu_id().family_id == MESON_CPU_MAJOR_ID_A9)
+//		osd1_hdr_path_sel = (vpp_reg_read(VIU_OSD1_PATH_CTRL) >> 12) & 0x1;
+
 	/*mtx parameters*/
 	printf("hdr_process_select1\n");
 	if ((module_sel & (OSD1_HDR | OSD2_HDR | OSD3_HDR)) &&
@@ -1493,7 +1525,9 @@ void hdr_func(enum hdr_module_sel module_sel,
 		/* sdr process, always rgb osd here*/
 		if (get_cpu_id().family_id == MESON_CPU_MAJOR_ID_S7D ||
 			get_cpu_id().family_id == MESON_CPU_MAJOR_ID_S6 ||
-			get_cpu_id().family_id == MESON_CPU_MAJOR_ID_A9) {
+			(get_cpu_id().family_id == MESON_CPU_MAJOR_ID_A9 &&
+			(((module_sel & OSD1_HDR) && osd1_hdr_path_sel) ||
+			((module_sel & OSD2_HDR) && osd2_hdr_path_sel)))) {
 			coeff_in = bypass_coeff;
 			oft_pre_in = bypass_pre;
 			oft_post_in = bypass_pos;
@@ -1675,10 +1709,12 @@ void hdr_func(enum hdr_module_sel module_sel,
 	} else if (hdr_process_select & SDR_HDR) {
 		hdr_mtx_param.mtx_only = HDR_ONLY;
 		hdr_mtx_param.mtx_gamut_mode = 1;
-		if ((get_cpu_id().family_id == MESON_CPU_MAJOR_ID_S7D ||
+		if ((module_sel & (OSD1_HDR | OSD2_HDR)) &&
+			(get_cpu_id().family_id == MESON_CPU_MAJOR_ID_S7D ||
 			get_cpu_id().family_id == MESON_CPU_MAJOR_ID_S6 ||
-			get_cpu_id().family_id == MESON_CPU_MAJOR_ID_A9) &&
-		    (module_sel & (OSD1_HDR | OSD2_HDR))) {
+			(get_cpu_id().family_id == MESON_CPU_MAJOR_ID_A9 &&
+			(((module_sel & OSD1_HDR) && osd1_hdr_path_sel) ||
+			((module_sel & OSD2_HDR) && osd2_hdr_path_sel))))) {
 			for (i = 0; i < 15; i++) {
 				hdr_mtx_param.mtx_in[i] = bypass_coeff[i];
 				hdr_mtx_param.mtx_cgain[i] = bypass_coeff[i];
@@ -1760,10 +1796,12 @@ void hdr_func(enum hdr_module_sel module_sel,
 	}  else if (hdr_process_select & SDR_HLG) {
 		hdr_mtx_param.mtx_only = HDR_ONLY;
 		hdr_mtx_param.mtx_gamut_mode = 1;
-		if ((get_cpu_id().family_id == MESON_CPU_MAJOR_ID_S7D ||
+		if ((module_sel & (OSD1_HDR | OSD2_HDR)) &&
+			(get_cpu_id().family_id == MESON_CPU_MAJOR_ID_S7D ||
 			get_cpu_id().family_id == MESON_CPU_MAJOR_ID_S6 ||
-			get_cpu_id().family_id == MESON_CPU_MAJOR_ID_A9) &&
-		    (module_sel & (OSD1_HDR | OSD2_HDR))) {
+			(get_cpu_id().family_id == MESON_CPU_MAJOR_ID_A9 &&
+			(((module_sel & OSD1_HDR) && osd1_hdr_path_sel) ||
+			((module_sel & OSD1_HDR) && osd2_hdr_path_sel))))) {
 			for (i = 0; i < 15; i++) {
 				hdr_mtx_param.mtx_in[i] = bypass_coeff[i];
 				hdr_mtx_param.mtx_cgain[i] = bypass_coeff[i];
@@ -1924,10 +1962,6 @@ void hdr_func(enum hdr_module_sel module_sel,
 		get_cpu_id().family_id == MESON_CPU_MAJOR_ID_A9) &&
 		(module_sel & (OSD1_HDR | OSD2_HDR)) &&
 		(hdr_process_select & (HDR_BYPASS | SDR_HDR | SDR_HLG))) {
-		if (IS_ENABLED(CONFIG_AML_DOLBY))
-			if (check_dolby_vision_on())
-				mtx_on = 0;
-
 		if (module_sel == OSD1_HDR)
 			mtx_sel = VPP_OSD1_MTX;
 		else if (module_sel == OSD2_HDR)
@@ -1937,6 +1971,26 @@ void hdr_func(enum hdr_module_sel module_sel,
 			mtx_csc = MATRIX_RGB_YUV709;
 		else if (hdr_process_select & (SDR_HDR | SDR_HLG))
 			mtx_csc = MATRIX_RGB_BT2020YUV;
+
+		if (get_cpu_id().family_id == MESON_CPU_MAJOR_ID_A9) {
+			if (module_sel == OSD1_HDR) {
+				if (!osd1_hdr_path_sel)
+					mtx_on = 0;
+				else
+					mtx_on = 1;
+				mtx_sel = VPP_OSD1_MTX;
+			} else if (module_sel == OSD2_HDR) {
+				if (!osd2_hdr_path_sel)
+					mtx_on = 0;
+				else
+					mtx_on = 1;
+				mtx_sel = VPP_OSD3_MTX;
+			}
+		}
+
+		if (IS_ENABLED(CONFIG_AML_DOLBY))
+			if (check_dolby_vision_on())
+				mtx_on = 0;
 
 		mtx_setting(mtx_sel, mtx_csc, mtx_on);
 	}
