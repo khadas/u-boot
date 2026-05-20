@@ -218,6 +218,14 @@
 };
 
 &pinctrl_periphs {
+	remote_input_ao_pins:remote_input_ao_pins {
+		mux {
+			groups = "ir_in_a";
+			function = "ir";
+			bias-disable;
+		};
+	};
+
 	i2c0_pins1:i2c0_pins1 {
 		mux {
 			groups = "i2cm_a_scl",

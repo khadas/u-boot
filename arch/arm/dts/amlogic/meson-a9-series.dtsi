@@ -242,8 +242,8 @@
 
 		ir: meson-ir {
 			compatible = "amlogic, meson-ir";
-			reg = <0x0 0xfe08e040 0x0 0x44>, /*Multi-format IR controller*/
-			      <0x0 0xfe08e000 0x0 0x20>; /*Legacy IR controller*/
+			reg = <0x0 0xffa14080 0x0 0x58>, /*Multi-format IR controller*/
+			      <0x0 0xffa14000 0x0 0x58>; /*Legacy IR controller*/
 			protocol = <REMOTE_TYPE_NEC>;
 			status = "disabled";
 		};
