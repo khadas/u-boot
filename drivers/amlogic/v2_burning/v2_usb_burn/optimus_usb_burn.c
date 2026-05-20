@@ -8,6 +8,10 @@
 #include <amlogic/storage.h>
 
 extern int optimus_burn_with_cfg_file(const char *cfgFile);
+#define _UPGRADE_DISPLAY_PREPARE "echo upgrade display prepare 22;" \
+	"setenv display_on_smp 0; setenv fb_for_4k2k 0;" \
+	"setenv jpg_logo false; setenv display_layer osd0;" \
+	"setenv display_bpp 16; setenv display_color_index 16;"
 
 // added by scy
 int optimus_burn_package_in_usb(const char *sdc_cfg_file)
@@ -54,6 +58,10 @@ int do_usb_burn(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 
 	setenv("usb_update", "1");
 	optimus_work_mode_set(OPTIMUS_WORK_MODE_UDISK_PRODUCE);
+	run_command("osd clear", 0);
+	if (!env_get("upgrade_display_prepare"))
+		env_set("upgrade_display_prepare", _UPGRADE_DISPLAY_PREPARE);
+	run_command("printenv upgrade_display_prepare; run upgrade_display_prepare;", 0);
 	show_logo_to_report_burning();//indicate enter flow of burning! when 'run update'
 	if (optimus_led_open(LED_TYPE_PWM)) {
 		DWN_ERR("Fail to open led for burn\n");

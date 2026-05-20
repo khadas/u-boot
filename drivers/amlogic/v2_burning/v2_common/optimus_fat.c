@@ -27,6 +27,7 @@
 #include <memalign.h>
 #include <linux/compiler.h>
 #include <linux/ctype.h>
+#include <inttypes.h>
 #undef debug
 #define debug(fmt...) //printf("%s[%3d]", __func__, __LINE__),printf(fmt)
 
@@ -77,13 +78,14 @@ typedef struct {
 static int fat_itr_isdir(_fat_itr *itr);
 
 struct fopen_para {
-    _fat_itr     itr;
-    fsdata      fsdata;
     __u32       curclust;
     __u32       startclust;
     int         bytesperclust;
+	int			reserv;
     uintptr_t     fileOffset;
     uintptr_t     filesize;
+    _fat_itr     itr;
+    fsdata      fsdata;
 };
 
 #define MAX_FILE_NUM    1
@@ -1054,7 +1056,7 @@ void do_fat_fclose(int fd)
 }
 
 /* wherehence: 0 to seek from start of file; 1 to seek from current position from file */
-int do_fat_fseek(int fd, const int64_t offset, int wherehence)
+int do_fat_fseek(int fd, const uintptr_t offset, int wherehence)
 {
 	struct fopen_para *hFile = _hFile[fd];
 	uintptr_t *filePos = &(hFile->fileOffset);
@@ -1076,12 +1078,12 @@ int do_fat_fseek(int fd, const int64_t offset, int wherehence)
 		 return -__LINE__;
 	}
 	if (pos >= hFile->filesize) {
-		DWN_ERR("seek %lld err from wherehence %d\n", offset, wherehence);
+		DWN_MSG("pos 0x%"  PRIxPTR ", filesize 0x%" PRIxPTR "\n", pos, hFile->filesize);
+		DWN_ERR("seek 0x%" PRIxPTR " err from wherehence %d\n", offset, wherehence);
 		return -__LINE__;
 	}
-	const int newFileOffset = pos; ////////int enough as fat32
-					   ///
-	DWN_DBG("Seek 0x%x from 0x%llx\n", newFileOffset, oldFileOffset);
+	const uintptr_t newFileOffset = pos; ////////int enough as fat32
+	DWN_DBG("Seek 0x%" PRIxPTR " from 0x%" PRIxPTR "\n", newFileOffset, oldFileOffset);
 	if (newFileOffset == oldFileOffset)
 		return 0;
 
@@ -1140,7 +1142,7 @@ long do_fat_fread(int fd, __u8 *buffer, unsigned long maxsize)
 	return actRead;
 }
 
-long do_fat_ftell(int fd)
+uintptr_t do_fat_ftell(int fd)
 {
 	struct fopen_para *hFile = _hFile[fd];
 

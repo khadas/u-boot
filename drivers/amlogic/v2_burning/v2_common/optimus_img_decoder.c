@@ -367,7 +367,7 @@ int image_item_read(HIMAGE hImg, HIMAGEITEM hItem, void *pBuf, const __u32 wantS
 
 		imgInfo->imgSrcIf.itemCurSeekOffsetInImg += wantSz;
 	} else {
-		long fpos = 0;
+		uintptr_t fpos = 0;
 		int part2_need = wantSz;
 		int part1_need = 0;
 		const unsigned pkg_sz_part1 = img_src->pkg_sz_part1;

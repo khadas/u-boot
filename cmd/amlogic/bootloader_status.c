@@ -1106,6 +1106,7 @@ static void factory_usb_burn_status_check(void)
 			run_command("env set usbDiskNewBoot", 0);
 			run_command("env default preboot; saveenv", 0);
 			printf("USB_BURN img bootloader cannot bootup, so END upgrade\n");
+			run_command("reboot", 0);//usb_burn quiescent without bootup logo
 			return;
 		}
 

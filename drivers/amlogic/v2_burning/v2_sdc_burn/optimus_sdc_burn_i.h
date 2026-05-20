@@ -125,7 +125,7 @@ long do_fat_fopen(const char *filename);
 long do_fat_fread(int fd, __u8 *buffer, unsigned int long maxsize);
 void do_fat_fclose(int fd);
 s64 do_fat_get_fileSz(const char *imgItemPath);
-int do_fat_fseek(int fd, const int64_t offset, int wherehence);
+int do_fat_fseek(int fd, const uintptr_t offset, int wherehence);
 unsigned int do_fat_get_bytesperclust(int fd);
 int optimus_device_probe(const char *interface, const char *inPart);
 int optimus_fat_register_device(const char *ifname, const char *dev_part_str);
