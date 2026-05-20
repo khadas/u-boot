@@ -90,7 +90,8 @@
 	};
 
 	amhdmitx {
-		compatible = "amlogic, amhdmitx-t6d";
+		compatible = "amlogic, amhdmitx-a9";
+		max_refreshrate = <120>; /* the max freshrate of A9 is upto 120hz */
 		status = "okay";
 	};
 };
