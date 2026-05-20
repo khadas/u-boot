@@ -54,7 +54,8 @@ enum vpp_matrix_e {
 	VPP1_POST2_MTX = 0x8,
 	VPP2_POST2_MTX = 0x10,
 	VPP_OSD1_MTX = 0x40,
-	VPP_OSD2_MTX = 0x41
+	VPP_OSD2_MTX = 0x41,
+	VPP_OSD3_MTX = 0x42,
 };
 
 enum mtx_csc_e {
