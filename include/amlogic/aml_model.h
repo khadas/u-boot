@@ -86,6 +86,7 @@ int model_write_ukey_data(const char *key_name, const char *data_buf, int buf_si
 /*file operation*/
 int model_file_is_exist(const char *file_path);
 int model_get_file_size(const char *file_path);
+void model_list_match_files(const char *file_path, char *match_prefix, char *match_ext);
 int model_read_file(const char *file_path, unsigned char *data_buf, int buf_size);
 unsigned char *model_read_file_to_buffer(const char *file_path, int *buf_size);
 unsigned char *model_read_bin_to_buffer(const char *file_path, int *buf_size);
