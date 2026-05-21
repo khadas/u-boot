@@ -3697,7 +3697,34 @@ static void osd_update_color_mode(u32 index)
 		data32 |=  osd_hw.color_info[index]->hw_blkmode << 8;
 		VSYNCOSD_WR_MPEG_REG(hw_osd_reg_array[index].osd_blk0_cfg_w0, data32);
 		if (osd_get_chip_type() == MESON_CPU_MAJOR_ID_A9) {
-			data32 = (osd_hw.color_info[index]->color_index + 7) / 8;
+			switch (osd_hw.color_info[index]->color_index) {
+			case 8:
+			case 16:
+				data32 = osd_hw.color_info[index]->color_index / 8;
+				break;
+			case 32:
+				data32 = 3;
+				break;
+			//case 64:
+			//	data32 = 4;
+			//	break;
+			//case 128:
+			//	data32 = 5;
+			//	break;
+			case 24:
+				data32 = 9;
+				break;
+			//case 40:
+			//	data32 = 10;
+			//	break;
+			//case 48:
+			//	data32 = 13;
+			//	break;
+			default:
+				osd_loge("%s, color_index:%d is not supported\n", __func__,
+					 osd_hw.color_info[index]->color_index);
+				break;
+			}
 			VSYNCOSD_WR_MPEG_REG_BITS(mif_ctrl_reg[index],
 				data32, 9, 4);
 		}
