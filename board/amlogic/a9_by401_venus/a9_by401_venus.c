@@ -203,9 +203,9 @@ int board_boot_freertos(void)
 	imagesize = (imghd.ih_size & 0x000000FFU) << 24 | (imghd.ih_size & 0x0000FF00U) << 8 |
 		(imghd.ih_size & 0x00FF0000U) >> 8 | (imghd.ih_size & 0xFF000000U) >> 24;
 
-	// printf("freertos run addr:0x%08llx size=%d\n", loadaddr, imagesize);
-	// store_read(partName, 0, imagesize + sizeof(imghd), (unsigned char *)loadaddr);
-	// memmove((unsigned char *)loadaddr, (unsigned char *)(loadaddr + sizeof(imghd)), imagesize);
+	printf("freertos run addr:0x%08llx size=%d\n", loadaddr, imagesize);
+	store_read(partName, 0, imagesize + sizeof(imghd), (unsigned char *)loadaddr);
+	memmove((unsigned char *)loadaddr, (unsigned char *)(loadaddr + sizeof(imghd)), imagesize);
 	// run_command("read_car_params ${car_mem_addr}", 0);
 
 	// if (car_mem_addr)
@@ -220,8 +220,8 @@ int board_boot_freertos(void)
 	// 	printf("error - 96722 not detect!");
 	// }
 
-	//flush_cache(loadaddr, imagesize);
-	//power_core_for_freetos(0x01, loadaddr);
+	flush_cache(loadaddr, imagesize);
+	power_core_for_freetos(0x01, loadaddr);
 	// rtos_load_addr = loadaddr;
 
 	return 0;
@@ -231,14 +231,15 @@ int board_late_init(void)
 {
 	printf("board late init\n");
 
-	int ret;
 #ifdef CONFIG_AML_LCD
-	struct udevice *lcd_dev;
+	struct udevice *lcd0_dev;
+	struct udevice *lcd1_dev;
 #endif
 #ifdef CONFIG_AML_LCD_BACKLIGHT
 	struct udevice *backlight_dev;
+	struct udevice *backlight1_dev;
 #endif
-
+	int ret;
 
 #ifdef CONFIG_PXP_EMULATOR
 	return 0;
@@ -256,8 +257,6 @@ int board_late_init(void)
 	board_init_mem();
 	run_command("run bcb_cmd", 0);
 
-	// boot freertos
-	board_boot_freertos();
 
 #ifndef CONFIG_SYSTEM_RTOS	//pure rtos not need dtb
 	if (run_command("run common_dtb_load", 0)) {
@@ -295,21 +294,28 @@ int board_late_init(void)
 	edptx_driver_probe();
 #endif
 #ifdef CONFIG_AML_LCD
-	run_command("mw 0xfe004030 0x10000000", 0);
-	run_command("mw 0xfe004048 0x100000", 0);
-	ret = uclass_get_device_by_name(UCLASS_MISC, "lcd", &lcd_dev);
+	ret = uclass_get_device_by_name(UCLASS_MISC, "lcd", &lcd0_dev);
 	if (ret)
 		printf("device lcd not found\n");
+	ret = uclass_get_device_by_name(UCLASS_MISC, "lcd1", &lcd1_dev);
+	if (ret)
+		printf("device lcd1 not found\n");
 #endif
 #ifdef CONFIG_AML_LCD_BACKLIGHT
 	ret = uclass_get_device_by_name(UCLASS_MISC, "backlight", &backlight_dev);
 	if (ret)
 		printf("device backlight not found\n");
+	ret = uclass_get_device_by_name(UCLASS_MISC, "backlight1", &backlight1_dev);
+	if (ret)
+		printf("device backlight1 not found\n");
 #endif
 
 #ifdef CONFIG_AML_CVBS
 	cvbs_init();
 #endif
+
+	// boot freertos
+	board_boot_freertos();
 	run_command("amlsecurecheck", 0);
 	run_command("update_tries", 0);
 

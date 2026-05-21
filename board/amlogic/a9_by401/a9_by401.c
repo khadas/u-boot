@@ -163,14 +163,15 @@ int board_late_init(void)
 {
 	printf("board late init\n");
 
-	int ret;
 #ifdef CONFIG_AML_LCD
-	struct udevice *lcd_dev;
-#endif
+	int ret;
+	struct udevice *lcd0_dev;
+	struct udevice *lcd1_dev;
 #ifdef CONFIG_AML_LCD_BACKLIGHT
 	struct udevice *backlight_dev;
+	struct udevice *backlight1_dev;
 #endif
-
+#endif
 
 #ifdef CONFIG_PXP_EMULATOR
 	return 0;
@@ -222,18 +223,25 @@ int board_late_init(void)
 #ifdef CONFIG_AML_eDPTX
 	run_command("mw 0xfe000378 0x701", 0);
 	edptx_driver_probe();
+	//ret = uclass_get_device_by_name(UCLASS_MISC, "eDPTX0", &edptx0_dev);
+	//if (ret)
+	//	printf("device edptx0 not found\n");
 #endif
 #ifdef CONFIG_AML_LCD
-	run_command("mw 0xfe004030 0x10000000", 0);
-	run_command("mw 0xfe004048 0x100000", 0);
-	ret = uclass_get_device_by_name(UCLASS_MISC, "lcd", &lcd_dev);
+	ret = uclass_get_device_by_name(UCLASS_MISC, "lcd", &lcd0_dev);
 	if (ret)
 		printf("device lcd not found\n");
+	ret = uclass_get_device_by_name(UCLASS_MISC, "lcd1", &lcd1_dev);
+	if (ret)
+		printf("device lcd1 not found\n");
 #endif
 #ifdef CONFIG_AML_LCD_BACKLIGHT
 	ret = uclass_get_device_by_name(UCLASS_MISC, "backlight", &backlight_dev);
 	if (ret)
 		printf("device backlight not found\n");
+	ret = uclass_get_device_by_name(UCLASS_MISC, "backlight1", &backlight1_dev);
+	if (ret)
+		printf("device backlight1 not found\n");
 #endif
 
 #ifdef CONFIG_AML_CVBS
