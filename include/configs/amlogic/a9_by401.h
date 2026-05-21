@@ -87,6 +87,7 @@
 		"uart_base=0xffa1e000\0"\
 		"usb_burning=" CONFIG_USB_TOOL_ENTRY "\0"\
 		"panel_type=vbyone_1\0"\
+		"panel1_type=lvds_1\0"\
 		"connector0_type=HDMI-A-A\0" \
 		"outputmode=2160p60hz\0"\
 		"hdmimode=none\0"\
@@ -125,6 +126,7 @@
 		"uart_base=0xffa1e000\0"\
 		"usb_burning=" CONFIG_USB_TOOL_ENTRY "\0"\
 		"panel_type=vbyone_1\0"\
+		"panel1_type=lvds_1\0"\
 		"connector0_type=VBYONE-A\0" \
 		"connector1_type=HDMI-A-B\0" \
 		"outputmode=2160p60hz\0"\

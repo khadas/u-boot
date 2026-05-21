@@ -508,6 +508,51 @@ static struct lcd_pll_data_s lcd_pix_pll_data = {
 	.div_sel_max = CLK_DIV_SEL_1,
 };
 
+static struct lcd_pll_data_s lcd_tcon_pll_data_1 = {
+	.pll_od_fb = 0,
+	.pll_div_0p5_en = 1,
+	.pll_m_max = 511,
+	.pll_m_min = 2,
+	.pll_n_max = 1,
+	.pll_n_min = 1,
+	.pll_frac_range = (1 << 17),
+	.pll_frac_sign_bit = 18,
+	.pll_od_sel_max = 4,
+	.pll_ref_fmax = 25000000,
+	.pll_ref_fmin = 5000000,
+	.pll_vco_fmax = 6000000000ULL,
+	.pll_vco_fmin = 3000000000ULL,
+	.pll_out_fmax = 4250000000ULL,
+	.pll_out_fmin = 5859375,
+	.od_model = LCD_OD_MODEL_3DIV_2P5_1517_2P5,
+	.have_tcon_div = 1,
+	.div_in_fmax = 4250000000ULL,
+	.div_out_fmax = 840000000,
+	.div_sel_max = CLK_DIV_SEL_15,
+};
+
+static struct lcd_pll_data_s lcd_pix_pll_data_1 = {
+	.pll_od_fb = 0,
+	.pll_div_0p5_en = 1,
+	.pll_m_max = 511,
+	.pll_m_min = 2,
+	.pll_n_max = 1,
+	.pll_n_min = 1,
+	.pll_frac_range = (1 << 17),
+	.pll_frac_sign_bit = 18,
+	.pll_od_sel_max = 3,
+	.pll_ref_fmax = 25000000,
+	.pll_ref_fmin = 5000000,
+	.pll_vco_fmax = 3200000000ULL,
+	.pll_vco_fmin = 1600000000ULL,
+	.pll_out_fmax = 3200000000ULL,
+	.pll_out_fmin = 200000000,
+	.od_model = LCD_OD_MODEL_1DIV_2P5,
+	.have_tcon_div = 0,
+	.div_in_fmax = 3200000000ULL,
+	.div_out_fmax = 840000000,
+	.div_sel_max = CLK_DIV_SEL_1,
+};
 
 static struct lcd_clk_data_s lcd_clk_data_a9_0 = {
 	.pll_data[0] = &lcd_tcon_pll_data,
@@ -547,8 +592,8 @@ static struct lcd_clk_data_s lcd_clk_data_a9_0 = {
 };
 
 static struct lcd_clk_data_s lcd_clk_data_a9_1 = {
-	.pll_data[0] = &lcd_tcon_pll_data,
-	.pll_data[1] = &lcd_pix_pll_data,
+	.pll_data[0] = &lcd_tcon_pll_data_1,
+	.pll_data[1] = &lcd_pix_pll_data_1,
 	.xd_out_fmax = 2800000000,
 	.phy_clk_location = 1,
 
