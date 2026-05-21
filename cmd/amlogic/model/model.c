@@ -439,8 +439,11 @@ static int handle_model_list(void)
 
 		printf("%s list:\n", str);
 		handle_ini_list_section(local_ini_mem);
-		printf("\n");
 		handle_ini_parser_uninit(local_ini_mem);
+		printf("\n");
+
+		model_list_match_files(model_ini_path, "Project_index_", ".ini");
+		printf("\n");
 	}
 
 	return 0;
