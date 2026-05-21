@@ -839,8 +839,8 @@ int video_display_bitmap(ulong bmp_image, int x, int y)
 		return 1;
 	}*/
 
-	osd_logd("Display-bmp: %d x %d  with %d colors\n",
-		 (int)width, (int)height, (int)colors);
+	osd_logd("Display-bmp: (x:%d y:%d) %d x %d  with %d colors\n",
+		 x, y, (int)width, (int)height, (int)colors);
 
 	if ((x == -1) && (y == -1)) {
 		/* use MIDDLE_MODE */
@@ -1049,8 +1049,8 @@ int video_display_raw(ulong raw_image, int x, int y)
 		return 1;
 	}*/
 
-	osd_logd("Display-bmp: %d x %d  with %d colors\n",
-		 (int)width, (int)height, (int)colors);
+	osd_logd("Display-bmp: (x:%d y:%d) %d x %d  with %d colors\n",
+		 x, y, (int)width, (int)height, (int)colors);
 
 	if ((x == -1) && (y == -1)) {
 		/* use MIDDLE_MODE */

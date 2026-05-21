@@ -67,9 +67,9 @@
 //for common env list, please maintain it in board/amlogic/env/linux.env
 #define CFG_EXTRA_ENV_SETTINGS \
 	"scramble_reg=0xfe02e030\0"\
-	"uart_base=0xfe07a000\0"\
+	"uart_base=0xffa1e000\0"\
 	"usb_burning=" CONFIG_USB_TOOL_ENTRY "\0"\
-	"panel_type=vbyone_1\0"\
+	"panel_type=EDP-A\0"\
 	"panel1_type=dsi_0\0"\
 	"outputmode=2160p60hz\0"\
 	"outputmode2=1200x1920p60hz\0"\
@@ -101,7 +101,7 @@
 	"dv_fw_dir=/oem/firmware/dovi_fw.bin\0"\
 	"hdr_policy=0\0"\
 	"frac_rate_policy=1\0"\
-	"board=s7d_skt\0"
+	"board=venus\0"
 
 #ifndef CONFIG_PXP_DDR
 #define CONFIG_PREBOOT  \
@@ -253,6 +253,8 @@ defined(CONFIG_STORE_COMPATIBLE)
 /* osd */
 #define OSD_SCALE_ENABLE
 #define AML_OSD_HIGH_VERSION
+#define AML_T7_DISPLAY
+#define VEHICLE_CONFIG
 
 /* USB
  * Enable CONFIG_MUSB_HCD for Host functionalities MSC, keyboard
