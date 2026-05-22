@@ -5289,7 +5289,12 @@ static void independ_path_default_regs(void)
 	/* default: osd byp dolby */
 	osd_reg_set_bits(VIU_VD1_PATH_CTRL, 0x1, 16, 1);
 	osd_reg_set_bits(VIU_VD2_PATH_CTRL, 0x1, 16, 1);
-	osd_reg_set_bits(VIU_OSD1_PATH_CTRL, 0x1, 16, 1);
+#ifdef CONFIG_AML_DOLBY
+		if (dolby_vision_on)
+			osd_reg_set_bits(VIU_OSD1_PATH_CTRL, 0x1, 15, 2);/*bit16 0: enable dv; bit15 1: disable hdr*/
+		else
+#endif
+			osd_reg_set_bits(VIU_OSD1_PATH_CTRL, 0x2, 15, 2);
 	osd_reg_set_bits(VIU_OSD2_PATH_CTRL, 0x1, 16, 1);
 	osd_reg_set_bits(VIU_OSD3_PATH_CTRL, 0x1, 16, 1);
 

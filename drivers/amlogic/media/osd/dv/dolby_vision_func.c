@@ -5,10 +5,11 @@
 
 #include <linux/kernel.h>
 //#include <common.h>
+#include <vsprintf.h>
 #include <command.h>
 #include <env.h>
 #include "dv_func.h"
-#include "./../../../../../cmd/amlogic/ini/ini_platform.h"
+#include <amlogic/aml_model.h>
 #include <malloc.h>
 #include <u-boot/md5.h>
 #include <u-boot/sha256.h>
@@ -16,6 +17,7 @@
 #include <version.h>
 
 #include <amlogic/media/dv/dolby_vision_func.h>
+#include <linux/sizes.h>
 
 #define DV_FIRMWARE_ADDR 0x30000000
 #define DV_FW_ADDR 0xa00000
@@ -173,7 +175,7 @@ int check_dovi_sha256(unsigned char* dovi_body, int size) {
 	char dovi_expect_hash[SHA256_SUM_LEN * 2 + 1] = {0};
 
 	/*step 2: avb_verify */
-	nRet = avb_verify(&out_data);
+	nRet = avb_verify_no_partitions(&out_data);
 	printf("check_dovi_sha256: locked=%d, result=%d\n", !is_device_unlocked(), nRet);
 	if (is_device_unlocked()) {
 		if(nRet != AVB_SLOT_VERIFY_RESULT_OK &&
@@ -284,6 +286,8 @@ int load_dv_fw(char *fw_dir, void *cp_info)
 	int rd_cnt = 0, tmp_size = 0;
 	char *fw_addr = NULL;
 	unsigned char *tmp_buf = NULL;
+	uint64_t exec_size = 0;
+	uint64_t addr_align = addr;
 
 	printf("%s: load %s\n", __func__, fw_dir);
 
@@ -292,7 +296,7 @@ int load_dv_fw(char *fw_dir, void *cp_info)
 		return -1;
 	}
 
-	tmp_size = ini_get_file_size(fw_dir);
+	tmp_size = model_get_file_size(fw_dir);
 
 	if (tmp_size <= HEADER_SIZE || tmp_size > DV_FW_MAX_SIZE) {
 		printf("%s, file \"%s\" size error!\n", __func__, fw_dir);
@@ -314,8 +318,8 @@ int load_dv_fw(char *fw_dir, void *cp_info)
 	}
 
 	if (tmp_buf) {
-		rd_cnt = ini_read_file_to_buffer(fw_dir, 0, tmp_size, (unsigned char *)tmp_buf);
-		if (rd_cnt <= 0) {
+		rd_cnt = model_read_file(fw_dir, tmp_buf, tmp_size);
+		if (rd_cnt <= 0 || rd_cnt > tmp_size) {
 			printf("%s, read %s fw_dir error\n", __func__, fw_dir);
 			free(tmp_buf);
 			return -1;
@@ -327,6 +331,16 @@ int load_dv_fw(char *fw_dir, void *cp_info)
 		p[0] = (char*)(cp_info);
 
 		printf("dv fw addr %p, cp_info %p\n", (void *)addr, cp_info);
+
+		exec_size = ALIGN(DV_FW_MAX_SIZE, SZ_2M);
+		if (addr &  ~SZ_2M) {
+			addr_align = (ALIGN(addr, SZ_2M) - SZ_2M);
+			exec_size += SZ_2M;
+		}
+
+		extern void mmu_set_efi_attr(uint64_t addr, uint64_t size);
+		mmu_set_efi_attr((uint64_t)addr_align, exec_size);
+
 		do_go_exec_dv((void*)addr, 1, (char *const)p);
 		free(tmp_buf);
 		return 0;
@@ -386,11 +400,11 @@ int control_path(
 #if LOAD_FROM_ARRAY
     load_dv_func(&cp_info);// load dovi_func[] in dv_func.h and run
 #else
-	if (fw_dir_odm_ext && ini_is_file_exist(fw_dir_odm_ext)) {
+	if (fw_dir_odm_ext && model_file_is_exist(fw_dir_odm_ext)) {
 		ret = load_dv_fw(fw_dir_odm_ext, &cp_info);
-	} else if (fw_dir_vendor && ini_is_file_exist(fw_dir_vendor)) {
+	} else if (fw_dir_vendor && model_file_is_exist(fw_dir_vendor)) {
 		ret = load_dv_fw(fw_dir_vendor, &cp_info);
-	} else if (fw_dir && ini_is_file_exist(fw_dir)) {
+	} else if (fw_dir && model_file_is_exist(fw_dir)) {
 		ret = load_dv_fw(fw_dir, &cp_info);
 	} else {
 		printf("load dv fw fail\n");
@@ -416,11 +430,11 @@ int multi_control_path(struct m_dovi_setting_s *cp_para)
 #if LOAD_FROM_ARRAY
 	load_dv_func(cp_para);// load dovi_func[] in dv_func.h and run
 #else
-	if (fw_dir_odm_ext && ini_is_file_exist(fw_dir_odm_ext)) {
+	if (fw_dir_odm_ext && model_file_is_exist(fw_dir_odm_ext)) {
 		ret = load_dv_fw(fw_dir_odm_ext, cp_para);
-	} else if (fw_dir_vendor && ini_is_file_exist(fw_dir_vendor)) {
+	} else if (fw_dir_vendor && model_file_is_exist(fw_dir_vendor)) {
 		ret = load_dv_fw(fw_dir_vendor, cp_para);
-	} else if (fw_dir && ini_is_file_exist(fw_dir)) {
+	} else if (fw_dir && model_file_is_exist(fw_dir)) {
 		ret = load_dv_fw(fw_dir, cp_para);
 	} else {
 		printf("load dv fw fail\n");

@@ -23,6 +23,7 @@
 #include <asm/byteorder.h>
 #include <asm/unaligned.h>
 #include <amlogic/cpu_id.h>
+#include <vsprintf.h>
 
 #include "./../osd.h"
 #include "./../vpp.h"
@@ -131,11 +132,13 @@ static bool efuse_mode;
 #endif
 #define REG_BASE_VCBUS_SC2                 (0xFF000000L)
 #define REG_BASE_VCBUS_S5                  (0xFF800000L)
+#define REG_BASE_VCBUS_A9                  (0xFF500000L)
 
 #define REG_OFFSET_VCBUS(reg)           ((reg << 2))
 #define REG_ADDR_VCBUS(reg)             (REG_BASE_VCBUS + REG_OFFSET_VCBUS(reg))
 #define REG_ADDR_VCBUS_SC2(reg)         (REG_BASE_VCBUS_SC2 + REG_OFFSET_VCBUS(reg))
 #define REG_ADDR_VCBUS_S5(reg)         (REG_BASE_VCBUS_S5 + REG_OFFSET_VCBUS(reg))
+#define REG_ADDR_VCBUS_A9(reg)         (REG_BASE_VCBUS_A9 + REG_OFFSET_VCBUS(reg))
 
 #define REG_DV_ADDR(reg)                (reg + 0L)
 
@@ -145,6 +148,10 @@ static bool efuse_mode;
 
 #ifndef DOLBY_PATH_CTRL
 #define DOLBY_PATH_CTRL                        0x1a0c
+#endif
+
+#ifndef VIU_OSD1_PATH_CTRL
+#define VIU_OSD1_PATH_CTRL                     0x1a76
 #endif
 
 #define CORE1_CONTROL_REG        0x3301
@@ -213,11 +220,19 @@ static inline bool is_meson_s6(void)
 		return false;
 }
 
+static inline bool is_meson_a9(void)
+{
+	if (get_cpu_id().family_id == MESON_CPU_MAJOR_ID_A9)
+		return true;
+	else
+		return false;
+}
+
 static inline bool is_meson_box(void)
 {
 	if (is_meson_gxm() || is_meson_g12() || is_meson_sc2() ||
 		is_meson_s4d() || is_meson_s5() || is_meson_s7d() ||
-		is_meson_s6())
+		is_meson_s6() || is_meson_a9())
 		return true;
 	else
 		return false;
@@ -280,7 +295,7 @@ static inline bool is_meson_tvmode(void)
 
 /*idk2.6*/
 static inline bool is_multi_dv_mode(void) {
-	if (is_meson_s7d() || is_meson_s6())
+	if (is_meson_s7d() || is_meson_s6() || is_meson_s5() || is_meson_a9())
 		return true;
 	else
 		return false;
@@ -298,6 +313,8 @@ static inline u32 READ_VPP_REG(u32 reg)
 			val = *(volatile unsigned int *)REG_ADDR_VCBUS_SC2(reg);
 		else if (is_meson_s5())
 			val = *(volatile unsigned int *)REG_ADDR_VCBUS_S5(reg);
+		else if (is_meson_a9())
+			val = *(volatile unsigned int *)REG_ADDR_VCBUS_A9(reg);
 		else
 			val = *(volatile unsigned int *)REG_ADDR_VCBUS(reg);
 	}
@@ -315,6 +332,8 @@ static inline void WRITE_VPP_REG(u32 reg,
 			*(volatile unsigned int *)REG_ADDR_VCBUS_SC2(reg) = (val);
 		else if (is_meson_s5())
 			*(volatile unsigned int *)REG_ADDR_VCBUS_S5(reg) = (val);
+		else if (is_meson_a9())
+			*(volatile unsigned int *)REG_ADDR_VCBUS_A9(reg) = (val);
 		else
 			*(volatile unsigned int *)REG_ADDR_VCBUS(reg) = (val);
 	}
@@ -337,6 +356,8 @@ static inline u32 phyaddr_to_dvaddr(u32 reg) {
 			val = (reg - REG_BASE_VCBUS_SC2) >> 2;
 		else if (is_meson_s5())
 			val = (reg - REG_BASE_VCBUS_S5) >> 2;
+		else if (is_meson_a9())
+			val = (reg - REG_BASE_VCBUS_A9) >> 2;
 		else
 			val = (reg - REG_BASE_VCBUS) >> 2;
 		return val;
@@ -347,7 +368,7 @@ static inline u32 phyaddr_to_dvaddr(u32 reg) {
 
 static inline bool is_dolby_stb_chip(void) {
 	return (is_meson_g12() || is_meson_tm2_stbmode() || is_meson_sc2() || is_meson_s4d() ||
-			is_meson_t7() || is_meson_s5() || is_meson_s7d() || is_meson_s6());
+			is_meson_t7() || is_meson_s5() || is_meson_s7d() || is_meson_s6() || is_meson_a9());
 }
 
 /*currently disable dv under 4k120/8k*/
@@ -469,7 +490,8 @@ bool check_dolby_vision_on(void)
 		(get_cpu_id().family_id == MESON_CPU_MAJOR_ID_T7) ||
 		(get_cpu_id().family_id == MESON_CPU_MAJOR_ID_S5) ||
 		(get_cpu_id().family_id == MESON_CPU_MAJOR_ID_S7D) ||
-		(get_cpu_id().family_id == MESON_CPU_MAJOR_ID_S6)) {
+		(get_cpu_id().family_id == MESON_CPU_MAJOR_ID_S6) ||
+		(get_cpu_id().family_id == MESON_CPU_MAJOR_ID_A9)) {
 		if (READ_VPP_REG(DOLBY_CORE3_SWAP_CTRL0) & 0x1)
 			return true;
 	}
@@ -866,7 +888,7 @@ static int dolby_vision_parse(struct hdmitx_dev *hdmitx_device)
 		m_dovi_setting.input[IPCORE2_ID].p_hdr10_param = NULL;
 
 		if (dst_format >= 0 && dst_format <= 2) {
-			if (is_meson_s5() || is_meson_s7d() || is_meson_s6()) {
+			if (is_meson_s5() || is_meson_s7d() || is_meson_s6() || is_meson_a9()) {
 				if (request_ll_mode())
 					graphic_max = dv_target_graphics_ll_max_26[dst_format];
 				else
@@ -917,6 +939,12 @@ static int dolby_vision_parse(struct hdmitx_dev *hdmitx_device)
 		m_dovi_setting.set_graphic_max_lum = graphic_max * 10000;
 		m_dovi_setting.set_target_min_lum = dolby_vision_target_min;
 		m_dovi_setting.set_target_max_lum = target_max * 10000;
+		printf("set_graphic_min_lum %d %d %d %d, dst %d\n",
+		       m_dovi_setting.set_graphic_min_lum,
+		       m_dovi_setting.set_graphic_max_lum,
+		       m_dovi_setting.set_target_min_lum,
+		       m_dovi_setting.set_target_max_lum,
+		       m_dovi_setting.dst_format);
 		for (int i = 0; i < NUM_IPCORE1; i++) {
 			m_dovi_setting.input[i].video_width = 0;
 			m_dovi_setting.input[i].video_height = 0;
@@ -939,7 +967,7 @@ static int dolby_vision_parse(struct hdmitx_dev *hdmitx_device)
 
 		if (dst_format >= 0 && dst_format <= 2) {
 			graphic_max = dv_target_graphics_max[dst_format];
-			if (is_meson_s5() || is_meson_s7d() || is_meson_s6()) {
+			if (is_meson_s5() || is_meson_s7d() || is_meson_s6() || is_meson_a9()) {
 				if (request_ll_mode())
 					graphic_max = dv_target_graphics_ll_max_26[dst_format];
 				else
@@ -990,7 +1018,7 @@ static int dolby_vision_parse(struct hdmitx_dev *hdmitx_device)
 		NULL, 0,
 		NULL, 0,
 		dv_graphics_priority,
-		12, 0, 0,
+		8, 3, 1,/*bitdepth=8,chrom fmt=444, range=full*/
 		graphic_min,
 		graphic_max * 10000,
 		dolby_vision_target_min,
@@ -1128,7 +1156,7 @@ static int dolby_core2_set(
 	uint32_t count;
 	int i;
 	uint32_t bypass_flag = 0;
-	uint32_t fb_height = 0;
+	uint32_t fb_height = 1080;
 	char *fb_h = NULL;
 
 	uint32_t g_htotal_add = 0x40;
@@ -1184,11 +1212,33 @@ static int dolby_core2_set(
 			g_htotal_add = 0x12c;
 		g_vwidth = 0x10;
 	}
+	if (is_meson_s7d()) {
+		printf("-vinfo %d %d %d\n", vinfo_width, vinfo_height, vinfo_duration_num);
+		if (vinfo_width < 1280 && vinfo_height < 720 && vinfo_field_height < 720)
+			g_vpotch = 0x60;
+		else if (vinfo_width == 1280 && vinfo_height == 720 && vinfo_field_height == 720)
+			g_vpotch = 0x60;
+		else if (vinfo_width <= 1920 && vinfo_height <= 1080 &&
+			 vinfo_field_height <= 1080 && vinfo_duration_num <= 25)
+			g_vpotch = 0x70;
+		else if (vinfo_width <= 1920 && vinfo_height <= 1080 &&
+			 vinfo_field_height <= 1080 && vinfo_duration_num <= 30)
+			g_vpotch = 0x68;
+		else if (vinfo_width <= 1920 && vinfo_height <= 1080 && vinfo_field_height <= 1080)
+			g_vpotch = 0x48;
+		else
+			g_vpotch = 0x20;
+
+		/* for 4k fb */
+		if (fb_height > 1440)
+			g_vpotch = 0x15;
+	}
 
 #ifdef AML_S5_DISPLAY
 	if (is_meson_s5())
 		WRITE_VPP_REG_BITS(VPU_DOLBY_GATE_CTRL, 1, 6, 1);
 #endif
+
 	WRITE_VPP_REG(DOLBY_CORE2A_CLKGATE_CTRL, 0);
 
 	WRITE_VPP_REG(DOLBY_CORE2A_SWAP_CTRL0, 0);
@@ -1208,7 +1258,6 @@ static int dolby_core2_set(
 		WRITE_VPP_REG(DOLBY_CORE2A_SWAP_CTRL5,  0xa8000000);
 	else
 		WRITE_VPP_REG(DOLBY_CORE2A_SWAP_CTRL5, 0x0);
-
 
 	WRITE_VPP_REG(DOLBY_CORE2A_DMA_CTRL, 0x0);
 	WRITE_VPP_REG(DOLBY_CORE2A_Metadata_Start, 1);
@@ -1403,8 +1452,9 @@ static int dolby_core3_set(
 #endif
 
 #ifdef AML_S5_DISPLAY
-	if (is_meson_s5()) {
-		WRITE_VPP_REG_BITS(VPU_DOLBY_GATE_CTRL, 1, 9, 1);
+	if (is_meson_box()) {
+		if (is_meson_s5())
+			WRITE_VPP_REG_BITS(VPU_DOLBY_GATE_CTRL, 1, 9, 1);
 		if (vinfo_width > 1920)
 			htotal_add = 0xc0;
 		else
@@ -1474,8 +1524,8 @@ static int dolby_core3_set(
 			enable_rgb_to_yuv_matrix_for_dvll(1, &p_core3_dm_regs[18], 12);
 	}
 #endif
-	WRITE_VPP_REG(CORE3_CLKGATE_CTRL, 0);
 
+	WRITE_VPP_REG(CORE3_CLKGATE_CTRL, 0);
 	WRITE_VPP_REG(CORE3_SWAP_CTRL1,
 		((hsize + htotal_add) << 16)
 		| (vsize + vtotal_add + vsize_add + vsize_hold * 2));
@@ -1527,7 +1577,6 @@ static int dolby_core3_set(
 			      p_core3_dm_regs[i]);
 	}
 	/* from addr 0x18 */
-
 	count = md_count;
 	for (i = 0; i < count; i++) {
 		WRITE_VPP_REG(addr + 0x24 + i,
@@ -1836,6 +1885,10 @@ static int  enable_dolby_vision(void)
 			/*enable core3*/
 			WRITE_VPP_REG_BITS(VPU_DOLBY_TOP_CTRL, 1, 11, 1);
 #endif
+		} else if (is_meson_a9()) {
+			WRITE_VPP_REG_BITS(VIU_OSD1_PATH_CTRL, 0x1, 15, 2);/*bit16 0: enable dv core2; bit15 1: disable hdr*/
+			/*enable core3*/
+			WRITE_VPP_REG_BITS(VPP_DOLBY_CTRL, 1, 3, 1);
 		} else {
 			WRITE_VPP_REG_BITS(DOLBY_PATH_CTRL, 0, 2, 1);
 			/*enable core3*/
