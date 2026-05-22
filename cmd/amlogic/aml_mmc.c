@@ -736,21 +736,10 @@ static int amlmmc_erase_non_cache(int arc, char *const argv[])
 		}
 		blk >>= blk_shift;
 		blk -= start_blk;
-		// (1) erase all the area before reserve-partition
+		// erase all the area before reserve-partition
 		if (blk > 0)
 			n = blk_derase(mmc_get_blk_desc(mmc), start_blk, blk);
 		if (n == 0)
-			return 1;
-		// (2) erase all the area after reserve-partition
-		part_info = find_mmc_partition_by_name(MMC_CACHE_NAME);
-		if (part_info == NULL) {
-			return 1;
-		}
-		start_blk = (part_info->offset + part_info->size + PARTITION_RESERVED)
-					>> blk_shift;
-		u64 erase_cnt = (mmc->capacity >> blk_shift) - start_blk;
-		n = blk_derase(mmc_get_blk_desc(mmc), start_blk, erase_cnt);
-		if (n != erase_cnt)
 			return 1;
 	} else {
 		n = blk_derase(mmc_get_blk_desc(mmc), start_blk, 0); // erase the whole card
@@ -3622,144 +3611,6 @@ int do_emmc_dtb_write(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 	return ret;
 }
 
-static int _fastboot_context_read(struct mmc *mmc, u64 blk,
-		u64 cnt, void *addr)
-{
-	int dev = EMMC_FASTBOOT_CONTEXT_DEV;
-	u64 n;
-
-	n = blk_dread(mmc_get_blk_desc(mmc), blk, cnt, addr);
-	if (n != cnt) {
-		fb_err("%s: dev # %d, block # %#llx, count # %#llx ERROR!\n",
-			__func__, dev, blk, cnt);
-	}
-
-	return n != cnt;
-}
-
-int fastboot_context_read(void *buf, size_t size)
-{
-	uint32_t crc_result;
-	struct mmc *mmc;
-	struct FastbootContext *fb_cont;
-	int fb_size = sizeof(struct FastbootContext);
-	u64 blk, cnt, fb_glb_offset;
-	int dev = EMMC_FASTBOOT_CONTEXT_DEV;
-	struct partitions *part = NULL;
-	struct virtual_partition *vpart = NULL;
-
-	mmc = find_mmc_device(dev);
-	if (!mmc) {
-		puts("no mmc devices available\n");
-		return 1;
-	}
-
-	if (mmc_init(mmc)) {
-		printf("%s() %d: emmc init failed\n", __func__, __LINE__);
-		return 1;
-	}
-
-	vpart = aml_get_virtual_partition_by_name(MMC_FASTBOOT_CONTEXT_NAME);
-	part = aml_get_partition_by_name(MMC_RESERVED_NAME);
-	fb_glb_offset = part->offset + vpart->offset;
-
-	blk = fb_glb_offset / mmc->read_bl_len;
-	cnt = size / mmc->read_bl_len;
-
-	if (_fastboot_context_read(mmc, blk, cnt, buf))
-		return 1;
-
-	fb_cont = (struct FastbootContext *)buf;
-	crc_result = crc32(0, buf, fb_size - 4);
-
-	if (crc_result != fb_cont->crc32) {
-		printf("%s %d: crc checksum ERROR!\n", __func__, __LINE__);
-		return 1;
-	}
-	return 0;
-}
-
-
-int do_emmc_fb_read(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
-{
-	int ret = 0;
-	void *addr = NULL;
-	u64 size;
-
-	if (argc != 4)
-		return CMD_RET_USAGE;
-
-	addr = (void *)simple_strtoul(argv[2], NULL, 16);
-	size = simple_strtoull(argv[3], NULL, 16);
-	ret = fastboot_context_read(addr, size);
-	return ret;
-}
-
-static int _fastboot_context_write(struct mmc *mmc, u64 blk,
-		u64 cnt, void *addr)
-{
-	int dev = EMMC_FASTBOOT_CONTEXT_DEV;
-	int n;
-
-	n = blk_dwrite(mmc_get_blk_desc(mmc), blk, cnt, addr);
-
-	if (n != cnt) {
-		fb_err("%s: dev # %d, block # %#llx,cnt # %#llx ERROR!\n",
-			__func__, dev, blk, cnt);
-	}
-
-	return n != cnt;
-}
-
-int fastboot_context_write(void *buf, size_t size)
-{
-	int ret = 0;
-	struct FastbootContext *fb_cont = (struct FastbootContext *)buf;
-	u64 blk, cnt, fb_glb_offset;
-	struct mmc *mmc;
-	struct partitions *part = NULL;
-	struct virtual_partition *vpart = NULL;
-	int dev = EMMC_FASTBOOT_CONTEXT_DEV;
-	int fb_size = sizeof(struct FastbootContext);
-
-	mmc = find_mmc_device(dev);
-	if (!mmc) {
-		puts("no mmc devices available\n");
-		return 1;
-	}
-
-	ret = mmc_init(mmc);
-	if (ret) {
-		printf("%s() %d: emmc init failed\n", __func__, __LINE__);
-		return 1;
-	}
-
-	vpart = aml_get_virtual_partition_by_name(MMC_FASTBOOT_CONTEXT_NAME);
-	part = aml_get_partition_by_name(MMC_RESERVED_NAME);
-	fb_glb_offset = part->offset + vpart->offset;
-	fb_cont->crc32 = crc32(0, buf, fb_size - 4);
-	blk = fb_glb_offset / mmc->read_bl_len;
-	cnt = size / mmc->read_bl_len;
-	ret = _fastboot_context_write(mmc, blk, cnt, buf);
-
-	return ret;
-}
-
-int do_emmc_fb_write(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
-{
-	int ret = 0;
-	void *addr = NULL;
-	u64 size;
-
-	if (argc != 4)
-		return CMD_RET_USAGE;
-
-	addr = (void *)simple_strtoul(argv[2], NULL, 16);
-	size = simple_strtoull(argv[3], NULL, 16);
-	ret = fastboot_context_write(addr, size);
-	return ret;
-}
-
 int do_emmc_key_read(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 {
 	int ret = 0;
@@ -3799,8 +3650,6 @@ static cmd_tbl_t cmd_emmc[] = {
 	U_BOOT_CMD_MKENT(dtb_read,  4, 0, do_emmc_dtb_read,  "", ""),
 	U_BOOT_CMD_MKENT(dtb_write, 4, 0, do_emmc_dtb_write, "", ""),
 	U_BOOT_CMD_MKENT(erase,     3, 0, do_emmc_erase,     "", ""),
-	U_BOOT_CMD_MKENT(fastboot_read, 4, 0, do_emmc_fb_read, "", ""),
-	U_BOOT_CMD_MKENT(fastboot_write, 4, 0, do_emmc_fb_write, "", ""),
 	U_BOOT_CMD_MKENT(key_read, 4, 0, do_emmc_key_read, "", ""),
 	U_BOOT_CMD_MKENT(key_write, 4, 0, do_emmc_key_write, "", ""),
 };

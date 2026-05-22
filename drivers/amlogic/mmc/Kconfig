@@ -52,6 +52,13 @@ config SPL_DM_MMC
 
 if MMC
 
+config AMLOGIC_MIN_RESERVED_PARTITION
+	bool "Enable minimal reserved partition format"
+	depends on MMC
+	default n
+	help
+	 Enable minimal reserved partition in the MMC.
+
 config ARM_PL180_MMCI
 	bool "ARM AMBA Multimedia Card Interface and compatible support"
 	depends on DM_MMC && OF_CONTROL

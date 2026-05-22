@@ -111,21 +111,14 @@ unsigned device_boot_flag = 0xff;
 struct partitions emmc_partition_table[] = {
 	PARTITION_ELEMENT(MMC_BOOT_NAME, MMC_BOOT_DEVICE_SIZE, 0),
 	PARTITION_ELEMENT(MMC_RESERVED_NAME, MMC_RESERVED_SIZE, 0),
-	/* prior partitions, same partition name with dts*/
-	/* partition size will be override by dts*/
-	PARTITION_ELEMENT(MMC_CACHE_NAME, 0, 0),
-	PARTITION_ELEMENT(MMC_ENV_NAME, MMC_ENV_SIZE, 0),
 };
 
 struct virtual_partition virtual_partition_table[] = {
-    /* partition for name idx, off & size will not be used! */
-#if (CONFIG_PTBL_MBR)
-    VIRTUAL_PARTITION_ELEMENT(MMC_MBR_NAME, MMC_MBR_OFFSET, MMC_MBR_SIZE),
-#endif
-    VIRTUAL_PARTITION_ELEMENT(MMC_BOOT_NAME0, 0, 0),
-    VIRTUAL_PARTITION_ELEMENT(MMC_BOOT_NAME1, 0, 0),
+	/* partition for name idx, off & size will not be used! */
+	VIRTUAL_PARTITION_ELEMENT(MMC_BOOT_NAME0, 0, 0),
+	VIRTUAL_PARTITION_ELEMENT(MMC_BOOT_NAME1, 0, 0),
 
-    /* virtual partition in reserved partition, take care off and size */
+	/* virtual partition in reserved partition, take care off and size */
 #ifdef CONFIG_AML_PARTITION
 	VIRTUAL_PARTITION_ELEMENT(MMC_TABLE_NAME, MMC_TABLE_OFFSET, MMC_TABLE_SIZE),
 #endif
@@ -136,8 +129,6 @@ struct virtual_partition virtual_partition_table[] = {
 #ifndef DTB_BIND_KERNEL
 	VIRTUAL_PARTITION_ELEMENT(MMC_DTB_NAME, DTB_OFFSET, DTB_SIZE),
 #endif
-	VIRTUAL_PARTITION_ELEMENT(MMC_FASTBOOT_CONTEXT_NAME,
-			FASTBOOT_CONTEXT_OFFSET, FASTBOOT_CONTEXT_SIZE),
 	VIRTUAL_PARTITION_ELEMENT(MMC_DDR_PARAMETER_NAME,DDR_PARAMETER_OFFSET, DDR_PARAMETER_SIZE),
 };
 
@@ -479,14 +470,6 @@ static int _calculate_offset(struct mmc *mmc, struct _iptbl *itbl, u32 bottom)
 			gap = PARTITION_RESERVED;
 	}
 
-#if (ADD_LAST_PARTITION)
-	i += 1;
-	if (i == itbl->count - 1 && bottom == 1) {
-		part[i - 1].size -= gap + part[i].size;
-		part[i].offset = part[i - 1].offset + part[i - 1].size + gap;
-	}
-#endif
-
 	if (i < (itbl->count - 1)) {
 		apt_err("too large partition table for current emmc, overflow!\n");
 		ret = -1;
@@ -528,14 +511,6 @@ static void compose_ept(struct _iptbl *dtb, struct _iptbl *inh,
 			break;
 		}
 	}
-
-#if (ADD_LAST_PARTITION)
-	i += 1;
-	dst = &partition[ept->count];
-	src = &dtb->partitions[i - inh->count];
-	ept->count += 1;
-	*dst = *src;
-#endif
 
 	return;
 }
@@ -1175,9 +1150,6 @@ int check_gpt_change(struct blk_desc *dev_desc, void *buf)
 	uint32_t mask_flags;
 	char name[PARTNAME_SZ];
 	char *update_dts_gpt = NULL;
-#if (ADD_LAST_PARTITION)
-	ulong gap = GPT_GAP;
-#endif
 
 	update_dts_gpt = env_get("update_dts_gpt");
 
@@ -1210,14 +1182,6 @@ int check_gpt_change(struct blk_desc *dev_desc, void *buf)
 	}
 
 	for (i = 0; i < entries_num; i++) {
-#if (ADD_LAST_PARTITION)
-		if (i == entries_num - 1) {
-			gpt_e[i - 1].ending_lba -= gpt_e[i].ending_lba + le64_to_cpu(gap) + 1;
-			gpt_e[i].starting_lba = gpt_e[i - 1].ending_lba + le64_to_cpu(gap) + 1;
-			gpt_e[i].ending_lba = gpt_h->last_usable_lba;
-		}
-
-#endif
 		if (le64_to_cpu(gpt_e[i].starting_lba) > gpt_h->last_usable_lba) {
 			printf("gpt_e[%d].starting_lba: %llX > %llX, writing failed\n", i,
 			       le64_to_cpu(gpt_e[i].starting_lba),
@@ -1904,7 +1868,7 @@ int find_dev_num_by_partition_name (char const *name)
 	/* card */
 	if (!strcmp(name, MMC_CARD_PARTITION_NAME)) {
 		dev = 0;
-    } else { /* eMMC OR TSD */
+	} else { /* eMMC OR TSD */
 		/* partition name is valid */
 		if (find_mmc_partition_by_name(name)) {
 			dev = 1;
@@ -2077,9 +2041,6 @@ int check_gpt_part(struct blk_desc *dev_desc, void *buf)
 	u32 calc_crc32;
 	int i;
 	u32 entries_num;
-#if (ADD_LAST_PARTITION)
-	ulong gap = GPT_GAP;
-#endif
 	u64 offset_old, size_old;
 	u64 offset_new, size_new;
 	int ret = 0;
@@ -2117,14 +2078,6 @@ int check_gpt_part(struct blk_desc *dev_desc, void *buf)
 	}
 
 	for (i = 0; i < entries_num; i++) {
-#if (ADD_LAST_PARTITION)
-		if (i == entries_num - 1) {
-			gpt_e[i - 1].ending_lba -= gpt_e[i].ending_lba + le64_to_cpu(gap) + 1;
-			gpt_e[i].starting_lba = gpt_e[i - 1].ending_lba + le64_to_cpu(gap) + 1;
-			gpt_e[i].ending_lba = last_ending_lba;
-		}
-
-#endif
 		if (le64_to_cpu(gpt_e[i].starting_lba) > gpt_h->last_usable_lba) {
 			printf("gpt_e[%d].starting_lba: %llX > %llX, writing failed\n", i,
 			       le64_to_cpu(gpt_e[i].starting_lba),

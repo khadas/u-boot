@@ -52,9 +52,6 @@
 #define MMC_CMD_SEND_WRITE_PROT_TYPE    31
 #define MMC_SD_HS_TUNING		70
 
-#define MMC_KEY_SIZE            (256*1024)
-#define EMMC_KEY_DEV            (1)
-
 #define EXT_CSD_CLASS_6_CTRL        59  /*R/W/E_P*/
 #define EXT_CSD_DRIVER_STRENGTH 197	/* RO */
 #define EXT_CSD_DEV_LIFETIME_EST_TYP_A	268	/* RO */
