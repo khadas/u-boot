@@ -540,7 +540,19 @@ void fix_up_big_store_addr(unsigned long addr, unsigned long size)
 		 */
 		addr_tmp = addr;
 		size_tmp = size;
-
+#if defined(__aarch64__)
+		if (addr >= REG_SPACE_END_ADDR) {
+			/* real size = size[31:0] + addr[6:0]<<32, size should be less than 128G. */
+			size_tmp = size & 0xffffffff;
+			/* real addr = addr[31:8]<<8, addr should be aligned with 256B at least. */
+			addr_tmp = ((addr >> 8) & 0xffffff00) | REG_BIG_ADDR_FLAG | (size >> 32);
+			serial_puts("\n[debug] addr_tmp:0x");
+			serial_put_hex(addr_tmp, 40);
+			serial_puts(", size_tmp:0x");
+			serial_put_hex(size_tmp, 40);
+			serial_puts("\n");
+		}
+#endif
 		serial_puts("\n==> RAM COMPRESS OK, ADDR:0x");
 		serial_put_hex(addr, 64);
 		serial_puts(", SIZE:0x");
