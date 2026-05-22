@@ -9,6 +9,7 @@
 #include <malloc.h>
 #include <asm/byteorder.h>
 #include <amlogic/media/dv/dolby_vision.h>
+#include <vsprintf.h>
 
 static int do_dolbyvision_process(cmd_tbl_t * cmdtp, int flag, int argc, char * const argv[])
 {
@@ -33,6 +34,7 @@ static int do_read_reg(cmd_tbl_t * cmdtp, int flag, int argc, char * const argv[
 	unsigned long tmp_addr = 0;
 
 	tmp_addr = simple_strtoul(argv[1], NULL, 16);
+
 	dv_read_reg((unsigned int)tmp_addr);
 	printf("addr:%lx, value: %x\n", tmp_addr,
 		dv_read_reg((unsigned int)tmp_addr));
@@ -46,6 +48,7 @@ static int do_write_reg(cmd_tbl_t * cmdtp, int flag, int argc, char * const argv
 
 	tmp_addr = simple_strtoul(argv[1], NULL, 16);
 	tmp_value = simple_strtoul(argv[2], NULL, 16);
+
 	dv_write_reg((unsigned int)tmp_addr,(unsigned int)tmp_value);
 	printf("addr:%lx, value: %x\n", tmp_addr,
 		dv_read_reg((unsigned int)tmp_addr));
