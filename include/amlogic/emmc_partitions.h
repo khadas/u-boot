@@ -23,125 +23,117 @@
 #include <amlogic/emmc_storage.h>
 #include <linux/sizes.h>
 
-#define     AML_MMC_DBG
+#define AML_MMC_DBG
 
-#define     MAX_DEVICE_NUM                  32
-#define     MAX_DEVICE_NAME_LEN             16
-#define     MAX_MMC_PART_NUM                128
-#define     MAX_MMC_PART_NAME_LEN           16
+#define MAX_DEVICE_NUM				32
+#define MAX_DEVICE_NAME_LEN			16
+#define MAX_MMC_PART_NUM			128
+#define MAX_MMC_PART_NAME_LEN			16
+#define MMC_BLOCK_SIZE				(512)
+
+#define MMC_MPT_VERSION_1			"01.00.00"
+#define MMC_MPT_VERSION_2			"01.02.00"
+/* version in use, fixme when kernel driver is updated. */
+#define	MMC_MPT_VERSION				MMC_MPT_VERSION_1
+
+#define	MMC_PARTITIONS_MAGIC			"MPT" // MMC Partition Table
+#define	MMC_CARD_PARTITION_NAME			"card"
 
 #ifndef CONFIG_AML_MMC_INHERENT_PART
-#define     PARTITION_RESERVED              (8*SZ_1M)  // 8MB
-#define     PARTITION_MIN_RESERVED          SZ_1M  // 1MB
-#define     MMC_BOOT_PARTITION_RESERVED     (32*SZ_1M) // 32MB
-#define     RESERVED_GPT_OFFSET     (36*SZ_1M) // 36MB
+/* reserved partition config */
+#define MMC_RESERVED_NAME			"reserved"
+#ifdef CONFIG_AMLOGIC_MIN_RESERVED_PARTITION
+#define PARTITION_RESERVED			(0 * SZ_1M)
+#define PARTITION_MIN_RESERVED			0
+#define MMC_BOOT_PARTITION_RESERVED		(0 * SZ_1M)
+#define RESERVED_GPT_OFFSET			(4 * SZ_1M)
+#define MMC_RESERVED_SIZE			(2 * SZ_1M)
+#else
+#define PARTITION_RESERVED			(8 * SZ_1M)
+#define PARTITION_MIN_RESERVED			SZ_1M
+#define MMC_BOOT_PARTITION_RESERVED		(32 * SZ_1M)
+#define RESERVED_GPT_OFFSET			(36 * SZ_1M)
+#define MMC_RESERVED_SIZE			(64 * SZ_1M)
+#endif	/* CONFIG_AMLOGIC_MIN_RESERVED_PARTITION */
+#define	MMC_BOTTOM_RSV_SIZE			(0)
 
-#define     MMC_BOOT_NAME                   "bootloader"
-#define     MMC_BOOT_NAME0                   "bootloader-boot0"
-#define     MMC_BOOT_NAME1                   "bootloader-boot1"
-#define     MMC_BOOT_DEVICE_SIZE            (0x4*SZ_1M)
+#define MMC_BOOT_NAME				"bootloader"
+#define MMC_BOOT_NAME0				"bootloader-boot0"
+#define MMC_BOOT_NAME1				"bootloader-boot1"
+#define MMC_BOOT_DEVICE_SIZE			(0x4 * SZ_1M)
+#endif	/* CONFIG_AML_MMC_INHERENT_PART */
 
-#define     MMC_RESERVED_NAME               "reserved"
-#define     MMC_RESERVED_SIZE               (64*SZ_1M)
-#define		MMC_BOTTOM_RSV_SIZE				(0)
-#endif		/* CONFIG_AML_MMC_INHERENT_PART */
-
-#define     MMC_FREERTOS_NAME               "rtos-0"
-#define		MMC_NBG_NAME					"NBG"
-
-#define     MMC_CACHE_NAME                  "cache"
-// #define     MMC_CACHE_SIZE                  (512*SZ_1M) // this is not used and should be get from spl
-
-#define     MMC_ENV_NAME                    "env"
-#define     MMC_ENV_SIZE                    (8*SZ_1M)
-
-#define     MMC_KEY_NAME                    "key"
-#define     MMC_KEY_SIZE                    (256*1024)
-#define     EMMCKEY_RESERVE_OFFSET           (0x4000)
-#define     MMC_RESERVED_OFFSET              (36*SZ_1M)
-#define     MMC_BLOCK_SIZE                   (512)
-#define     KEY_COPIES                       (2)
-// #define     MMC_SECURE_NAME                 "secure"
-// #define     MMC_SECURE_SIZE                 (0x1*SZ_1M)
-
-#define MMC_DDR_PARAMETER_NAME	"ddr-parameter"
-#define DDR_PARAMETER_OFFSET	(SZ_1M * 8)
-#define DDR_PARAMETER_SIZE	(8 * 512)
-
-#define     MMC_MPT_VERSION_1               "01.00.00"
-#define     MMC_MPT_VERSION_2               "01.02.00"
-/* version in use, fixme when kernel driver is updated. */
-#define		MMC_MPT_VERSION					MMC_MPT_VERSION_1
-
-#define     MMC_PARTITIONS_MAGIC            "MPT" // MMC Partition Table
-#define     MMC_CARD_PARTITION_NAME         "card"
-
-/* virtual partitions*/
-
-#define MMC_MBR_NAME    ("AML_MBR")
-/* offset&size of mbr will not be used */
-#define MMC_MBR_OFFSET  (0x0)
-#define MMC_MBR_SIZE    (0x200)
-
-/*
-* partition table
-* |<----partition_table---->|<----key---->|
-*
-*/
-#define MMC_TABLE_NAME		("AML_TABLE")
-#define MMC_TABLE_OFFSET		(0x0)
-#define MMC_TABLE_SIZE		(16*1024)
-
-/*
-* write 128KB data pattern
-* |<----pattern---->||<------DTB------>|
-*/
-#define	MMC_PATTERN_NAME	"pattern"
-#define CALI_PATTERN_OFFSET	(SZ_1M * 3)
-#define CALI_PATTERN_ADDR	(RESERVED_GPT_OFFSET + CALI_PATTERN_OFFSET)
-#define CALI_PATTERN_SIZE	(256 * 512)
-#define CALI_BLOCK_SIZE		(512)
-#define CALI_PATTERN		(0x55aa55aa)
-
-#define	MMC_MAGIC_NAME		"magic"
-#define MAGIC_OFFSET		(SZ_1M * 6)
-#define MAGIC_ADDR		(RESERVED_GPT_OFFSET + MAGIC_OFFSET)
-#define MAGIC_SIZE		(256 * 512)
-#define MAGIC_BLOCK_SIZE	(512)
-#define MAGIC_PATTERN		(0X00FF00FF)
-
-#define	MMC_RANDOM_NAME		"random"
-#define RANDOM_OFFSET		(SZ_1M * 7)
-#define RANDOM_ADDR		(RESERVED_GPT_OFFSET + RANDOM_OFFSET)
-#define RANDOM_SIZE		(256 * 512)
-#define RANDOM_BLOCK_SIZE	(512)
-#define RANDOM_PATTERN		(0X52414E44)
+/* reserved partition table */
+/* <----table----> */
+#define MMC_TABLE_NAME				("AML_TABLE")
+#define MMC_TABLE_OFFSET			(0x0)
+#define MMC_TABLE_SIZE				(16 * SZ_1K)
+/* <----key----> */
+#define MMC_KEY_NAME				"key"
+#define EMMCKEY_RESERVE_OFFSET			(16 * SZ_1K)
+#define MMC_KEY_SIZE				(256 * SZ_1K)
+#define KEY_BACKUP
+#define KEY_COPIES				(2)
+/* <----pattern----> */
+#define	MMC_PATTERN_NAME			"pattern"
+#ifdef CONFIG_AMLOGIC_MIN_RESERVED_PARTITION
+#define CALI_PATTERN_OFFSET			(528 * SZ_1K)
+#else
+#define CALI_PATTERN_OFFSET			(SZ_1M * 3)
+#endif	/* CONFIG_AMLOGIC_MIN_RESERVED_PARTITION */
+#define CALI_PATTERN_ADDR			(RESERVED_GPT_OFFSET + CALI_PATTERN_OFFSET)
+#define CALI_PATTERN_SIZE			(256 * 512)
+#define CALI_BLOCK_SIZE				(512)
+#define CALI_PATTERN				(0x55aa55aa)
+/* <----magic----> */
+#define	MMC_MAGIC_NAME				"magic"
+#ifdef CONFIG_AMLOGIC_MIN_RESERVED_PARTITION
+#define MAGIC_OFFSET				(656 * SZ_1K)
+#else
+#define MAGIC_OFFSET				(SZ_1M * 6)
+#endif	/* CONFIG_AMLOGIC_MIN_RESERVED_PARTITION */
+#define MAGIC_ADDR				(RESERVED_GPT_OFFSET + MAGIC_OFFSET)
+#define MAGIC_SIZE				(256 * 512)
+#define MAGIC_BLOCK_SIZE			(512)
+#define MAGIC_PATTERN				(0X00FF00FF)
+/* <----random----> */
+#define	MMC_RANDOM_NAME				"random"
+#ifdef CONFIG_AMLOGIC_MIN_RESERVED_PARTITION
+#define RANDOM_OFFSET				(784 * SZ_1K)
+#else
+#define RANDOM_OFFSET				(SZ_1M * 7)
+#endif	/* CONFIG_AMLOGIC_MIN_RESERVED_PARTITION */
+#define RANDOM_ADDR				(RESERVED_GPT_OFFSET + RANDOM_OFFSET)
+#define RANDOM_SIZE				(256 * 512)
+#define RANDOM_BLOCK_SIZE			(512)
+#define RANDOM_PATTERN				(0X52414E44)
 /*
  * 2 copies dtb were stored in dtb area.
- * each is 256K.
  * timestamp&checksum are in the tail.
  * |<--------------DTB Area-------------->|
  * |<------DTB1------->|<------DTB2------>|
  */
-#define MMC_DTB_NAME		"dtb"
-#define DTB_OFFSET		(SZ_1M * 4)
-#define DTB_ADDR		(RESERVED_GPT_OFFSET + DTB_OFFSET)
-#define DTB_BLK_SIZE		(512)
-#define DTB_BLK_CNT		(512)
-#define DTB_SIZE		(DTB_BLK_CNT * DTB_BLK_SIZE)
-#define DTB_COPIES		(2)
-#define DTB_AREA_BLK_CNT	(DTB_BLK_CNT * DTB_COPIES)
-#define EMMC_DTB_DEV		(1)
-#define EMMC_FASTBOOT_CONTEXT_DEV         (1)
-
-#define MMC_FASTBOOT_CONTEXT_NAME     "fastboot_context"
-#define FASTBOOT_CONTEXT_OFFSET  (SZ_1M * 5)
-#define FASTBOOT_CONTEXT_SIZE    (512)
-#define GPT_LBA_COUNT 34
-#define GPT_TOTAL_SIZE (GPT_LBA_COUNT * 512)
-#define GPT_GAP              0x800   //1M gap
-
-#define ADD_LAST_PARTITION (0)
+#define MMC_DTB_NAME				"dtb"
+#ifdef CONFIG_AMLOGIC_MIN_RESERVED_PARTITION
+#define DTB_OFFSET				(912 * SZ_1K)
+#else
+#define DTB_OFFSET				(SZ_1M * 4)
+#endif	/* CONFIG_AMLOGIC_MIN_RESERVED_PARTITION */
+#define DTB_ADDR				(RESERVED_GPT_OFFSET + DTB_OFFSET)
+#define DTB_BLK_SIZE				(512)
+#define DTB_BLK_CNT				(512)
+#define DTB_SIZE				(DTB_BLK_CNT * DTB_BLK_SIZE)
+#define DTB_COPIES				(2)
+#define DTB_AREA_BLK_CNT			(DTB_BLK_CNT * DTB_COPIES)
+#define EMMC_DTB_DEV				(1)
+/* <----ddr parameter----> */
+#define MMC_DDR_PARAMETER_NAME			"ddr-parameter"
+#ifdef CONFIG_AMLOGIC_MIN_RESERVED_PARTITION
+#define DDR_PARAMETER_OFFSET			(1424 * SZ_1K)
+#else
+#define DDR_PARAMETER_OFFSET			(SZ_1M * 8)
+#endif	/* CONFIG_AMLOGIC_MIN_RESERVED_PARTITION */
+#define DDR_PARAMETER_SIZE			(8 * 512)
 
 struct virtual_partition {
 	char name[MAX_MMC_PART_NAME_LEN];
@@ -182,8 +174,6 @@ struct aml_pattern {
 #define DOS_PARTITION_COUNT 32
 
 #define STORAGE_EMMC 1
-
-#define KEY_BACKUP
 
 typedef struct dos_partition {
 	unsigned char boot_ind;		/* 0x80 - active			*/
