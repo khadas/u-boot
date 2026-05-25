@@ -403,6 +403,13 @@
 	status = "okay";
 };
 
+&i2c0 {
+	status = "okay";
+	pinctrl-names="default";
+	pinctrl-0=<&i2c0_pins3>;
+	clock-frequency = <300000>; /* default 100k */
+};
+
 /* lcd i2c */
 &i2c2 {
 	status= "okay";
