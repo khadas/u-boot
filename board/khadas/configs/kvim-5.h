@@ -9,6 +9,8 @@
 #include <asm/amlogic/arch/cpu.h>
 #include <linux/kconfig.h>
 
+/* config for khadas kbi */
+#define CONFIG_KHADAS_KBI 1
 /*
  * platform power init config
  */

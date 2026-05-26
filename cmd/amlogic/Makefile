@@ -151,3 +151,6 @@ obj-$(CONFIG_ZAPPER_IRDETO_BOOT) += LoaderCore/Src/Shared/LoaderCoreSPI_Stdlib.o
 obj-$(CONFIG_ZAPPER_IRDETO_BOOT) += LoaderCore/Src/Shared/LoaderCoreSPI_Module.o
 obj-$(CONFIG_ZAPPER_IRDETO_BOOT) += LoaderCore/Src/Shared/LoaderCoreSPI_OS.o
 obj-$(CONFIG_ZAPPER_IRDETO_BOOT) += LoaderCore/Src/Shared/LoaderCoreSPI_Device.o
+
+# khadas commands
+obj-$(CONFIG_KHADAS_KBI) += cmd_kbi.o
