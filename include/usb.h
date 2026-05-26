@@ -264,6 +264,12 @@ int usb_host_eth_scan(int mode);
 int usb_init(void);
 
 int usb_stop(void); /* stop the USB Controller */
+
+#if CONFIG_IS_ENABLED(AMLOGIC_BT_USB) || CONFIG_IS_ENABLED(AMLOGIC_WIFI_USB2T)
+int usb_wifi_init(void);
+int usb_wifi_stop(void);
+#endif
+
 int usb_detect_change(void); /* detect if a USB device has been (un)plugged */
 
 int usb_set_protocol(struct usb_device *dev, int ifnum, int protocol);

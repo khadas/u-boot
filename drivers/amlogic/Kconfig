@@ -51,7 +51,7 @@ source "drivers/amlogic/amfc/Kconfig"
 
 source "drivers/amlogic/pm/Kconfig"
 
-source "drivers/amlogic/wifi/Kconfig"
+source "drivers/amlogic/wireless/Kconfig"
 
 source "drivers/amlogic/efuse/Kconfig"
 

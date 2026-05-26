@@ -7,8 +7,6 @@ obj-y += watchdog/
 obj-y += adc/
 #obj-y += pwm/
 
-obj-$(CONFIG_AMLOGIC_WIFI_USB2T) += wifi/
-
 obj-$(CONFIG_AML_MEDIA) += media/
 
 obj-$(CONFIG_UNIFY_KEY_MANAGE) += keymanage/
@@ -59,4 +57,8 @@ obj-$(CONFIG_CMD_SND) += sound/
 
 obj-$(CONFIG_AML_V2_FACTORY_BURN) += v2_burning/
 obj-$(CONFIG_AML_V3_FACTORY_BURN) += v3_burning/
+
+obj-$(CONFIG_AMLOGIC_BT_USB) += wireless/
+
+obj-$(CONFIG_AMLOGIC_WIFI_USB2T) += wireless/
 
