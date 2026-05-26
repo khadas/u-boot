@@ -61,9 +61,6 @@ static void aml_display_on_post_job(unsigned long param)
 }
 #endif
 
-#ifndef VOUT_HDMITX_HPD_CHECK_CMD
-#define VOUT_HDMITX_HPD_CHECK_CMD ""
-#endif
 #ifndef VOUT_OSD_LOGO_CMD
 #define VOUT_OSD_LOGO_CMD         ""
 #endif
@@ -128,7 +125,6 @@ int aml_display_process(unsigned char vout_idx)
 #ifdef CONFIG_AML_HDMITX
 	case CONNECTOR_DEV_HDMI:
 	case CONNECTOR_DEV_CVBS:
-		run_command(VOUT_HDMITX_HPD_CHECK_CMD, 0);
 		st = hdmitx_get_hpd_state_ext();
 		printf("osd: hpd_state=%c\n", st ? '1' : '0');
 		if (!st)
