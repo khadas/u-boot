@@ -5361,7 +5361,10 @@ void osd_init_hw(u32 index)
 				else
 					data32 |= (0xfff + 1);
 			}
-				osd_reg_write(VPP_OFIFO_SIZE, data32);
+			osd_reg_write(VPP_OFIFO_SIZE, data32);
+			/* a9 vpp1 ofifo size */
+			if (osd_get_chip_type() == MESON_CPU_MAJOR_ID_A9)
+				osd_reg_write(VPP1_LFIFO_CTRL, data32);
 		}
 #endif
 		/* init osd fifo control register */
