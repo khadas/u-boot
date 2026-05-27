@@ -374,6 +374,10 @@
 #define OSD3_FIELD_SEL                             0x1af2
 #endif
 
+#ifndef VPP1_LFIFO_CTRL
+#define VPP1_LFIFO_CTRL                            0x6482
+#endif
+
 #define UBOOT_INFO_FLAG                VIU_OSD1_TCOLOR_AG1
 
 #define REG_OFFSET_VCBUS(reg)           ((reg << 2))
