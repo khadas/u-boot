@@ -17,6 +17,9 @@
 #include "avb_version.h"
 #include <log.h>
 #include <malloc.h>
+#ifdef CONFIG_AVB2_UBOOT_SHA256
+#include <u-boot/sha256.h>
+#endif
 
 /* Maximum number of partitions that can be loaded with avb_slot_verify(). */
 #define MAX_NUMBER_OF_LOADED_PARTITIONS 32
