@@ -362,6 +362,9 @@ __attribute__ ((section(".misc_param"))) = {
 	{ AO_CLKCTRL_PWM_CLK_E_CTRL, (0x1 << 8), 0xffffffff, 0, 0, 0 },
 	/* set GPIOAO_0 GPIOAO_3 mux to pwm_a - pwm_e */
 	{ PADCTRL_PIN_MUX_REGAO_0,	   (0x11111 << 0),	  (0xfffff << 0), 0, 0, 0 },
+#ifdef CONFIG_NOVERBOSE_BUILD
+	 { UART_B_WFIFO, 0, 0xffffffff, 0, 1, 0 },
+#endif
 };
 
 #define DEV_FIP_SIZE 0x300000
