@@ -1368,7 +1368,7 @@ if AUTOBOOT
 
 config BOOTDELAY
 	int "delay in seconds before automatically booting"
-	default 2
+	default 0
 	help
 	  Delay before automatically running bootcmd;
 	  set to 0 to autoboot with no delay, but you can stop it by key input.
