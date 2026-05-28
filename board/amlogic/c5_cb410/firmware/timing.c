@@ -204,6 +204,9 @@ __attribute__ ((section(".misc_param"))) = {
 	{ CLKCTRL_PWM_CLK_E_CTRL, (0x1 << 8), 0xffffffff, 0, 0, 0 },
 	/* set GPIOE_0 GPIOE_1  GPIOE_2 mux to pwmc pwmd pwme */
 	{ PADCTRL_PIN_MUX_REG8,	   (0x111), 0x000000fff, 0, 0, 0 },
+#ifdef CONFIG_NOVERBOSE_BUILD
+	{ UART_B_WFIFO, 0, 0xffffffff, 0, 1, 0 },
+#endif
 };
 
 partition_info_t __partition_info_t[MAX_PART_COUNT]
