@@ -225,6 +225,12 @@ config BYPASS_BL32
 	help
 		"Support bl32 function"
 
+config AB_BOOT
+	bool "Enable a/b boot"
+	default n
+	help
+		"Support uboot a/b boot"
+
 config BL32_FASTBOOT
 	bool "Enable bl32 fastboot"
 	default n

@@ -7,6 +7,7 @@
 #define __BOARD_CFG_H__
 
 #include <asm/amlogic/arch/cpu.h>
+#include <linux/kconfig.h>
 
 /*
  * platform power init config
@@ -169,13 +170,28 @@ defined(CONFIG_STORE_COMPATIBLE)
  * BIT(1) 1: support A/B partition
  *		  0: support recovery
  * BIT(3) 1: enable fastboot & firmware header
+ * BIT(4) 1: disable bl32
  */
-#define BL2_FASTBOOT	BIT(3)
-#if defined(CONFIG_BOOT_FASTBOOT)  /* fastboot */
-#define BL2_CONFIG (BIT(0) | BL2_FASTBOOT)
-#else /* normal boot */
-#define BL2_CONFIG 0
+
+#ifdef CONFIG_AB_BOOT
+#define AB_BOOT    BIT(1)
+#else
+#define AB_BOOT    0
 #endif
+
+#ifdef CONFIG_BOOT_FASTBOOT
+#define BL2_FASTBOOT	(BIT(0) | BIT(3))
+#else
+#define BL2_FASTBOOT    0
+#endif
+
+#ifdef CONFIG_BL32_FASTBOOT
+#define DISABLE_BL32	BIT(4)
+#else
+#define DISABLE_BL32    0
+#endif
+
+#define BL2_CONFIG (AB_BOOT | BL2_FASTBOOT | DISABLE_BL32)
 
 /* mtd device board config */
 #define BOARD_BOOT_LAYOUT_DISCRETE_BL2         1
