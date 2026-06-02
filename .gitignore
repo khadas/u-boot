@@ -133,3 +133,5 @@ __pycache__
 
 # Clang's compilation database file
 /compile_commands.json
+
+bl33z/build/

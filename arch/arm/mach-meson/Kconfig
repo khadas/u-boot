@@ -111,7 +111,7 @@ config MESON_A9
 
 endchoice
 
-source "board/amlogic/Kconfig"
+source "board/khadas/Kconfig"
 
 config SYS_SOC
 	default "meson"
