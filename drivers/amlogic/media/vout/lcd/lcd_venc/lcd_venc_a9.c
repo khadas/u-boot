@@ -32,8 +32,6 @@ static void lcd_venc_wait_vsync(struct aml_lcd_drv_s *pdrv)
 		line_cnt_previous = line_cnt;
 		udelay(2);
 	}
-	LCDPR("line_cnt=%d, line_cnt_previous=%d, i=%d\n",
-		line_cnt, line_cnt_previous, i);
 }
 
 static unsigned int lcd_venc_get_max_lint_cnt(struct aml_lcd_drv_s *pdrv)
@@ -129,7 +127,7 @@ static int lcd_venc_debug_test(struct aml_lcd_drv_s *pdrv, unsigned int num)
 		lcd_vcbus_write(ENCL_TST_CB + offset, lcd_enc_tst_a9[num].cb);
 		lcd_vcbus_write(ENCL_TST_CR + offset, lcd_enc_tst_a9[num].cr);
 		lcd_vcbus_write(ENCL_TST_CLRBAR_STRT + offset, start - 2);
-		lcd_vcbus_write(ENCL_TST_CLRBAR_WIDTH + offset, width);
+		lcd_vcbus_write(ENCL_TST_CLRBAR_WIDTH + offset, width - 1);
 	}
 	lcd_vcbus_write(ENCL_TST_MDSEL + offset, lcd_enc_tst_a9[num].mode);
 	lcd_vcbus_setb(ENCL_TST_EN + offset, lcd_enc_tst_a9[num].en, 0, 1);
