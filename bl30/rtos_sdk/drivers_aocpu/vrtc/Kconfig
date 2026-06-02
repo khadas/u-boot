@@ -1,0 +1,13 @@
+# Copyright (c) 2021-2022 Amlogic, Inc. All rights reserved.
+
+# SPDX-License-Identifier: MIT
+
+config VRTC
+	bool "VRTC Driver"
+
+if VRTC
+config DISABLE_RTC_WAKEUP
+	bool "disable vrtc wakeup function"
+	help
+	    help disabled vrtc wake up function setting.
+endif

@@ -1,0 +1,32 @@
+# Copyright (c) 2021-2022 Amlogic, Inc. All rights reserved.
+
+# SPDX-License-Identifier: MIT
+
+config SOC_A10
+	bool "A10"
+	select RISCV
+	select STICK_MEM
+	select AOCPU_ALIVE_DETECTION
+	select BL30_VERSION_SAVE
+	select STACK_PROTECTOR_STRONG
+	select TIMEBASE_MTIME
+	select AO_TICKLESS_TIMER_FREQ_SWITCH
+	select RISCV_HW_STACK
+	select RISCV_CACHE
+	select RISCV_PMA
+	select LIBC_AML_FLOAT_PRINT
+	help
+	  Enable A10 SOC of RISCV.
+
+choice
+	prompt "Series"
+	default N300
+	help
+	  Select N300 series of RISCV.
+
+	config N300
+	bool "N300 Series"
+	help
+	  Select N300 series of RISCV. Use for extend N300
+	  features, likes exception codes, etc.
+endchoice

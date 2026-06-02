@@ -1,0 +1,19 @@
+# Copyright (c) 2021-2022 Amlogic, Inc. All rights reserved.
+
+# SPDX-License-Identifier: MIT
+
+menu "Network Protocol Support"
+
+config NET_IPV4
+	bool "IPv4 Protocol"
+	depends on ETHERNET_MAC
+	help
+	  Support IPv4 protocol stack.
+
+config NET_MDNSOFFLOAD
+	bool "MDNS Offload Driver"
+	depends on NET_IPV4
+	help
+	  Enable mdnsoffload function in suspend wake-up
+
+endmenu

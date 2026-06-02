@@ -1,0 +1,16 @@
+# Copyright (c) 2021-2022 Amlogic, Inc. All rights reserved.
+
+# SPDX-License-Identifier: MIT
+
+config LIBC_PICO
+	bool "Libc implement by PICOLIBC"
+	select KERNEL
+	help
+		Enable libc of PICOLIBC implementation.
+
+if LIBC_PICO
+config LIBC_PICO_ALLOCATOR
+	bool "PICOLIBC allocator supported"
+	help
+		Enable PICOLIBC allocator supported.
+endif

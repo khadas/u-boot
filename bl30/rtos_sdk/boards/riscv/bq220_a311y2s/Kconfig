@@ -1,0 +1,29 @@
+# Copyright (c) 2021-2022 Amlogic, Inc. All rights reserved.
+
+# SPDX-License-Identifier: MIT
+
+config BOARD_BQ220_A311Y2S
+	bool "Amlogic BQ220_A311Y2S Board"
+	select SOC_S6
+	select LIBC_AML
+	select COMMON
+	select GET_VERSION
+	select UART
+	select CEC
+	select MAILBOX
+	select STR
+	select GPIO
+	select KEY
+	select PWM
+	select LEDS
+	select TIMER_SOURCE
+	select SARADC
+	select IR
+	select ETHERNET
+	select ETHERNET_CFG
+	select VRTC
+	select VERSION_FULL_INFO
+	select WIFI_BT_WAKE
+	select WATCHDOG
+	help
+	  Enable Amlogic BQ220_A311Y2S Board.

@@ -1,0 +1,35 @@
+# Copyright (c) 2021-2022 Amlogic, Inc. All rights reserved.
+
+# SPDX-License-Identifier: MIT
+
+config LIBC_AML
+	bool "Libc implement by AML"
+	select KERNEL
+	help
+		Enable libc of AML's implementation.
+
+if LIBC_AML
+config LIBC_AML_FLOAT_PRINT
+	bool "Float number print supported"
+	help
+	  Float number print supported
+
+config LIBC_AML_LONG_LONG_PRINT
+	bool "Long long number print supported"
+	help
+	  Long long number print supported
+
+config PRINTF_BUFFER_SIZE
+	int "Printf buffer default size"
+	default 512
+	help
+	  This option sets the maximum default size of the buffer used by printf-style
+	  formatting functions (such as vsnprintf or printk).
+
+config LIBC_AML_REENT
+	bool "Reent supported"
+	default y
+	help
+	  Reent supported
+endif
+

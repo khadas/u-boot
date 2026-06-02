@@ -1,0 +1,17 @@
+# Copyright (c) 2021-2022 Amlogic, Inc. All rights reserved.
+
+# SPDX-License-Identifier: MIT
+
+config SOC_C5
+	bool "C5"
+	select RISCV
+	select STICK_MEM
+	select AOCPU_ALIVE_DETECTION
+	select AOCPU_BUSRESPERR_DETECTION
+	select BL30_VERSION_SAVE
+	select STACK_PROTECTOR_STRONG
+	select TIMEBASE_MTIME
+	select AO_TICKLESS_TIMER_FREQ_SWITCH
+	select AOCPU_PSO
+	help
+	  Enable C5 SOC of RISCV.

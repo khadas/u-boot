@@ -1,0 +1,35 @@
+# Copyright (c) 2021-2022 Amlogic, Inc. All rights reserved.
+
+# SPDX-License-Identifier: MIT
+
+menu "Watchdog Driver"
+
+config WATCHDOG
+	bool "Enable Watchdog"
+	help
+	  Provide watchdog function.
+
+if WATCHDOG
+
+config WATCHDOG_TIMEOUT
+        int "Timeout"
+	default "10"
+        help
+          Set the watchdog timeout.
+
+config WATCHDOG_PING
+        int "Feeding Interval"
+        default "5"
+        help
+          Set the watchdog feeding time.
+
+config WATCHDOG_PRETIMEOUT
+        int "Pre-Timeout"
+        default "2"
+	help
+          Set the watchdog pretimeout.
+
+endif # WATCHDOG
+
+endmenu
+

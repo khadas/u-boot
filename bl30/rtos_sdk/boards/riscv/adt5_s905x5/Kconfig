@@ -1,0 +1,29 @@
+# Copyright (c) 2021-2022 Amlogic, Inc. All rights reserved.
+
+# SPDX-License-Identifier: MIT
+
+config BOARD_ADT5_S905X5
+	bool "Amlogic ADT5_S905X5 Board"
+	select SOC_S6
+	select LIBC_AML
+	select COMMON
+	select GET_VERSION
+	select UART
+	select CEC
+	select MAILBOX
+	select STR
+	select GPIO
+	select KEY
+	select PWM
+	select LEDS
+	select TIMER_SOURCE
+	select SARADC
+	select IR
+	select ETHERNET
+	select ETHERNET_CFG
+	select VRTC
+	select VERSION_FULL_INFO
+	select WIFI_BT_WAKE
+
+	help
+	  Enable Amlogic ADT5_S905X5 Board.

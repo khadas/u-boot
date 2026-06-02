@@ -1,0 +1,20 @@
+# Copyright (c) 2021-2022 Amlogic, Inc. All rights reserved.
+
+# SPDX-License-Identifier: MIT
+
+rsource "${SOC}/Kconfig"
+
+config SOC_OLD_ARCH
+	bool "Soc Old Arch"
+	help
+	  chip old architecture
+
+config TIMEBASE_MTIME
+	bool "Use aocpu internal timer for time base"
+	help
+	  Enable aocpu internal timer for time base
+
+config AO_TICKLESS_TIMER_FREQ_SWITCH
+	bool "Aocpu internal timer frequency switch for tickless"
+	help
+	  Enable aocpu internal timer frequency switch for tickless

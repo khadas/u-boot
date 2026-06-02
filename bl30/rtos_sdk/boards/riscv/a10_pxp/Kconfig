@@ -1,0 +1,32 @@
+# Copyright (c) 2021-2022 Amlogic, Inc. All rights reserved.
+
+# SPDX-License-Identifier: MIT
+
+config BOARD_A10_PXP
+	bool "Amlogic A10_PXP Board"
+	select SOC_A10
+	select BRINGUP
+	select LIBC_AML
+	select COMMON
+	select GET_VERSION
+	select UART
+	#select CEC
+	select MAILBOX
+	select STR
+	select GPIO
+	select KEY
+	select PWM
+	select TIMER_SOURCE
+	select SARADC_S7D
+	#select IR
+	#select ETHERNET
+	#select ETHERNET_CFG
+	select RTC
+	select RTC_STORAGE_FORMAT_GRAY
+	select VERSION_FULL_INFO
+	select WIFI_BT_WAKE
+	#select SPI
+	#select SPI_TEST
+
+	help
+	  Enable Amlogic A10_PXP Board.

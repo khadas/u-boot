@@ -1,0 +1,37 @@
+# Copyright (c) 2021-2022 Amlogic, Inc. All rights reserved.
+
+# SPDX-License-Identifier: MIT
+
+menu "SARADC Driver"
+
+config SARADC
+	bool "SARADC Driver"
+	help
+	  Provide SARADC function.
+
+config SARADC_T5D
+	bool "SARADC(T5D) Driver"
+	help
+	  Provide SARADC(T5D) function.
+
+config SARADC_C2
+	bool "SARADC(C2) Driver"
+	help
+	  Provide SARADC(C2) function.
+
+config SARADC_S7
+	bool "SARADC(S7) Driver"
+	help
+	  Provide SARADC(S7) function.
+
+config SARADC_S7D
+	bool "SARADC(S7D) Driver"
+	help
+	  Provide SARADC(S7D) function.
+
+config PDD
+	bool "PDD (Power Down Detection) Driver"
+	help
+	  Provide Power-Down-Detection function.
+
+endmenu

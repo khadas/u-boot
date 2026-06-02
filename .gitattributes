@@ -6,3 +6,13 @@
 *.ttf binary
 *.gz binary
 *.png binary
+*.signed binary
+*.signed.* binary
+*.fw binary
+*.zstd binary
+*.jpg binary
+# Binary tools and firmware directories
+fip/** binary
+fip/**/*.sh text eol=lf diff=sh merge=text
+bl*/**/bin/** binary
+soc/templates/** binary

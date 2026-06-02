@@ -1,0 +1,36 @@
+# Copyright (c) 2021-2022 Amlogic, Inc. All rights reserved.
+
+# SPDX-License-Identifier: MIT
+
+config BOARD_T6S_PXP
+	bool "Amlogic T6S PXP Board"
+	select SOC_T6S
+	select BRINGUP
+	select LIBC_AML
+	select COMMON
+	select GET_VERSION
+	select UART
+	#select CEC
+	select MAILBOX
+	select STR
+	select GPIO
+	select KEY
+	select PWM
+	select LEDS
+	select TIMER_SOURCE
+	select SARADC
+	select IR
+	#select ETHERNET
+	#select ETHERNET_MAC
+	#select ETHERNET_MAGIC_PACKET
+	#select NET_IPV4
+	#select NET_MDNSOFFLOAD
+	select VRTC
+	#select HWSPINLOCK
+	select VERSION_FULL_INFO
+	select HDMIRX
+	select PM
+	select WIFI_BT_WAKE
+	select WATCHDOG
+	help
+	  Enable Amlogic T6S_PXP Board.

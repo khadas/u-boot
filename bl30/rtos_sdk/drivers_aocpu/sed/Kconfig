@@ -1,0 +1,11 @@
+# Copyright (c) 2021-2022 Amlogic, Inc. All rights reserved.
+
+# SPDX-License-Identifier: MIT
+
+config SED
+	bool "sed Driver"
+	help
+	This option enables the dedicated SED hardware driver for Amlogic SoCs.
+	SED stands for Secure Encryption Decryption engine, a built-in hardware
+	cryptographic accelerator integrated in Amlogic platform to offload symmetric
+	encryption, decryption and data scrambling operations from the main CPU.

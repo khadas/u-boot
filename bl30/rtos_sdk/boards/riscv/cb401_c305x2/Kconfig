@@ -1,0 +1,34 @@
+# Copyright (c) 2021-2022 Amlogic, Inc. All rights reserved.
+
+# SPDX-License-Identifier: MIT
+
+config BOARD_CB401_C305X2
+	bool "Amlogic CB401_C305X2 Board"
+	select SOC_C5
+	select BRINGUP
+	select LIBC_AML
+	select COMMON
+	select GET_VERSION
+	select UART
+	select MAILBOX
+	select STR
+	select GPIO
+	select KEY
+	select PWM
+	select TIMER_SOURCE
+	select SARADC
+	#select IR
+	#select ETHERNET
+	#select ETHERNET_CFG
+	select RTC
+	select RTC_STORAGE_FORMAT_GRAY
+	select I2C_V2
+	select VERSION_FULL_INFO
+	select WIFI_BT_WAKE
+	#select SPI
+	#select SPI_TEST
+	#select AO_AE
+	select WATCHDOG
+	select SED
+	help
+	  Enable Amlogic CB401_C305X2 Board.

@@ -1,0 +1,22 @@
+# Copyright (c) 2021-2022 Amlogic, Inc. All rights reserved.
+
+# SPDX-License-Identifier: MIT
+
+config SPI
+	bool "SPI Support"
+	help
+	  Enable the SPI Communication Controller Driver or
+	  SPI Scatter-Gather Controller Driver(A4 and later SOC).
+
+if SPI
+config MBSPI
+	bool "mailbox SPI driver"
+	help
+	  This enable mailbox SPI Driver.
+
+config SPI_TEST
+	bool "SPI test task"
+	help
+	  This is a SPI test task.
+endif
+

@@ -1,0 +1,28 @@
+# Copyright (c) 2021-2022 Amlogic, Inc. All rights reserved.
+
+# SPDX-License-Identifier: MIT
+
+config BOARD_SKY_T3X
+	bool "Amlogic T3X SKY Board"
+	select SOC_T3X
+	select LIBC_AML
+	select COMMON
+	select GET_VERSION
+	select BL30_VERSION_SAVE
+	select UART
+	select CEC
+	select MAILBOX
+	select STR
+	select GPIO
+	select KEY
+	select PWM
+	select LEDS
+	select TIMER_SOURCE
+	select SARADC
+	select IR
+	select ETHERNET
+	select VRTC
+	select VERSION_FULL_INFO
+	select WIFI_BT_WAKE
+	help
+	  Enable Amlogic T3X SKY Board.

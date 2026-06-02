@@ -1,0 +1,23 @@
+menu "Arch Options"
+source "arch/riscv/Kconfig"
+endmenu
+
+menu "Boards Options"
+source "boards/riscv/Kconfig"
+endmenu
+
+menu "Drivers_aocpu Options"
+source "drivers_aocpu/Kconfig"
+endmenu
+
+menu "Kernel Options"
+source "kernel/freertos/Kconfig"
+endmenu
+
+menu "Lib Options"
+source "lib/libc/Kconfig"
+endmenu
+
+menu "SOC Options"
+source "soc/riscv/Kconfig"
+endmenu

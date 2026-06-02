@@ -1,0 +1,28 @@
+# Copyright (c) 2021-2022 Amlogic, Inc. All rights reserved.
+
+# SPDX-License-Identifier: MIT
+
+config BOARD_AM301_T950D4
+	bool "Amlogic AM301 Board"
+	select SOC_T5D
+	select LIBC_AML
+	select COMMON
+	select GET_VERSION
+	select UART
+	select CEC
+	select DDR
+	select MAILBOX
+	select VRTC
+	select STR
+	select GPIO
+	select KEY
+	select PWM
+	select TIMER_SOURCE
+	select SARADC
+	select IR
+	select ETHERNET
+	select VERSION_FULL_INFO
+	select WIFI_BT_WAKE
+	select HDMIRX
+	help
+	  Enable Amlogic AM301 Board.

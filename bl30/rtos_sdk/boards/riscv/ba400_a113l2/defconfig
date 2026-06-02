@@ -1,0 +1,9 @@
+#
+# Copyright (c) 2021-2022 Amlogic, Inc. All rights reserved.
+#
+# SPDX-License-Identifier: MIT
+#
+
+CONFIG_BOARD_BA400_A113L2=y
+CONFIG_BT_CLOCK_SYNC=n
+

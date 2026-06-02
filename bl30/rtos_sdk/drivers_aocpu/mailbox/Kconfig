@@ -1,0 +1,13 @@
+# Copyright (c) 2021-2022 Amlogic, Inc. All rights reserved.
+
+# SPDX-License-Identifier: MIT
+
+config MAILBOX
+	bool "Mailbox Driver"
+	help
+		"Mailbox Driver"
+
+config MAILBOX_SEND
+	bool "AOCPU Mailbox Send Message"
+	help
+		Enable AOCPU mailbox send message to other core

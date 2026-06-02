@@ -1,0 +1,38 @@
+# Copyright (c) 2021-2022 Amlogic, Inc. All rights reserved.
+
+# SPDX-License-Identifier: MIT
+
+#for middle screen
+config BOARD_BY404_A311Y3
+	bool "Amlogic BY404_A311Y3 Board"
+	select SOC_A9
+	select LIBC_AML
+	select COMMON
+	select GET_VERSION
+	select UART
+	select CEC
+	select MAILBOX
+	select STR
+	select GPIO
+	select KEY
+	select PWM
+	select TIMER_SOURCE
+	select SARADC_S7D
+	select IR
+	select ETHERNET
+	select ETHERNET_CFG
+	select ETHERNET_MAC
+	select ETHERNET_MAGIC_PACKET
+	select NET_IPV4
+	select NET_MDNSOFFLOAD
+	select RTC
+	select RTC_STORAGE_FORMAT_GRAY
+	select VERSION_FULL_INFO
+	select HDMIRX
+	select WIFI_BT_WAKE
+	select SPI
+	#select SPI_TEST
+	select WATCHDOG
+
+	help
+	  Enable Amlogic BY404_A311Y3 Board.

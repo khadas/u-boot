@@ -1,0 +1,13 @@
+# Copyright (c) 2021-2022 Amlogic, Inc. All rights reserved.
+
+# SPDX-License-Identifier: MIT
+
+config I2C
+	bool "I2C Driver"
+	help
+	  Enable I2C Driver.
+
+config I2C_V2
+	bool "I2C_V2 driver"
+	help
+	  New i2c driver for new controller.

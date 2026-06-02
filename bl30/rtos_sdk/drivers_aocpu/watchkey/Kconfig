@@ -1,0 +1,10 @@
+# Copyright (c) 2021-2022 Amlogic, Inc. All rights reserved.
+
+# SPDX-License-Identifier: MIT
+
+config WATCHKEY
+	bool "Watch-Key Driver"
+	help
+	  Watch-Key driver can monitor the status of keys from
+	  the beginning of power-on.
+

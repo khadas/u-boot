@@ -1,0 +1,7 @@
+remote: remote: Processing changes: (\)remote: Processing changes: (|)remote: Processing changes: (/)remote: Processing changes: (-)remote: Processing changes: (\)remote: Processing changes: refs: 1 (|)remote: Processing changes: refs: 1 (/)remote: Processing changes: refs: 1 (-)remote: Processing changes: refs: 1 (\)remote: Processing changes: new: 1, refs: 1 (\)remote: Processing changes: new: 1, refs: 1, done            
+remote: 
+remote: New Changes:        
+remote:   https://scgit.amlogic.com/715132 commit 9bfe0ac7b861d89b8de5680275137cef521e2793 Author: Hangyu Li <hangyu.li@...        
+remote: 
+To ssh://scgit.amlogic.com:29418/firmware/bin/bl32
+ * [new branch]          HEAD -> refs/for/amlogic-dev-3.18.0%topic=adaptive_subtitle_trunk

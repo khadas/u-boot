@@ -1,0 +1,13 @@
+# Copyright (c) 2021-2022 Amlogic, Inc. All rights reserved.
+
+# SPDX-License-Identifier: MIT
+
+config LIBC_COMMON
+	bool "Libc common function"
+	default y
+	help
+	  Libc common function.
+
+if BOOT_CPP_SUPPORT
+rsource "cplusplus/Kconfig"
+endif

@@ -1,0 +1,13 @@
+/*
+ * Copyright: 2008 David Schultz <das@FreeBSD.ORG>
+ *
+ * SPDX-License-Identifier: BSD2-1
+ */
+
+#if LDBL_MANT_DIG == 64
+#include "../ld80/invtrig.h"
+#elif LDBL_MANT_DIG == 113
+#include "../ld128/invtrig.h"
+#else
+#error "Unsupported long double format"
+#endif

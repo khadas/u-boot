@@ -1,0 +1,8 @@
+# Copyright (c) 2025-2026 Amlogic, Inc. All rights reserved.
+
+# SPDX-License-Identifier: MIT
+
+config BT_CLOCK_SYNC
+	bool "BT clock sync to arm"
+	help
+	    help sync bt clock to system clock

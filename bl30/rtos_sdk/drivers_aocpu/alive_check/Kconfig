@@ -1,0 +1,8 @@
+# Copyright (c) 2021-2022 Amlogic, Inc. All rights reserved.
+
+# SPDX-License-Identifier: MIT
+
+config ALIVE_CHECK
+	bool "arm alive check"
+	help
+	  Enable aocpu to do arm alive check

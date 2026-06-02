@@ -1,0 +1,32 @@
+# Copyright (c) 2021-2022 Amlogic, Inc. All rights reserved.
+
+# SPDX-License-Identifier: MIT
+
+config BOARD_BL204_S905X5
+	bool "Amlogic BL204_S905X5 Board"
+	select SOC_S6
+	select LIBC_AML
+	select COMMON
+	select GET_VERSION
+	select UART
+	select CEC
+	select MAILBOX
+	select STR
+	select GPIO
+	select KEY
+	select PWM
+	select TIMER_SOURCE
+	select SARADC
+	select IR
+	select ETHERNET
+	select ETHERNET_CFG
+	select ETHERNET_MAC
+	select ETHERNET_MAGIC_PACKET
+	select NET_IPV4
+	select NET_MDNSOFFLOAD
+	select VRTC
+	select VERSION_FULL_INFO
+	select WIFI_BT_WAKE
+	select WATCHDOG
+	help
+	  Enable Amlogic BL204_S905X5 Board.

@@ -1,0 +1,31 @@
+# Copyright (c) 2021-2022 Amlogic, Inc. All rights reserved.
+
+# SPDX-License-Identifier: MIT
+
+config BOARD_BA401_A113L2
+	bool "Amlogic BA401 Board"
+	select SOC_A4
+	select LIBC_AML
+	select COMMON
+	select GET_VERSION
+	select BL30_VERSION_SAVE
+	select UART
+	select CEC
+	select MAILBOX
+	select STR
+	select GPIO
+	select KEY
+	select PWM
+	select LEDS
+	select I2C_SLAVE
+	select I2C
+	select TIMER_SOURCE
+	select SARADC
+	select IR
+	select ETHERNET
+	select RTC
+	select VERSION_FULL_INFO
+	select WIFI_BT_WAKE
+	select RTC_STORAGE_FORMAT_GRAY
+	help
+	  Enable Amlogic BA401 Board.
