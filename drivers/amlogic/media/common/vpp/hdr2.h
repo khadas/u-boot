@@ -65,6 +65,7 @@ enum force_output_format {
 #define LUT_ON  1
 #define LUT_OFF 0
 
+#define HDR2_EOTF_LUT_SIZE_NEW 148
 #define HDR2_EOTF_LUT_SIZE 143
 #define HDR2_OOTF_LUT_SIZE 149
 #define HDR2_OETF_LUT_SIZE 149
@@ -87,7 +88,7 @@ struct hdr_proc_mtx_param_s {
 };
 
 struct hdr_proc_lut_param_s {
-	int eotf_lut[143];
+	int eotf_lut[148];
 	int oetf_lut[149];
 	int ogain_lut[149];
 	int cgain_lut[65];
@@ -679,5 +680,15 @@ void hdr_func(enum hdr_module_sel module_sel,
 #endif
 #ifndef OSD4_HDR2_HIST_V_START_END
 #define OSD4_HDR2_HIST_V_START_END                 0x5b8f
+#endif
+
+#ifndef VIU_OSD1_PATH_CTRL
+#define VIU_OSD1_PATH_CTRL                          0x1a76
+#endif
+#ifndef VIU_OSD2_PATH_CTRL
+#define VIU_OSD2_PATH_CTRL                          0x1a77
+#endif
+#ifndef VIU_OSD3_PATH_CTRL
+#define VIU_OSD3_PATH_CTRL                          0x1a78
 #endif
 #endif

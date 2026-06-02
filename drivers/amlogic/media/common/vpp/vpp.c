@@ -559,7 +559,19 @@ void mtx_setting(enum vpp_matrix_e mtx_sel,
 		matrix_en_ctrl = VPP_OSD2_MATRIX_EN_CTRL;
 
 		vpp_reg_setb(matrix_en_ctrl, mtx_on, 0, 1);
+	} else if (mtx_sel == VPP_OSD3_MTX) {
+		matrix_coef00_01 = VPP_WRAP_OSD3_MATRIX_COEF00_01;
+		matrix_coef02_10 = VPP_WRAP_OSD3_MATRIX_COEF02_10;
+		matrix_coef11_12 = VPP_WRAP_OSD3_MATRIX_COEF11_12;
+		matrix_coef20_21 = VPP_WRAP_OSD3_MATRIX_COEF20_21;
+		matrix_coef22 = VPP_WRAP_OSD3_MATRIX_COEF22;
+		matrix_offset0_1 = VPP_WRAP_OSD3_MATRIX_OFFSET0_1;
+		matrix_offset2 = VPP_WRAP_OSD3_MATRIX_OFFSET2;
+		matrix_pre_offset0_1 = VPP_WRAP_OSD3_MATRIX_PRE_OFFSET0_1;
+		matrix_pre_offset2 = VPP_WRAP_OSD3_MATRIX_PRE_OFFSET2;
+		matrix_en_ctrl = VPP_WRAP_OSD3_MATRIX_EN_CTRL;
 
+		vpp_reg_setb(matrix_en_ctrl, mtx_on, 0, 1);
 	} else {
 		return;
 	}
@@ -891,9 +903,13 @@ static void vpp_top_post2_matrix_yuv2rgb(int vpp_top)
 	unsigned int reg_mtrx_pre_offset0_1;
 	unsigned int reg_mtrx_pre_offset2;
 	unsigned int reg_mtrx_en_ctrl;
+	int offset_vpp1 = 0;
 
 	/* POST2 matrix: YUV limit -> RGB  default is 12bit*/
 	m = YUV709l_to_RGB709_coeff12;
+
+	if (get_cpu_id().family_id == MESON_CPU_MAJOR_ID_A9)
+		offset_vpp1 = 0xb00;
 
 	if (get_cpu_id().family_id == MESON_CPU_MAJOR_ID_S5) {
 		mtx_setting_v2(POST_MTX,
@@ -973,27 +989,27 @@ static void vpp_top_post2_matrix_yuv2rgb(int vpp_top)
 			vpp_reg_setb(reg_mtrx_en_ctrl + offset, 1, 0, 1);
 		}
 	} else if (vpp_top == 1) {
-		vpp_reg_write(VPP1_MATRIX_PRE_OFFSET0_1,
+		vpp_reg_write(VPP1_MATRIX_PRE_OFFSET0_1 + offset_vpp1,
 			(((m[0] >> 2) & 0xfff) << 16) | ((m[1] >> 2) & 0xfff));
-		vpp_reg_write(VPP1_MATRIX_PRE_OFFSET2,
+		vpp_reg_write(VPP1_MATRIX_PRE_OFFSET2 + offset_vpp1,
 			(m[2] >> 2) & 0xfff);
-		vpp_reg_write(VPP1_MATRIX_COEF00_01,
+		vpp_reg_write(VPP1_MATRIX_COEF00_01 + offset_vpp1,
 			(((m[3] >> 2) & 0x1fff) << 16) | ((m[4] >> 2) & 0x1fff));
-		vpp_reg_write(VPP1_MATRIX_COEF02_10,
+		vpp_reg_write(VPP1_MATRIX_COEF02_10 + offset_vpp1,
 			(((m[5] >> 2) & 0x1fff) << 16) | ((m[6] >> 2) & 0x1fff));
-		vpp_reg_write(VPP1_MATRIX_COEF11_12,
+		vpp_reg_write(VPP1_MATRIX_COEF11_12 + offset_vpp1,
 			(((m[7] >> 2) & 0x1fff) << 16) | ((m[8] >> 2) & 0x1fff));
-		vpp_reg_write(VPP1_MATRIX_COEF20_21,
+		vpp_reg_write(VPP1_MATRIX_COEF20_21 + offset_vpp1,
 			(((m[9] >> 2) & 0x1fff) << 16) | ((m[10] >> 2) & 0x1fff));
-		vpp_reg_write(VPP1_MATRIX_COEF22,
+		vpp_reg_write(VPP1_MATRIX_COEF22 + offset_vpp1,
 			(m[11] >> 2) & 0x1fff);
 
-		vpp_reg_write(VPP1_MATRIX_OFFSET0_1,
+		vpp_reg_write(VPP1_MATRIX_OFFSET0_1 + offset_vpp1,
 			(((m[18] >> 2) & 0xfff) << 16) | ((m[19] >> 2) & 0xfff));
-		vpp_reg_write(VPP1_MATRIX_OFFSET2,
+		vpp_reg_write(VPP1_MATRIX_OFFSET2 + offset_vpp1,
 			(m[20] >> 2) & 0xfff);
 
-		vpp_reg_setb(VPP1_MATRIX_EN_CTRL, 1, 0, 1);
+		vpp_reg_setb(VPP1_MATRIX_EN_CTRL + offset_vpp1, 1, 0, 1);
 	} else if (vpp_top == 2) {
 		vpp_reg_write(VPP2_MATRIX_PRE_OFFSET0_1,
 			(((m[0] >> 2) & 0xfff) << 16) | ((m[1] >> 2) & 0xfff));
@@ -2044,6 +2060,8 @@ void vpp_matrix_update(int type)
 
 void vpp_viu2_matrix_update(int type)
 {
+	int chip_id = vpp_get_chip_type();
+
 	if (vpp_init_flag == 0)
 		return;
 
@@ -2052,15 +2070,20 @@ void vpp_viu2_matrix_update(int type)
 
 	switch (type) {
 	case VPP_CM_RGB:
-		#if defined(AML_T7_DISPLAY)
-		/* vpp_top1: yuv2rgb */
-		vpp_top_post2_matrix_yuv2rgb(1);
-		#elif defined(AML_S5_DISPLAY)
-		/* vpp_top1: use vpp post csc to do yuv2rgb */
-		#else
-		/* default RGB */
-		set_viu2_osd_matrix_rgb2yuv(0);
-		#endif
+		if (chip_id == MESON_CPU_MAJOR_ID_A9) {
+			/* vpp_top1: yuv2rgb */
+			vpp_top_post2_matrix_yuv2rgb(1);
+		} else {
+			#if defined(AML_T7_DISPLAY)
+			/* vpp_top1: yuv2rgb */
+			vpp_top_post2_matrix_yuv2rgb(1);
+			#elif defined(AML_S5_DISPLAY)
+			/* vpp_top1: use vpp post csc to do yuv2rgb */
+			#else
+			/* default RGB */
+			set_viu2_osd_matrix_rgb2yuv(0);
+			#endif
+		}
 		break;
 	case VPP_CM_YUV:
 		/* RGB to 709 limit */
@@ -2300,6 +2323,18 @@ static void vpp_wb_init_reg(void)
 	vpp_reg_write(0x2654, 0x00000000);
 }
 
+static void vpp_osd_path_init(void)
+{
+	int chip_id = vpp_get_chip_type();
+
+	if (chip_id != MESON_CPU_MAJOR_ID_A9)
+		return;
+
+	vpp_reg_setb(VIU_OSD1_PATH_CTRL, 0x2, 15, 2);//Osd1 dolby bypass 0/1: no bypass/bypass
+	vpp_reg_write(VIU_OSD2_PATH_CTRL, 0x0c0c8003);
+	vpp_reg_setb(VIU_OSD3_PATH_CTRL, 0x2, 15, 2);
+}
+
 void vpp_init(void)
 {
 	int chip_id;
@@ -2311,6 +2346,9 @@ void vpp_init(void)
 		return;
 	}
 	vpp_init_flag = 1;
+
+	if (chip_id == MESON_CPU_MAJOR_ID_A9)
+		vpp_osd_path_init();
 
 	if (chip_id == MESON_CPU_MAJOR_ID_T3X)
 		vpp_wb_init_reg();
@@ -2342,8 +2380,8 @@ void vpp_init(void)
 		    chip_id != MESON_CPU_MAJOR_ID_A9)
 			set_osd3_rgb2yuv(0);
 
-		if (chip_id == MESON_CPU_MAJOR_ID_A9)
-			set_osd3_rgb2yuv(1);
+//		if (chip_id == MESON_CPU_MAJOR_ID_A9)
+//			set_osd3_rgb2yuv(1);
 
 		if (chip_id != MESON_CPU_MAJOR_ID_T7)
 			set_vpp_osd2_rgb2yuv(1);
