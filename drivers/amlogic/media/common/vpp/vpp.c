@@ -2331,7 +2331,7 @@ static void vpp_osd_path_init(void)
 		return;
 
 	vpp_reg_setb(VIU_OSD1_PATH_CTRL, 0x2, 15, 2);//Osd1 dolby bypass 0/1: no bypass/bypass
-	vpp_reg_write(VIU_OSD2_PATH_CTRL, 0x0c0c8003);
+	vpp_reg_setb(VIU_OSD2_PATH_CTRL, 0x7, 18, 3);
 	vpp_reg_setb(VIU_OSD3_PATH_CTRL, 0x2, 15, 2);
 }
 
