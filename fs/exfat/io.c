@@ -624,6 +624,23 @@ error:
 	return ret;
 }
 
+#if defined(CONFIG_AMLOGIC_MODIFY)
+int exfat_fs_bytespercluster(void)
+{
+	struct exfat* ef;
+	int bpc;
+
+	ef = &ctxt.ef;
+	if (ef->dev) {
+		bpc = ((int) ef->sb->sector_bits + (int) ef->sb->spc_bits);
+		if (bpc <= 26)
+			return 1 << bpc;
+		return -1;
+	}
+	return -1;
+}
+#endif
+
 /* Adapted from uclibc 1.0.35 */
 static char *exfat_realpath(const char *path, char got_path[])
 {
