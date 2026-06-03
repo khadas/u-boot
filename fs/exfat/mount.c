@@ -182,6 +182,33 @@ static void exfat_free(struct exfat* ef)
 	ef->sb = NULL;
 }
 
+#if defined(CONFIG_AMLOGIC_MODIFY)
+static void exfat_preload_fat_table(struct exfat *ef)
+{
+	unsigned int fat_size;
+	void *mem;
+	int ret;
+	unsigned long off;
+
+	if (ef->fat_table)
+		return;
+	fat_size = le32_to_cpu(ef->sb->fat_sector_count) * (1 << ef->sb->sector_bits);
+	/* alloc more page to avoid overflow */
+	mem = malloc(fat_size + 4096);
+	if (!mem)
+		return;
+	off = le32_to_cpu(ef->sb->fat_sector_start) << ef->sb->sector_bits;
+	ret = exfat_pread(ef->dev, mem, fat_size, off);
+	if (ret < 0) {
+		printf("preload fat table %d failed, ret:%d\n", fat_size, ret);
+		free(mem);
+		return;
+	}
+	printf("preload fat table, bytes %d, buffe:%p\n", fat_size, mem);
+	ef->fat_table = mem;
+}
+#endif
+
 int exfat_mount(struct exfat* ef, const char* spec, const char* options)
 {
 	int rc;
@@ -338,6 +365,20 @@ int exfat_mount(struct exfat* ef, const char* spec, const char* options)
 		goto error;
 	}
 
+#if defined(CONFIG_AMLOGIC_MODIFY)
+	debug("exfat super dump:");
+	debug("sector_start:%llx\n", le64_to_cpu(ef->sb->sector_start));
+	debug("sector_count:%llx\n", le64_to_cpu(ef->sb->sector_count));
+	debug("fat_sector_start:%x\n", le32_to_cpu(ef->sb->fat_sector_start));
+	debug("fat_sector_count:%x\n", le32_to_cpu(ef->sb->fat_sector_count));
+	debug("cluster_sector_start:%x\n", le32_to_cpu(ef->sb->cluster_sector_start));
+	debug("cluster_count:%x\n", le32_to_cpu(ef->sb->cluster_count));
+	debug("sector_bits:%x\n", ef->sb->sector_bits);
+	debug("sectors_per_cluster:%x\n", ef->sb->spc_bits);
+	debug("fat_count:%x\n", ef->sb->fat_count);
+	exfat_preload_fat_table(ef);
+#endif
+
 	return 0;
 
 error:
@@ -376,5 +417,11 @@ void exfat_unmount(struct exfat* ef)
 	exfat_put_node(ef, ef->root);
 	exfat_reset_cache(ef);
 	finalize_super_block(ef);
+
+#if defined(CONFIG_AMLOGIC_MODIFY)
+	if (ef->fat_table)
+		free(ef->fat_table);
+#endif
+
 	exfat_free(ef);			/* will close the descriptor */
 }

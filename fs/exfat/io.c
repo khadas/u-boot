@@ -70,6 +70,12 @@ struct exfat_dev
 #endif
 };
 
+#if defined(CONFIG_AMLOGIC_MODIFY)
+static char g_fname[FS_DIRENT_NAME_LEN];
+static struct exfat g_ef;
+static struct exfat_node g_node;
+#endif
+
 #ifndef __UBOOT__
 static bool is_open(int fd)
 {
@@ -520,7 +526,14 @@ ssize_t exfat_generic_pread(const struct exfat* ef, struct exfat_node* node,
 			exfat_error("invalid cluster 0x%x while reading", cluster);
 			return -EIO;
 		}
+#if defined(CONFIG_AMLOGIC_MODIFY)
+		if (node->is_contiguous)
+			lsize = remainder;
+		else
+			lsize = MIN(CLUSTER_SIZE(*ef->sb) - loffset, remainder);
+#else
 		lsize = MIN(CLUSTER_SIZE(*ef->sb) - loffset, remainder);
+#endif
 		if (exfat_pread(ef->dev, bufp, lsize,
 					exfat_c2o(ef, cluster) + loffset) < 0)
 		{
@@ -613,6 +626,12 @@ int exfat_fs_probe(struct blk_desc *fs_dev_desc,
 
 	ctxt.cur_dev = fs_dev_desc;
 	ctxt.cur_part_info = *fs_partition;
+
+#if defined(CONFIG_AMLOGIC_MODIFY)
+	memset(g_fname, 0, FS_DIRENT_NAME_LEN);
+	memset(&g_ef, 0, sizeof(struct exfat));
+	memset(&g_node, 0, sizeof(struct exfat_node));
+#endif
 
 	ret = exfat_mount(&ctxt.ef, NULL, "");
 	if (ret)
@@ -722,13 +741,34 @@ int exfat_lookup_realpath(struct exfat* ef, struct exfat_node** node,
 	char real_path[FS_DIRENT_NAME_LEN];
 	char *name;
 
+#if defined(CONFIG_AMLOGIC_MODIFY)
+	int nret = 0;
+
+	if (!strncmp(g_fname, path, strlen(path))) {
+		ef = &g_ef;
+		*node = &g_node;
+		return nret;
+	}
+#endif
+
 	/* Input is always absolute path */
 	snprintf(input_path, FS_DIRENT_NAME_LEN, "/%s", path);
 	name = exfat_realpath(input_path, real_path);
 	if (!name)
 		return -EINVAL;
 
+#if defined(CONFIG_AMLOGIC_MODIFY)
+	nret= exfat_lookup(ef, node, real_path);
+	if (nret == 0) {
+		memcpy(&g_ef, ef, sizeof(struct exfat));
+		memcpy(&g_node, *node, sizeof(struct exfat_node));
+		strcpy(g_fname, path);
+	}
+
+	return nret;
+#else
 	return exfat_lookup(ef, node, real_path);
+#endif
 }
 
 int exfat_fs_opendir(const char *filename, struct fs_dir_stream **dirsp)

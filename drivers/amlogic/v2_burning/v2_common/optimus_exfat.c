@@ -34,6 +34,7 @@ struct uboot_file *u_file[MAX_UBOOT_FILE];
 
 static char cur_ifname[32];
 static char cur_dev_part_str[32];
+int _exfatok = -1;
 
 int optimus_exfat_register_device(const char *ifname, const char *dev_part_str)
 {
@@ -41,12 +42,19 @@ int optimus_exfat_register_device(const char *ifname, const char *dev_part_str)
 
 	ret = fs_set_blk_dev(ifname, dev_part_str, FS_TYPE_EXFAT);
 	printf("%s, if:%s, dev:%s, ret:%d\n", __func__, ifname, dev_part_str, ret);
-	if (!ret) {
-		strncpy(cur_ifname, ifname, sizeof(cur_ifname));
-		strncpy(cur_dev_part_str, dev_part_str, sizeof(cur_dev_part_str));
-	} else {
-		memset(cur_ifname, 0, sizeof(cur_ifname));
-		memset(cur_dev_part_str, 0, sizeof(cur_dev_part_str));
+	if (ret < 0) {
+		_exfatok = 0;
+		ret =  optimus_fat_register_device(ifname, dev_part_str);
+	}
+	else {
+		_exfatok = 1;
+		if (!ret) {
+			strncpy(cur_ifname, ifname, sizeof(cur_ifname));
+			strncpy(cur_dev_part_str, dev_part_str, sizeof(cur_dev_part_str));
+		} else {
+			memset(cur_ifname, 0, sizeof(cur_ifname));
+			memset(cur_dev_part_str, 0, sizeof(cur_dev_part_str));
+		}
 	}
 	return ret;
 }
@@ -54,7 +62,7 @@ int optimus_exfat_register_device(const char *ifname, const char *dev_part_str)
 unsigned do_exfat_get_bytesperclust(int fd)
 {
 	if (cur_ifname[0]) {
-		fs_set_blk_dev(cur_ifname, cur_dev_part_str, FS_TYPE_EXFAT);
+		//fs_set_blk_dev(cur_ifname, cur_dev_part_str, FS_TYPE_EXFAT);
 		return exfat_fs_bytespercluster();
 	}
 	return -ENODEV;
@@ -92,7 +100,7 @@ s64 do_exfat_get_fileSz(const char* imgItemPath)
 	int ret;
 
 	if (cur_ifname[0]) {
-		fs_set_blk_dev(cur_ifname, cur_dev_part_str, FS_TYPE_EXFAT);
+		//fs_set_blk_dev(cur_ifname, cur_dev_part_str, FS_TYPE_EXFAT);
 		ret = fs_size(imgItemPath, &file_size);
 		if (ret)
 			return -1;
@@ -194,7 +202,8 @@ long do_exfat_fread(int fd, __u8 *buffer, unsigned long maxsize)
 	if (!cur_ifname[0])
 		return -ENODEV;
 
-	fs_set_blk_dev(cur_ifname, cur_dev_part_str, FS_TYPE_EXFAT);
+	if (_exfatok <= 0)
+		fs_set_blk_dev(cur_ifname, cur_dev_part_str, FS_TYPE_EXFAT);
 
 	ret = fs_read(ufile->path, (unsigned long)buffer, ufile->fileoffset, maxsize, &actRead);
 	if (ret) {

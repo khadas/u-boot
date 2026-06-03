@@ -83,6 +83,15 @@ cluster_t exfat_next_cluster(const struct exfat* ef,
 		return cluster + 1;
 	fat_offset = s2o(ef, le32_to_cpu(ef->sb->fat_sector_start))
 		+ cluster * sizeof(cluster_t);
+
+#if defined(CONFIG_AMLOGIC_MODIFY)
+	/* use pre-loaded fat table */
+	if (ef->fat_table) {
+		printf(" use preload table for cluster:%d\n", cluster);
+		return le32_to_cpu(ef->fat_table[cluster]);
+	}
+#endif
+
 	if (exfat_pread(ef->dev, &next, sizeof(next), fat_offset) < 0)
 		return EXFAT_CLUSTER_BAD; /* the caller should handle this and print
 		                             appropriate error message */
