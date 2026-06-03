@@ -63,7 +63,7 @@ firmware_TOOL		= $(PRJDIR)/scripts/gen_firmware.py
 wcn_firmware_DIR	= $(PRJDIR)/wcn/firmware
 
 SDK_BASE	:= $(PRJDIR)
-TOOLCHAIN_PATH  :=
+TOOLCHAIN_PATH  ?=
 TOOLCHAIN_DIR	:= $(OUTPUT_DIR)/toolchains/$(COMPILER)-$(TOOLCHAIN_KEYWORD)
 PATH		:= $(TOOLCHAIN_DIR)/bin:$(PATH)
 

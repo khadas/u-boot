@@ -9,8 +9,7 @@ function build_bl30() {
 		local tartget
 		if [ "${CONFIG_RTOS_SDK_ENABLE}" == "1" ]; then
 			echo "Build bl30 from new RTOS SDK."
-			local current_dir=$(cd $(dirname $0); pwd)
-			local work_dir=${current_dir}/bl30/rtos_sdk
+			local work_dir="${MAIN_FOLDER}/bl30/rtos_sdk"
 			local output_dir
 			cd $work_dir && source scripts/env.sh riscv $CONFIG_SOC_NAME $CONFIG_BOARD_PACKAGE_NAME aocpu && make distclean &&  make REPO_DIR=$REPO_DIR && make docs REPO_DIR=$REPO_DIR &&    \
 				output_dir=$work_dir/output/riscv-$CONFIG_BOARD_PACKAGE_NAME-$PRODUCT/freertos
