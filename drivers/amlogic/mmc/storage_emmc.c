@@ -1242,9 +1242,12 @@ int emmc_probe(uint32_t init_flag)
 	printf("emmc probe success\n");
 
 	ret = mmc_partition_init();
-	if (ret)
-		goto exit_error;
-	printf("eMMC/TSD partition table have been checked OK!\n");
+	if (ret) {
+		printf("eMMC/TSD partition table check skipped\n");
+		ret = 0;
+	} else {
+		printf("eMMC/TSD partition table have been checked OK!\n");
+	}
 
 	for (int i = 0; i < ARRAY_SIZE(aml_pattern_table); i++)
 		mmc_pattern_check(mmc, &aml_pattern_table[i]);

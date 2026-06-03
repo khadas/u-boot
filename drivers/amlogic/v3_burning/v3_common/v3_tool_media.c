@@ -11,6 +11,7 @@
 #include <amlogic/nocs_seb.h>
 #include <asm/global_data.h>
 #include <amlogic/emmc_partitions.h>
+#include <amlogic/partition_table.h>
 #include <amlogic/cpu_id.h>
 
 #define DWN_ERR FB_ERR
@@ -721,23 +722,29 @@ int v3tool_storage_init(const int eraseFlash, unsigned int dtbImgSz, unsigned in
 		/*store_exit();*/
 	}
 
+	if (dtbImgSz && !gptImgSz) {
+		ret = get_partition_from_dts(dtbLoadedAddr);
+		if (ret)
+			FB_WRN("Failed at check dts\n");
+	} else if (gptImgSz) {
+		if (dtbImgSz > 0) {
+			FB_MSG("to check dtb\n");
+			ret = check_valid_dts(dtbLoadedAddr);
+			if (ret < 0)
+				FBS_EXIT(_ACK, "Fail at check dtb\n");
+		}
+		if (get_partition_from_dts(gptLoadedAddr))
+			FBS_EXIT(_ACK, "Fail at check gpt\n");
+		else
+			FB_MSG("Parse partition table from GPT\n");
+	}
+
 	if (sheader_need())
 		sheader_load((void *)V3_PAYLOAD_LOAD_ADDR);
-
-	if (dtbImgSz > 0) {
-		FB_MSG("to check dtb\n");
-		ret = check_valid_dts(dtbLoadedAddr);
-		if (ret < 0)
-			FBS_EXIT(_ACK, "Fail at check dtb\n");
-	}
 
 	ret = store_init(1);
 	if (ret <= 0)
 		FBS_EXIT(_ACK, "Fail in store init %d, ret %d\n", 1, ret);
-
-#ifdef CONFIG_MMC
-	mmc_partition_init();
-#endif
 
 	int initFlag = 0;
 	int erase_key = 0, force_erase_all = 0;
