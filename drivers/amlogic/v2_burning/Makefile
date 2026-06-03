@@ -14,6 +14,7 @@ aml_v2_burn-$(CONFIG_UNIFY_KEY_MANAGE) += v2_common/optimus_download_key.o
 
 ifdef CONFIG_AML_FACTORY_BURN_LOCAL_UPGRADE
 aml_v2_burn-y += v2_common/optimus_img_decoder.o v2_common/optimus_fat.o
+aml_v2_burn-$(CONFIG_FS_EXFAT) += v2_common/optimus_exfat.o
 aml_v2_burn-y += v2_sdc_burn/optimus_sdc_update.o v2_sdc_burn/optimus_sdc_burn.o v2_sdc_burn/optimus_ini_parser.o
 aml_v2_burn-y += v2_sdc_burn/optimus_ini__aml_sdc_burn.o
 aml_v2_burn-y += v2_usb_burn/optimus_usb_burn.o v2_usb_burn/optimus_usb_update.o

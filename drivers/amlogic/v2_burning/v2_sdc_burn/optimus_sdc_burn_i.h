@@ -136,5 +136,20 @@ int do_fat_get_file_format(const char *imgFilePath, unsigned char *pbuf, const u
 extern int aml_check_is_ready_for_sdc_produce(void);
 int usb_burn_erase_data(unsigned char init_flag);
 
+#ifdef CONFIG_FS_EXFAT
+//for exfat fs
+long do_exfat_fopen(const char *filename);
+long do_exfat_fread(int fd, __u8 *buffer, unsigned long maxsize);
+void do_exfat_fclose(int fd);
+s64 do_exfat_get_fileSz(const char* imgItemPath);
+int do_exfat_fseek(int fd, const int64_t offset, int wherehence);
+long do_exfat_ftell(int fd);
+unsigned do_exfat_get_bytesperclust(int fd);
+int optimus_exfat_register_device(const char *ifname, const char *dev_part_str);
+
+//<0 if failed, 0 is normal, 1 is sparse, others reserved
+int do_exfat_get_file_format(const char* imgFilePath, unsigned char* pbuf, const unsigned bufSz);
+#endif
+
 #endif//#ifndef __OPTIMUS_SDC_BURN_I_H__
 
