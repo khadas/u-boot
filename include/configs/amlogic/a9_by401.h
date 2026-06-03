@@ -114,7 +114,8 @@
 		"dv_fw_dir=/oem/firmware/dovi_fw.bin\0"\
 		"hdr_policy=0\0"\
 		"frac_rate_policy=1\0"\
-		"board=Akee\0"
+		"board=Akee\0"\
+		"kvm_arm_mode=none\0"
 #else
 //for common env list, please maintain it in board/amlogic/env/linux.env
 	#define CFG_EXTRA_ENV_SETTINGS \
@@ -156,7 +157,8 @@
 		"hdr_policy=1\0"\
 		"hdr_preferred_policy=1\0"\
 		"frac_rate_policy=1\0"\
-		"board=Akee\0"
+		"board=Akee\0"\
+		"kvm_arm_mode=protected\0"
 #endif
 
 #ifndef CONFIG_PXP_DDR
