@@ -20,6 +20,10 @@ struct cmd_tbl;
 #define FS_TYPE_SEMIHOSTING 8
 #define FS_TYPE_EXFAT   9
 
+#if defined(CONFIG_AMLOGIC_MODIFY)
+extern int _exfatok;
+#endif
+
 struct blk_desc;
 
 /**

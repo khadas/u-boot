@@ -131,6 +131,9 @@ struct exfat
 	int ro;
 	bool noatime;
 	enum { EXFAT_REPAIR_NO, EXFAT_REPAIR_ASK, EXFAT_REPAIR_YES } repair;
+#if defined(CONFIG_AMLOGIC_MODIFY)
+	le32_t *fat_table;
+#endif
 };
 
 /* in-core nodes iterator */

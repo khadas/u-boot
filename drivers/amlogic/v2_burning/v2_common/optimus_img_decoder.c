@@ -61,6 +61,7 @@ HIMAGE image_open(const char *interface, const char *device, const char *part, c
 	int ret = 0;
 	ImgSrcIf_t *pImgSrcIf = NULL;
 	unsigned int imgVer = 0;
+	int pFile;
 
 	pImgSrcIf = &hImg->imgSrcIf;
 	memset(pImgSrcIf, 0, sizeof(ImgSrcIf_t));
@@ -73,14 +74,24 @@ HIMAGE image_open(const char *interface, const char *device, const char *part, c
 			ret = __LINE__; goto _err;
 		}
 		pImgSrcIf->devIf = IMAGE_IF_TYPE_STORE;
-		pImgSrcIf->devAlignSz = 4 *1024;//512;//OPTIMUS_DOWNLOAD_SLOT_SZ;
+		pImgSrcIf->devAlignSz = 4 * 1024;//512;//OPTIMUS_DOWNLOAD_SLOT_SZ;
 		strncpy(pImgSrcIf->partName, part, strnlen(part, 28));
 	} else {
-		pImgSrcIf->pkg_sz_part1 = (unsigned int)do_fat_get_fileSz(imgPath);
+		if (_exfatok > 0) {
+			pImgSrcIf->pkg_sz_part1 = (unsigned int)do_exfat_get_fileSz(imgPath);
+		} else {
+			pImgSrcIf->pkg_sz_part1 = (unsigned int)do_fat_get_fileSz(imgPath);
+		}
 		env_set("usb_burn_part1_img", imgPath);
 		run_command("setenv usb_burn_part2_img ${usb_burn_part1_img}.part2", 0);
-		pImgSrcIf->pkg_sz_part2 = (unsigned int)do_fat_get_fileSz(env_get("usb_burn_part2_img"));
-		int pFile = do_fat_fopen(imgPath);
+		if (_exfatok > 0) {
+			pImgSrcIf->pkg_sz_part2 = (unsigned int)do_exfat_get_fileSz(env_get("usb_burn_part2_img"));
+			pFile = do_exfat_fopen(imgPath);
+		} else {
+			pImgSrcIf->pkg_sz_part2 = (unsigned int)do_fat_get_fileSz(env_get("usb_burn_part2_img"));
+			pFile = do_fat_fopen(imgPath);
+		}
+
 		if (pFile < 0) {
 			DWN_ERR("Fail to open file %s\n", imgPath);
 			goto _err;
@@ -88,16 +99,22 @@ HIMAGE image_open(const char *interface, const char *device, const char *part, c
 		_hFile = pFile;
 		_is_part2_pkg = 0;
 
-
-		ret = do_fat_fread(pFile, (u8 *)&hImg->imgHead, HeadSz);
+		if (_exfatok > 0) {
+			ret = do_exfat_fread(pFile, (u8*)&hImg->imgHead, HeadSz);
+		} else {
+			ret = do_fat_fread(pFile, (u8*)&hImg->imgHead, HeadSz);
+		}
 		if (ret != HeadSz) {
 			DWN_ERR("want to read %d, but %d\n", HeadSz, ret);
 			goto _err;
 		}
-
-		pImgSrcIf->devAlignSz = do_fat_get_bytesperclust(pFile);
+		if (_exfatok > 0) {
+			pImgSrcIf->devAlignSz = do_exfat_get_bytesperclust(pFile);
+		} else {
+			pImgSrcIf->devAlignSz = do_fat_get_bytesperclust(pFile);
+		}
 		DWN_MSG("pkg_sz_part1/2 0x%x/0x%x\n",
-				pImgSrcIf->pkg_sz_part1, pImgSrcIf->pkg_sz_part2);
+			pImgSrcIf->pkg_sz_part1, pImgSrcIf->pkg_sz_part2);
 		if (pImgSrcIf->pkg_sz_part1 + pImgSrcIf->pkg_sz_part2 > hImg->imgHead.imageSz) {
 			DWN_ERR("pkg_sz_part1/2 head sz 0x%llx\n", hImg->imgHead.imageSz);
 			goto _err;
@@ -142,8 +159,11 @@ int image_close(HIMAGE hImg)
 {
 	DWN_MSG("to close image\n");
 
-	if (_hFile >= 0)
-		do_fat_fclose(_hFile), _hFile = -1;
+	if (_exfatok > 0) {
+	    if (_hFile >= 0)do_exfat_fclose(_hFile) , _hFile = -1;
+	} else {
+	    if (_hFile >= 0)do_fat_fclose(_hFile) , _hFile = -1;
+	}
 
 	if (hImg)
 		hImg = NULL;
@@ -199,15 +219,25 @@ static int _do_pkg_fseek(HIMAGE hImg, s64 pkg_offset, int wherehence)
 	if (_is_part2_pkg) {
 		if (pkg_offset < pkg_sz_part1) {
 			DWN_MSG("change to pkg part1\n");
-			do_fat_fclose(_hFile);
-			_hFile = do_fat_fopen(env_get("usb_burn_part1_img"));
+			if (_exfatok > 0) {
+				do_exfat_fclose(_hFile);
+				_hFile = do_exfat_fopen(env_get("usb_burn_part1_img"));
+			} else {
+				do_fat_fclose(_hFile);
+				_hFile = do_fat_fopen(env_get("usb_burn_part1_img"));
+			}
 			_is_part2_pkg = 0;
 		}
 	} else {
 		if (pkg_offset >= pkg_sz_part1) {
 			DWN_MSG("to pkg part2 4 off 0x%llx\n", pkg_offset);
-			do_fat_fclose(_hFile);
-			_hFile = do_fat_fopen(env_get("usb_burn_part2_img"));
+			if (_exfatok > 0) {
+				do_exfat_fclose(_hFile);
+				_hFile = do_exfat_fopen(env_get("usb_burn_part2_img"));
+			} else {
+				do_fat_fclose(_hFile);
+				_hFile = do_fat_fopen(env_get("usb_burn_part2_img"));
+			}
 			_is_part2_pkg = 1;
 		}
 	}
@@ -217,7 +247,11 @@ static int _do_pkg_fseek(HIMAGE hImg, s64 pkg_offset, int wherehence)
 	}
 
 	pkg_offset -= _is_part2_pkg * (s64)pkg_sz_part1;
-	i = do_fat_fseek(_hFile, pkg_offset, wherehence);
+	if (_exfatok > 0) {
+		i = do_exfat_fseek(_hFile, pkg_offset, wherehence);
+	} else {
+		i = do_fat_fseek(_hFile, pkg_offset, wherehence);
+	}
 	if (i) {
 		DWN_ERR("fail to seek, offset is 0x%x\n", (u32)pkg_offset);
 		return -__LINE__;
@@ -372,11 +406,19 @@ int image_item_read(HIMAGE hImg, HIMAGEITEM hItem, void *pBuf, const __u32 wantS
 		int part1_need = 0;
 		const unsigned pkg_sz_part1 = img_src->pkg_sz_part1;
 
-		fpos = do_fat_ftell(_hFile);
+		if (_exfatok > 0) {
+			fpos = do_exfat_ftell(_hFile);
+		} else {
+			fpos = do_fat_ftell(_hFile);
+		}
 		if (!_is_part2_pkg && fpos + wantSz > pkg_sz_part1) {
 			part2_need  = fpos + wantSz - pkg_sz_part1;
 			part1_need = wantSz - part2_need;
-			readSz = do_fat_fread(_hFile, pBuf, part1_need);
+			if (_exfatok > 0) {
+				readSz = do_exfat_fread(_hFile, pBuf, part1_need);
+			} else {
+				readSz = do_fat_fread(_hFile, pBuf, part1_need);
+			}
 			if (readSz != part1_need) {
 				DWN_ERR("want read 0x%x, but 0x%x\n", part1_need, readSz);
 				return __LINE__;
@@ -386,7 +428,11 @@ int image_item_read(HIMAGE hImg, HIMAGEITEM hItem, void *pBuf, const __u32 wantS
 				return __LINE__;
 			}
 		}
-		readSz = do_fat_fread(_hFile, pBuf + part1_need, part2_need);
+		if (_exfatok > 0) {
+			readSz = do_exfat_fread(_hFile, pBuf + part1_need, part2_need);
+		} else {
+			readSz = do_fat_fread(_hFile, pBuf + part1_need, part2_need);
+		}
 		if (readSz != part2_need) {
 			DWN_ERR("want to read 0x%x, but 0x%x\n", part2_need, readSz);
 			return __LINE__;
@@ -795,7 +841,11 @@ static int test_pack(const char *interface, const char *device, const char *part
 			return __LINE__;
 		}
 
-		fileSz = do_fat_get_fileSz(imgPath);
+		if (_exfatok > 0) {
+			fileSz = do_exfat_get_fileSz(imgPath);
+		} else {
+			fileSz = do_fat_get_fileSz(imgPath);
+		}
 		if (!fileSz) {
 			DWN_ERR("file %s not exist\n", imgPath);
 			return __LINE__;

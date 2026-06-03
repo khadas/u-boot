@@ -177,7 +177,11 @@ int parse_ini_file_2_valid_lines(const char *filePath, char *iniBuf, const unsig
 	int hFile = -1;
 	unsigned int readLen = 0;
 
-	fileSz = (unsigned)do_fat_get_fileSz(filePath);
+	if (_exfatok > 0) {
+	    fileSz = (unsigned)do_exfat_get_fileSz(filePath);
+	} else {
+	    fileSz = (unsigned)do_fat_get_fileSz(filePath);
+	}
 	if (!fileSz) {
 		err("File %s not exist in sdcard??\n", filePath);
 		return 0;
@@ -188,21 +192,37 @@ int parse_ini_file_2_valid_lines(const char *filePath, char *iniBuf, const unsig
 	}
 	DWN_MSG("ini sz 0x%xB\n", fileSz);
 
-	hFile = do_fat_fopen(filePath);
+	if (_exfatok > 0) {
+		hFile = do_exfat_fopen(filePath);
+	} else {
+		hFile = do_fat_fopen(filePath);
+	}
 	if (hFile < 0) {
 		err("Fail to open file %s\n", filePath);
 		return 0;
 	}
 
-	readLen = do_fat_fread(hFile, (u8 *)iniBuf, fileSz);
+	if (_exfatok > 0) {
+		readLen = do_exfat_fread(hFile, (u8*)iniBuf, fileSz);
+	} else {
+		readLen = do_fat_fread(hFile, (u8*)iniBuf, fileSz);
+	}
 	if (readLen != fileSz) {
 		err("failed to load cfg file, want size 0x%x, but 0x%x\n", fileSz, readLen);
-		do_fat_fclose(hFile);
+		if (_exfatok > 0) {
+			do_exfat_fclose(hFile);
+		} else {
+			do_fat_fclose(hFile);
+		}
 		return 0;
 	}
 	iniBuf[fileSz] = 0;
 
-	do_fat_fclose(hFile);
+	if (_exfatok > 0) {
+		do_exfat_fclose(hFile);
+	} else {
+		do_fat_fclose(hFile);
+	}
 
 	dbg("\\r is 0x%x\t, \\n is 0x%x\n", '\r', '\n');
 

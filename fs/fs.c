@@ -563,7 +563,10 @@ int fs_size(const char *filename, loff_t *size)
 
 	ret = info->size(filename, size);
 
-	fs_close();
+#if defined(CONFIG_AMLOGIC_MODIFY)
+	if (_exfatok <= 0)
+		fs_close();
+#endif
 
 	return ret;
 }

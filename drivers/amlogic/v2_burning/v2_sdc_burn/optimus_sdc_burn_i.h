@@ -119,6 +119,7 @@ int optimus_sdc_keysprovider_update_license(const void *pHdle);
 
 int optimus_keysburn_onekey(const char *keyName, u8 *keyVal, unsigned int keyValLen);
 
+extern int _exfatok;
 
 //for fat fs
 long do_fat_fopen(const char *filename);

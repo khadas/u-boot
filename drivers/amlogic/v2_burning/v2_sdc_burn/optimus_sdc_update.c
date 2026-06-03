@@ -44,14 +44,24 @@ __hFileHdl opt_file_open(const char *imgItemPath)
 	}
 #endif//#if 0
 
-	hFile = do_fat_fopen(imgItemPath);
+	if (_exfatok > 0) {
+		hFile = do_exfat_fopen(imgItemPath);
+	} else {
+		hFile = do_fat_fopen(imgItemPath);
+	}
 
 	return hFile;
 }
 
 int opt_file_read(__hFileHdl hFile, u8 *buffer, const unsigned int size)
 {
-	unsigned int readSz = do_fat_fread(hFile, buffer, size);
+	unsigned int readSz;
+
+	if (_exfatok > 0) {
+		readSz = do_exfat_fread(hFile, buffer, size);
+	} else {
+		readSz = do_fat_fread(hFile, buffer, size);
+	}
 	if (readSz != size) {
 		SDC_ERR("Want to read 0x%x, but 0x%x\n", size, readSz);
 		return __LINE__;
@@ -62,7 +72,12 @@ int opt_file_read(__hFileHdl hFile, u8 *buffer, const unsigned int size)
 
 int opt_file_close(__hFileHdl hFile)
 {
-	do_fat_fclose(hFile);
+	if (_exfatok > 0) {
+		do_exfat_fclose(hFile);
+	} else {
+		do_fat_fclose(hFile);
+	}
+
 	return 0;
 }
 
@@ -180,8 +195,11 @@ int optimus_burn_partition_image(const char *partName, const char *imgItemPath,
 	const unsigned int ItemReadBufSz = OPTIMUS_DOWNLOAD_SLOT_SZ;//read this size from image item each time
 	unsigned int sequenceNo = 0;
 	__hdle hUiProgress = NULL;
-
-	imgItemSz = leftItemSz = do_fat_get_fileSz(imgItemPath);
+	if (_exfatok > 0) {
+		imgItemSz = leftItemSz = do_exfat_get_fileSz(imgItemPath);
+	} else {
+		imgItemSz = leftItemSz = do_fat_get_fileSz(imgItemPath);
+	}
 	if (!imgItemSz) {
 		SDC_ERR("Fail to get image %s from mmc\n", imgItemPath);
 		return __LINE__;
@@ -308,7 +326,11 @@ int do_sdc_update(cmd_tbl_t *cmdtp, int flag, int argc, char  *const argv[])
 	}
 
 	if (!fileFmt) {
-		rcode = do_fat_get_file_format(imgItemPath, (u8 *)OPTIMUS_DOWNLOAD_TRANSFER_BUF_ADDR, (8 * 1024));
+		if (_exfatok > 0) {
+			rcode = do_exfat_get_file_format(imgItemPath, (u8 *)OPTIMUS_DOWNLOAD_TRANSFER_BUF_ADDR, (8 * 1024));
+		} else {
+			rcode = do_fat_get_file_format(imgItemPath, (u8 *)OPTIMUS_DOWNLOAD_TRANSFER_BUF_ADDR, (8 * 1024));
+		}
 		if (rcode < 0) {
 			SDC_ERR("Fail when parse file format\n");
 			return __LINE__;
