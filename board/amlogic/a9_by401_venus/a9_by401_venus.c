@@ -52,6 +52,10 @@
 
 // copied from cmd/amlogic/cmd_car_param.c. keep the same value;
 #define CAR_FREERTOS_SHARED_MEM_ADDR 0x80001100
+#define XEN_FDT_ADDR	0x04e00000
+static uint64_t rtos_load_addr;
+static uint64_t rtos_image_size;
+static uint64_t xen_load_addr;
 
 DECLARE_GLOBAL_DATA_PTR;
 
@@ -121,6 +125,52 @@ void board_init_mem(void)
 		env_set_hex("bootm_low", 0);
 		env_set_hex("bootm_size", ram_size);
 	}
+}
+
+int board_load_xen(void)
+{
+	int rc;
+	image_header_t imghd;
+	uint64_t loadaddr;
+	uint32_t imagesize;
+	char *slot_name;
+	char partName[20] = {0};
+
+	//if hibernate boot, just finish xen
+	// if (hibernate_boot_check() == 0) {
+	// 	printf("xen will not work because hibernate\n");
+	// 	return 0;
+	// }
+
+	slot_name = env_get("slot-suffixes");
+	if (strcmp(slot_name, "0") == 0)
+		strcpy((char *)partName, "hypervisor_a");
+	else if (strcmp(slot_name, "1") == 0)
+		strcpy((char *)partName, "hypervisor_b");
+
+	printf("xen_partName = %s\n", partName);
+	rc = store_read(partName, 0, sizeof(imghd), (unsigned char *)&imghd);
+	if (rc) {
+		printf("Fail to read from part[hypervisor] at offset 0\n");
+		return __LINE__;
+	}
+
+	if (strcmp((char *)imghd.ih_name, "xen") || imghd.ih_size == 0)
+		return __LINE__;
+
+	loadaddr = (imghd.ih_load & 0x000000FFU) << 24 | (imghd.ih_load & 0x0000FF00U) << 8 |
+		(imghd.ih_load & 0x00FF0000U) >> 8 | (imghd.ih_load & 0xFF000000U) >> 24;
+	imagesize = (imghd.ih_size & 0x000000FFU) << 24 | (imghd.ih_size & 0x0000FF00U) << 8 |
+		(imghd.ih_size & 0x00FF0000U) >> 8 | (imghd.ih_size & 0xFF000000U) >> 24;
+
+	printf("xen run addr:0x%08llx size=%d\n", loadaddr, imagesize);
+	store_read(partName, 0, imagesize + sizeof(imghd), (unsigned char *)loadaddr);
+	memmove((unsigned char *)loadaddr, (unsigned char *)(loadaddr + sizeof(imghd)), imagesize);
+
+	flush_cache(loadaddr, imagesize);
+	xen_load_addr = loadaddr;
+
+	return 0;
 }
 
 extern void usb_power_init(void);
@@ -227,8 +277,9 @@ int board_boot_freertos(void)
 	// }
 
 	flush_cache(loadaddr, imagesize);
-	power_core_for_freetos(0x01, loadaddr);
-	// rtos_load_addr = loadaddr;
+	//power_core_for_freetos(0x01, loadaddr);
+	rtos_load_addr = loadaddr;
+	rtos_image_size = imagesize;
 
 	return 0;
 }
@@ -308,6 +359,9 @@ int board_late_init(void)
 	usb_typec_chip_scan();
 
 	aml_board_late_init_tail(NULL);
+
+	board_load_xen();
+
 	return 0;
 }
 
@@ -532,4 +586,213 @@ void __attribute__((weak)) set_working_fdt_addr(ulong addr)
 void __attribute__((weak)) md5_wd(unsigned char *input, int len, unsigned char output[16],
 				  unsigned int chunk_sz)
 {
+}
+
+/*
+ * The domain topology below used to be generated at runtime. Keep the old
+ * implementation out of the build while the static description lives in
+ * vendor/amlogic_car/hypervisor/dts/venus.dts.
+ */
+static int set_xen_image_reg(void *xen_fdt, const char *path,
+			     uint64_t load_addr, uint64_t image_size)
+{
+	uint64_t reg[] = {
+		cpu_to_fdt64(load_addr),
+		cpu_to_fdt64(image_size),
+	};
+	int node_offset;
+	int err;
+
+	node_offset = fdt_path_offset(xen_fdt, path);
+	if (node_offset < 0) {
+		printf("failed to find Xen image node %s: %s\n",
+		       path, fdt_strerror(node_offset));
+		return node_offset;
+	}
+
+	err = fdt_setprop(xen_fdt, node_offset, "reg", reg, sizeof(reg));
+	if (err < 0)
+		printf("failed to set Xen image %s reg: %s\n",
+		       path, fdt_strerror(err));
+
+	return err;
+}
+
+static int set_android_bootargs(void *xen_fdt)
+{
+	const char *bootargs;
+	int node_offset;
+	int err;
+
+	bootargs = env_get("bootargs");
+	if (!bootargs) {
+		printf("Android bootargs is not set\n");
+		return 0;
+	}
+
+	node_offset = fdt_path_offset(
+		xen_fdt, "/chosen/domu-android/kernel-module@0");
+	if (node_offset < 0) {
+		printf("failed to find Android kernel node: %s\n",
+		       fdt_strerror(node_offset));
+		return node_offset;
+	}
+
+	err = fdt_setprop_string(xen_fdt, node_offset, "bootargs", bootargs);
+	if (err < 0)
+		printf("failed to set Android bootargs: %s\n", fdt_strerror(err));
+
+	return err;
+}
+
+int add_rtos_domain(void *xen_fdt, int chosen_offset)
+{
+	(void)chosen_offset;
+
+	return set_xen_image_reg(xen_fdt, "/chosen/domu-freertos/rtos@0",
+				 rtos_load_addr, rtos_image_size);
+}
+
+int add_android_domain(void *xen_fdt, int chosen_offset)
+{
+	int err;
+
+	(void)chosen_offset;
+
+	err = set_android_bootargs(xen_fdt);
+	if (err < 0)
+		return err;
+
+	err = set_xen_image_reg(xen_fdt,
+				"/chosen/domu-android/kernel-module@0",
+				images.os.load, images.os.load_len);
+	if (err < 0)
+		return err;
+
+	err = set_xen_image_reg(xen_fdt,
+				"/chosen/domu-android/rd-module@0",
+				images.initrd_start,
+				images.initrd_end - images.initrd_start);
+	if (err < 0)
+		return err;
+
+	return set_xen_image_reg(xen_fdt,
+				 "/chosen/domu-android/dt-module@0",
+				 (uint64_t)images.ft_addr, images.ft_len);
+}
+/*
+ * xen_trampoline - Trampoline function, used as images.ep
+ *
+ * U-Boot's boot_jump_linux ultimately calls images.ep with AArch64 calling convention:
+ *   kernel_entry(images->ft_addr, NULL, NULL, NULL)
+ * That is:
+ *   x0 = Linux kernel DTB address (i.e. images.ft_addr)
+ *   x1 = x2 = x3 = 0
+ *
+ * This function intercepts the execution flow, performs the final Xen FDT
+ * patching, and then jumps to the real Xen entry point.
+ *
+ * Design notes:
+ * - By the time board_preboot_os runs, ft_board_setup has already built the xen.dtb,
+ *   but the Linux DTB address (ft_addr) is not finalized until boot_jump_linux.
+ * - Using a trampoline for the final patch ensures Xen receives the correct
+ *   and final Linux DTB address.
+ */
+static unsigned long g_xen_real_entry; /* Stores the real Xen entry address */
+
+static void xen_trampoline(void *linux_fdt_addr, void *res0, void *res1, void *res2)
+{
+	void *xen_fdt = (void *)XEN_FDT_ADDR;
+	void (*xen_entry)(void *fdt, void *r1, void *r2, void *r3);
+	int   chosen_offset;
+	int err;
+
+	printf("%s: entered, linux_fdt=%p, xen_entry=0x%lx\n",
+	       __func__, linux_fdt_addr, g_xen_real_entry);
+	printf("%s: xen_fdt=%p\n", __func__, xen_fdt);
+
+	err = fdt_check_header(xen_fdt);
+	if (err < 0) {
+		printf("%s: fdt check failed: %s\n", __func__, fdt_strerror(err));
+		return;
+	}
+
+	/* Domain topology must already be present in venus.dtb. */
+	chosen_offset = fdt_path_offset(xen_fdt, "/chosen");
+	if (chosen_offset < 0) {
+		printf("failed to find chosen node: %s\n", fdt_strerror(chosen_offset));
+		return;
+	}
+
+	// Update the RTOS image address and size in the static domain description.
+	err = add_rtos_domain(xen_fdt, chosen_offset);
+	if (err < 0)
+		return;
+
+	// Update Android kernel, ramdisk and Linux DT image address/size.
+	err = add_android_domain(xen_fdt, chosen_offset);
+	if (err < 0)
+		return;
+
+	/* 3. Jump to the real Xen entry (AArch64 convention: x0 = Xen DTB address) */
+	printf("%s: jumping to Xen @ 0x%lx with DTB @ %p\n",
+	       __func__, g_xen_real_entry, xen_fdt);
+	xen_entry = (void (*)(void *, void *, void *, void *))g_xen_real_entry;
+	xen_entry(xen_fdt, 0, 0, 0);
+
+	/* should never reach here */
+	printf("%s: ERROR - returned from Xen!\n", __func__);
+	while (1)
+		;
+}
+
+void board_preboot_os(void)
+{
+	//
+	//return;
+
+	/* 1. Check whether to redirect to Hypervisor based on xen_load_addr */
+	if (xen_load_addr != 0) {
+		/* 2. Get Hypervisor entry point (address where it was loaded) */
+		unsigned long hyp_entry = xen_load_addr;
+
+		/* 3. Get Hypervisor specific DTB address */
+		/* This address is defined by XEN_FDT_ADDR */
+		unsigned long hyp_dtb_addr = XEN_FDT_ADDR;
+
+		if (hyp_entry && hyp_dtb_addr) {
+			printf("Mercury: Redirecting boot to Hypervisor via trampoline...\n");
+			printf("Mercury: Real Xen Entry Point = 0x%lx\n", hyp_entry);
+			printf("Mercury: Xen FDT Address      = 0x%lx\n", hyp_dtb_addr);
+
+			/* 4. Activate the Trampoline mechanism
+			 *
+			 * Design:
+			 *  - boot_jump_linux calls kernel_entry(images.ft_addr, NULL, NULL, NULL)
+			 *  - We set images.ep = xen_trampoline, so boot_jump_linux executes
+			 *    the trampoline first
+			 *  - The trampoline's first argument (x0) receives images.ft_addr
+			 *    (the Linux DTB address)
+			 *  - The trampoline patches the Xen FDT with this address, then
+			 *    jumps to the real Xen entry
+			 *  - images.ft_addr is kept pointing to the Linux kernel DTB
+			 *    (not changed to Xen FDT), so boot_jump_linux passes the
+			 *    final real Linux DTB to the trampoline
+			 */
+			g_xen_real_entry = hyp_entry;           /* Save real Xen entry */
+			images.ep = (ulong)xen_trampoline;      /* Replace entry with trampoline */
+
+			/* images.ft_addr stays pointing to the final Linux DTB.
+			 * Reason: boot_jump_linux passes images.ft_addr as x0 to images.ep,
+			 * i.e. to xen_trampoline, which will pass the Xen FDT address
+			 * to the real Xen entry on its own.
+			 */
+		} else {
+			printf("Mercury: Hypervisor entry or DTB address missing!\n");
+		}
+	}
+
+	/* After returning, the control flow goes back to common/bootm_os.c,
+	 * and then do_bootm_linux is called, which will jump based on our modified images.
+	 */
 }

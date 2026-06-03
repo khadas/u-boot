@@ -920,6 +920,9 @@ int image_setup_linux(struct bootm_headers *images)
 		ret = boot_relocate_fdt(of_flat_tree, &of_size);
 		if (ret)
 			return ret;
+#ifdef CONFIG_LOAD_HYPERVISOR
+		images->ft_len = of_size;
+#endif
 	}
 
 	if (CONFIG_IS_ENABLED(OF_LIBFDT) && of_size) {

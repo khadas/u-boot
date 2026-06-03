@@ -26,4 +26,10 @@ config AML_REBOOT
 		default y
 		help
 			support uboot reboot cmd
+
+config LOAD_HYPERVISOR
+	bool "load hypervisor"
+	default n
+	help
+		load hypervisor image
 endif

@@ -344,6 +344,9 @@ struct image_info {
 	ulong		start, end;		/* start/end of blob */
 	ulong		image_start, image_len; /* start of image within blob, len of image */
 	ulong		load;			/* load addr for the image */
+#ifdef CONFIG_LOAD_HYPERVISOR
+	ulong		load_len;		/* load length for the image */
+#endif
 	uint8_t		comp, type, os;		/* compression, type of image, os type */
 	uint8_t		arch;			/* CPU architecture */
 };

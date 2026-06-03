@@ -926,7 +926,9 @@ static int bootm_load_os(struct bootm_headers *images, int boot_progress)
 
 	if (CONFIG_IS_ENABLED(LMB))
 		lmb_reserve(images->os.load, (load_end - images->os.load));
-
+#ifdef CONFIG_LOAD_HYPERVISOR
+	images->os.load_len = load_end - images->os.load;
+#endif
 	return 0;
 }
 
