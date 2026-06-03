@@ -216,6 +216,7 @@ static ulong _get_inherent_offset(const char *name)
 }
 /* partition table (Emmc Partition Table) */
 struct _iptbl *p_iptbl_ept = NULL;
+extern int dtb_read(void *addr);
 
 /* trans byte into lba manner for rsv area read/write */
 #ifdef CONFIG_AML_PARTITION
@@ -391,9 +392,43 @@ static struct partitions * get_ptbl_from_dtb(struct mmc *mmc)
 	}
 #endif
 #endif
+#ifndef CONFIG_AML_PARTITION
+	unsigned char *buffer = NULL;
+
+	if (NULL == get_partitions()) {
+		buffer = malloc(AML_DTB_IMG_MAX_SZ + 512);
+		if (!buffer) {
+			apt_err("Can not alloc enough buffer\n");
+			goto _err;
+		}
+
+		if (dtb_read(buffer)) {
+			apt_err("read dtb failed\n");
+			goto _err;
+		}
+
+		if (get_partition_from_dts(buffer)) {
+			apt_err("get partition table from dts faild\n");
+			goto _err;
+		}
+
+		if (NULL == get_partitions())
+			goto _err;
+
+		apt_info("get partition table from dts successfully\n");
+		free(buffer);
+		buffer = NULL;
+	}
+#endif
 	/* asign partition info to *ptbl */
 	ptbl = get_partitions();
 	return ptbl;
+#ifndef CONFIG_AML_PARTITION
+_err:
+	if (buffer)
+		free(buffer);
+	return NULL;
+#endif
 #ifdef CONFIG_AML_PARTITION
 #ifndef DTB_BIND_KERNEL
 _err1:
@@ -1767,6 +1802,7 @@ int mmc_device_init(struct mmc *mmc)
 
 	/* init part again */
 	part_init(mmc_get_blk_desc(mmc));
+	ret = 0;
 
 _out:
 #ifdef CONFIG_AML_PARTITION
@@ -1905,12 +1941,14 @@ int get_part_info_from_tbl(struct blk_desc *dev_desc,
     part = p_iptbl_ept->partitions;
 
     /*get partition info by index! */
-    info->start = (lbaint_t)(get_part_offset(part, num)/dev_desc->blksz);
-    info->size = (lbaint_t)(get_part_size(part, num)/dev_desc->blksz);
+	info->start = (lbaint_t)(get_part_offset(part, num)/dev_desc->blksz);
+	info->size = (lbaint_t)(get_part_size(part, num)/dev_desc->blksz);
 	info->blksz = dev_desc->blksz;
-    strcpy((char *)info->name, get_part_name(part, num));
+	strcpy((char *)info->name, get_part_name(part, num));
+	strcpy((char *)info->type, BOOT_PART_TYPE);
+	info->bootable = 0;
 
-    return ret;
+	return ret;
 }
 #if (CONFIG_MPT_DEBUG)
 void show_partition_info(struct disk_partition *info)
@@ -2540,26 +2578,29 @@ int mmc_key_read(unsigned char *buf, unsigned int size, uint32_t *actual_length)
 
 int erase_gpt_part_table(struct blk_desc *dev_desc)
 {
-	gpt_header *gpt_h;
+	void *zeroes;
 	int size;
 	lbaint_t lba;
 	int cnt;
 
 	printf("come to erase_gpt_part_table \n");
 
-	size = PAD_TO_BLOCKSIZE(sizeof(gpt_header), dev_desc);
-	gpt_h = malloc_cache_aligned(size);
-	if (gpt_h == NULL) {
+	if (!dev_desc)
+		return -1;
+
+	size = PAD_TO_BLOCKSIZE(GPT_ENTRY_NUMBERS * sizeof(gpt_entry), dev_desc);
+	zeroes = malloc_cache_aligned(size);
+	if (zeroes == NULL) {
 		printf("%s: calloc failed!\n", __func__);
 		return -1;
 	}
-	memset(gpt_h, 0, size);
+	memset(zeroes, 0, size);
 
 	/* Setup the Protective MBR */
 	ALLOC_CACHE_ALIGN_BUFFER_PAD(legacy_mbr, p_mbr, 1, dev_desc->blksz);
 	if (p_mbr == NULL) {
 		printf("%s: calloc failed!\n", __func__);
-		free(gpt_h);
+		free(zeroes);
 		return -1;
 	}
 
@@ -2571,23 +2612,64 @@ int erase_gpt_part_table(struct blk_desc *dev_desc)
 	if (blk_dwrite(dev_desc, 0, 1, p_mbr) != 1) {
 		printf("** Can't write to device %d **\n",
 			dev_desc->devnum);
-		free(gpt_h);
+		free(zeroes);
 		return -1;
 	}
 
-	/* write Primary GPT */
+	/* erase Primary GPT header */
 	lba = GPT_PRIMARY_PARTITION_TABLE_LBA;
 	cnt = 1;	/* GPT Header (1 block) */
 	printf("%s: erase '%s' (%d blks at 0x" LBAF ")\n",
 		       __func__, "Primary GPT Header", cnt, lba);
-	if (blk_dwrite(dev_desc, lba, cnt, gpt_h) != cnt) {
+	if (blk_dwrite(dev_desc, lba, cnt, zeroes) != cnt) {
 		printf("%s: failed erase '%s' (%d blks at 0x" LBAF ")\n",
 		       __func__, "Primary GPT Header", cnt, lba);
-		free(gpt_h);
+		free(zeroes);
+		return 1;
+	}
+
+	/* erase Primary GPT entries */
+	lba = GPT_PRIMARY_PARTITION_TABLE_LBA + 1;
+	cnt = size / dev_desc->blksz;
+	printf("%s: erase '%s' (%d blks at 0x" LBAF ")\n",
+		       __func__, "Primary GPT Entries", cnt, lba);
+	if (blk_dwrite(dev_desc, lba, cnt, zeroes) != cnt) {
+		printf("%s: failed erase '%s' (%d blks at 0x" LBAF ")\n",
+		       __func__, "Primary GPT Entries", cnt, lba);
+		free(zeroes);
+		return 1;
+	}
+
+	if (dev_desc->lba <= cnt + 1) {
+		printf("%s: invalid device lba " LBAF "\n", __func__,
+		       dev_desc->lba);
+		free(zeroes);
+		return 1;
+	}
+
+	/* erase Backup GPT entries */
+	lba = dev_desc->lba - 1 - cnt;
+	printf("%s: erase '%s' (%d blks at 0x" LBAF ")\n",
+		       __func__, "Backup GPT Entries", cnt, lba);
+	if (blk_dwrite(dev_desc, lba, cnt, zeroes) != cnt) {
+		printf("%s: failed erase '%s' (%d blks at 0x" LBAF ")\n",
+		       __func__, "Backup GPT Entries", cnt, lba);
+		free(zeroes);
+		return 1;
+	}
+
+	/* erase Backup GPT header */
+	lba = dev_desc->lba - 1;
+	cnt = 1;
+	printf("%s: erase '%s' (%d blks at 0x" LBAF ")\n",
+		       __func__, "Backup GPT Header", cnt, lba);
+	if (blk_dwrite(dev_desc, lba, cnt, zeroes) != cnt) {
+		printf("%s: failed erase '%s' (%d blks at 0x" LBAF ")\n",
+		       __func__, "Backup GPT Header", cnt, lba);
+		free(zeroes);
 		return 1;
 	}
 	gpt_partition = false;
-	free(gpt_h);
+	free(zeroes);
 	return 0;
 }
-
