@@ -489,7 +489,7 @@ static int spicc_xfer_pio(struct spicc_device *spicc, const void *tx_buf,
 	return ret;
 }
 
-static struct spicc_sg_link *spicc_map_buf(unsigned long *addr_table, int *len_table, int nents)
+static struct spicc_sg_link *spicc_map_buf(unsigned long *addr_table, u32 *len_table, int nents)
 {
 	struct spicc_sg_link *sg_table, *sg;
 	int i;
@@ -669,18 +669,18 @@ static int spicc_config_desc_one_transfer(struct spicc_device *spicc,
 {
 	unsigned long tx_addr = (unsigned long)xfer->tx_buf;
 	unsigned long rx_addr = (unsigned long)xfer->rx_buf;
-	int xfer_blocks = xfer->len / spicc->bytes_per_word;
-	int blocks, len, desc_used_num = 0;
+	unsigned int xfer_blocks = xfer->len / spicc->bytes_per_word;
+	unsigned int blocks, len, desc_used_num = 0;
 	bool first_desc = 1;
 
 	spicc_import_config(spicc, xfer->flags);
 	while (xfer_blocks) {
-		blocks = min_t(int, xfer_blocks, SPICC_BLOCK_MAX);
+		blocks = min_t(unsigned int, xfer_blocks, SPICC_BLOCK_MAX);
 		len = blocks * spicc->bytes_per_word;
 		desc->cfg_start.d32 = spicc->cfg_start.d32;
 		desc->cfg_bus.d32 = spicc->cfg_bus.d32;
 		desc->cfg_start.b.block_size = spicc->bytes_per_word & 0x7;
-		desc->cfg_start.b.block_num = blocks;
+		desc->cfg_start.b.block_num = blocks & 0xfffff;
 
 		if (tx_addr && !(xfer->flags & SPI_XFER_NO_TX)) {
 			desc->cfg_start.b.op_mode = SPICC_OP_MODE_WRITE;
@@ -735,11 +735,14 @@ static struct spicc_descriptor *spicc_create_desc_table
 	for (i = 0; i < xfer_num; i++) {
 		blocks = xfer[i].len / spicc->bytes_per_word;
 		desc_num += DIV_ROUND_UP(blocks, SPICC_BLOCK_MAX);
+		if (!desc_num)
+			return NULL;
 	}
 
 	desc = kcalloc(desc_num, sizeof(*desc), GFP_KERNEL);
-	if (!desc_num || !desc)
+	if (!desc && desc_num)
 		return NULL;
+
 	desc_bk = desc;
 
 	/* default */
