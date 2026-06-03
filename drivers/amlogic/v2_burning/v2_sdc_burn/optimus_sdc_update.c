@@ -23,7 +23,12 @@ static char _errInfo[512] = "";
 //default is mmc 0:1, i.e, part 1 of first registered mmc device
 int optimus_device_probe(const char *interface, const char *inPart)
 {
-	if (optimus_fat_register_device(interface, inPart) != 0) {
+#ifdef CONFIG_FS_EXFAT
+	if (optimus_exfat_register_device(interface, inPart) != 0)
+#else
+	if (optimus_fat_register_device(interface, inPart) != 0)
+#endif
+	{
 		printf("\n* *Unable to use [%s %s] for device probe **\n", interface, inPart);
 		return 1;
 	}
@@ -44,11 +49,15 @@ __hFileHdl opt_file_open(const char *imgItemPath)
 	}
 #endif//#if 0
 
+#ifdef CONFIG_FS_EXFAT
 	if (_exfatok > 0) {
 		hFile = do_exfat_fopen(imgItemPath);
 	} else {
 		hFile = do_fat_fopen(imgItemPath);
 	}
+#else
+	hFile = do_fat_fopen(imgItemPath);
+#endif
 
 	return hFile;
 }
@@ -57,11 +66,15 @@ int opt_file_read(__hFileHdl hFile, u8 *buffer, const unsigned int size)
 {
 	unsigned int readSz;
 
+#ifdef CONFIG_FS_EXFAT
 	if (_exfatok > 0) {
 		readSz = do_exfat_fread(hFile, buffer, size);
 	} else {
 		readSz = do_fat_fread(hFile, buffer, size);
 	}
+#else
+	readSz = do_fat_fread(hFile, buffer, size);
+#endif
 	if (readSz != size) {
 		SDC_ERR("Want to read 0x%x, but 0x%x\n", size, readSz);
 		return __LINE__;
@@ -72,11 +85,15 @@ int opt_file_read(__hFileHdl hFile, u8 *buffer, const unsigned int size)
 
 int opt_file_close(__hFileHdl hFile)
 {
+#ifdef CONFIG_FS_EXFAT
 	if (_exfatok > 0) {
 		do_exfat_fclose(hFile);
 	} else {
 		do_fat_fclose(hFile);
 	}
+#else
+	do_fat_fclose(hFile);
+#endif
 
 	return 0;
 }
@@ -195,11 +212,17 @@ int optimus_burn_partition_image(const char *partName, const char *imgItemPath,
 	const unsigned int ItemReadBufSz = OPTIMUS_DOWNLOAD_SLOT_SZ;//read this size from image item each time
 	unsigned int sequenceNo = 0;
 	__hdle hUiProgress = NULL;
+
+#ifdef CONFIG_FS_EXFAT
 	if (_exfatok > 0) {
 		imgItemSz = leftItemSz = do_exfat_get_fileSz(imgItemPath);
 	} else {
 		imgItemSz = leftItemSz = do_fat_get_fileSz(imgItemPath);
 	}
+#else
+	imgItemSz = leftItemSz = do_fat_get_fileSz(imgItemPath);
+#endif
+
 	if (!imgItemSz) {
 		SDC_ERR("Fail to get image %s from mmc\n", imgItemPath);
 		return __LINE__;
@@ -326,11 +349,16 @@ int do_sdc_update(cmd_tbl_t *cmdtp, int flag, int argc, char  *const argv[])
 	}
 
 	if (!fileFmt) {
+#ifdef CONFIG_FS_EXFAT
 		if (_exfatok > 0) {
 			rcode = do_exfat_get_file_format(imgItemPath, (u8 *)OPTIMUS_DOWNLOAD_TRANSFER_BUF_ADDR, (8 * 1024));
 		} else {
 			rcode = do_fat_get_file_format(imgItemPath, (u8 *)OPTIMUS_DOWNLOAD_TRANSFER_BUF_ADDR, (8 * 1024));
 		}
+#else
+		rcode = do_fat_get_file_format(imgItemPath, (u8 *)OPTIMUS_DOWNLOAD_TRANSFER_BUF_ADDR, (8 * 1024));
+#endif
+
 		if (rcode < 0) {
 			SDC_ERR("Fail when parse file format\n");
 			return __LINE__;

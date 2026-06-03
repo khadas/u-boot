@@ -563,9 +563,11 @@ int fs_size(const char *filename, loff_t *size)
 
 	ret = info->size(filename, size);
 
-#if defined(CONFIG_AMLOGIC_MODIFY)
+#if defined(CONFIG_AMLOGIC_MODIFY) && defined(CONFIG_FS_EXFAT)
 	if (_exfatok <= 0)
 		fs_close();
+#else
+	fs_close();
 #endif
 
 	return ret;
@@ -630,7 +632,13 @@ static int _fs_read(const char *filename, ulong addr, loff_t offset, loff_t len,
 	/* If we requested a specific number of bytes, check we got it */
 	if (ret == 0 && len && *actread != len)
 		log_debug("** %s shorter than offset + len **\n", filename);
+
+#if defined(CONFIG_AMLOGIC_MODIFY) && defined(CONFIG_FS_EXFAT)
+	if (_exfatok <= 0)
+		fs_close();
+#else
 	fs_close();
+#endif
 
 	return ret;
 }

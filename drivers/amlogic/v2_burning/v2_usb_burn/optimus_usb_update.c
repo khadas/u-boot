@@ -61,11 +61,15 @@ int do_usb_update(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 
 	rcode = optimus_device_probe("usb", "0");
 	if (!fileFmt) {
+#ifdef CONFIG_FS_EXFAT
 		if (_exfatok > 0) {
 			rcode = do_exfat_get_file_format(imgItemPath, (u8 *)OPTIMUS_DOWNLOAD_TRANSFER_BUF_ADDR, (8 * 1024));
 		} else {
 			rcode = do_fat_get_file_format(imgItemPath, (u8 *)OPTIMUS_DOWNLOAD_TRANSFER_BUF_ADDR, (8 * 1024));
 		}
+#else
+		rcode = do_fat_get_file_format(imgItemPath, (u8 *)OPTIMUS_DOWNLOAD_TRANSFER_BUF_ADDR, (8 * 1024));
+#endif
 		if (rcode < 0) {
 			SDC_ERR("Fail when parse file format\n");
 			return __LINE__;

@@ -26,18 +26,27 @@ int optimus_burn_package_in_usb(const char *sdc_cfg_file)
 	}
 
 #if 1//this asserted by 'run update' and 'aml_check_is_ready_for_sdc_produce'
+#ifdef CONFIG_FS_EXFAT
+	optimus_exfat_register_device("usb", "0");
 	if (_exfatok > 0) {
 		rcode = do_exfat_get_fileSz(sdc_cfg_file);
 	} else {
 		rcode = do_fat_get_fileSz(sdc_cfg_file);
 	}
+#else
+	rcode = do_fat_get_fileSz(sdc_cfg_file);
+#endif
+
 	if (!rcode) {
 		DWN_ERR("The [%s] not exist in udisk\n", sdc_cfg_file);
 		return __LINE__;
 	}
 #endif//#if 0
 
-	if (_exfatok <= 0) {
+#ifdef CONFIG_FS_EXFAT
+	if (_exfatok <= 0)
+#endif
+	{
 		rcode = optimus_device_probe("usb", "0");
 		if (rcode) {
 			DWN_ERR("Fail to detect device usb 0\n");

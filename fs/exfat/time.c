@@ -22,6 +22,10 @@
 
 #include "exfat.h"
 
+#if !defined(CONFIG_ARM64) && defined(CONFIG_AMLOGIC_MODIFY)
+#include <linux/math64.h>
+#endif
+
 /* timezone offset from UTC in seconds; positive for western timezones,
    negative for eastern ones */
 static long exfat_timezone;
@@ -120,14 +124,23 @@ void exfat_unix2exfat(time_t unix_time, le16_t* date, le16_t* time,
 	int days;
 	int i;
 
+#if !defined(CONFIG_ARM64) && defined(CONFIG_AMLOGIC_MODIFY)
+	uint32_t rem;
+#endif
+
 	/* time before exFAT epoch cannot be represented */
 	if (unix_time < shift)
 		unix_time = shift;
 
 	unix_time -= shift;
 
+#if !defined(CONFIG_ARM64) && defined(CONFIG_AMLOGIC_MODIFY)
+	days = div_u64(unix_time, SEC_IN_DAY);
+	year = div_u64((4 * days), (4 * 365 + 1));
+#else
 	days = unix_time / SEC_IN_DAY;
 	year = (4 * days) / (4 * 365 + 1);
+#endif
 	days -= year * 365 + LEAP_YEARS(year);
 	month = 0;
 	for (i = 1; i <= 12; i++)
@@ -144,9 +157,18 @@ void exfat_unix2exfat(time_t unix_time, le16_t* date, le16_t* time,
 	}
 	day = days + 1;
 
+#if !defined(CONFIG_ARM64) && defined(CONFIG_AMLOGIC_MODIFY)
+	rem = unix_time % SEC_IN_DAY;
+	hour = div_u64_rem(unix_time, SEC_IN_HOUR, &rem);
+	rem = unix_time % SEC_IN_HOUR;
+	min = div_u64_rem(unix_time, SEC_IN_MIN, &rem);
+	rem = unix_time % SEC_IN_MIN;
+	twosec = div_u64_rem(unix_time, 2, &rem);
+#else
 	hour = (unix_time % SEC_IN_DAY) / SEC_IN_HOUR;
 	min = (unix_time % SEC_IN_HOUR) / SEC_IN_MIN;
 	twosec = (unix_time % SEC_IN_MIN) / 2;
+#endif
 
 	*date = cpu_to_le16(day | (month << 5) | (year << 9));
 	*time = cpu_to_le16(twosec | (min << 5) | (hour << 11));

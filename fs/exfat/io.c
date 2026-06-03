@@ -981,7 +981,10 @@ int exfat_fs_read(const char *filename, void *buf, loff_t offset, loff_t len,
 
 	*actread = sz;
 
+#if !defined(CONFIG_AMLOGIC_MODIFY)
 	err = exfat_flush_node(&ctxt.ef, node);
+#endif
+
 exit:
 	exfat_put_node(&ctxt.ef, node);
 	return err;
