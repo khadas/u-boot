@@ -39,14 +39,15 @@ DIR_EXIST := $(shell [ -d $(prebuild_gcc)/arm-gnu-toolchain-13.3.rel1-x86_64-aar
 ifeq ($(DIR_EXIST),1)
 CROSS_COMPILE :=$(prebuild_gcc)/arm-gnu-toolchain-13.3.rel1-x86_64-aarch64-none-elf/bin/aarch64-none-elf-
 else
-CROSS_COMPILE ?=/opt/arm-gnu-toolchain-13.3.rel1-x86_64-aarch64-none-elf/bin/aarch64-none-elf-
+#CROSS_COMPILE ?=/opt/arm-gnu-toolchain-13.3.rel1-x86_64-aarch64-none-elf/bin/aarch64-none-elf-
+CROSS_COMPILE ?=
 endif
 endif
 ifeq ($(AARCH),aarch32)
 CROSS_COMPILE ?=/opt/arm-gnu-toolchain-13.3.rel1-x86_64-arm-none-linux-gnueabihf/bin/arm-none-linux-gnueabihf-
 endif
 
-export CROSS_COMPILE
+#export CROSS_COMPILE
 $(info CROSS_COMPILE=$(CROSS_COMPILE))
 ifeq ($(strip $(CROSS_COMPILE)),)
 $(error ### error ### CROSS_COMPILE is empty, please check toolchain configuration.)

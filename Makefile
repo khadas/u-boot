@@ -295,10 +295,11 @@ DIR_EXIST := $(shell [ -d $(prebuild_gcc)/arm-gnu-toolchain-13.3.rel1-x86_64-aar
 ifeq ($(DIR_EXIST),1)
 CROSS_COMPILE := $(prebuild_gcc)/arm-gnu-toolchain-13.3.rel1-x86_64-aarch64-none-elf/bin/aarch64-none-elf-
 else
-CROSS_COMPILE ?= /opt/arm-gnu-toolchain-13.3.rel1-x86_64-aarch64-none-elf/bin/aarch64-none-elf-
+#CROSS_COMPILE ?= /opt/arm-gnu-toolchain-13.3.rel1-x86_64-aarch64-none-elf/bin/aarch64-none-elf-
+CROSS_COMPILE ?=
 endif
 endif
-export CROSS_COMPILE
+#export CROSS_COMPILE
 
 KCONFIG_CONFIG	?= .config
 export KCONFIG_CONFIG
