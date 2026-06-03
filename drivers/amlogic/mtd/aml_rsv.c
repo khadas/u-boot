@@ -372,12 +372,16 @@ RE_SEARCH:
 		}
 	} else {
 		temp_node = rsv_info->nfree;
-		rsv_info->nvalid->blk_addr = temp_node->blk_addr;
-		rsv_info->nvalid->page_addr = 0;
-		rsv_info->nvalid->ec = temp_node->ec;
-		rsv_info->nvalid->timestamp++;
-		rsv_info->nfree = temp_node->next;
-		release_free_node(rsv_info, temp_node);
+		if (temp_node) {
+			rsv_info->nvalid->blk_addr = temp_node->blk_addr;
+			rsv_info->nvalid->page_addr = 0;
+			rsv_info->nvalid->ec = temp_node->ec;
+			rsv_info->nvalid->timestamp++;
+			rsv_info->nfree = temp_node->next;
+			release_free_node(rsv_info, temp_node);
+		} else {
+			pr_err("No free node !!!\n");
+		}
 	}
 	offset = rsv_info->nvalid->blk_addr;
 	offset *= mtd->erasesize;
