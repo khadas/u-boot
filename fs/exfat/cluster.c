@@ -87,7 +87,7 @@ cluster_t exfat_next_cluster(const struct exfat* ef,
 #if defined(CONFIG_AMLOGIC_MODIFY)
 	/* use pre-loaded fat table */
 	if (ef->fat_table) {
-		printf(" use preload table for cluster:%d\n", cluster);
+		debug(" use preload table for cluster:%d\n", cluster);
 		return le32_to_cpu(ef->fat_table[cluster]);
 	}
 #endif

@@ -43,7 +43,9 @@ void exfat_put_node(struct exfat* ef, struct exfat_node* node)
 	if (node->references < 0)
 	{
 		exfat_get_name(node, buffer);
+#if !defined(CONFIG_AMLOGIC_MODIFY)
 		exfat_bug("reference counter of '%s' is below zero", buffer);
+#endif
 	}
 	else if (node->references == 0 && node != ef->root)
 	{
