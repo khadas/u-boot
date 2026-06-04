@@ -240,6 +240,15 @@ config MMC_MESON_GX
 	help
 	 Support for EMMC host controller on Meson GX ARM SoCs platform (S905)
 
+config PTBL_MBR
+	bool "Enable Amlogic MBR partition mirror"
+	depends on MMC_MESON_GX
+	default y if AMLOGIC_MODIFY
+	help
+	 Mirror the Amlogic logical partition table to a DOS MBR/EBR
+	 partition table. Linux relies on this when booting images that use
+	 the legacy Amlogic partition layout instead of GPT.
+
 config MMC_MXC
 	bool "Freescale i.MX21/27/31 or MPC512x Multimedia Card support"
 	help
