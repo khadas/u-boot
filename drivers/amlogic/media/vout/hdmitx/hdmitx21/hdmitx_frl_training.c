@@ -762,6 +762,8 @@ static void hdmitx_frl_config(u8 color_depth, enum frl_rate_enum frl_rate)
 	u8 data8;
 	u8 frl_rate_sel;
 	bool block_hsync;
+	struct hdmitx_dev *hdev = get_hdmitx21_device();
+
 	//=============================================================
 	//                   HDMI2p1 configuration begin
 	//=============================================================
@@ -788,7 +790,8 @@ static void hdmitx_frl_config(u8 color_depth, enum frl_rate_enum frl_rate)
 	data8 |= (1 << 3); //reg_dualpp_en
 	data8 |= (1 << 4); //reg_in_dualpp_en
 	data8 |= (0 << 5); //reg_null_pkt_en_vs_hi,Null packet Enable at VYSNC High.
-	data8 |= (0 << 6); //reg_null_pkt_en,Null packet Enable.
+	/* reg_null_pkt_en,Null packet Enable. */
+	data8 |= (((hdev->chip_type == MESON_CPU_ID_A9) ? 1 : 0) << 6);
 	data8 |= (1 << 7); //reg_dc_pkt_en,Deep Color Packet Enable.
 	hdmitx21_wr_reg(P2T_CTRL_IVCTX, data8);
 

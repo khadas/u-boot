@@ -2469,6 +2469,13 @@ static void config_hdmi21_tx(struct hdmitx_dev *hdev)
 	data8 |= (para->frl_rate ? 1 : 0) << 3;
 	data8 |= (para->frl_rate ? 1 : 0) << 4;
 	hdmitx21_wr_reg(P2T_CTRL_IVCTX, data8);
+	if (hdev->chip_type == MESON_CPU_ID_A9) {
+		/* reg_null_pkt_en,Null packet Enable. */
+		hdmitx21_set_reg_bits(P2T_CTRL_IVCTX, 1, 6, 1);
+		/* send packet as fixed slot */
+		hdmitx21_set_reg_bits(TMDS_CTRL4_IVCTX, 1, 1, 1);
+		pr_info("send packet as fixed slot\n");
+	}
 	hdmitx21_set_reg_bits(AON_CYP_CTL_IVCTX, 2, 0, 2);
 	data32 = 0;
 	/* [ 5] reg_hdmi2_on */
