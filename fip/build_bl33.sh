@@ -21,7 +21,7 @@ function pre_build_uboot() {
 	echo "$1"
 	SOCNAME=$1
 	echo "SOCNAME:${SOCNAME}"
-	export ${SOCNAME}
+	export SOCNAME="$1"
 	if [ -z ${SKIP_BL33_CLEAN} ]; then
 		make distclean # &> /dev/null
 		make $1'_config' # &> /dev/null
