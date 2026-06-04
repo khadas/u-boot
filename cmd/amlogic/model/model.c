@@ -23,7 +23,7 @@
 #define DEFAULT_MODEL_PATH1      "/vendor/etc/tvconfig/model"
 #endif
 #define DEFAULT_MODEL_PATH2      "/odm_ext/etc/tvconfig/model"
-
+#define DEFAULT_MODEL_NAME "DEFAULT"
 #define DEFAULT_SECTION "GENERAL_CONFIG_FROM_MODEL_SUM"
 
 /*********************************  common api  *************************************/
@@ -598,4 +598,111 @@ static int do_ini_model(cmd_tbl_t *cmdtp, int flag, int argc, char *const argv[]
 U_BOOT_CMD(ini_model, 4, 0, do_ini_model,
 	"parse ini file by env model_name",
 	" "
+);
+
+int parse_model_powermode(int index, const char *file_name, char *model_name)
+{
+	void *local_ini_mem, *psec;
+	const char *powermode_value = NULL;
+	int ret = -1;
+
+	local_ini_mem = handle_ini_file_parse(file_name, 0);
+	if (!local_ini_mem) {
+		ALOGE("%s: error: %s\n", __func__, file_name);
+		return ret;
+	}
+
+	psec = handle_ini_get_section(local_ini_mem, model_name);
+	if (!psec) {
+		ALOGE("%s: section %s: error: %s\n", __func__, model_name, file_name);
+		return ret;
+	}
+
+	powermode_value = handle_ini_get_str(local_ini_mem, psec, "POWER_ON_MODE", "null");
+	if (strcmp(powermode_value, "null") != 0) {
+		ALOGI("powermode_value is %s\n", powermode_value);
+		if (!strcmp(powermode_value, "on") || !strcmp(powermode_value, "standby") ||
+		    !strcmp(powermode_value, "last")) {
+			env_set("powermode", powermode_value);
+			env_set("powermode_ini", "1");
+			env_save();
+		}
+		ret = 0;
+	} else {
+		ALOGD("not find POWER_ON_MODE in ini files: %s,%s !!!\n", file_name, model_name);
+//		env_set("powermode_ini", "2");
+//		env_save();
+	}
+
+	handle_ini_parser_uninit(local_ini_mem);
+
+	return ret;
+}
+
+int handle_model_powermode(void)
+{
+	char str[32], model_val[64], config_sec[64];
+	char model_path[128], model_ini_path[128];
+	int i, cnt_max;
+	int ret = 1;
+
+	cnt_max = get_model_multi_max_cnt();
+	for (i = 0; i < cnt_max; i++) {
+		ret = get_panel_model_name_param(i, model_val, 64, str, 32);
+		if (ret)
+			continue;
+		snprintf(model_path, 127, "%s", get_model_path(i));
+
+		if (i)
+			snprintf(model_ini_path, 127, "%s/model%d_sum.ini", model_path, i);
+		else
+			snprintf(model_ini_path, 127, "%s/model_sum.ini", model_path);
+		snprintf(config_sec, 63, "%s", DEFAULT_MODEL_NAME);
+
+		ret = parse_model_powermode(i, model_ini_path, config_sec);
+		if (ret != 0) {
+			if (i) {
+				snprintf(model_ini_path, 127, "%s%d/Project_index_%s.ini",
+					 model_path, i, model_val);
+			} else {
+				snprintf(model_ini_path, 127, "%s/Project_index_%s.ini",
+					 model_path, model_val);
+			}
+			snprintf(config_sec, 63, "%s", DEFAULT_SECTION);
+			ret = parse_model_powermode(i, model_ini_path, config_sec);
+		}
+		ALOGI("%s: %s: %s %s\n",
+		      __func__, model_ini_path, config_sec, ret ? "fail" : "ok");
+		if (ret != 0)
+			continue;
+	}
+
+	return ret;
+}
+
+static int do_ini_powermode(cmd_tbl_t *cmdtp, int flag, int argc, char *const argv[])
+{
+	int ret = -1;
+
+	if (argc > 1)
+		return CMD_RET_USAGE;
+
+	char str[] = "powermode_ini";
+	char *val = NULL;
+
+	val = env_get(str);
+	if (!val) {
+		ALOGI("powermode_ini is not set\n");
+	} else if (strcmp(val, "0") == 0) {
+		ALOGI("powermode_ini is %s,not read from ini file\n", val);
+		return 0;
+	}
+
+	ret = handle_model_powermode();
+	return ret;
+}
+
+U_BOOT_CMD(ini_powermode, 4, 0, do_ini_powermode,
+		"parse ini file to get powermode",
+		" "
 );

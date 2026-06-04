@@ -559,7 +559,8 @@ static struct aml_lcd_drv_s *lcd_driver_add(struct udevice *dev, int index)
 		pm_ops = dev_register_pm(lcd_pm_name[index],
 					 &aml_lcd_driver_suspend,
 					 &aml_lcd_driver_resume,
-					 &aml_lcd_driver_poweroff);
+					 &aml_lcd_driver_poweroff,
+					 1);
 #endif
 	} else {
 #ifdef CONFIG_CPU_PM
