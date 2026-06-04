@@ -154,7 +154,9 @@ static void ddr_save_fastboot_para(void)
 	if (!memcmp((void *)addr, "DDRPARAMS", 8)) { // match tag
 		store_ddr_save_fastboot_para(sizeof(ddr_savedparams_t), (void *)(addr + 8));
 		printf("Saved ddr fastboot\n");
+#ifdef CONFIG_BOOT_FASTBOOT
 		run_command("reset", 0);
+#endif
 	}
 }
 #endif //CONFIG_DDR_FASTBOOT
