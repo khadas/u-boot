@@ -70,6 +70,7 @@ riscv a9 by402_a311y3 aocpu
 riscv a9 by404_a311y3 aocpu
 riscv a9 by408_a311y3 aocpu
 riscv a9 by409_a311y3 aocpu
+riscv a9 kvim-5 aocpu
 riscv t6s t6s_pxp aocpu
 riscv c5 c5_pxp aocpu
 riscv c5 cb400_c305x2 aocpu

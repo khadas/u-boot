@@ -1,0 +1,32 @@
+if TARGET_KHADAS_VIM_5
+
+config SYS_SOC
+	default "a9"
+
+config SYS_VENDOR
+	default "khadas"
+
+config SYS_BOARD
+	default "kvim-5"
+
+config SYS_CONFIG_NAME
+	default "kvim-5"
+
+config DTB_BIND_KERNEL
+    bool "load dtb from boot part but not flash rsv"
+    default n
+config BL30_SELECT
+	string "a9 BL30 board config"
+		default "kvim-5"
+config CMD_PLLTEST
+        bool "support plltest command"
+        default n
+		help
+			support plltest command
+
+config AML_REBOOT
+		bool "reboot cmd"
+		default y
+		help
+			support uboot reboot cmd
+endif

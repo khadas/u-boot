@@ -119,7 +119,9 @@ config MESON_C5
 
 endchoice
 
-source "board/amlogic/Kconfig"
+source "board/khadas/Kconfig"
+
+#source "board/amlogic/Kconfig"
 
 config SYS_SOC
 	default "meson"
@@ -129,6 +131,7 @@ config SYS_MALLOC_F_LEN
 
 config SYS_VENDOR
 	string "Vendor name"
+	default "khadas" if TARGET_KHADAS_VIM_5
 	default "amlogic"
 	help
 	  This option contains information about board name.

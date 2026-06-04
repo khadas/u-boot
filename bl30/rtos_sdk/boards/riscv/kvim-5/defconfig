@@ -1,0 +1,8 @@
+#
+# Copyright (c) 2026 Khadas Technology Co.,Ltd. All rights reserved.
+#
+# SPDX-License-Identifier: MIT
+#
+
+CONFIG_BOARD_KHADAS_VIM_5=y
+

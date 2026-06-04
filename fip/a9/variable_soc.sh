@@ -203,6 +203,8 @@ elif [ "${BL30_SELECT}" == "a9_by408" ]; then
 	declare CONFIG_BOARD_PACKAGE_NAME="by408_a311y3"
 elif [ "${BL30_SELECT}" == "a9_by409" ]; then
 	declare CONFIG_BOARD_PACKAGE_NAME="by409_a311y3"
+elif [ "${BL30_SELECT}" == "kvim-5" ]; then
+	declare CONFIG_BOARD_PACKAGE_NAME="kvim-5"
 elif [ "${BL30_SELECT}" == "a9_pxp" ]; then
 	declare CONFIG_BOARD_PACKAGE_NAME="a9_pxp"
 else
