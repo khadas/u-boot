@@ -1063,7 +1063,7 @@ static int _construct_mbr_entry(struct _iptbl *p_iptbl, struct dos_partition *p_
 	/* the entry is active or not */
 	p_entry->boot_ind = 0x00;
 
-	if (part_num == 3) {/* the logic partition entry */
+	if (part_num == 3 && p_iptbl->count > 4) {/* the logic partition entry */
 		/* the entry type */
 		p_entry->sys_ind = 0x05;
 		start_offset = (p_iptbl->partitions[3].offset - PARTITION_RESERVED) >> 9;
@@ -1091,7 +1091,7 @@ static int _construct_mbr_or_ebr(struct _iptbl *p_iptbl, struct dos_mbr_or_ebr *
 
 	if (DOS_MBR == type) {
 		/* construct a integral MBR */
-		for (i = 0; i<4 ; i++)
+		for (i = 0; i < 4 && i < p_iptbl->count; i++)
 			_construct_mbr_entry(p_iptbl, &p_br->part_entry[i], i);
 
 	}else{
@@ -1131,7 +1131,10 @@ static __attribute__((unused)) int _update_ptbl_mbr(struct mmc *mmc, struct _ipt
 		memset(mbr ,0 ,sizeof(struct dos_mbr_or_ebr));
 		if (i == 0) {
 			_construct_mbr_or_ebr(ptb, mbr, i, 0);
-			i = i+2;
+			if (ptb->count <= 4)
+				i = ptb->count;
+			else
+				i = i+2;
 		} else
 			_construct_mbr_or_ebr(ptb, mbr, i, 2);
 		src = (unsigned char *)mbr;
@@ -1142,6 +1145,8 @@ static __attribute__((unused)) int _update_ptbl_mbr(struct mmc *mmc, struct _ipt
 			apt_err("write current MBR failed! ret: %d != cnt: %d\n",ret,blk_cnt);
 			break;
 		}
+		if (i >= ptb->count)
+			break;
 		start_blk = (ptb->partitions[i].offset - PARTITION_RESERVED) >> 9;
 	}
 	free(mbr);
