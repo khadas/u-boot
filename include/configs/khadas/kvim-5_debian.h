@@ -16,14 +16,14 @@
 #ifdef CONFIG_DTB_BIND_KERNEL	//load dtb from kernel, such as boot partition
 #define CONFIG_DTB_LOAD  "imgread dtb ${boot_part} ${dtb_mem_addr}"
 #else
-#define CONFIG_DTB_LOAD \
-	"if test ${boot_source} = emmc; then "\
-	"echo Load boot/${fdtfile} from eMMC (1:1) ...;" \
-	"load mmc 1:4 ${dtb_mem_addr} boot/${fdtfile};" \
-	"else if test ${boot_source} = sd; then "\
-	"echo Load boot/${fdtfile} from SD (0:1) ...;" \
-	"load mmc 0:4 ${dtb_mem_addr} boot/${fdtfile};" \
-	"fi;fi;"
+#define CONFIG_DTB_LOAD "imgread dtb _aml_dtb ${dtb_mem_addr} || " \
+						"if test ${boot_source} = emmc; then "\
+							"echo Load dtb/${fdtfile} from eMMC (1:1) ...;" \
+							"load mmc 1:1 ${dtb_mem_addr} dtb/${fdtfile};" \
+						"else if test ${boot_source} = sd; then "\
+							"echo Load dtb/${fdtfile} from SD (0:1) ...;" \
+							"load mmc 0:1 ${dtb_mem_addr} dtb/${fdtfile};" \
+						"fi;fi;"
 #endif//#ifdef CONFIG_DTB_BIND_KERNEL	//load dtb from kernel, such as boot partition
 
 #ifdef CONFIG_CMD_USB
@@ -47,10 +47,10 @@
 #define CONFIG_VIDEO_BMP_GZIP 1
 
 #ifdef CONFIG_HDMITX_ONLY
-#define FDTFILE "fdtfile=a9_a311y3_by401_hdmi_linux.dtb\0"
+#define FDTFILE "fdtfile=amlogic/kvim-5.dtb\0"
 #define DEFAULT_DISPLAY "video=HDMI-A-1:1920x1080@60e "
 #else
-#define FDTFILE "fdtfile=a9_a311y3_by401_linux.dtb\0"
+#define FDTFILE "fdtfile=amlogic/kvim-5.dtb\0"
 #define DEFAULT_DISPLAY " "
 #endif //CONFIG_HDMITX_ONLY
 
