@@ -971,6 +971,20 @@ int video_display_bitmap(ulong bmp_image, int x, int y)
 				bmap += bmp_line_align_offset;
 				fb   -= (width * 4 + lcd_line_length);
 			}
+		} else if (bpix == 16) {
+			/* Convert 24-bit BGR to 16-bit RGB565 */
+			for (i = 0; i < height; ++i) {
+				for (j = 0; j < width; j++) {
+					u16 pixel = ((bmap[2] >> 3) << 11) |
+					            ((bmap[1] >> 2) << 5)  |
+					            (bmap[0] >> 3);
+					*(u16 *)fb = pixel;
+					fb += 2;
+					bmap += 3;
+				}
+				bmap += bmp_line_align_offset;
+				fb   -= (width * 2 + lcd_line_length);
+			}
 		} else {
 			for (i = 0; i < height; ++i) {
 				for (j = 0; j < width; j++) {
