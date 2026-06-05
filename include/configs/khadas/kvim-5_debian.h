@@ -97,18 +97,6 @@
 		"echo ramdisk_size=${ramdisk_size};"\
 		"booti ${loadaddr_kernel} ${ramdisk_addr_r}:${ramdisk_size} ${dtb_mem_addr};"\
 		"\0"\
-	"load_bmp_logo="\
-		"if load mmc 1:2 ${loadaddr} /usr/share/amlbian/logo/logo.bmp || "\
-		"load mmc 1:4 ${loadaddr} /usr/share/amlbian/logo/logo.bmp; then "\
-			"osd open; osd clear; bmp display ${loadaddr};"\
-		"fi;"\
-		"\0" \
-	"load_bmp_logo2="\
-		"if load mmc 1:2 ${loadaddr2} /usr/share/amlbian/logo/logo.bmp || "\
-		"load mmc 1:4 ${loadaddr2} /usr/share/amlbian/logo/logo.bmp; then "\
-			"osd open; osd clear; bmp display ${loadaddr2};"\
-		"fi;"\
-		"\0" \
 	"load_uEnvtxt="\
 		"if test -e mmc 0:1 /uEnv.txt; then "\
 			"echo Loading /uEnv.txt from SD (0:1) ...; "\
