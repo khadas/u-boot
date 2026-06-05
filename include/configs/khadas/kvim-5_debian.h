@@ -97,18 +97,6 @@
 		"echo ramdisk_size=${ramdisk_size};"\
 		"booti ${loadaddr_kernel} ${ramdisk_addr_r}:${ramdisk_size} ${dtb_mem_addr};"\
 		"\0"\
-	"storeargs="\
-		"get_bootloaderversion;" \
-		"run storeargs_base;"\
-		"run cmdline_keys;"\
-		"setenv bootargs ${bootargs} ${bootconfig} kvm-arm.mode=none init_on_alloc=0 earlycon=aml_uart,0xffa1e000 console=ttyS0,921600 "\
-		DEFAULT_DISPLAY\
-		"lcd0=${lcd0_attr} lcd_debug=${lcd_debug} lcd1=${lcd1_attr} "\
-		"connector0_type=${connector0_type} connector1_type=${connector1_type} "\
-		"connector2_type=${connector2_type} vout=2160p60hz,enable outputmode=2160p60hz "\
-		"nn_adj_vol=${nn_adj_vol} boot_source=${boot_source};"\
-		"run storeargs_hdmitx;"\
-		"\0"\
 	"load_bmp_logo="\
 		"if load mmc 1:2 ${loadaddr} /usr/share/amlbian/logo/logo.bmp || "\
 		"load mmc 1:4 ${loadaddr} /usr/share/amlbian/logo/logo.bmp; then "\
