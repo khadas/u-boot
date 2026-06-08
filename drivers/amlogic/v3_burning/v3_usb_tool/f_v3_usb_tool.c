@@ -25,6 +25,10 @@
 #include <amlogic/anti-rollback.h>
 #endif
 
+#ifdef CONFIG_USB_GADGET_DWC3
+extern unsigned int _disintr;
+#endif
+
 DECLARE_GLOBAL_DATA_PTR;
 static void cb_aml_media_write(struct usb_ep *ep, struct usb_request *req);
 static void cb_aml_media_read(struct usb_ep *outep, struct usb_request *outreq);
@@ -192,11 +196,20 @@ static void fastboot_complete(struct usb_ep *ep, struct usb_request *req)
 		struct usb_ep *out_ep = fastboot_func->out_ep;
 		struct usb_request *out_req = fastboot_func->out_req;
 
-		rx_handler_command(out_ep, out_req);
-		return;
+		if (out_ep && out_req) {
+			rx_handler_command(out_ep, out_req);
+			return;
+		} else {
+			printf("fastboot_complete: out_ep or out_req is NULL");
+			return;
+		}
 	}
 	if (!status)
 		return;
+#ifdef CONFIG_USB_GADGET_DWC3
+	if (status == -ESHUTDOWN)
+		_disintr = 1;
+#endif
 	printf("status: %d ep '%s' trans: %d\n", status, ep->name, req->actual);
 }
 
@@ -714,6 +727,9 @@ static void rx_handler_mwrite(struct usb_ep *ep, struct usb_request *req)
 	int ret = 0;
 
 	if (req->status != 0) {
+#ifdef CONFIG_USB_GADGET_DWC3
+		_disintr = 1;
+#endif
 		printf("Bad status: %d\n", req->status);
 		return;
 	}

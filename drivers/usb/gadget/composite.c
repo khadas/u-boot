@@ -21,6 +21,9 @@ typedef struct { __le16 val; } __packed __le16_packed;
 
 static struct usb_composite_driver *composite;
 static struct usb_configuration *os_desc_config;
+#ifdef CONFIG_USB_GADGET_DWC3
+extern unsigned int connect_done;
+#endif
 
 /* Microsoft OS String Descriptor */
 static char qw_sign_buf[OS_STRING_QW_SIGN_LEN / 2] = {'M', 'S', 'F', 'T', '1', '0', '0'};
@@ -1099,6 +1102,10 @@ composite_setup(struct usb_gadget *gadget, const struct usb_ctrlrequest *ctrl)
 
 	/* any number of configs can work */
 	case USB_REQ_SET_CONFIGURATION:
+#ifdef CONFIG_USB_GADGET_DWC3
+		printf("connect_done\n");
+		connect_done = 1;
+#endif
 		if (ctrl->bRequestType != 0)
 			goto unknown;
 		if (gadget_is_otg(gadget)) {
