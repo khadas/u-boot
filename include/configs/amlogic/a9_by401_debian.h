@@ -47,7 +47,7 @@
 #define CONFIG_VIDEO_BMP_GZIP 1
 
 #ifdef CONFIG_HDMITX_ONLY
-#define FDTFILE "fdtfile=a9_a311y3_by401_hdmi-only_linux.dtb\0"
+#define FDTFILE "fdtfile=a9_a311y3_by401_hdmi_linux.dtb\0"
 #else
 #define FDTFILE "fdtfile=a9_a311y3_by401_linux.dtb\0"
 #endif //CONFIG_HDMITX_ONLY
@@ -99,7 +99,7 @@
 		"get_bootloaderversion;" \
 		"run storeargs_base;"\
 		"setenv bootargs ${bootargs} kvm-arm.mode=none init_on_alloc=0 earlycon=aml_uart,0xffa1e000 console=ttyS0,921600 "\
-		"lcd0=${lcd0_attr} lcd_debug=${lcd_debug} lcd1=${lcd0_attr} "\
+		"lcd0=${lcd0_attr} lcd_debug=${lcd_debug} lcd1=${lcd1_attr} "\
 		"connector0_type=${connector0_type} connector1_type=${connector1_type} "\
 		"connector2_type=${connector2_type} vout=2160p60hz,enable outputmode=2160p60hz "\
 		"nn_adj_vol=${nn_adj_vol} boot_source=${boot_source};"\
