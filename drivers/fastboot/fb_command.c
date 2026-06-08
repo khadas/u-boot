@@ -474,6 +474,7 @@ static void write_dts_reserve(void)
 	}
 }
 
+#if 0
 static int clear_misc_partition(void)
 {
 	char *partition = "misc";
@@ -495,6 +496,7 @@ static int clear_misc_partition(void)
 
 	return 0;
 }
+#endif
 
 static void set_fastboot_flag(int flag)
 {
@@ -646,13 +648,6 @@ static void __maybe_unused flash(char *cmd_parameter, char *response)
 						printf("write _aml_dtb ok\n");
 				}
 			}
-		}
-
-		ret = clear_misc_partition();
-		if (ret) {
-			printf("clear misc partition error\n");
-			fastboot_fail("clear misc partition fail", response);
-			return;
 		}
 
 		gpt_flag = aml_gpt_valid(mmc);
@@ -840,7 +835,7 @@ static void __maybe_unused erase(char *cmd_parameter, char *response)
 		return;
 	}
 
-	printf("cmd_parameter: %s\n", cmd_parameter);
+	printf("cmd_parameter in erase: %s\n", cmd_parameter);
 
 #ifdef CONFIG_FASTBOOT_FLASH_MMC_DEV
 	struct mmc *mmc = find_mmc_device(CONFIG_FASTBOOT_FLASH_MMC_DEV);
@@ -890,6 +885,7 @@ static void __maybe_unused erase(char *cmd_parameter, char *response)
 		char *partition = "misc";
 
 		rc = store_part_size(partition);
+
 		buffer = (char *)malloc(rc - AVB_CUSTOM_KEY_LEN_MAX);
 		if (!buffer) {
 			printf("malloc error\n");
