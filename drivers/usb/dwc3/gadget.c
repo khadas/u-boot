@@ -36,6 +36,8 @@
 
 #ifdef CONFIG_USB_GADGET_DWC3
 unsigned int _sofintr_not_occur;
+unsigned int connect_done;
+extern unsigned int _disintr;
 #endif
 
 /**
@@ -581,7 +583,6 @@ static void dwc3_remove_requests(struct dwc3 *dwc, struct dwc3_ep *dep)
 		/* - giveback all requests to gadget driver */
 		while (!list_empty(&dep->req_queued)) {
 			req = next_request(&dep->req_queued);
-
 			dwc3_gadget_giveback(dep, req, -ESHUTDOWN);
 		}
 	}
@@ -592,6 +593,7 @@ static void dwc3_remove_requests(struct dwc3 *dwc, struct dwc3_ep *dep)
 		if (!req->trb)
 			return;
 #endif
+
 		dwc3_gadget_giveback(dep, req, -ESHUTDOWN);
 	}
 }
@@ -1942,7 +1944,6 @@ static void dwc3_endpoint_interrupt(struct dwc3 *dwc,
 					dep->name);
 			return;
 		}
-
 		dwc3_endpoint_transfer_complete(dwc, dep, event);
 		break;
 	case DWC3_DEPEVT_XFERINPROGRESS:
@@ -2091,7 +2092,6 @@ static void dwc3_stop_active_transfers(struct dwc3 *dwc)
 
 		if (!(dep->flags & DWC3_EP_ENABLED))
 			continue;
-
 		dwc3_remove_requests(dwc, dep);
 	}
 }
@@ -2423,9 +2423,19 @@ static void dwc3_gadget_linksts_change_interrupt(struct dwc3 *dwc,
 		break;
 	case DWC3_LINK_STATE_U2:
 	case DWC3_LINK_STATE_U3:
+#ifdef CONFIG_USB_GADGET_DWC3
+		if (connect_done == 1) {
+			connect_done = 0;
+			_disintr = 1;
+		}
+		break;
+#endif
 		dwc3_suspend_gadget(dwc);
 		break;
 	case DWC3_LINK_STATE_RESUME:
+#ifdef CONFIG_USB_GADGET_DWC3
+		break;
+#endif
 		dwc3_resume_gadget(dwc);
 		break;
 	default:

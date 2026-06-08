@@ -9,6 +9,7 @@
 #include <asm/io.h>
 #include <asm/amlogic/arch/register.h>
 #include <amlogic/aml_efuse.h>
+#include <linux/delay.h>
 
 int usb_gadget_handle_interrupts(int index);
 
@@ -27,9 +28,16 @@ static unsigned int time_out_wait_sof;
 extern unsigned int _sofintr;
 extern unsigned int curTime_sof;
 #endif
+#ifdef CONFIG_USB_GADGET_DWC3
+unsigned int _disintr;
+#endif
 
 static void usb_parameter_init(int time_out)
 {
+#ifdef CONFIG_USB_GADGET_DWC3
+	_disintr = 0;
+#endif
+
 	adnl_enum_timeout = 0;//clear every time
 	adnl_identify_timeout = 0;//clear every time
 
@@ -65,6 +73,16 @@ int aml_v3_usbburning(unsigned int timeout, unsigned int pcToolWaitTime)
 	while (1) {
 		if (ctrlc())
 			break;
+#ifdef CONFIG_USB_GADGET_DWC3
+		if (_disintr) {
+			printf("_disintr\n");
+			aml_dnl_unregister();
+			udelay(2 * 10 * 1000);
+			aml_dnl_register("usb_dnl_amlogic");
+			udelay(2 * 10 * 1000);
+			_disintr = 0;
+		}
+#endif
 #if CONFIG_IS_ENABLED(ADNL_FORCE_BL1_IF_SCS)
 		if (IS_FEAT_BOOT_VERIFY() && !is_boot_device_usb() && !_sofintr_not_occur) {
 			printf("secure boot and sof, force to usb boot\n");
