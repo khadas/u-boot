@@ -180,7 +180,7 @@ struct bus_type i3c_bus_type = {
 static enum i3c_addr_slot_status
 i3c_bus_get_addr_slot_status(struct i3c_bus *bus, u16 addr)
 {
-	int status, bitpos = addr * 2;
+	u64 status, bitpos = addr * 2;
 
 	if (addr > I2C_MAX_ADDR)
 		return I3C_ADDR_SLOT_RSVD;
@@ -1597,44 +1597,60 @@ of_i3c_master_add_i3c_boardinfo(struct i3c_master_controller *master,
 	struct udevice *dev = master->dev;
 	enum i3c_addr_slot_status addrstatus;
 	u32 init_dyn_addr = 0;
+	int ret = 0;
 
 	boardinfo = devm_kzalloc(dev, sizeof(*boardinfo), GFP_KERNEL);
-	if (!boardinfo)
-		return -ENOMEM;
+	if (!boardinfo) {
+		ret =  -ENOMEM;
+		goto failed;
+	}
 
 	if (reg[0]) {
-		if (reg[0] > I3C_MAX_ADDR)
-			return -EINVAL;
+		if (reg[0] > I3C_MAX_ADDR) {
+			ret =  -EINVAL;
+			goto failed;
+		}
 
 		addrstatus = i3c_bus_get_addr_slot_status(&master->bus,
 							  reg[0]);
-		if (addrstatus != I3C_ADDR_SLOT_FREE)
-			return -EINVAL;
+		if (addrstatus != I3C_ADDR_SLOT_FREE) {
+			ret = -EINVAL;
+			goto failed;
+		}
 	}
 
 	boardinfo->static_addr = reg[0];
 
 	if (!dev_read_u32(dev, "assigned-address", &init_dyn_addr)) {
-		if (init_dyn_addr > I3C_MAX_ADDR)
-			return -EINVAL;
+		if (init_dyn_addr > I3C_MAX_ADDR) {
+			ret = -EINVAL;
+			goto failed;
+		}
 
 		addrstatus = i3c_bus_get_addr_slot_status(&master->bus,
 							  init_dyn_addr);
-		if (addrstatus != I3C_ADDR_SLOT_FREE)
-			return -EINVAL;
+		if (addrstatus != I3C_ADDR_SLOT_FREE) {
+			ret = -EINVAL;
+			goto failed;
+		}
 	}
 
 	boardinfo->pid = ((u64)reg[1] << 32) | reg[2];
 
 	if ((boardinfo->pid & GENMASK_ULL(63, 48)) ||
-	    I3C_PID_RND_LOWER_32BITS(boardinfo->pid))
-		return -EINVAL;
+	    I3C_PID_RND_LOWER_32BITS(boardinfo->pid)) {
+		ret = -EINVAL;
+		goto failed;
+	}
 
 	boardinfo->init_dyn_addr = init_dyn_addr;
 	boardinfo->of_node = node;
 	list_add_tail(&boardinfo->node, &master->boardinfo.i3c);
 
-	return 0;
+	return ret;
+failed:
+	devm_kfree(dev, boardinfo);
+	return ret;
 }
 
 static int of_i3c_master_add_dev(struct i3c_master_controller *master,
@@ -1705,7 +1721,7 @@ static void i3c_master_handle_ibi(struct work_struct *work)
 	payload.data = slot->data;
 	payload.len = slot->len;
 
-	if (dev->dev)
+	if (dev->dev && dev->ibi)
 		dev->ibi->handler(dev->dev, &payload);
 
 	master->ops->recycle_ibi_slot(dev, slot);
