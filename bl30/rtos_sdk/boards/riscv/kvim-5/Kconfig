@@ -30,6 +30,7 @@ config BOARD_KHADAS_VIM_5
 	select HDMIRX
 	select WIFI_BT_WAKE
 	select SPI
+	select I2C_V2
 	#select SPI_TEST
 	select WATCHDOG
 

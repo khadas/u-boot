@@ -10,6 +10,7 @@ aml_library_sources(
 	keypad.c
 	power.c
 	hw_business.c
+	aocpu_i2c.c
 )
 
 aml_library_sources_ifdef(

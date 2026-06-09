@@ -36,6 +36,10 @@
 #include "meson-pm.h"
 #define CONFIG_HDMIRX_PLUGIN_WAKEUP
 #define CONFIG_HDMIRX_TMDS_WAKEUP
+#ifdef CONFIG_I2C_V2
+#include "aocpu_i2c.h"
+#endif
+
 //HIZ_GPIO_CTRL(VCC_5V_USB, GPIO_INVALID) // TODO: module owner must check!
 GE_GPIO_CTRL(VDDCPU, GPIOD_2, NOINVERT) // TODO: module owner must check!
 GE_GPIO_CTRL(VDDIO_C, GPIOD_12, NOINVERT) // TODO: module owner must check!
@@ -43,6 +47,10 @@ GE_GPIO_CTRL(VDDEE, GPIO_TEST_N, NOINVERT)
 #ifdef CONFIG_HDMIRX_TMDS_WAKEUP
 static TaskHandle_t hdmirxTask;
 #endif
+
+#define MCU_I2C_ADDR		0x18
+#define MCU_POWEROFF_REG	0x80
+#define MCU_POWEROFF_CMD	0x01
 
 #ifdef CONFIG_IR
 static struct IRPowerKey prvPowerKeyList[] = {
@@ -329,7 +337,11 @@ u32 str_power_on(int shutdown_flag)
 
 u32 str_power_off(int shutdown_flag)
 {
+	u32 ret = 0;
+
+#ifndef CONFIG_I2C_V2
 	(void)shutdown_flag;
+#endif
 	ao_domain_suspend(0);
 #if BL30_SUSPEND_DEBUG_EN
 	enter_func_print();
@@ -364,5 +376,20 @@ u32 str_power_off(int shutdown_flag)
 #endif
 	post_aodomain_suspend(0);
 
-	return 0;
+#ifdef CONFIG_I2C_V2
+	if (shutdown_flag == 1) {
+		uint8_t val = MCU_POWEROFF_CMD;
+
+		printf("mcu off\n");
+		ret = xAocpuI2cInit();
+		if (ret)
+			return ret;
+
+		ret = xAocpuI2cWrite(MCU_I2C_ADDR, MCU_POWEROFF_REG, &val, 1);
+		if (ret)
+			printf("power off mcu fail\n");
+	}
+#endif
+
+	return ret;
 }
