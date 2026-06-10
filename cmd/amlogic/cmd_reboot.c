@@ -146,6 +146,11 @@ int do_get_rebootmode (cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[]
 			break;
 		}
 #endif
+		case AMLOIGC_THERMAL_TJ_REBOOT:
+		{
+			env_set("reboot_mode", "thermal_tj");
+			break;
+		}
 		case AMLOIGC_AOCPU_WATCHDOG_REBOOT:
 		{
 			printf("aocpu trigger wdt\n");
