@@ -24,6 +24,7 @@
 #include <asm-generic/u-boot.h>
 #include <command.h>
 #include <amlogic/board.h>
+#include <amlogic/aml_mmc.h>
 
 #ifdef CONFIG_AML_VPU
 #include <amlogic/media/vpu/vpu.h>
@@ -164,6 +165,40 @@ int board_init(void)
 	return 0;
 }
 
+struct ddr_savedparams {
+	u8 d1[16];
+	u32 data[2048 / 4 - 16 / 4 - 32 / 4];
+	u8 d2[32];
+};
+
+static void aml_u8_printf(unsigned char *p, int size)
+{
+	for (int i = 0; i < size; i++) {
+		if (i % 16 == 0) {
+			if (i)
+				printf("\n");
+			printf("%04x", i);
+		}
+		printf(" %02x", p[i]);
+	}
+	printf("\n");
+}
+
+static void ddr_save_fastboot_para(void)
+{
+	unsigned long addr = 0x2000000UL;
+
+	if (IS_ENABLED(CONFIG_DDR_FASTBOOT)) {
+		if (!memcmp((void *)addr, "DDRPARAMS", 8)) { // match tag
+			store_ddr_save_fastboot_para(sizeof(struct ddr_savedparams),
+						     (void *)(addr + 8));
+			printf("Saved ddr fastboot\n");
+			aml_u8_printf((void *)addr, sizeof(struct ddr_savedparams));
+			run_command("reset", 0);
+		}
+	}
+}
+
 int board_late_init(void)
 {
 	printf("board late init\n");
@@ -181,6 +216,8 @@ int board_late_init(void)
 	struct udevice *backlight1_dev;
 #endif
 #endif
+
+	ddr_save_fastboot_para();
 
 #ifdef CONFIG_PXP_EMULATOR
 	return 0;
