@@ -207,7 +207,7 @@ void nfc_set_clock_and_timing(int init_stage, enum NFC_STORAGE_TYPE storage_type
 		     CTRL_SDEMMC_CLK_CTRL_ON_BIT);
 
 	clk_info = nfc_get_clock_provider(init_stage, storage_type);
-	printf("clock_index %d\n", clk_info->clk_rate);
+	//printf("clock_index %d\n", clk_info->clk_rate);
 	value = CLK_DEF_CORE_PHASE | CLK_ALWAYS_ON | CLK_SELECT_NAND;
 	value |= clk_info->div1;
 	if (clk_info->clk_src_type == FIX_PLL_DIV2) {
