@@ -203,7 +203,7 @@
 
 /* eMMC */
 &sd_emmc_c {
-	status = "okay";
+	status = "disabled";
 	pinctrl-0 = <&emmc_pins>;
 	pinctrl-names = "default";
 
@@ -332,14 +332,13 @@
 };
 
 &spi_nfc {
-	status = "disabled";
+	status = "okay";
 	pinctrl-names = "default";
 	pinctrl-0 = <&spi_nfc_pins>;
 	spi-flash@0 {
-		status = "disabled";
-	};
-	spi-nand@1 {
-		status = "disabled";
+		spi-tx-bus-width = <1>;
+		spi-rx-bus-width = <1>;
+		status = "okay";
 	};
 };
 
