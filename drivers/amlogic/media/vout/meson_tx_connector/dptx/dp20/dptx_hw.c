@@ -1384,6 +1384,7 @@ static void dptx20_hw_src_vid_enable(struct dptx_hw_common *hw_comm, u8 vc_id, b
 static void dptx_fec_init(struct dptx_hw_common *hw_comm)
 {
 	u8 dpcd_buff[3] = {0x0};
+	int ret;
 
 	/* enable Rx MST */
 	if (hw_comm->mst_en) {
@@ -1393,7 +1394,12 @@ static void dptx_fec_init(struct dptx_hw_common *hw_comm)
 
 	if (hw_comm->fec_en == 1) {
 		DPTX_INFO("DPTX enable FEC\n");
-		dptx_aux_read_dpcd(hw_comm->tx_aux, DP_FEC_CAPABILITY, &dpcd_buff[0], 0x1);
+		ret = dptx_aux_read_dpcd(hw_comm->tx_aux, DP_FEC_CAPABILITY, &dpcd_buff[0], 0x1);
+
+		if (ret < 0) {
+			DPTX_INFO("aux fail, FEC enable Fail\n");
+			return;
+		}
 
 		if ((dpcd_buff[0] & DP_FEC_CAPABLE) == 0x0) {
 			DPTX_INFO("DPTX enable FEC but DPRX Not Support it!\n");
@@ -1572,10 +1578,16 @@ static void dptx20_psr_init(struct dptx_hw_common *hw_comm)
 {
 	u8 psr_en = hw_comm->psr_en;
 	u8 dpcd_buff[2] = {0x0};
+	int ret;
 
 	if (psr_en != 0) {
 		DPTX_INFO("DPTX enable PSR, cfg DPCD->PSR via Aux..\n");
-		dptx_aux_read_dpcd(hw_comm->tx_aux, 0x70, &dpcd_buff[0], 0x2);
+		ret = dptx_aux_read_dpcd(hw_comm->tx_aux, 0x70, &dpcd_buff[0], 0x2);
+
+		if (ret < 0) {
+			DPTX_INFO("aux fail, DPTX enable PSR Fail\n");
+			return;
+		}
 
 		if (psr_en == 2 && dpcd_buff[0] < 2) {
 			DPTX_INFO("Error:DPTX enable PSR2, But DPRX Not Support it !!!\n");
