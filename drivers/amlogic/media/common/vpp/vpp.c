@@ -903,13 +903,9 @@ static void vpp_top_post2_matrix_yuv2rgb(int vpp_top)
 	unsigned int reg_mtrx_pre_offset0_1;
 	unsigned int reg_mtrx_pre_offset2;
 	unsigned int reg_mtrx_en_ctrl;
-	int offset_vpp1 = 0;
 
 	/* POST2 matrix: YUV limit -> RGB  default is 12bit*/
 	m = YUV709l_to_RGB709_coeff12;
-
-	if (get_cpu_id().family_id == MESON_CPU_MAJOR_ID_A9)
-		offset_vpp1 = 0xb00;
 
 	if (get_cpu_id().family_id == MESON_CPU_MAJOR_ID_S5) {
 		mtx_setting_v2(POST_MTX,
@@ -989,27 +985,27 @@ static void vpp_top_post2_matrix_yuv2rgb(int vpp_top)
 			vpp_reg_setb(reg_mtrx_en_ctrl + offset, 1, 0, 1);
 		}
 	} else if (vpp_top == 1) {
-		vpp_reg_write(VPP1_MATRIX_PRE_OFFSET0_1 + offset_vpp1,
+		vpp_reg_write(VPP1_MATRIX_PRE_OFFSET0_1,
 			(((m[0] >> 2) & 0xfff) << 16) | ((m[1] >> 2) & 0xfff));
-		vpp_reg_write(VPP1_MATRIX_PRE_OFFSET2 + offset_vpp1,
+		vpp_reg_write(VPP1_MATRIX_PRE_OFFSET2,
 			(m[2] >> 2) & 0xfff);
-		vpp_reg_write(VPP1_MATRIX_COEF00_01 + offset_vpp1,
+		vpp_reg_write(VPP1_MATRIX_COEF00_01,
 			(((m[3] >> 2) & 0x1fff) << 16) | ((m[4] >> 2) & 0x1fff));
-		vpp_reg_write(VPP1_MATRIX_COEF02_10 + offset_vpp1,
+		vpp_reg_write(VPP1_MATRIX_COEF02_10,
 			(((m[5] >> 2) & 0x1fff) << 16) | ((m[6] >> 2) & 0x1fff));
-		vpp_reg_write(VPP1_MATRIX_COEF11_12 + offset_vpp1,
+		vpp_reg_write(VPP1_MATRIX_COEF11_12,
 			(((m[7] >> 2) & 0x1fff) << 16) | ((m[8] >> 2) & 0x1fff));
-		vpp_reg_write(VPP1_MATRIX_COEF20_21 + offset_vpp1,
+		vpp_reg_write(VPP1_MATRIX_COEF20_21,
 			(((m[9] >> 2) & 0x1fff) << 16) | ((m[10] >> 2) & 0x1fff));
-		vpp_reg_write(VPP1_MATRIX_COEF22 + offset_vpp1,
+		vpp_reg_write(VPP1_MATRIX_COEF22,
 			(m[11] >> 2) & 0x1fff);
 
-		vpp_reg_write(VPP1_MATRIX_OFFSET0_1 + offset_vpp1,
+		vpp_reg_write(VPP1_MATRIX_OFFSET0_1,
 			(((m[18] >> 2) & 0xfff) << 16) | ((m[19] >> 2) & 0xfff));
-		vpp_reg_write(VPP1_MATRIX_OFFSET2 + offset_vpp1,
+		vpp_reg_write(VPP1_MATRIX_OFFSET2,
 			(m[20] >> 2) & 0xfff);
 
-		vpp_reg_setb(VPP1_MATRIX_EN_CTRL + offset_vpp1, 1, 0, 1);
+		vpp_reg_setb(VPP1_MATRIX_EN_CTRL, 1, 0, 1);
 	} else if (vpp_top == 2) {
 		vpp_reg_write(VPP2_MATRIX_PRE_OFFSET0_1,
 			(((m[0] >> 2) & 0xfff) << 16) | ((m[1] >> 2) & 0xfff));
