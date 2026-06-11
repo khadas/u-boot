@@ -21,6 +21,7 @@
 #include <linux/mtd/partitions.h>
 #include <asm/amlogic/arch/bl31_apis.h>
 #include <amlogic/aml_mtd.h>
+#include <amlogic/aml_mmc.h>
 #include <asm-generic/u-boot.h>
 #include <command.h>
 #include <amlogic/board.h>
@@ -158,6 +159,26 @@ int board_init(void)
 	return 0;
 }
 
+struct ddr_savedparams {
+	u8 d1[16];
+	u32 data[2048 / 4 - 16 / 4 - 32 / 4];
+	u8 d2[32];
+};
+
+static void ddr_save_fastboot_para(void)
+{
+	unsigned long addr = 0x2000000UL;
+
+	if (IS_ENABLED(CONFIG_DDR_FASTBOOT)) {
+		if (!memcmp((void *)addr, "DDRPARAMS", 8)) { // match tag
+			store_ddr_save_fastboot_para(sizeof(struct ddr_savedparams),
+						     (void *)(addr + 8));
+			printf("Saved ddr fastboot\n");
+			run_command("reset", 0);
+		}
+	}
+}
+
 int board_late_init(void)
 {
 	printf("board late init\n");
@@ -165,6 +186,8 @@ int board_late_init(void)
 	if (env_get_ulong("default_env", 10, 0))
 		env_set("defenv_para", "-c0"); //andr factory reset or factory burn
 	aml_board_late_init_front(NULL);
+
+	ddr_save_fastboot_para();
 
 #ifdef CONFIG_PXP_EMULATOR
 	return 0;
