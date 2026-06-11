@@ -2106,11 +2106,11 @@ int do_hpd_detect(cmd_tbl_t *cmdtp, int flag, int argc, char *const argv[])
 
 	char *outputmode, *outputmode2, *connector0_type, *connector1_type;
 
-	st = env_get("hdmitx_hpd_bypass");
-	if (st && (strcmp((const char *)(uintptr_t)st[0], "1") == 0)) {
+	if (env_get_yesno("hdmitx_hpd_bypass") == 1) {
 		printf("hdmitx_hpd_bypass detect\n");
 		return 0;
 	}
+
 	st = env_get("hdmitx_hpd_wait_cnt");
 	if (st)
 		hdmitx_hpd_wait_cnt = simple_strtoul(st, NULL, 10);
