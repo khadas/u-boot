@@ -12,10 +12,10 @@
 #include "./lcd_clk/lcd_clk_config.h"
 #include "lcd_reg.h"
 #ifdef CONFIG_AML_LCD_JSON
-#include "lcd_parser/json_parse.h"
+#include <amlogic/media/vout/panel_utils/json_parse.h>
 #endif
 #ifdef CONFIG_CMD_AML_MODEL
-#include "lcd_parser/lcd_ini.h"
+#include <amlogic/media/vout/panel_utils/lcd_ini.h>
 #endif
 
 /* 20241211: initial version */
@@ -55,31 +55,31 @@ struct color_fmt_info_s {
 
 void mdelay(unsigned long n);
 
-static inline unsigned long long lcd_do_div(unsigned long long num, unsigned int den)
-{
-	unsigned long long ret = num;
+// static inline unsigned long long lcd_do_div(unsigned long long num, unsigned int den)
+// {
+// 	unsigned long long ret = num;
 
-	if (den == 0)
-		return 0;
+// 	if (den == 0)
+// 		return 0;
 
-	do_div(ret, den);
+// 	do_div(ret, den);
 
-	return ret;
-}
+// 	return ret;
+// }
 
-static inline unsigned long long div_around(unsigned long long num, unsigned int den)
-{
-	unsigned long long ret = num + den / 2;
+// static inline unsigned long long div_around(unsigned long long num, unsigned int den)
+// {
+// 	unsigned long long ret = num + den / 2;
 
-	if (den == 0)
-		return 0;
-	if (den == 1)
-		return num;
+// 	if (den == 0)
+// 		return 0;
+// 	if (den == 1)
+// 		return num;
 
-	do_div(ret, den);
+// 	do_div(ret, den);
 
-	return ret;
-}
+// 	return ret;
+// }
 
 static inline unsigned long long lcd_diff(unsigned long long a, unsigned long long b)
 {
@@ -105,10 +105,10 @@ static inline unsigned long long gcd(unsigned long long a, unsigned long long b)
 
 extern unsigned int lcd_prbs_freq, lcd_prbs_performed, lcd_prbs_err;
 
-struct num_str_s {
-	int  num;
-	char str[32];
-};
+// struct num_str_s {
+// 	int  num;
+// 	char str[32];
+// };
 
 void lcd_display_init_test(struct aml_lcd_drv_s *pdrv);
 void lcd_display_init_reg_dump(struct aml_lcd_drv_s *pdrv);
@@ -119,8 +119,8 @@ void lcd_display_init_reg_dump(struct aml_lcd_drv_s *pdrv);
 #define LCD_CMA_PAGE_SIZE_8K (8 * 1024)
 
 /* lcd common */
-int strnum_get_num(const char *str, struct num_str_s *arr, int size_arr, int dft);
-char *strnum_get_str(int num, struct num_str_s *arr, int size_arr, char *dft);
+// int strnum_get_num(const char *str, struct num_str_s *arr, int size_arr, int dft);
+// char *strnum_get_str(int num, struct num_str_s *arr, int size_arr, char *dft);
 unsigned char *lcd_init_table_load_array(char *name, unsigned char cmd_size,
 					 unsigned int *buf, int buf_len,
 					 int tbl_max, int *tbl_cnt);
@@ -149,7 +149,6 @@ unsigned int lcd_config_timing_check(struct aml_lcd_drv_s *pdrv,
 				     struct lcd_detail_timing_s *ptiming);
 
 void update_panel_param_to_kernel(void);
-unsigned char lcd_get_dbg_source(void);
 unsigned char lcd_panel_config_load_detect(int index, int dt_valid, const char *func_name);
 
 void lcd_clk_frame_rate_init(struct lcd_detail_timing_s *ptiming);
@@ -188,35 +187,35 @@ int lcd_cus_ctrl_load_from_dts(struct aml_lcd_drv_s *pdrv);
 int lcd_cus_ctrl_load_from_ini(struct aml_lcd_drv_s *pdrv, void *inip, void *psec,
 			       unsigned char version);
 
-/* lcd model */
-const char *get_lcd_config_load(unsigned char type);
-int lcd_get_str_array_cnt(const char *data_str);
-int lcd_trans_str_array(const char *data_str, unsigned int *data_buf, int cnt_max);
-unsigned int lcd_get_str_array_index(const char *data_str, unsigned int index,
-				     unsigned int def_val);
+// /* lcd model */
+// const char *get_lcd_config_load(unsigned char type);
+// int lcd_get_str_array_cnt(const char *data_str);
+// int lcd_trans_str_array(const char *data_str, unsigned int *data_buf, int cnt_max);
+// unsigned int lcd_get_str_array_index(const char *data_str, unsigned int index,
+// 				     unsigned int def_val);
 
-void mem_dump(unsigned char *addr, int size);
-void panel_param_mem_dump(const char *key_name);
-int is_panel_param_mem_ok(void);
-void update_panel_param_to_kernel(void);
-void lcd_panel_param_test(char *name);
+// void mem_dump(unsigned char *addr, int size);
+// void panel_param_mem_dump(const char *key_name);
+// int is_panel_param_mem_ok(void);
+// void update_panel_param_to_kernel(void);
+// void lcd_panel_param_test(char *name);
 
-int path_name_compose(const char *path, const char *name, char *path_name);
-int set_panel_file_parse_mem(int index, void *parse_mem, int size, unsigned char type);
-void *get_panel_file_parse_mem(int index);
-void rm_panel_file_parse_mem(int index);
-int panel_file_parse_mem_save(void);
+// int path_name_compose(const char *path, const char *name, char *path_name);
+// int set_panel_file_parse_mem(int index, void *parse_mem, int size, unsigned char type);
+// void *get_panel_file_parse_mem(int index);
+// void rm_panel_file_parse_mem(int index);
+// int panel_file_parse_mem_save(void);
 
-int panel_param_mem_put(unsigned char *mem, const char *name, u32 len);
-unsigned char *panel_param_mem_get(const char *name, u32 *len);
-int panel_param_mem_modify(unsigned char *mem, const char *name, u32 len);
+// int panel_param_mem_put(unsigned char *mem, const char *name, u32 len);
+// unsigned char *panel_param_mem_get(const char *name, u32 *len);
+// int panel_param_mem_modify(unsigned char *mem, const char *name, u32 len);
 
-#ifdef CONFIG_AML_LCD_JSON
-struct json_parse_s *get_panel_jsp(int index);
-struct json_parse_s *panel_json_parse(int index);
-int panel_json_mem_save(void *parse_mem, int index);
-void panel_json_mem_free(void *parse_mem);
-#endif
+// #ifdef CONFIG_AML_LCD_JSON
+// struct json_parse_s *get_panel_jsp(int index);
+// struct json_parse_s *panel_json_parse(int index);
+// int panel_json_mem_save(void *parse_mem, int index);
+// void panel_json_mem_free(void *parse_mem);
+// #endif
 
 int lcd_ukey_get_size(const char *key_name);
 unsigned char *lcd_ukey_get_tcon(const char *key_name, int *len);
@@ -303,22 +302,6 @@ int lcd_mode_tablet_init(struct aml_lcd_drv_s *pdrv);
 
 void lcd_wait_vsync(struct aml_lcd_drv_s *pdrv);
 
-/* aml_bl driver */
-#ifdef CONFIG_AML_LCD_BACKLIGHT
-int aml_bl_reprobe(unsigned int index, char *dt_addr, unsigned char load_id);
-void bl_driver_remove(unsigned char index);
-int aml_bl_index_add(int drv_index, int conf_index);
-int aml_bl_init(int index);
-int aml_bl_get_state(int index);
-void aml_bl_driver_enable(int index);
-void aml_bl_driver_disable(int index);
-void aml_bl_lcd_on_ctrl(int index);
-void aml_bl_lcd_off_ctrl(int index);
-void aml_bl_set_level(int index, int level);
-int aml_bl_get_level(int index);
-void aml_bl_config_print(int index);
-int aml_bl_pwm_chip_init(struct aml_lcd_data_s *pdata);
-#endif
 
 #endif
 

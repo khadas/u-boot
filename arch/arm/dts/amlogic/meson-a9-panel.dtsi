@@ -45,11 +45,12 @@
 		//power-domains = <&pwrdm PDID_T7_EDP0>;
 		//interrupts = <0 197 1>,<0 194 1>,<0 82 1>,<0 221 1>;
 		//interrupt-names = "vsync","vsync2","vsync3","DPTX-HPD";
-		//pinctrl-0 = <&lcd_edp_a_pins>;
-		//pinctrl-1 = <&lcd_edp_a_off_pins>;
-		//pinctrl-names = "DPTX-ON","DPTX-OFF";
+		pinctrl-0 = <&eDPTX_pins>;
+		pinctrl-1 = <&eDPTX_off_pins>;
+		pinctrl-names = "eDPTX-ON","eDPTX-OFF";
+		// pinctrl-names = "default","eDPTX-OFF";
 		device_name = "amlogic-eDPTX0";
-		HPD-ignore = <100>;
+		// HPD-ignore = <100>;
 		// edptx_vcc-gpio      = <&gpio GPIOD_2 GPIO_ACTIVE_HIGH>;
 		//edptx_vcc-gpio-name = "GPIOD_2";
 		edptx_vcc_on_dir = <1>;
@@ -775,7 +776,7 @@
 				0 1 0 10
 				0 0 0 100
 				0xff 0 0 0>; /*ending*/
-			backlight_index = <0x1>;
+			backlight_index = <0x0>;
 		};
 
 		dsi_1 {
@@ -1550,24 +1551,25 @@
 		};
 	};
 
-	backlight{
+	backlight:backlight {
 		compatible = "amlogic, backlight-a9";
-		status = "disabled";
+		status = "okay";
 		index = <0>;
 		key_valid = <0>;
 		pinctrl-names = "pwm_on","pwm_off";
-		//pinctrl-0 = <&pwm_e_pins1>; /* GPIOF_4*/
-		//pinctrl-1 = <&bl_pwm_off_pins>; /* GPIOY_1*/
+		pinctrl-0 = <&bl0_pwm_i_y1_pins>; /* GPIOY_1*/
+		pinctrl-1 = <&bl0_pwm_i_y1_off_pins>; /* GPIOY_1*/
 		pinctrl_version = <2>; /* for uboot */
 		interrupts = <0 197 1>, <0 194 1>;
 		interrupt-names = "vsync","vsync2";
+		pwms = <&pwm_i MESON_PWM_0 1000 0>;
 
 		/* pwm port: PWM_A, PWM_B, PWM_C, PWM_D, PWM_E, PWM_F, PWM_VS*/
 		/* power index:(point gpios_index, 0xff=invalid) */
 		/* power value:(0=output low, 1=output high, 2=input) */
 		/* power delay:(unit in ms) */
-		bl-gpios = <&gpio GPIOY_0 GPIO_ACTIVE_HIGH>;
-		bl_gpio_names = "GPIOY_0";
+		bl-gpios = <&gpio GPIOY_0 GPIO_ACTIVE_HIGH>, <&gpio GPIOY_1 GPIO_ACTIVE_HIGH>;
+		bl_gpio_names = "GPIOY_0", "GPIOY_1";
 
 		backlight_0{
 			index = <0>;
@@ -1579,34 +1581,55 @@
 			bl_power_attr = <0 /*en_gpio_index*/
 				1 0 /*on_value, off_value*/
 				200 200>; /*on_delay(ms), off_delay(ms)*/
-			bl_pwm_port = "PWM_N";
+			bl_pwm_port = "PWM_I";
 			bl_pwm_attr = <1 /*pwm_method(0=negative, 1=positive)*/
 				2000 /*pwm_freq(pwm:Hz, pwm_vs:multiple of vs)*/
 				100 5>; /*duty_max(%), duty_min(%)*/
-			bl_pwm_power = <2 0 /*pwm_gpio_index, pwm_gpio_off*/
+			bl_pwm_power = <1 0 /*pwm_gpio_index, pwm_gpio_off*/
 				10 10>; /*pwm_on_delay(ms), pwm_off_delay(ms)*/
 			en_sequence_reverse = <0>; /* 1 for reverse */
+			bl_pwm_index = <0>;
+		};
+		backlight_1{
+			index = <1>;
+			bl_name = "backlight_pwm";
+			bl_level_default_uboot_kernel = <255 255>;
+			bl_level_attr = <255 10 /*max, min*/
+				128 128>; /*mid, mid_mapping*/
+			bl_ctrl_method = <1>; /*1=pwm,2=pwm_combo,3=ldim*/
+			bl_power_attr = <0 /*en_gpio_index*/
+				1 0 /*on_value, off_value*/
+				200 200>; /*on_delay(ms), off_delay(ms)*/
+			bl_pwm_port = "PWM_I";
+			bl_pwm_attr = <0 /*pwm_method(0=negative, 1=positive)*/
+				2000 /*pwm_freq(pwm:Hz, pwm_vs:multiple of vs)*/
+				100 5>; /*duty_max(%), duty_min(%)*/
+			bl_pwm_power = <1 0 /*pwm_gpio_index, pwm_gpio_off*/
+				10 10>; /*pwm_on_delay(ms), pwm_off_delay(ms)*/
+			en_sequence_reverse = <0>; /* 1 for reverse */
+			bl_pwm_index = <0>;
 		};
 	};
 
-	backlight1{
+	backlight1:backlight1 {
 		compatible = "amlogic, backlight-a9";
-		status = "disabled";
+		status = "okay";
 		index = <1>;
 		key_valid = <0>;
 		pinctrl-names = "pwm_on","pwm_off";
-		//pinctrl-0 = <&pwm_e_pins1>; /* GPIOF_4*/
-		//pinctrl-1 = <&bl_pwm_off_pins>; /* GPIOY_1*/
+		pinctrl-0 = <&bl1_pwm_j_y5_pins>; /* GPIOY_5*/
+		pinctrl-1 = <&bl1_pwm_j_y5_off_pins>;
 		pinctrl_version = <2>; /* for uboot */
 		interrupts = <0 197 1>, <0 194 1>;
 		interrupt-names = "vsync","vsync2";
+		pwms = <&pwm_j MESON_PWM_0 1000 0>;
 
 		/* pwm port: PWM_A, PWM_B, PWM_C, PWM_D, PWM_E, PWM_F, PWM_VS*/
 		/* power index:(point gpios_index, 0xff=invalid) */
 		/* power value:(0=output low, 1=output high, 2=input) */
 		/* power delay:(unit in ms) */
-		bl-gpios = <&gpio GPIOY_4 GPIO_ACTIVE_HIGH>;
-		bl_gpio_names = "GPIOY_4";
+		bl-gpios = <&gpio GPIOY_4 GPIO_ACTIVE_HIGH>, <&gpio GPIOY_5 GPIO_ACTIVE_HIGH>;
+		bl_gpio_names = "GPIOY_4", "GPIOY_5";
 
 		backlight_0{
 			index = <0>;
@@ -1622,7 +1645,7 @@
 			bl_pwm_attr = <1 /*pwm_method(0=negative, 1=positive)*/
 				2000 /*pwm_freq(pwm:Hz, pwm_vs:multiple of vs)*/
 				100 5>; /*duty_max(%), duty_min(%)*/
-			bl_pwm_power = <2 0 /*pwm_gpio_index, pwm_gpio_off*/
+			bl_pwm_power = <1 0 /*pwm_gpio_index, pwm_gpio_off*/
 				10 10>; /*pwm_on_delay(ms), pwm_off_delay(ms)*/
 			en_sequence_reverse = <0>; /* 1 for reverse */
 		};

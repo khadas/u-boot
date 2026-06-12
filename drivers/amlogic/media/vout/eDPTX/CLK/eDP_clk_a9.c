@@ -20,16 +20,16 @@ static unsigned int tcon_div[][4] = {
 	{1, 0, 0, 0x0f},  /* div16 */
 };
 
-static void dptx_set_link_pll_a9(struct dptx_drv_s *dptx, uint8_t port)
+static void edptx_set_link_pll_a9(struct edptx_drv_s *edp, uint8_t port)
 {
-	struct dptx_clk_cfg_s *link_cconf = &dptx->link_clk;
+	struct edptx_clk_cfg_s *link_cconf = &edp->link_clk;
 	unsigned int pll_ctrl0, pll_ctrl2, pll_ctrl3;
 	unsigned int tcon_div_sel;
 	uint32_t pll_ctrl0_reg, pll_ctrl1_reg, pll_ctrl2_reg, pll_ctrl3_reg, pll_ctrl4_reg,
 		 pll_stts_reg;
 	int cnt = 0;
 
-	DPTX_P_DBG(dptx, port, "%s",  __func__);
+	eDP_P_DBG(edp, port, "%s",  __func__);
 
 	tcon_div_sel = link_cconf->pll_tcon_div_sel;
 	pll_ctrl0 = 0x13e00 | (link_cconf->pll_m << 0);
@@ -46,7 +46,7 @@ static void dptx_set_link_pll_a9(struct dptx_drv_s *dptx, uint8_t port)
 		(1 << 8) | /*tcon_od_en*/
 		(tcon_div[tcon_div_sel][3]); /*tcon_bypass_en*/
 
-	if (dptx->idx == 0) {
+	if (edp->idx == 0) {
 		pll_ctrl0_reg = ANACTRL_TCON_PLL0_CNTL0;
 		pll_ctrl1_reg = ANACTRL_TCON_PLL0_CNTL1;
 		pll_ctrl2_reg = ANACTRL_TCON_PLL0_CNTL2;
@@ -63,42 +63,42 @@ static void dptx_set_link_pll_a9(struct dptx_drv_s *dptx, uint8_t port)
 	}
 
 set_pll_retry_t7:
-	dptx_ana_write(pll_ctrl0_reg, pll_ctrl0);
-	dptx_ana_write(pll_ctrl1_reg, 0x94401545);
-	dptx_ana_write(pll_ctrl2_reg, pll_ctrl2);
-	dptx_ana_write(pll_ctrl3_reg, pll_ctrl3);
-	dptx_ana_setb(pll_ctrl0_reg, 1, 28, 1);
+	edp_ana_write(pll_ctrl0_reg, pll_ctrl0);
+	edp_ana_write(pll_ctrl1_reg, 0x94401545);
+	edp_ana_write(pll_ctrl2_reg, pll_ctrl2);
+	edp_ana_write(pll_ctrl3_reg, pll_ctrl3);
+	edp_ana_setb(pll_ctrl0_reg, 1, 28, 1);
 	udelay(10);
-	dptx_ana_setb(pll_ctrl0_reg, 1, 30, 1);
+	edp_ana_setb(pll_ctrl0_reg, 1, 30, 1);
 	udelay(10);
-	dptx_ana_setb(pll_ctrl0_reg, 1, 29, 1);
+	edp_ana_setb(pll_ctrl0_reg, 1, 29, 1);
 	if (dptx_pll_wait_lock(pll_stts_reg, 31)) {
 		udelay(100);
-		// dptx_ana_setb(pll_ctrl2_reg, 1, 5, 1);
+		// edp_ana_setb(pll_ctrl2_reg, 1, 5, 1);
 	} else {
 		if (cnt++ < PLL_RETRY_MAX)
 			goto set_pll_retry_t7;
-		DPTX_ERR(dptx, "pll lock failed");
+		eDP_ERR(edp, "pll lock failed");
 	}
 		/* set load to 0 */
-	dptx_ana_setb(ANACTRL_TCON_PLL_VLOCK, 0, 4, 1);
+	edp_ana_setb(ANACTRL_TCON_PLL_VLOCK, 0, 4, 1);
 	/* select ANACTRL_TCON_PLL_VLOCK[4] as load */
-	dptx_ana_setb(ANACTRL_TCON_PLL_VLOCK, 0, 3, 1);
+	edp_ana_setb(ANACTRL_TCON_PLL_VLOCK, 0, 3, 1);
 	/* enable load en*/
-	dptx_ana_setb(ANACTRL_TCON_PLL0_CNTL0, 1, 14, 1);
+	edp_ana_setb(ANACTRL_TCON_PLL0_CNTL0, 1, 14, 1);
 
 
 }
 
-static void dptx_set_phy_dig_div(struct dptx_drv_s *dptx, uint8_t port_to_pll)
+static void edptx_set_phy_dig_div(struct edptx_drv_s *edp, uint8_t port_to_pll)
 {
-	// struct dptx_clk_cfg_s *vid_cconf = &dptx->vid_clk;
+	// struct edptx_clk_cfg_s *vid_cconf = &edp->vid_clk;
 	// uint32_t reg_dphy_tx_ctrl1;
 	// uint32_t bit_div_en, bit_div0, bit_div1, bit_rst;
 
-	DPTX_DBG(dptx, "%s(%u)", __func__, port_to_pll);
+	eDP_DBG(edp, "%s(%u)", __func__, port_to_pll);
 
-	dptx_combo_dphy_write(ANACTRL_LVDS_TX_PHY_CNTL0,
+	edp_combo_dphy_write(ANACTRL_LVDS_TX_PHY_CNTL0,
 		(0 << 0) | //phy0_lvds_vx1
 		(1 << 1) | //phy0_eDP
 		(0 << 2) | //phy0_dsi
@@ -108,7 +108,7 @@ static void dptx_set_phy_dig_div(struct dptx_drv_s *dptx, uint8_t port_to_pll)
 		(0 << 6) | //phy1_pll_sel
 		(0 << 7)); //phy1_p2s_sel
 
-	dptx_combo_dphy_write(ANACTRL_LVDS_TX_PHY_CNTL1,
+	edp_combo_dphy_write(ANACTRL_LVDS_TX_PHY_CNTL1,
 		(1 << 0) | //phy0_fifo_en
 		(1 << 1) | //phy0_wr_en
 		(0 << 2) | //phy1_fifo_en
@@ -118,19 +118,19 @@ static void dptx_set_phy_dig_div(struct dptx_drv_s *dptx, uint8_t port_to_pll)
 		(0x0 << 8) | //test_prbs
 		(0 << 9)); //scan_reg
 
-	dptx_combo_dphy_setb(ANACTRL_LVDS_TX_PHY_CNTL2, 0x155, 0, 10);
+	edp_combo_dphy_setb(ANACTRL_LVDS_TX_PHY_CNTL2, 0x155, 0, 10);
 }
 
-static void dptx_set_vclk_crt_by_path(struct dptx_drv_s *dptx, uint8_t path)
+static void edptx_set_vclk_crt_by_path(struct edptx_drv_s *edp, uint8_t path)
 {
 
 	unsigned int reg_vid_clk_div, reg_vid_clk_ctrl;
 	unsigned int encl_clk_sel_bit, encl_clk_sel;
 	unsigned int encl_gate_bit;
 
-	DPTX_DBG(dptx, "%s(%u)", __func__, path);
+	eDP_DBG(edp, "%s(%u)", __func__, path);
 
-	switch (dptx->idx) {
+	switch (edp->idx) {
 	case 1:
 		reg_vid_clk_div = CLKCTRL_VIID_CLK_DIV;
 		reg_vid_clk_ctrl = CLKCTRL_VIID_CLK_CTRL;
@@ -148,37 +148,37 @@ static void dptx_set_vclk_crt_by_path(struct dptx_drv_s *dptx, uint8_t path)
 		break;
 	}
 
-	dptx_clk_setb(reg_vid_clk_ctrl, 0, VCLK2_EN, 1);
+	edp_clk_setb(reg_vid_clk_ctrl, 0, VCLK2_EN, 1);
 	udelay(2);
 
 	// lcd_set_vid_pll_div_a9(pdrv);
 
 	/* setup the XD divider value */
-	dptx_clk_setb(reg_vid_clk_div, (dptx->vid_clk.xd - 1), VCLK2_XD, 8);
+	edp_clk_setb(reg_vid_clk_div, (edp->vid_clk.xd - 1), VCLK2_XD, 8);
 	udelay(5);
 
 	/* select dsi_pll_clk */
-	dptx_clk_setb(reg_vid_clk_ctrl, dptx->vid_clk.vclk_sel, VCLK2_CLK_IN_SEL, 3);
+	edp_clk_setb(reg_vid_clk_ctrl, edp->vid_clk.vclk_sel, VCLK2_CLK_IN_SEL, 3);
 
 	/* [15:12] encl_clk_sel, select vclk2_div1 */
-	dptx_clk_setb(CLKCTRL_VIID_CLK_DIV, encl_clk_sel, encl_clk_sel_bit, 4);
+	edp_clk_setb(CLKCTRL_VIID_CLK_DIV, encl_clk_sel, encl_clk_sel_bit, 4);
 	/* release vclk2_div_reset and enable vclk2_div */
-	dptx_clk_setb(reg_vid_clk_div, 1, VCLK2_XD_EN, 2);
+	edp_clk_setb(reg_vid_clk_div, 1, VCLK2_XD_EN, 2);
 	udelay(5);
-	dptx_clk_setb(reg_vid_clk_ctrl, 1, VCLK2_DIV1_EN, 1);
-	dptx_clk_setb(reg_vid_clk_ctrl, 1, VCLK2_SOFT_RST, 1);
-	dptx_clk_setb(reg_vid_clk_ctrl, 0, VCLK2_SOFT_RST, 1);
+	edp_clk_setb(reg_vid_clk_ctrl, 1, VCLK2_DIV1_EN, 1);
+	edp_clk_setb(reg_vid_clk_ctrl, 1, VCLK2_SOFT_RST, 1);
+	edp_clk_setb(reg_vid_clk_ctrl, 0, VCLK2_SOFT_RST, 1);
 	udelay(5);
 
 	/* enable CTS_ENCL clk gate */
-	dptx_clk_setb(CLKCTRL_VID_CLK_CTRL2, 1, encl_gate_bit, 1);
+	edp_clk_setb(CLKCTRL_VID_CLK_CTRL2, 1, encl_gate_bit, 1);
 
-	dptx_clk_setb(reg_vid_clk_ctrl, 1, VCLK2_EN, 1);
+	edp_clk_setb(reg_vid_clk_ctrl, 1, VCLK2_EN, 1);
 
 	udelay(2);
 }
 
-static void dptx_clk_cfg_print_t7(struct dptx_drv_s *dptx)
+static void edptx_clk_cfg_print_a9(struct edptx_drv_s *edp)
 {
 }
 
@@ -193,9 +193,9 @@ static void dptx_clk_cfg_print_t7(struct dptx_drv_s *dptx)
 /* fclk_div4(500M)-->  |                         */
 /* fclk_div5(400M)-->  |                         */
 /* fclk_div7(286M)-->  `                         */
-static void dptx_link_clk_config_a9(struct dptx_drv_s *dptx, uint8_t port, uint8_t dptx_link_rate)
+static void edptx_link_clk_config_a9(struct edptx_drv_s *edp, uint8_t port, uint8_t dptx_link_rate)
 {
-	struct dptx_clk_cfg_s *link_cconf = &dptx->link_clk;
+	struct edptx_clk_cfg_s *link_cconf = &edp->link_clk;
 
 	switch (dptx_link_rate) {
 	case DP_LINK_RATE_HBR2:
@@ -224,12 +224,12 @@ static void dptx_link_clk_config_a9(struct dptx_drv_s *dptx, uint8_t port, uint8
 	link_cconf->pll_frac_half_shift = 0;
 	link_cconf->pll_clk_div_sel = CLK_DIV_SEL_1;
 
-	DPTX_P_PR(dptx, port, "PLL_M=%u, out=%llu", link_cconf->pll_m, link_cconf->pll_fout);
+	eDP_P_PR(edp, port, "PLL_M=%u, out=%llu", link_cconf->pll_m, link_cconf->pll_fout);
 }
 
-static void dptx_vid_clk_config_a9(struct dptx_drv_s *dptx, u32 pixel_clk)
+static void edptx_vid_clk_config_a9(struct edptx_drv_s *edp, u32 pixel_clk)
 {
-	struct dptx_pll_data_s *vid_data = (struct dptx_pll_data_s *)dptx->vid_clk.pll_data;
+	struct edptx_pll_data_s *vid_data = (struct edptx_pll_data_s *)edp->vid_clk.pll_data;
 
 	unsigned long long pll_vco, pll_out;
 	uint32_t enc_xd;
@@ -256,75 +256,75 @@ static void dptx_vid_clk_config_a9(struct dptx_drv_s *dptx, u32 pixel_clk)
 				    pll_vco > vid_data->pll_vco_range[1]) {
 					continue;
 				}
-				dptx->vid_clk.pll_clk_div_sel = 1;
-				dptx->vid_clk.xd = enc_xd;
-				dptx->vid_clk.vclk_sel = 1; //0:hdmi 1:pll2 2:pll0 3:pll3 4:div3
-				dptx->vid_clk.clk_src = 0; //LINK_CLK
-				dptx->vid_clk.fin = pll_vco;
-				dptx->vid_clk.fout = pixel_clk;
-				dptx->vid_clk.pll_od_sel[0] = od0;
-				dptx->vid_clk.pll_od_sel[1] = od1;
-				dptx->vid_clk.pll_fout = pll_out;
+				edp->vid_clk.pll_clk_div_sel = 1;
+				edp->vid_clk.xd = enc_xd;
+				edp->vid_clk.vclk_sel = 1; //0:hdmi 1:pll2 2:pll0 3:pll3 4:div3
+				edp->vid_clk.clk_src = 0; //LINK_CLK
+				edp->vid_clk.fin = pll_vco;
+				edp->vid_clk.fout = pixel_clk;
+				edp->vid_clk.pll_od_sel[0] = od0;
+				edp->vid_clk.pll_od_sel[1] = od1;
+				edp->vid_clk.pll_fout = pll_out;
 
-				edptx_check_vco(&dptx->vid_clk, pll_vco);
+				edptx_check_vco(&edp->vid_clk, pll_vco);
 				goto edptx_vid_clk_done;
 			}
 		}
 	}
-	DPTX_PR(dptx, "%s [%u] failed", __func__, pixel_clk);
+	eDP_PR(edp, "%s [%u] failed", __func__, pixel_clk);
 	return;
 
 edptx_vid_clk_done:
-	DPTX_PR(dptx, "vco=%lluHz pll_out:%lluHz xd[%hu]->fout=%lluhz",
-		pll_vco, dptx->vid_clk.pll_fout, dptx->vid_clk.xd, dptx->vid_clk.fout);
+	eDP_PR(edp, "vco=%lluHz pll_out:%lluHz xd[%hu]->fout=%lluhz",
+		pll_vco, edp->vid_clk.pll_fout, edp->vid_clk.xd, edp->vid_clk.fout);
 }
 
-static void dptx_link_clk_set_a9(struct dptx_drv_s *dptx, uint8_t port)
+static void edptx_link_clk_set_a9(struct edptx_drv_s *edp, uint8_t port)
 {
-	dptx_set_link_pll_a9(dptx, port);
-	dptx_set_phy_dig_div(dptx, 0);
+	edptx_set_link_pll_a9(edp, port);
+	edptx_set_phy_dig_div(edp, 0);
 }
 
-static void dptx_set_video_pll_a9(struct dptx_drv_s *dptx)
+static void edptx_set_video_pll_a9(struct edptx_drv_s *edp)
 {
 	unsigned int pll_ctrl0, pll_ctrl1;
 	uint8_t cnt = 0;
 
-dptx_set_video_pll_a9_retry:
+edptx_set_video_pll_a9_retry:
 	pll_ctrl0 = 0x600a000 |
 		(1 << 27) | //0.5en
-		((dptx->vid_clk.pll_od_sel[0] & 0x7) << 19) |
-		((dptx->vid_clk.pll_od_sel[1] & 0x3) << 22) |
-		(dptx->vid_clk.pll_m & 0x1ff);
-	pll_ctrl1 = 0x11480000 | (dptx->vid_clk.pll_frac & 0x1ffff);
-	dptx_ana_write(ANACTRL_TCON_PLL2_CNTL0, pll_ctrl0);
-	dptx_ana_write(ANACTRL_TCON_PLL2_CNTL1, pll_ctrl1);
-	dptx_ana_write(ANACTRL_TCON_PLL2_CNTL2, 0x120c1230);
-	dptx_ana_setb(ANACTRL_TCON_PLL2_CNTL0, 1, 28, 1);
+		((edp->vid_clk.pll_od_sel[0] & 0x7) << 19) |
+		((edp->vid_clk.pll_od_sel[1] & 0x3) << 22) |
+		(edp->vid_clk.pll_m & 0x1ff);
+	pll_ctrl1 = 0x11480000 | (edp->vid_clk.pll_frac & 0x1ffff);
+	edp_ana_write(ANACTRL_TCON_PLL2_CNTL0, pll_ctrl0);
+	edp_ana_write(ANACTRL_TCON_PLL2_CNTL1, pll_ctrl1);
+	edp_ana_write(ANACTRL_TCON_PLL2_CNTL2, 0x120c1230);
+	edp_ana_setb(ANACTRL_TCON_PLL2_CNTL0, 1, 28, 1);
 	udelay(20);
-	dptx_ana_setb(ANACTRL_TCON_PLL2_CNTL0, 1, 29, 1);
+	edp_ana_setb(ANACTRL_TCON_PLL2_CNTL0, 1, 29, 1);
 	udelay(20);
-	dptx_ana_setb(ANACTRL_TCON_PLL2_CNTL0, 1, 30, 1);
+	edp_ana_setb(ANACTRL_TCON_PLL2_CNTL0, 1, 30, 1);
 	if (dptx_pll_wait_lock(ANACTRL_TCON_PLL2_STS, 31)) {
 		udelay(100);
 	} else {
 		if (cnt++ < PLL_RETRY_MAX)
-			goto dptx_set_video_pll_a9_retry;
-		DPTX_ERR(dptx, "pll lock failed");
+			goto edptx_set_video_pll_a9_retry;
+		eDP_ERR(edp, "pll lock failed");
 	}
 }
 
-static void dptx_vid_clk_set_a9(struct dptx_drv_s *dptx)
+static void edptx_vid_clk_set_a9(struct edptx_drv_s *edp)
 {
-	dptx_set_video_pll_a9(dptx);
-	dptx_set_vclk_crt_by_path(dptx, 0);
+	edptx_set_video_pll_a9(edp);
+	edptx_set_vclk_crt_by_path(edp, 0);
 }
 
-static void dptx_clk_ssc_switch_a9(struct dptx_drv_s *dptx, uint8_t port, u8 status)
+static void edptx_clk_ssc_switch_a9(struct edptx_drv_s *edp, uint8_t port, u8 status)
 {
 }
 
-static struct dptx_pll_data_s edptx_link_clk_pll0_data = {
+static struct edptx_pll_data_s edptx_link_clk_pll0_data = {
 	.pll_od_fb = 0,
 	.fin_base = 24000000,
 	.pll_frac_range = (1 << 17),
@@ -348,7 +348,7 @@ static struct dptx_pll_data_s edptx_link_clk_pll0_data = {
 	.pll_0_5_div_en = 1,
 };
 
-static struct dptx_pll_data_s edptx_video_clk_pll2_data = {
+static struct edptx_pll_data_s edptx_video_clk_pll2_data = {
 	.pll_od_fb = 0,
 	.fin_base = 24000000,
 	.pll_frac_range = (1 << 17),
@@ -365,25 +365,25 @@ static struct dptx_pll_data_s edptx_video_clk_pll2_data = {
 	.pll_0_5_div_en = 1,
 };
 
-struct dptx_clk_op_s dptx_clk_op_a9 = {
-	.clk_config_print = dptx_clk_cfg_print_t7,
+struct edptx_clk_op_s dptx_clk_op_a9 = {
+	.clk_config_print = edptx_clk_cfg_print_a9,
 	.clktree_set      = NULL,
-	.link_clk_config  = dptx_link_clk_config_a9,
-	.link_clk_set     = dptx_link_clk_set_a9,
-	.vid_clk_config   = dptx_vid_clk_config_a9,
-	.vid_clk_set      = dptx_vid_clk_set_a9,
-	.clk_ssc_switch   = dptx_clk_ssc_switch_a9,
-	// void (*prbs)(struct dptx_drv_s *dptx);
+	.link_clk_config  = edptx_link_clk_config_a9,
+	.link_clk_set     = edptx_link_clk_set_a9,
+	.vid_clk_config   = edptx_vid_clk_config_a9,
+	.vid_clk_set      = edptx_vid_clk_set_a9,
+	.clk_ssc_switch   = edptx_clk_ssc_switch_a9,
+	// void (*prbs)(struct edptx_drv_s *edp);
 };
 
-struct dptx_clk_op_s *dptx_clk_op_init_a9(struct dptx_drv_s *dptx)
+struct edptx_clk_op_s *edptx_clk_op_init_a9(struct edptx_drv_s *edp)
 {
-	if (dptx->idx == 0) {
-		dptx->link_clk.pll_data = &edptx_link_clk_pll0_data;
-		dptx->vid_clk.pll_data = &edptx_video_clk_pll2_data;
+	if (edp->idx == 0) {
+		edp->link_clk.pll_data = &edptx_link_clk_pll0_data;
+		edp->vid_clk.pll_data = &edptx_video_clk_pll2_data;
 	} else {
-		dptx->vid_clk.pll_data = &edptx_link_clk_pll0_data;
-		dptx->link_clk.pll_data = &edptx_video_clk_pll2_data;
+		edp->vid_clk.pll_data = &edptx_link_clk_pll0_data;
+		edp->link_clk.pll_data = &edptx_video_clk_pll2_data;
 	}
 
 	return &dptx_clk_op_a9;

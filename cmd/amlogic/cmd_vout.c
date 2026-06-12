@@ -61,8 +61,14 @@ static void aml_display_on_post_job(unsigned long param)
 }
 #endif
 
-#ifndef VOUT_OSD_LOGO_CMD
-#define VOUT_OSD_LOGO_CMD         ""
+#ifndef VOUT_OSD_LOGO_0_CMD
+#define VOUT_OSD_LOGO_0_CMD       ""
+#endif
+#ifndef VOUT_OSD_LOGO_1_CMD
+#define VOUT_OSD_LOGO_1_CMD       VOUT_OSD_LOGO_0_CMD
+#endif
+#ifndef VOUT_OSD_LOGO_2_CMD
+#define VOUT_OSD_LOGO_2_CMD       VOUT_OSD_LOGO_1_CMD
 #endif
 #ifndef VOUT_HDMITX_HDMI_CMD2
 #define VOUT_HDMITX_HDMI_CMD2     ""
@@ -130,7 +136,14 @@ int aml_display_process(unsigned char vout_idx)
 		if (!st)
 			break;
 		run_command(vout_cmd, 0);
-		run_command(VOUT_OSD_LOGO_CMD, 0);
+
+		if (vout_idx == 2)
+			run_command(VOUT_OSD_LOGO_2_CMD, 0);
+		else if  (vout_idx == 1)
+			run_command(VOUT_OSD_LOGO_1_CMD, 0);
+		else
+			run_command(VOUT_OSD_LOGO_0_CMD, 0);
+
 		run_command(VOUT_HDMITX_HDMI_CMD2, 0);
 		run_command(vout_init_str, 0);
 		break;
@@ -143,7 +156,12 @@ int aml_display_process(unsigned char vout_idx)
 			if (vout_idx == 0)
 				run_command("vout prepare ${outputmode};", 0);
 
-			run_command(VOUT_OSD_LOGO_CMD, 0);
+			if (vout_idx == 2)
+				run_command(VOUT_OSD_LOGO_2_CMD, 0);
+			else if  (vout_idx == 1)
+				run_command(VOUT_OSD_LOGO_1_CMD, 0);
+			else
+				run_command(VOUT_OSD_LOGO_0_CMD, 0);
 
 			if (env_get("bootup_display") &&
 			    strcmp(env_get("bootup_display"), "off") == 0) {
@@ -159,7 +177,12 @@ int aml_display_process(unsigned char vout_idx)
 				run_command(vout_init_str, 0);
 #endif
 		} else {
-			run_command(VOUT_OSD_LOGO_CMD, 0);
+			if (vout_idx == 2)
+				run_command(VOUT_OSD_LOGO_2_CMD, 0);
+			else if  (vout_idx == 1)
+				run_command(VOUT_OSD_LOGO_1_CMD, 0);
+			else
+				run_command(VOUT_OSD_LOGO_0_CMD, 0);
 			do_vout_output_job(vout_idx, env_get(outputmode));
 		}
 		break;
@@ -253,7 +276,7 @@ static int do_vout_output_job(unsigned char vout_idx, char *mode_str)
 	unsigned int venc_index = on_connector_dev & 0xf;
 #endif
 #ifdef CONFIG_AML_eDPTX
-	unsigned int dptx_color_type = 1;
+	unsigned int edptx_color_type = 1;
 #endif
 
 #if defined(CONFIG_AML_CVBS) || defined(CONFIG_AML_HDMITX) || \
@@ -275,7 +298,8 @@ static int do_vout_output_job(unsigned char vout_idx, char *mode_str)
 			vpp_matrix_update(VPP_CM_RGB);
 		} else if (vout_idx == 1) {
 			vout_viu_mux(VOUT_VIU2_SEL, VIU_MUX_ENCL | venc_index << 4);
-			vpp_viu2_matrix_update(VPP_CM_RGB);
+			// don`t know why, hang if both panel, for lcd1
+			// vpp_viu2_matrix_update(VPP_CM_RGB);
 		} else if (vout_idx == 2) {
 			vout_viu_mux(VOUT_VIU3_SEL, VIU_MUX_ENCL | venc_index << 4);
 			vpp_viu3_matrix_update(VPP_CM_RGB);
@@ -294,16 +318,16 @@ static int do_vout_output_job(unsigned char vout_idx, char *mode_str)
 		if (venc_sel != VIU_MUX_ENCL)
 			break;
 
-		dptx_color_type = edptx_driver_enable(venc_index, mode_str);
+		edptx_color_type = edptx_driver_enable(venc_index, mode_str);
 		if (vout_idx == 0) {
 			vout_viu_mux(VOUT_VIU1_SEL, mux_sel | venc_index << 4);
-			vpp_matrix_update(dptx_color_type ? VPP_CM_YUV : VPP_CM_RGB);
+			vpp_matrix_update(edptx_color_type ? VPP_CM_YUV : VPP_CM_RGB);
 		} else if (vout_idx == 1) {
 			vout_viu_mux(VOUT_VIU2_SEL, mux_sel | venc_index << 4);
-			vpp_viu2_matrix_update(dptx_color_type ? VPP_CM_YUV : VPP_CM_RGB);
+			vpp_viu2_matrix_update(edptx_color_type ? VPP_CM_YUV : VPP_CM_RGB);
 		} else if (vout_idx == 2) {
 			vout_viu_mux(VOUT_VIU3_SEL, mux_sel | venc_index << 4);
-			vpp_viu3_matrix_update(dptx_color_type ? VPP_CM_YUV : VPP_CM_RGB);
+			vpp_viu3_matrix_update(edptx_color_type ? VPP_CM_YUV : VPP_CM_RGB);
 		}
 
 		run_command(vout_init_str, 0);
@@ -379,7 +403,7 @@ static int do_vout_prepare_job(unsigned char vout_idx, char *mode_str)
 	unsigned int fmt_mode = vinfo->vpp_post_out_color_fmt;
 #endif
 #ifdef CONFIG_AML_eDPTX
-	unsigned int dptx_color_type = 1;
+	unsigned int edptx_color_type = 1;
 #endif
 
 	switch (on_connector_dev & CONNECTOR_DEV_MASK) {
@@ -389,17 +413,20 @@ static int do_vout_prepare_job(unsigned char vout_idx, char *mode_str)
 		venc_sel = mux_sel & 0xf;
 		if (venc_sel != VIU_MUX_ENCL)
 			break;
+
+		aml_lcd_driver_prepare(venc_index, mode_str);
+
 		if (vout_idx == 0) {
 			vout_viu_mux(VOUT_VIU1_SEL, VIU_MUX_ENCL | venc_index << 4);
 			vpp_matrix_update(VPP_CM_RGB);
 		} else if (vout_idx == 1) {
 			vout_viu_mux(VOUT_VIU2_SEL, VIU_MUX_ENCL | venc_index << 4);
-			vpp_viu2_matrix_update(VPP_CM_RGB);
+			// don`t know why, hang if both panel, for lcd1
+			// vpp_viu2_matrix_update(VPP_CM_RGB);
 		} else if (vout_idx == 2) {
 			vout_viu_mux(VOUT_VIU3_SEL, VIU_MUX_ENCL | venc_index << 4);
 			vpp_viu3_matrix_update(VPP_CM_RGB);
 		}
-		aml_lcd_driver_prepare(venc_index, mode_str);
 		return 0;
 #endif
 		break;
@@ -410,17 +437,17 @@ static int do_vout_prepare_job(unsigned char vout_idx, char *mode_str)
 		if (venc_sel != VIU_MUX_ENCL)
 			break;
 		// vout_viu_mux(VOUT_VIU1_SEL, VIU_MUX_ENCL | venc_index << 4);
-		dptx_color_type = edptx_driver_prepare(venc_index, mode_str);
+		edptx_color_type = edptx_driver_prepare(venc_index, mode_str);
 
 		if (vout_idx == 0) {
 			vout_viu_mux(VOUT_VIU1_SEL, VIU_MUX_ENCL | venc_index << 4);
-			vpp_matrix_update(dptx_color_type ? VPP_CM_YUV : VPP_CM_RGB);
+			vpp_matrix_update(edptx_color_type ? VPP_CM_YUV : VPP_CM_RGB);
 		} else if (vout_idx == 1) {
 			vout_viu_mux(VOUT_VIU2_SEL, VIU_MUX_ENCL | venc_index << 4);
-			vpp_viu2_matrix_update(dptx_color_type ? VPP_CM_YUV : VPP_CM_RGB);
+			vpp_viu2_matrix_update(edptx_color_type ? VPP_CM_YUV : VPP_CM_RGB);
 		} else if (vout_idx == 2) {
 			vout_viu_mux(VOUT_VIU3_SEL, VIU_MUX_ENCL | venc_index << 4);
-			vpp_viu3_matrix_update(dptx_color_type ? VPP_CM_YUV : VPP_CM_RGB);
+			vpp_viu3_matrix_update(edptx_color_type ? VPP_CM_YUV : VPP_CM_RGB);
 		}
 		return 0;
 #endif
@@ -630,12 +657,14 @@ static int do_vout_display(cmd_tbl_t *cmdtp, int flag, int argc, char * const ar
 
 	on_connector_dev = vout_connector_check(0);
 	if (on_connector_dev < 0xffff) {
+		printf("[VOUT] Boot Display 0-(0x%04x):\n", on_connector_dev);
 		run_command("setenv display_layer " CONNECTOR0_OSD ";", 0);
 		aml_display_process(0);
 	}
 
 	on_connector_dev = vout_connector_check(1);
 	if (on_connector_dev < 0xffff) {
+		printf("[VOUT] Boot Display 1-(0x%04x):\n", on_connector_dev);
 		run_command("setenv display_layer " CONNECTOR1_OSD ";", 0);
 		run_command("vout2 prepare ${outputmode2};", 0);
 		aml_display_process(1);
@@ -643,6 +672,7 @@ static int do_vout_display(cmd_tbl_t *cmdtp, int flag, int argc, char * const ar
 
 	on_connector_dev = vout_connector_check(2);
 	if (on_connector_dev < 0xffff) {
+		printf("[VOUT] Boot Display 2-(0x%04x):\n", on_connector_dev);
 		run_command("setenv display_layer " CONNECTOR2_OSD ";", 0);
 		run_command("vout3 prepare ${outputmode3};", 0);
 		aml_display_process(2);

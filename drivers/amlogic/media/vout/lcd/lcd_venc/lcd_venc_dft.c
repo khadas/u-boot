@@ -40,7 +40,7 @@ static unsigned int lcd_venc_get_max_lint_cnt(struct aml_lcd_drv_s *pdrv)
 	unsigned int line_cnt;
 
 	line_cnt = lcd_vcbus_read(ENCL_VIDEO_MAX_LNCNT) + 1;
-	/*LCDPR("[%d]: %s: line_cnt=%d", pdrv->index, __func__, line_cnt); */
+	/*LCD_PR(pdrv, "%s: line_cnt=%d", pdrv->index, __func__, line_cnt); */
 
 	return line_cnt;
 }
@@ -92,8 +92,7 @@ static int lcd_venc_debug_test(struct aml_lcd_drv_s *pdrv, unsigned int num)
 	lcd_vcbus_write(ENCL_TST_EN, lcd_enc_tst[num][4]);
 	lcd_vcbus_setb(ENCL_VIDEO_MODE_ADV, lcd_enc_tst[num][5], 3, 1);
 	if (num > 0) {
-		LCDPR("[%d]: show test pattern: %s\n",
-		      pdrv->index, lcd_enc_tst_str[num]);
+		LCD_PR(pdrv, "show test pattern: %s", lcd_enc_tst_str[num]);
 	}
 
 	return 0;

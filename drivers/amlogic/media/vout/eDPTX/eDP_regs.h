@@ -10,13 +10,8 @@
 #include <asm/amlogic/arch/secure_apb.h>
 #include <asm/amlogic/arch/vpu_regs.h>
 
-
-
-
-
 #define EDPTX0_BASE            0xfe074000
 #define EDPTX1_BASE            0xfe048400
-
 
 #include "./eDP_dummy_reg.h"
 
@@ -100,91 +95,91 @@
 #define ENCT_GATE_VCLK           1
 #define ENCI_GATE_VCLK           0
 
-static inline uint32_t dptx_combo_dphy_read(uint32_t reg)
+static inline uint32_t edp_combo_dphy_read(uint32_t reg)
 {
 	uint32_t val;
 
 	val = *(volatile uint32_t *)(REG_ADDR_COMBO(reg));
-	if (dptx_print_level >= LOG_A)
+	if (edptx_print_level >= LOG_A)
 		printf("%s: [0x%08x]=0x%08x\n", __func__, reg, val);
 
 	return val;
 };
 
-static inline void dptx_combo_dphy_write(uint32_t reg, uint32_t val)
+static inline void edp_combo_dphy_write(uint32_t reg, uint32_t val)
 {
-	if (dptx_print_level >= LOG_A)
+	if (edptx_print_level >= LOG_A)
 		printf("%s: [0x%08x]=0x%08x\n", __func__, reg, val);
 	*(volatile uint32_t *)REG_ADDR_COMBO(reg) = (val);
 };
 
-static inline void dptx_combo_dphy_setb(uint32_t reg, uint32_t val, uint8_t start, uint8_t len)
+static inline void edp_combo_dphy_setb(uint32_t reg, uint32_t val, uint8_t start, uint8_t len)
 {
-	dptx_combo_dphy_write(reg, ((dptx_combo_dphy_read(reg) &
+	edp_combo_dphy_write(reg, ((edp_combo_dphy_read(reg) &
 		~(((1L << (len)) - 1) << (start))) | (((val) & ((1L << (len)) - 1)) << (start))));
 }
 
 static inline uint32_t dptx_combo_dphy_getb(uint32_t reg, uint8_t start, uint8_t len)
 {
-	return (dptx_combo_dphy_read(reg) >> (start)) & ((1L << (len)) - 1);
+	return (edp_combo_dphy_read(reg) >> (start)) & ((1L << (len)) - 1);
 }
 
-static inline uint32_t dptx_clk_read(uint32_t reg)
+static inline uint32_t edp_clk_read(uint32_t reg)
 {
 	uint32_t val;
 
 	val = *(volatile uint32_t *)(REG_ADDR_HIU(reg));
-	if (dptx_print_level >= LOG_A)
+	if (edptx_print_level >= LOG_A)
 		printf("%s: [0x%08x]=0x%08x\n", __func__, reg, val);
 
 	return val;
 };
 
-static inline void dptx_clk_write(uint32_t reg, uint32_t val)
+static inline void edp_clk_write(uint32_t reg, uint32_t val)
 {
-	if (dptx_print_level >= LOG_A)
+	if (edptx_print_level >= LOG_A)
 		printf("%s: [0x%08x]=0x%08x\n", __func__, reg, val);
 	*(volatile uint32_t *)REG_ADDR_HIU(reg) = (val);
 };
 
-static inline void dptx_clk_setb(uint32_t reg, uint32_t val, uint8_t start, uint8_t len)
+static inline void edp_clk_setb(uint32_t reg, uint32_t val, uint8_t start, uint8_t len)
 {
-	dptx_clk_write(reg, ((dptx_clk_read(reg) &
+	edp_clk_write(reg, ((edp_clk_read(reg) &
 		~(((1L << (len)) - 1) << (start))) | (((val) & ((1L << (len)) - 1)) << (start))));
 }
 
-static inline uint32_t dptx_clk_getb(uint32_t reg, uint8_t start, uint8_t len)
+static inline uint32_t edp_clk_getb(uint32_t reg, uint8_t start, uint8_t len)
 {
-	return (dptx_clk_read(reg) >> (start)) & ((1L << (len)) - 1);
+	return (edp_clk_read(reg) >> (start)) & ((1L << (len)) - 1);
 }
 
-static inline uint32_t dptx_ana_read(uint32_t reg)
+static inline uint32_t edp_ana_read(uint32_t reg)
 {
 	uint32_t val;
 
 	val = *(volatile uint32_t *)(REG_ADDR_HIU(reg));
-	if (dptx_print_level >= LOG_A)
+	if (edptx_print_level >= LOG_A)
 		printf("%s: [0x%08x]=0x%08x\n", __func__, reg, val);
 
 	return val;
 };
 
-static inline void dptx_ana_write(uint32_t reg, uint32_t val)
+static inline void edp_ana_write(uint32_t reg, uint32_t val)
 {
-	if (dptx_print_level >= LOG_A)
+	if (edptx_print_level >= LOG_A)
 		printf("%s: [0x%08x]=0x%08x\n", __func__, reg, val);
 	*(volatile uint32_t *)REG_ADDR_HIU(reg) = (val);
 };
 
-static inline void dptx_ana_setb(uint32_t reg, uint32_t val, uint8_t start, uint8_t len)
+static inline void edp_ana_setb(uint32_t reg, uint32_t val, uint8_t start, uint8_t len)
 {
-	dptx_ana_write(reg, ((dptx_ana_read(reg) &
+	edp_ana_write(reg, ((edp_ana_read(reg) &
 		~(((1L << (len)) - 1) << (start))) | (((val) & ((1L << (len)) - 1)) << (start))));
 }
 
-static inline uint32_t dptx_ana_getb(uint32_t reg, uint8_t start, uint8_t len)
+static inline uint32_t edp_ana_getb(uint32_t reg, uint8_t start, uint8_t len)
 {
-	return (dptx_ana_read(reg) >> (start)) & ((1L << (len)) - 1);
+	return (edp_ana_read(reg) >> (start)) & ((1L << (len)) - 1);
 }
 
 static inline uint32_t dptx_reset_read(uint32_t reg)
@@ -192,7 +187,7 @@ static inline uint32_t dptx_reset_read(uint32_t reg)
 	uint32_t val;
 
 	val = (*(volatile uint32_t *)REG_ADDR_RESET(reg));
-	if (dptx_print_level >= LOG_A)
+	if (edptx_print_level >= LOG_A)
 		printf("%s: [0x%08x]=0x%08x\n", __func__, reg, val);
 
 	return val;
@@ -200,7 +195,7 @@ static inline uint32_t dptx_reset_read(uint32_t reg)
 
 static inline void dptx_reset_write(uint32_t reg, uint32_t val)
 {
-	if (dptx_print_level >= LOG_A)
+	if (edptx_print_level >= LOG_A)
 		printf("%s: [0x%08x]=0x%08x\n", __func__, reg, val);
 	*(volatile uint32_t *)REG_ADDR_RESET(reg) = (val);
 };
@@ -211,91 +206,91 @@ static inline void dptx_reset_setb(uint32_t reg, uint32_t val, uint8_t start, ui
 		~(((1L << (len)) - 1) << (start))) | (((val) & ((1L << (len)) - 1)) << (start))));
 }
 
-static inline uint32_t dptx_vcbus_read(uint32_t reg)
+static inline uint32_t edp_vcbus_read(uint32_t reg)
 {
 	uint32_t val;
 
 	val = (*(volatile uint32_t *)REG_ADDR_VCBUS(reg));
-	if (dptx_print_level >= LOG_A)
+	if (edptx_print_level >= LOG_A)
 		printf("%s: [0x%08x]=0x%08x\n", __func__, reg, val);
 
 	return val;
 }
 
-static inline void dptx_vcbus_write(uint32_t reg, uint32_t val)
+static inline void edp_vcbus_write(uint32_t reg, uint32_t val)
 {
-	if (dptx_print_level >= LOG_A)
+	if (edptx_print_level >= LOG_A)
 		printf("%s: [0x%08x]=0x%08x\n", __func__, reg, val);
 	(*(volatile uint32_t *)REG_ADDR_VCBUS(reg)) = (val);
 }
 
-static inline void dptx_vcbus_setb(uint32_t reg, uint32_t val, uint8_t start, uint8_t len)
+static inline void edp_vcbus_setb(uint32_t reg, uint32_t val, uint8_t start, uint8_t len)
 {
-	dptx_vcbus_write(reg, ((dptx_vcbus_read(reg) &
+	edp_vcbus_write(reg, ((edp_vcbus_read(reg) &
 		~(((1L << (len)) - 1) << (start))) | (((val) & ((1L << (len)) - 1)) << (start))));
 }
 
-static inline uint32_t dptx_vcbus_getb(uint32_t reg, uint8_t start, uint8_t len)
+static inline uint32_t edp_vcbus_getb(uint32_t reg, uint8_t start, uint8_t len)
 {
-	return (dptx_vcbus_read(reg) >> (start)) & ((1L << (len)) - 1);
+	return (edp_vcbus_read(reg) >> (start)) & ((1L << (len)) - 1);
 }
 
-static inline uint32_t dptx_reg_read(struct dptx_drv_s *dptx, uint8_t port, uint32_t reg)
+static inline uint32_t edp_ip_reg_read(struct edptx_drv_s *edp, uint8_t port, uint32_t reg)
 {
 	unsigned long paddr;
 	unsigned int val;
 
-	if (dptx->idx == 0 && port == 0)
+	if (edp->idx == 0 && port == 0)
 		paddr = EDPTX0_A_BASE + reg;
-	else if (dptx->idx == 0 && port == 1)
+	else if (edp->idx == 0 && port == 1)
 		paddr = EDPTX0_B_BASE + reg;
-	else if (dptx->idx == 1 && port == 0)
+	else if (edp->idx == 1 && port == 0)
 		paddr = EDPTX1_A_BASE + reg;
-	else if (dptx->idx == 1 && port == 1)
+	else if (edp->idx == 1 && port == 1)
 		paddr = EDPTX1_B_BASE + reg;
 	else
 		return 0;
 
 	val = *(volatile unsigned int *)paddr;
-	if (dptx_print_level >= LOG_A)
-		printf("%s: [%d][0x%04x]=0x%08x\n", __func__, dptx->idx, reg, val);
+	if (edptx_print_level >= LOG_A)
+		printf("%s: [%d][0x%04x]=0x%08x\n", __func__, edp->idx, reg, val);
 
 	return val;
 }
 
-static inline void dptx_reg_write(struct dptx_drv_s *dptx, uint8_t port,
+static inline void edp_ip_reg_write(struct edptx_drv_s *edp, uint8_t port,
 					uint32_t reg, uint32_t val)
 {
 	unsigned long paddr;
 
-	if (dptx->idx == 0 && port == 0)
+	if (edp->idx == 0 && port == 0)
 		paddr = EDPTX0_A_BASE + reg;
-	else if (dptx->idx == 0 && port == 1)
+	else if (edp->idx == 0 && port == 1)
 		paddr = EDPTX0_B_BASE + reg;
-	else if (dptx->idx == 1 && port == 0)
+	else if (edp->idx == 1 && port == 0)
 		paddr = EDPTX1_A_BASE + reg;
-	else if (dptx->idx == 1 && port == 1)
+	else if (edp->idx == 1 && port == 1)
 		paddr = EDPTX1_B_BASE + reg;
 	else
 		return;
 
 	*(volatile uint32_t *)paddr = (val);
-	if (dptx_print_level >= LOG_A)
-		printf("%s: [%d][0x%04x]=0x%08x\n", __func__, dptx->idx, reg, val);
+	if (edptx_print_level >= LOG_A)
+		printf("%s: [%d][0x%04x]=0x%08x\n", __func__, edp->idx, reg, val);
 }
 
-static inline void dptx_reg_setb(struct dptx_drv_s *dptx, uint8_t port,
+static inline void edp_ip_reg_setb(struct edptx_drv_s *edp, uint8_t port,
 				uint32_t reg, uint32_t val, uint8_t start, uint8_t len)
 {
-	dptx_reg_write(dptx, port, reg,
-		((dptx_reg_read(dptx, port, reg) & ~(((1L << (len)) - 1) << (start))) |
+	edp_ip_reg_write(edp, port, reg,
+		((edp_ip_reg_read(edp, port, reg) & ~(((1L << (len)) - 1) << (start))) |
 		(((val) & ((1L << (len)) - 1)) << (start))));
 }
 
-static inline uint32_t dptx_reg_getb(struct dptx_drv_s *dptx, uint8_t port,
+static inline uint32_t edp_ip_reg_getb(struct edptx_drv_s *edp, uint8_t port,
 				uint32_t reg, uint8_t start, uint8_t len)
 {
-	return (dptx_reg_read(dptx, port, reg) >> (start)) & ((1L << (len)) - 1);
+	return (edp_ip_reg_read(edp, port, reg) >> (start)) & ((1L << (len)) - 1);
 }
 
 static inline unsigned int dptx_periphs_read(unsigned int reg)
@@ -303,7 +298,7 @@ static inline unsigned int dptx_periphs_read(unsigned int reg)
 	unsigned int val;
 
 	val = (*(volatile unsigned int *)REG_ADDR_PERIPHS(reg));
-	if (dptx_print_level >= LOG_A)
+	if (edptx_print_level >= LOG_A)
 		printf("%s: [0x%08x]=0x%08x\n", __func__, reg, val);
 
 	return val;
@@ -311,7 +306,7 @@ static inline unsigned int dptx_periphs_read(unsigned int reg)
 
 static inline void dptx_periphs_write(unsigned int reg, unsigned int val)
 {
-	if (dptx_print_level > LOG_A)
+	if (edptx_print_level > LOG_A)
 		printf("%s: [0x%08x]=0x%08x\n", __func__, reg, val);
 	*(volatile unsigned int *)REG_ADDR_PERIPHS(reg) = (val);
 };

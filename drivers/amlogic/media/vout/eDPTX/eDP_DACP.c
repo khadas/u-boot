@@ -13,18 +13,18 @@
  * Method 3a: eDP Alternate Scrambler Seed Reset (ASSR)
  */
 
-static void dptx_set_eDP_ASSR(struct dptx_drv_s *dptx, uint8_t port)
+static void edptx_set_eDP_ASSR(struct edptx_drv_s *edp, uint8_t port)
 {
 	uint8_t aux_data = 0x01;
 
-	dptx_if_scramble_reset_set(dptx, port, DPTX_eDP_ALTERNATIVE_SCRAMBLE_RESET);
-	dptx_if_aux_write(dptx, port, DPCD_eDP_CONFIGURATION_SET, 1, &aux_data);
+	edptx_if_scramble_reset_set(edp, port, DPTX_eDP_ALTERNATIVE_SCRAMBLE_RESET);
+	edptx_if_aux_write(edp, port, DPCD_eDP_CONFIGURATION_SET, 1, &aux_data);
 
-	DPTX_P_DBG(dptx, port, "eDP ASSR en");
+	eDP_P_DBG(edp, port, "eDP ASSR en");
 }
 
-void dptx_set_content_protection(struct dptx_drv_s *dptx, uint8_t port)
+void edptx_set_content_protection(struct edptx_drv_s *edp, uint8_t port)
 {
-	if (dptx->sink.link[port].cap.DACP_support & 0x4)
-		dptx_set_eDP_ASSR(dptx, port);
+	if (edp->sink.cap.DACP_support & 0x4)
+		edptx_set_eDP_ASSR(edp, port);
 }

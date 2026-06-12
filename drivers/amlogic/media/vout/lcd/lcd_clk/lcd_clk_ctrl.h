@@ -87,6 +87,6 @@ struct lcd_clk_div_table_s {
 	unsigned int shift_val;
 };
 
-extern struct lcd_clk_div_table_s lcd_clk_div_table[CLK_DIV_SEL_MAX + 1];
+extern const struct lcd_clk_div_table_s lcd_clk_div_table[CLK_DIV_SEL_MAX + 1];
 
 #endif

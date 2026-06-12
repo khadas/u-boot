@@ -58,7 +58,7 @@ unsigned char lcd_dsi_generate_DSI_PLL_s6_model(struct aml_lcd_drv_s *pdrv)
 
 	clk_div_tb = (struct dsi_clk_tb_s *)malloc(32 * sizeof(struct dsi_clk_tb_s));
 	if (!clk_div_tb) {
-		LCDERR("[%d]: %s: kcalloc failed\n", pdrv->index, __func__);
+		LCD_ERR(pdrv, "%s: kcalloc failed", __func__);
 		return 0;
 	}
 	memset(clk_div_tb, 0, 32 * sizeof(struct dsi_clk_tb_s));
@@ -91,7 +91,7 @@ unsigned char lcd_dsi_generate_DSI_PLL_s6_model(struct aml_lcd_drv_s *pdrv)
 					continue;
 
 				if (tb_idx == 32) {
-					LCDERR("[%d]: dsi clk table full!\n", pdrv->index);
+					LCD_ERR(pdrv, "dsi clk table full!");
 					goto dsi_clk_tabel_buffer_full;
 				}
 
@@ -106,8 +106,8 @@ unsigned char lcd_dsi_generate_DSI_PLL_s6_model(struct aml_lcd_drv_s *pdrv)
 	}
 
 	if (!tb_idx) {
-		LCDERR("[%d]: %s: no div for pll_out:(%lluHz~%lluHz), bit_rate:(%lluHz~%uMHz)\n",
-			pdrv->index, __func__, cconf->data->pll_data[0]->pll_out_fmin,
+		LCD_ERR(pdrv, "%s: no div for pll_out:(%lluHz~%lluHz), bit_rate:(%lluHz~%uMHz)",
+			__func__, cconf->data->pll_data[0]->pll_out_fmin,
 			cconf->data->pll_data[0]->pll_out_fmax, bitrate_min, dconf->bit_rate_max);
 		free(clk_div_tb);
 		return 0;
@@ -116,8 +116,8 @@ unsigned char lcd_dsi_generate_DSI_PLL_s6_model(struct aml_lcd_drv_s *pdrv)
 dsi_clk_tabel_buffer_full:
 	x = tb_idx - 1;
 
-	LCDPR("[%d]: DSI_PLL: pll_out:%lluHz: xd[%hu]*frac[%s]->fout=%uhz, div[%hu]->phy=%lluhz\n",
-		pdrv->index, clk_div_tb[x].pll_out,
+	LCD_PR(pdrv, "DSI_PLL: pll_out:%lluHz: xd[%hu]*frac[%s]->fout=%uhz, div[%hu]->phy=%lluhz",
+		clk_div_tb[x].pll_out,
 		clk_div_tb[x].enc_xd, lcd_clk_div_table[clk_div_tb[x].frac_div_sel].name,
 		cconf->fout, clk_div_tb[x].phy_div, clk_div_tb[x].phy_clk);
 
@@ -149,7 +149,7 @@ static void lcd_set_pll(struct aml_lcd_drv_s *pdrv)
 	int ret, cnt = 0;
 
 	if (lcd_debug_print_flag & LCD_DBG_PR_ADV2)
-		LCDPR("[%d]: %s\n", pdrv->index, __func__);
+		LCD_PR(pdrv, "%s", __func__);
 	cconf = get_lcd_clk_config(pdrv);
 	if (!cconf)
 		return;
@@ -175,7 +175,7 @@ set_pll_retry:
 	if (ret) {
 		if (cnt++ < PLL_RETRY_MAX)
 			goto set_pll_retry;
-		LCDERR("[%d]: pll lock failed\n", pdrv->index);
+		LCD_ERR(pdrv, "pll lock failed");
 	}
 }
 
@@ -185,7 +185,7 @@ static void lcd_set_vid_pll_div_s6(struct aml_lcd_drv_s *pdrv)
 	unsigned int shift_val, shift_sel;
 
 	if (lcd_debug_print_flag & LCD_DBG_PR_ADV2)
-		LCDPR("[%d]: %s\n", pdrv->index, __func__);
+		LCD_PR(pdrv, "%s", __func__);
 	cconf = get_lcd_clk_config(pdrv);
 	if (!cconf)
 		return;
@@ -193,7 +193,7 @@ static void lcd_set_vid_pll_div_s6(struct aml_lcd_drv_s *pdrv)
 	if (cconf->data->pll_data[0]->div_sel_max == CLK_DIV_SEL_1 ||
 	    cconf->pll_config->div_sel > cconf->data->pll_data[0]->div_sel_max ||
 	    cconf->pll_config->div_sel >= ARRAY_SIZE(lcd_clk_div_table)) {
-		LCDERR("[%d]: invalid clk divider\n", pdrv->index);
+		LCD_ERR(pdrv, "invalid clk divider");
 		return;
 	}
 
@@ -297,11 +297,10 @@ static void lcd_pll_ss_enable(struct aml_lcd_drv_s *pdrv, int status)
 		cconf->ss_en = 1;
 		pll_ctrl3 |= ((1 << 8) | (cconf->ss_str_m << 10) |
 			      (cconf->ss_dep_sel << 16) | (cconf->ss_mode < 22));
-		LCDPR("[%d]: pll ss enable: level: %d, %dppm\n",
-		      pdrv->index, cconf->ss_level, cconf->ss_ppm);
+		LCD_PR(pdrv, "pll ss enable: level: %d, %dppm", cconf->ss_level, cconf->ss_ppm);
 	} else {
 		cconf->ss_en = 0;
-		LCDPR("[%d]: pll ss disable\n", pdrv->index);
+		LCD_PR(pdrv, "pll ss disable");
 	}
 	lcd_ana_write(ANACTRL_DSIPLL_CTRL3, pll_ctrl3);
 }
@@ -353,7 +352,7 @@ static int lcd_prbs_test_s6(struct aml_lcd_drv_s *pdrv, unsigned int ms,
 			}
 		}
 		if (ret) {
-			LCDERR("[%d]: prbs check error, val:0x%x, cnt:%d\n", pdrv->index, val, cnt);
+			LCD_ERR(pdrv, "prbs check error, val:0x%x, cnt:%d", val, cnt);
 			break;
 		}
 
@@ -363,13 +362,13 @@ static int lcd_prbs_test_s6(struct aml_lcd_drv_s *pdrv, unsigned int ms,
 		else
 			clk_err_cnt = 0;
 		if (clk_err_cnt >= 10) {
-			LCDERR("[%d]: prbs check error (clkmsr), cnt:%d\n", pdrv->index, cnt);
+			LCD_ERR(pdrv, "prbs check error (clkmsr), cnt:%d", cnt);
 			ret = 1;
 			break;
 		}
 	}
 
-	printf("\n[[%d]: lcd prbs result]:\n", pdrv->index);
+	printf("\n[[%d]: lcd prbs result]:");
 	printf("  MIPI-DSI prbs performed: 1, error: %d\n", ret);
 
 	return 0;
@@ -476,7 +475,7 @@ struct lcd_clk_config_s *lcd_clk_config_chip_init_s6(struct aml_lcd_drv_s *pdrv)
 	if (!pdrv->clk_conf) {
 		cconf = (struct lcd_clk_config_s *)malloc(sizeof(struct lcd_clk_config_s));
 		if (!cconf) {
-			LCDERR("[%d]: %s: Not enough memory\n", pdrv->index, __func__);
+			LCD_ERR(pdrv, "%s: Not enough memory", __func__);
 			return NULL;
 		}
 	} else {
@@ -489,7 +488,7 @@ struct lcd_clk_config_s *lcd_clk_config_chip_init_s6(struct aml_lcd_drv_s *pdrv)
 	size = cconf->pll_conf_num * sizeof(struct lcd_pll_config_s);
 	cconf->pll_config = (struct lcd_pll_config_s *)malloc(size);
 	if (!cconf->pll_config) {
-		LCDERR("[%d]: %s: Not enough memory for pll config\n", pdrv->index, __func__);
+		LCD_ERR(pdrv, "%s: Not enough memory for pll config", __func__);
 		free(cconf);
 		return NULL;
 	}

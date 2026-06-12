@@ -72,14 +72,6 @@ void dsi_init_table_print(struct dsi_config_s *dconf)
 	dsi_table_print(dconf->dsi_init_off, DSI_INIT_OFF_MAX);
 }
 
-#ifdef TRY_TO_REMOVE_DSI_EXTERN
-static void dsi_extern_init_table_print(struct dsi_config_s *dconf, int on_off)
-{
-	if (dconf->extern_init != 0xff)
-		printf("extern init:        %d\n\n", dconf->extern_init);
-}
-#endif
-
 void lcd_dsi_info_print(struct lcd_config_s *pconf)
 {
 	dsi_config_print_helper(pconf, 0xff);
@@ -87,16 +79,12 @@ void lcd_dsi_info_print(struct lcd_config_s *pconf)
 	dsi_base_cfg_print(pconf);
 
 	dsi_init_table_print(&pconf->control.mipi_cfg);
-
-#ifdef TRY_TO_REMOVE_DSI_EXTERN
-	dsi_extern_init_table_print(&pconf->control.mipi_cfg, 1);
-#endif
 }
 
 void lcd_dsi_set_operation_mode(struct aml_lcd_drv_s *pdrv, uint8_t op_mode)
 {
 	dsi_op_mode_switch(pdrv, 0, op_mode);
-	LCDPR("[%d]: %s: %s(%d)\n", pdrv->index, __func__, dsi_op_mode_table[op_mode], op_mode);
+	LCD_PR(pdrv, "%s: %s(%d)", __func__, dsi_op_mode_table[op_mode], op_mode);
 }
 
 void lcd_dsi_write_cmd(struct aml_lcd_drv_s *pdrv, uint8_t *payload)

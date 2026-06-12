@@ -22,6 +22,7 @@
  * ********************************** */
 //#define LCD_DEBUG_INFO
 extern unsigned int lcd_debug_print_flag;
+struct aml_lcd_drv_s;
 //bit[15:0]
 #define LCD_DBG_PR_NORMAL       BIT(0) //basic info & flow
 #define LCD_DBG_PR_ADV          BIT(1)
@@ -39,6 +40,26 @@ extern unsigned int lcd_debug_print_flag;
 
 #define LCDPR(fmt, args...)     printf("lcd: "fmt"", ## args)
 #define LCDERR(fmt, args...)    printf("lcd: error: "fmt"", ## args)
+
+#define LCD_ERR(drv, fmt, args...) \
+	do { \
+		const struct aml_lcd_drv_s *_drv = (drv); \
+		printf("[lcd:%c](err) " fmt "\n", _drv ? _drv->index + '0' : '-', ## args); \
+	} while (0)
+
+#define LCD_PR(drv, fmt, args...)     \
+	do { \
+		const struct aml_lcd_drv_s *_drv = (drv); \
+		printf("[lcd:%c] " fmt "\n", _drv ? _drv->index + '0' : '-', ## args); \
+	} while (0)
+
+#define LCD_DBG(drv, fmt, args...)     \
+	do { \
+		if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) { \
+			const struct aml_lcd_drv_s *_drv = (drv); \
+			printf("[lcd:%c] " fmt "\n", _drv ? _drv->index + '0' : '-', ## args); \
+		} \
+	} while (0)
 
 #define PR_BUF_MAX              (4 * 1024)
 
@@ -848,11 +869,13 @@ void aml_lcd_driver_clk_info(int index);
 void aml_lcd_driver_debug_print(int index, unsigned int val);
 void aml_lcd_driver_info(int index);
 void aml_lcd_driver_reg_info(int index);
+uint32_t aml_lcd_driver_get_max_encl_line_cnt(int index);
 void aml_lcd_vbyone_rst(int index);
 int aml_lcd_vbyone_cdr(int index);
 int aml_lcd_vbyone_lock(int index);
 // int aml_lcd_edp_debug(int index, char *str, int num);
 void lcd_update_ctrl_bootargs(struct aml_lcd_drv_s *pdrv);
+unsigned char lcd_get_dbg_source(void);
 
 // switch MIPI DSI mode: 0:display, 1:command
 void aml_lcd_mipi_dsi_mode(int index, unsigned char mode);

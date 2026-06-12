@@ -50,10 +50,8 @@ static int lcd_vbyone_lanes_set(unsigned int offset, int lane_num, int byte_mode
 	if (lcd_vbyone_check(lane_num, region_num, slice, byte_mode))
 		return -1;
 
-	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-		LCDPR("byte_mode=%d, lane_num=%d, region_num=%d slice=%d\n",
-			byte_mode, lane_num, region_num, slice);
-	}
+	LCD_DBG(NULL, "byte_mode=%d, lane_num=%d, region_num=%d slice=%d",
+		byte_mode, lane_num, region_num, slice);
 
 	sublane_num = lane_num * slice / region_num; /* lane num in each region */
 	lcd_vcbus_setb(VBO_LANES + offset, (lane_num - 1), 0, 3);
@@ -101,10 +99,8 @@ static int lcd_vbyone_lanes_set_t3x(struct aml_lcd_drv_s *pdrv, unsigned int off
 	if (lcd_vbyone_check(slice_lane_num, region_num, slice, byte_mode))
 		return -1;
 
-	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-		LCDPR("byte_mode=%d, lane_num=%d, region_num=%d slice=%d\n",
+	LCD_DBG(pdrv, "byte_mode=%d, lane_num=%d, region_num=%d slice=%d",
 			byte_mode, lane_num, region_num, slice);
-	}
 
 	sublane_num = slice_lane_num * slice / region_num; /* lane num in each region */
 	lcd_vcbus_setb(VBO_LANES + offset, (slice_lane_num - 1), 0, 3);
@@ -242,7 +238,7 @@ static void lcd_vbyone_sw_reset(struct aml_lcd_drv_s *pdrv)
 	unsigned int reg_phy_tx_ctrl0, offset;
 
 	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-		LCDPR("[%d]: %s\n", pdrv->index, __func__);
+		LCD_PR(pdrv, "%s", __func__);
 
 	if (pdrv->data->chip_type == LCD_CHIP_T3X) {
 		offset = pdrv->data->offset_venc_if[pdrv->index];
@@ -254,7 +250,7 @@ static void lcd_vbyone_sw_reset(struct aml_lcd_drv_s *pdrv)
 			reg_phy_tx_ctrl0 = COMBO_DPHY_EDP_LVDS_TX_PHY1_CNTL0;
 			break;
 		default:
-			LCDERR("[%d]: %s: invalid drv_index\n", pdrv->index, __func__);
+			LCD_ERR(pdrv, "%s: invalid drv_index", __func__);
 			return;
 		}
 
@@ -292,10 +288,7 @@ static void lcd_vbyone_wait_timing_stable(struct aml_lcd_drv_s *pdrv)
 		timing_state = lcd_vcbus_read(VBO_INTR_STATE + offset) & 0x1ff;
 		i--;
 	};
-	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-		LCDPR("[%d]: vbyone timing state: 0x%03x, i=%d\n",
-		      pdrv->index, timing_state, (200 - i));
-	}
+	LCD_DBG(pdrv, "vbyone timing state: 0x%03x, i=%d", timing_state, (200 - i));
 	mdelay(2);
 }
 
@@ -310,7 +303,7 @@ static void lcd_vbyone_cdr_training_hold(struct aml_lcd_drv_s *pdrv, int flag)
 		reg = VBO_FSM_HOLDER_H + offset;
 
 	if (flag) {
-		LCDPR("[%d]: ctrl_flag for cdr_training_hold\n", pdrv->index);
+		LCD_PR(pdrv, "ctrl_flag for cdr_training_hold");
 		if (pdrv->data->chip_type == LCD_CHIP_T3X)
 			lcd_vcbus_setb(reg + offset, 0xffff, 16, 16);//cdr hold timer
 		else
@@ -334,7 +327,7 @@ void lcd_vbyone_wait_hpd(struct aml_lcd_drv_s *pdrv)
 	offset = pdrv->data->offset_venc_if[pdrv->index];
 	reg = VBO_STATUS_L + offset;
 
-	LCDPR("[%d]: %s ...", pdrv->index, __func__);
+	LCD_PR(pdrv, "%s ...", __func__);
 	while (i++ < VX1_HPD_WAIT_TIMEOUT) {
 		if (lcd_vcbus_getb(reg, 6, 1) == 0)
 			break;
@@ -351,7 +344,7 @@ void lcd_vbyone_wait_hpd(struct aml_lcd_drv_s *pdrv)
 	}
 
 	if (pdrv->config.control.vbyone_cfg.ctrl_flag & 0x2) {
-		LCDPR("[%d]: ctrl_flag for hpd_data delay\n", pdrv->index);
+		LCD_PR(pdrv, "ctrl_flag for hpd_data delay");
 		mdelay(pdrv->config.control.vbyone_cfg.hpd_data_delay);
 	} else {
 		mdelay(10); /* add 10ms delay for compatibility */
@@ -393,8 +386,7 @@ static void lcd_vbyone_wait_lock(struct aml_lcd_drv_s *pdrv)
 		}
 		i--;
 	}
-	LCDPR("%s status: 0x%x, time=%dus\n",
-	      __func__, lcd_vcbus_read(reg),
+	LCD_PR(pdrv, "%s status: 0x%x, time=%dus",  __func__, lcd_vcbus_read(reg),
 	      (VX1_LOCKN_WAIT_TIMEOUT - i) * VX1_LOCKN_INTERVAL);
 }
 
@@ -408,7 +400,7 @@ void lcd_vbyone_wait_stable(struct aml_lcd_drv_s *pdrv)
 
 	/* power on reset */
 	if (pdrv->config.control.vbyone_cfg.ctrl_flag & 0x1) {
-		LCDPR("[%d]: ctrl_flag for power on reset\n", pdrv->index);
+		LCD_PR(pdrv, "ctrl_flag for power on reset");
 		mdelay(pdrv->config.control.vbyone_cfg.power_on_reset_delay);
 		lcd_vbyone_sw_reset(pdrv);
 	}
@@ -474,8 +466,7 @@ static void lcd_vbyone_hw_filter(struct aml_lcd_drv_s *pdrv, int flag)
 			lcd_vcbus_write(reg_infilter_h, 0x0);
 			lcd_vcbus_setb(reg_insig_ctrl, 0, 8, 4);
 			lcd_vcbus_setb(reg_insig_ctrl, 0, 12, 4);
-			LCDPR("[%d]: %s: %d disable for debug\n",
-			      pdrv->index, __func__, flag);
+			LCD_PR(pdrv, "%s: %d disable for debug", __func__, flag);
 		}
 	}
 }
@@ -488,11 +479,11 @@ void lcd_vbyone_rst(struct aml_lcd_drv_s *pdrv)
 
 	/* release PHY */
 	if (lcd_vcbus_read(VBO_INSGN_CTRL + offset) & 0x1) {
-		LCDPR("[%d]: clr force lockn input\n", pdrv->index);
+		LCD_PR(pdrv, "clr force lockn input");
 		lcd_vcbus_setb(VBO_INSGN_CTRL + offset, 0, 0, 1);
 	}
 	lcd_vbyone_sw_reset(pdrv);
-	LCDPR("[%d]: vbyone reset\n", pdrv->index);
+	LCD_PR(pdrv, "vbyone reset");
 }
 
 int lcd_vbyone_cdr(struct aml_lcd_drv_s *pdrv)
@@ -505,7 +496,7 @@ int lcd_vbyone_cdr(struct aml_lcd_drv_s *pdrv)
 	lcd_vcbus_setb(VBO_INSGN_CTRL + offset, 7, 0, 4);
 	mdelay(100);
 	val = lcd_vcbus_read(VBO_STATUS_L + offset);
-	LCDPR("[%d]: vbyone fsm status: 0x%08x\n", pdrv->index, val);
+	LCD_PR(pdrv, "vbyone fsm status: 0x%08x", val);
 
 	if ((val & 0x3f) == 0x08)
 		return 0;
@@ -524,7 +515,7 @@ int lcd_vbyone_lock(struct aml_lcd_drv_s *pdrv)
 	lcd_vcbus_setb(VBO_INSGN_CTRL + offset, 5, 0, 4);
 	mdelay(100);
 	val = lcd_vcbus_read(VBO_STATUS_L + offset);
-	LCDPR("[%d]: vbyone fsm status: 0x%08x\n", pdrv->index, val);
+	LCD_PR(pdrv, "vbyone fsm status: 0x%08x", val);
 
 	if ((val & 0x3f) == 0x20)
 		return 0;

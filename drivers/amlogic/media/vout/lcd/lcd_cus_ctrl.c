@@ -21,16 +21,13 @@ static int lcd_cus_ctrl_parse_clk_adv_dts(struct aml_lcd_drv_s *pdrv,
 
 	propdata = (char *)fdt_getprop(dt_addr, node_ofst, "clk_advanced", NULL);
 	if (!propdata) {
-		LCDERR("[%d]: failed to get clk_advanced\n", pdrv->index);
+		LCD_ERR(pdrv, "failed to get clk_advanced");
 		return -1;
 	}
 	pdrv->config.timing.ss_freq = be32_to_cpup(((u32 *)propdata) + 0);
 	pdrv->config.timing.ss_mode = be32_to_cpup(((u32 *)propdata) + 1);
-	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-		LCDPR("[%d]: %s: freq=%hu, mode=%hu\n",
-			pdrv->index, CLK_ADV_PARSE, pdrv->config.timing.ss_freq,
-			pdrv->config.timing.ss_mode);
-	}
+	LCD_DBG(pdrv, "%s: freq=%hu, mode=%hu", CLK_ADV_PARSE, pdrv->config.timing.ss_freq,
+		pdrv->config.timing.ss_mode);
 
 	return 0;
 }
@@ -112,8 +109,7 @@ static int lcd_cus_ctrl_parse_extend_tmg_dts(struct aml_lcd_drv_s *pdrv,
 		if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
 			memset(dbg_buf, 0, sizeof(char) * 128);
 			dtimg_info_add(dbg_buf, ptiming, c_bit);
-			LCDPR("[%d]: %s: timing[%d]: %s\n",
-				pdrv->index, EXT_TMG_PARSE, etmg_idx, dbg_buf);
+			LCD_PR(pdrv, "%s: timing[%d]: %s",  EXT_TMG_PARSE, etmg_idx, dbg_buf);
 		}
 
 		lcd_config_timing_check(pdrv, ptiming);
@@ -157,8 +153,7 @@ int lcd_cus_ctrl_load_from_dts(struct aml_lcd_drv_s *pdrv)
 			ret = lcd_cus_ctrl_parse_clk_adv_dts(pdrv, &cus_cfg);
 			break;
 		default:
-			LCDERR("[%d]: %s: invalid cus_type: %d\n",
-				pdrv->index, __func__, cus_type);
+			LCD_ERR(pdrv, "%s: invalid cus_type: %d", __func__, cus_type);
 			break;
 		}
 	}
@@ -215,11 +210,8 @@ static int lcd_cus_ctrl_attr_parse_ufr_ini(struct aml_lcd_drv_s *pdrv,
 			ptiming->vsync_width - ptiming->vsync_bp;
 	ptiming->switch_type = attr_conf->attr_flag;
 	lcd_clk_frame_rate_init(ptiming);
-	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-		LCDPR("[%d]: %s: %dx%dp%dhz\n",
-			pdrv->index, UFR_TMG_PARSE,
-			ptiming->h_active, ptiming->v_active, ptiming->frame_rate);
-	}
+	LCD_DBG(pdrv, "%s: %dx%dp%dhz", UFR_TMG_PARSE,
+		ptiming->h_active, ptiming->v_active, ptiming->frame_rate);
 
 	lcd_config_timing_check(pdrv, ptiming);
 
@@ -246,8 +238,7 @@ static int lcd_cus_ctrl_attr_parse_dfr_ini(struct aml_lcd_drv_s *pdrv,
 		if (tmg_index == 0xffff)
 			break;
 		if (tmg_index > 15) {
-			LCDERR("[%d]: %s: %s error: %d\n",
-				pdrv->index, DFR_TMG_PARSE, str, tmg_index);
+			LCD_ERR(pdrv, "%s: %s error: %d", DFR_TMG_PARSE, str, tmg_index);
 			return -1;
 		}
 
@@ -302,11 +293,8 @@ static int lcd_cus_ctrl_attr_parse_dfr_ini(struct aml_lcd_drv_s *pdrv,
 			ptiming->h_period * ptiming->v_period;
 		ptiming->switch_type = attr_conf->attr_flag;
 		lcd_clk_frame_rate_init(ptiming);
-		if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-			LCDPR("[%d]: %s: dfr[%d]: %dx%dp%dhz\n",
-				pdrv->index, DFR_TMG_PARSE, i,
-				ptiming->h_active, ptiming->v_active, ptiming->frame_rate);
-		}
+		LCD_DBG(pdrv, "%s: dfr[%d]: %dx%dp%dhz", DFR_TMG_PARSE, i,
+			ptiming->h_active, ptiming->v_active, ptiming->frame_rate);
 
 		lcd_config_timing_check(pdrv, ptiming);
 	}
@@ -435,11 +423,8 @@ static int lcd_cus_ctrl_attr_parse_extend_tmg_ini(struct aml_lcd_drv_s *pdrv,
 		ptiming->switch_type = attr_conf->attr_flag;
 
 		lcd_clk_frame_rate_init(ptiming);
-		if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-			LCDPR("[%d]: %s: extend_tmg[%d]: %dx%dp%dhz\n",
-				pdrv->index, EXT_TMG_PARSE, i,
-				ptiming->h_active, ptiming->v_active, ptiming->frame_rate);
-		}
+		LCD_DBG(pdrv, "%s: extend_tmg[%d]: %dx%dp%dhz", EXT_TMG_PARSE, i,
+			ptiming->h_active, ptiming->v_active, ptiming->frame_rate);
 
 		lcd_config_timing_check(pdrv, ptiming);
 	}
@@ -480,7 +465,7 @@ static int lcd_cus_ctrl_attr_parse_tuning_attr_ini(struct aml_lcd_drv_s *pdrv,
 
 	tuning_sec = lcd_ini_get_section(inip, "lane_sel_Attr");
 	if (!tuning_sec) {
-		LCDERR("[%d]: %s: not find lane_sel_Attr\n", pdrv->index, TUNING_ATTR_PARSE);
+		LCD_ERR(pdrv, "%s: not find lane_sel_Attr", TUNING_ATTR_PARSE);
 		return -1;
 	}
 
@@ -488,7 +473,7 @@ static int lcd_cus_ctrl_attr_parse_tuning_attr_ini(struct aml_lcd_drv_s *pdrv,
 	if (lane_cnt == 0)
 		return -1;
 	if (lane_cnt > CH_LANE_MAX) {
-		LCDERR("[%d]: %s: lane_cnt %d error\n", pdrv->index, TUNING_ATTR_PARSE, lane_cnt);
+		LCD_ERR(pdrv, "%s: lane_cnt %d error", TUNING_ATTR_PARSE, lane_cnt);
 		return -1;
 	}
 
@@ -507,11 +492,9 @@ static int lcd_cus_ctrl_attr_parse_tuning_attr_ini(struct aml_lcd_drv_s *pdrv,
 
 		phy_cfg->ch_ctrl[i].pn_swap = 0; //reversed
 
-		if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-			LCDPR("%s: lane[%d]: sel=0x%x, pn_swap=%d, phase_sel=0x%x\n",
-			      TUNING_ATTR_PARSE, i, phy_cfg->ch_ctrl[i].sel,
-			      phy_cfg->ch_ctrl[i].pn_swap, phy_cfg->ch_ctrl[i].phase_sel);
-		}
+		LCD_DBG(pdrv, "%s: lane[%d]: sel=0x%x, pn_swap=%d, phase_sel=0x%x",
+			TUNING_ATTR_PARSE, i, phy_cfg->ch_ctrl[i].sel,
+			phy_cfg->ch_ctrl[i].pn_swap, phy_cfg->ch_ctrl[i].phase_sel);
 	}
 
 	for (i = 0; i < MAX_NUM_PHY_CFGS; i++) {
@@ -524,8 +507,7 @@ static int lcd_cus_ctrl_attr_parse_tuning_attr_ini(struct aml_lcd_drv_s *pdrv,
 		tuning_sec = lcd_ini_get_section(inip, sec_str);
 		if (!tuning_sec) {
 			if (i == 0) {
-				LCDERR("[%d]: %s: not find %s\n",
-					pdrv->index, TUNING_ATTR_PARSE, sec_str);
+				LCD_ERR(pdrv, "%s: not find %s", TUNING_ATTR_PARSE, sec_str);
 			}
 			break;
 		}
@@ -550,12 +532,9 @@ static int lcd_cus_ctrl_attr_parse_tuning_attr_ini(struct aml_lcd_drv_s *pdrv,
 		tmp_phy.ref_bias = lcd_ini_get_val(inip, tuning_sec, "ref_bias", tmp_phy.ref_bias);
 		tmp_phy.odt = lcd_ini_get_val(inip, tuning_sec, "odt", tmp_phy.odt);
 		tmp_phy.cv_mode = lcd_ini_get_val(inip, tuning_sec, "cv_mode", tmp_phy.cv_mode);
-		if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-			LCDPR("%s: vswing=0x%x, vcm=0x%x, bias=0x%x, odt=0x%x, cv_mode=%d\n",
-				TUNING_ATTR_PARSE, tmp_phy.vswing, tmp_phy.vcm,
-				tmp_phy.ref_bias, tmp_phy.odt,
-				tmp_phy.cv_mode);
-		}
+		LCD_DBG(pdrv, "%s: vswing=0x%x, vcm=0x%x, bias=0x%x, odt=0x%x, cv_mode=%d",
+			TUNING_ATTR_PARSE, tmp_phy.vswing, tmp_phy.vcm,
+			tmp_phy.ref_bias, tmp_phy.odt, tmp_phy.cv_mode);
 
 		for (j = 0; j < lane_cnt; j++) {
 			sprintf(key_str, "ch%u_amp", i);
@@ -564,11 +543,8 @@ static int lcd_cus_ctrl_attr_parse_tuning_attr_ini(struct aml_lcd_drv_s *pdrv,
 			sprintf(key_str, "ch%u_preem", i);
 			tmp_phy.lane[j].preem =
 				lcd_ini_get_val(inip, tuning_sec, key_str, tmp_phy.lane[j].preem);
-			if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-				LCDPR("%s: lane[%d]: preem=0x%x, amp=0x%x\n",
-					TUNING_ATTR_PARSE, i,
-					tmp_phy.lane[j].preem, tmp_phy.lane[j].amp);
-			}
+			LCD_DBG(pdrv, "%s: lane[%d]: preem=0x%x, amp=0x%x", TUNING_ATTR_PARSE, i,
+				tmp_phy.lane[j].preem, tmp_phy.lane[j].amp);
 		}
 
 		phy = lcd_phy_alloc(pdrv);
@@ -576,11 +552,8 @@ static int lcd_cus_ctrl_attr_parse_tuning_attr_ini(struct aml_lcd_drv_s *pdrv,
 			return -1;
 		memcpy((void *)phy, (void *)&tmp_phy, sizeof(*phy));
 
-		if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-			LCDPR("%s: tuning_param[%d]: phy_clk:%d, lane_cnt:%d\n",
-				TUNING_ATTR_PARSE, i,
-				tmp_phy.phy_clk, lane_cnt);
-		}
+		LCD_DBG(pdrv, "%s: tuning_param[%d]: phy_clk:%d, lane_cnt:%d", TUNING_ATTR_PARSE, i,
+			tmp_phy.phy_clk, lane_cnt);
 	}
 
 	if (phy_cfg->phys[0] && phy_cfg->phys[1] &&
@@ -596,7 +569,7 @@ static int lcd_cus_ctrl_attr_parse_tuning_attr_ini(struct aml_lcd_drv_s *pdrv,
 	return 0;
 
 lcd_cus_parse_phy_err:
-	LCDERR("[%d]: %s: %s error\n", pdrv->index, TUNING_ATTR_PARSE, key_str);
+	LCD_ERR(pdrv, "%s: %s error", TUNING_ATTR_PARSE, key_str);
 	return -1;
 }
 
@@ -618,7 +591,7 @@ int lcd_cus_ctrl_load_from_ini(struct aml_lcd_drv_s *pdrv, void *inip, void *pse
 	struct lcd_cus_ctrl_attr_config_s attr_conf;
 	unsigned int ctrl_en, ctrl_attr;
 	unsigned int i;
-	char pr_buf[128], str[32];
+	char str[32];
 	int ret;
 
 	if (version < 2)
@@ -630,8 +603,7 @@ int lcd_cus_ctrl_load_from_ini(struct aml_lcd_drv_s *pdrv, void *inip, void *pse
 	if (ctrl_en == 0)
 		return 0;
 
-	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-		LCDPR("[%d]: %s: ctrl_en=0x%x\n", pdrv->index, __func__, ctrl_en);
+	LCD_DBG(pdrv, "%s: ctrl_en=0x%x", __func__, ctrl_en);
 
 	for (i = 0; i < LCD_CUS_CTRL_ATTR_CNT_MAX; i++) {
 		if ((ctrl_en & (1 << i)) == 0)
@@ -646,13 +618,8 @@ int lcd_cus_ctrl_load_from_ini(struct aml_lcd_drv_s *pdrv, void *inip, void *pse
 		attr_conf.param_flag = (ctrl_attr >> 4) & 0xf;
 		attr_conf.attr_type = (ctrl_attr >> 8) & 0xff;
 
-		if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-			sprintf(pr_buf, "attr_type=%x, attr_flag=%d, param_flag=%d",
-				attr_conf.attr_type,
-				attr_conf.attr_flag,
-				attr_conf.param_flag);
-			LCDPR("[%d]: %s: attr[%d]: %s\n", pdrv->index, __func__, i, pr_buf);
-		}
+		LCD_DBG(pdrv, "%s: attr[%d]: attr_type=%x, attr_flag=%d, param_flag=%d", __func__,
+			i, attr_conf.attr_type, attr_conf.attr_flag, attr_conf.param_flag);
 
 		switch (attr_conf.attr_type) {
 		case LCD_CUS_CTRL_TYPE_UFR:
@@ -670,8 +637,8 @@ int lcd_cus_ctrl_load_from_ini(struct aml_lcd_drv_s *pdrv, void *inip, void *pse
 		case LCD_CUS_CTRL_TYPE_TUNING_ATTR:
 			if (version < 3) {
 				ret = -1;
-				LCDERR("[%d]: %s, invalid tuning_attr with ukey_ver %d\n",
-					pdrv->index, __func__, version);
+				LCD_ERR(pdrv, "%s, invalid tuning_attr with ukey_ver %d",
+					__func__, version);
 				break;
 			}
 			ret = lcd_cus_ctrl_attr_parse_tuning_attr_ini(pdrv, inip, psec, &attr_conf);
@@ -683,8 +650,7 @@ int lcd_cus_ctrl_load_from_ini(struct aml_lcd_drv_s *pdrv, void *inip, void *pse
 			ret = lcd_cus_ctrl_attr_parse_tcon_sw_pdf_ini(pdrv, inip, psec, &attr_conf);
 			break;
 		default:
-			LCDERR("[%d]: %s: invalid attr_type: 0x%x\n",
-				pdrv->index, __func__, attr_conf.attr_type);
+			LCD_ERR(pdrv, "%s: invalid attr_type: 0x%x",  __func__, attr_conf.attr_type);
 			goto lcd_cus_ctrl_load_from_ini_err;
 		}
 		if (ret)

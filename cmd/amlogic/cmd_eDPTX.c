@@ -12,7 +12,7 @@
 
 static int do_edptx_probe(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 {
-	edptx_driver_probe();
+	// edptx_driver_probe();
 	return 0;
 }
 
@@ -327,13 +327,13 @@ static int do_edptx1(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 }
 
 U_BOOT_CMD(edptx, 8, 0, do_edptx0, "eDPTX 0 module",
-	" - probe          - probe   DPTX Driver\n"
-	" - enable/disable - enable  DPTX module\n"
+	" - probe          - probe   eDPTX Driver\n"
+	" - enable/disable - enable  eDPTX module\n"
 	" - test           - venc bist pattern module\n"
 	" - info           - cat eDP info\n"
 	" - list/set       - list/set eDPTX vmode\n"
 	" - rst            - do link reset\n"
-	" - psr1/psr2      - dump DPTX registers\n"
+	" - psr1/psr2      - dump eDPTX reg\n"
 	" - pattern        - transmit link pattern\n"
 	" - link           - set link param\n");
 

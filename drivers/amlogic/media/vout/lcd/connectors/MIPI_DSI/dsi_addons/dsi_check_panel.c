@@ -24,11 +24,11 @@ int mipi_dsi_check_state(struct aml_lcd_drv_s *pdrv, uint8_t reg, uint8_t cnt)
 	if (dconf->check_en == 0)
 		return 0;
 	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-		LCDPR("[%d]: %s\n", pdrv->index, __func__);
+		LCD_PR(pdrv, "%s", __func__);
 
 	rd_data = (uint8_t *)malloc(sizeof(uint8_t) * cnt);
 	if (!rd_data) {
-		LCDERR("[%d]: %s: rd_data malloc error\n", pdrv->index, __func__);
+		LCD_ERR(pdrv, "%s: rd_data malloc error", __func__);
 		return 0;
 	}
 
@@ -39,7 +39,7 @@ int mipi_dsi_check_state(struct aml_lcd_drv_s *pdrv, uint8_t reg, uint8_t cnt)
 	if (ret < 0)
 		goto mipi_dsi_check_state_err;
 	if (ret != cnt) {
-		LCDERR("[%d]: %s: read back cnt is wrong\n", pdrv->index, __func__);
+		LCD_ERR(pdrv, "%s: read back cnt is wrong", __func__);
 		goto mipi_dsi_check_state_err;
 	}
 
@@ -51,14 +51,14 @@ int mipi_dsi_check_state(struct aml_lcd_drv_s *pdrv, uint8_t reg, uint8_t cnt)
 	dconf->check_state = 1;
 	lcd_vcbus_setb(L_VCOM_VS_ADDR + offset, 1, 12, 1);
 	pdrv->config.retry_enable_flag = 0;
-	LCDPR("[%d]: %s: %d\n", pdrv->index, __func__, dconf->check_state);
+	LCD_PR(pdrv, "%s: %d", __func__, dconf->check_state);
 	free(rd_data);
 	return 0;
 
 mipi_dsi_check_state_err:
 	dconf->check_state = 0;
 	lcd_vcbus_setb(L_VCOM_VS_ADDR + offset, 0, 12, 1);
-	LCDPR("[%d]: %s: %d\n", pdrv->index, __func__, dconf->check_state);
+	LCD_PR(pdrv, "%s: %d", __func__, dconf->check_state);
 	pdrv->config.retry_enable_flag = 1;
 	free(rd_data);
 	return -1;

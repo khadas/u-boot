@@ -85,7 +85,7 @@ static void lcd_custom_pinmux_set(struct aml_lcd_drv_s *pdrv, int status)
 	char pinmux_str[CUS_PINMUX_NAME_MAX + 4];
 
 	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-		LCDPR("[%d]: custom_pinmux_set: %d\n", pdrv->index, status);
+		LCD_PR(pdrv, "custom_pinmux_set: %d", status);
 
 	pconf = &pdrv->config;
 
@@ -99,22 +99,22 @@ static void lcd_custom_pinmux_set(struct aml_lcd_drv_s *pdrv, int status)
 	}
 
 	if (index == 0) {
-		LCDERR("[%d]: custom_pinmux: index %d error\n", pdrv->index, index);
+		LCD_ERR(pdrv, "custom_pinmux: index %d error", index);
 		return;
 	}
 	if (pconf->pinmux_flag == index) {
-		LCDPR("[%d]: custom_pinmux: %s is already selected\n", pdrv->index, pinmux_str);
+		LCD_PR(pdrv, "custom_pinmux: %s is already selected", pinmux_str);
 		return;
 	}
 
 	if (pinctrl_select_state(pdrv->dev, pinmux_str)) {
-		LCDERR("[%d]: custom_pinmux: %s(%d) error\n", pdrv->index, pinmux_str, index);
+		LCD_ERR(pdrv, "custom_pinmux: %s(%d) error", pinmux_str, index);
 		return;
 	}
 
 	pconf->pinmux_flag = index;
 	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-		LCDPR("[%d]: custom_pinmux: %s(%d)\n", pdrv->index, pinmux_str, index);
+		LCD_PR(pdrv, "custom_pinmux: %s(%d)", pinmux_str, index);
 }
 
 static char *lcd_rgb_pinmux_str[] = {
@@ -243,28 +243,28 @@ void lcd_pinmux_set(struct aml_lcd_drv_s *pdrv, int status)
 	}
 
 	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-		LCDPR("[%d]: pinmux_set: %d\n", pdrv->index, status);
+		LCD_PR(pdrv, "pinmux_set: %d", status);
 
 	pinmux_str = lcd_pinmux_index_get(pdrv, status, &index);
 	if (!pinmux_str) {
-		LCDERR("[%d]: pinmux_set: %s invalid\n",
-		       pdrv->index, lcd_type_type_to_str(pdrv->config.basic.lcd_type));
+		LCD_ERR(pdrv, "pinmux_set: %s invalid",
+			lcd_type_type_to_str(pdrv->config.basic.lcd_type));
 		return;
 	}
 	if (index == 0)
 		return;
 	if (pdrv->config.pinmux_flag == index) {
-		LCDPR("[%d]: pinmux_set: %s is already selected\n", pdrv->index, pinmux_str);
+		LCD_PR(pdrv, "pinmux_set: %s is already selected", pinmux_str);
 		return;
 	}
 
 	/* request pinmux */
 	if (pinctrl_select_state(pdrv->dev, pinmux_str)) {
-		LCDERR("[%d]: pinmux_set: %s(%d) error\n", pdrv->index, pinmux_str, index);
+		LCD_ERR(pdrv, "pinmux_set: %s(%d) error", pinmux_str, index);
 		return;
 	}
 
 	pdrv->config.pinmux_flag = index;
 	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-		LCDPR("[%d]: pinmux_set: %s(%d)\n", pdrv->index, pinmux_str, index);
+		LCD_PR(pdrv, "pinmux_set: %s(%d)", pinmux_str, index);
 }

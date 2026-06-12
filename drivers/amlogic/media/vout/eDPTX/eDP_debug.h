@@ -35,7 +35,7 @@ static const char * const dptx_reg_type_name[] = {
 	"DPCD-Receiver Cap", "DPCD-Link Conf Set", "DPCD-Link/Sink Sta",
 };
 
-struct dptx_debug_info_reg_s {
+struct edptx_debug_info_reg_s {
 	struct reg_sets_s *reg_pll;
 	struct reg_sets_s *reg_clk;
 	struct reg_sets_s *reg_combo_dphy;

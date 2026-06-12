@@ -301,8 +301,7 @@ static int lcd_outputmode_is_matched(struct aml_lcd_drv_s *pdrv, char *mode)
 
 	if (!mode)
 		return -1;
-	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-		LCDPR("[%d]: %s: outputmode=%s\n", pdrv->index, __func__, mode);
+	LCD_DBG(pdrv, "%s: outputmode=%s", __func__, mode);
 
 	temp_list = pdrv->vmode_mgr.vmode_list_header;
 	while (temp_list) {
@@ -313,16 +312,13 @@ static int lcd_outputmode_is_matched(struct aml_lcd_drv_s *pdrv, char *mode)
 			sprintf(mode_name, "%s%dhz", temp_list->info->name,
 					temp_list->info->duration[i].frame_rate);
 			if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-				LCDPR("[%d]: %s: %s\n", pdrv->index, __func__, mode_name);
+				LCD_PR(pdrv, "%s: %s", __func__, mode_name);
 			if (strcmp(mode, mode_name))
 				continue;
 
-			if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-				LCDPR("[%d]: %s: match %s, %dx%d@%dhz\n",
-					pdrv->index, __func__, temp_list->info->name,
-					temp_list->info->width, temp_list->info->height,
-					temp_list->info->duration[i].frame_rate);
-			}
+			LCD_DBG(pdrv, "%s: match %s, %dx%d@%dhz", __func__, temp_list->info->name,
+				temp_list->info->width, temp_list->info->height,
+				temp_list->info->duration[i].frame_rate);
 			temp_list->info->duration_index = i;
 			if (pdrv->vmode_mgr.cur_vmode_info != temp_list->info)
 				pdrv->vmode_mgr.next_vmode_info = temp_list->info;
@@ -332,7 +328,7 @@ static int lcd_outputmode_is_matched(struct aml_lcd_drv_s *pdrv, char *mode)
 	}
 	pdrv->viu_sel = 1;
 
-	LCDERR("[%d]: %s: invalid mode: %s\n", pdrv->index, __func__, mode);
+	LCD_ERR(pdrv, "%s: invalid mode: %s", __func__, mode);
 	return -1;
 }
 
@@ -362,8 +358,7 @@ static void lcd_vmode_update(struct aml_lcd_drv_s *pdrv)
 	}
 
 	if (!pdrv->vmode_mgr.cur_vmode_info || !pdrv->std_duration) {
-		LCDERR("[%d]: %s: cur_vmode_info or std_duration is null\n",
-			pdrv->index, __func__);
+		LCD_ERR(pdrv, "%s: cur_vmode_info or std_duration is null", __func__);
 		return;
 	}
 	dur_index = pdrv->vmode_mgr.cur_vmode_info->duration_index;
@@ -375,16 +370,10 @@ static void lcd_vmode_update(struct aml_lcd_drv_s *pdrv)
 	act_timing->frame_rate = pdrv->std_duration[dur_index].frame_rate;
 	lcd_frame_rate_change(pdrv);
 
-	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-		LCDPR("[%d]: %s: %dx%dp%dhz, duration=%d:%d, dur_index=%d, clk_change=0x%x\n",
-		      pdrv->index, __func__,
-		      act_timing->h_active,
-		      act_timing->v_active,
-		      act_timing->frame_rate,
-		      act_timing->sync_duration_num,
-		      act_timing->sync_duration_den,
-		      dur_index, pdrv->config.timing.clk_change);
-	}
+	LCD_DBG(pdrv, "%s: %dx%dp%dhz, duration=%d:%d, dur_index=%d, clk_change=0x%x",
+		__func__,  act_timing->h_active, act_timing->v_active, act_timing->frame_rate,
+		act_timing->sync_duration_num, act_timing->sync_duration_den,
+		dur_index, pdrv->config.timing.clk_change);
 }
 
 static int lcd_config_valid(struct aml_lcd_drv_s *pdrv, char *mode)

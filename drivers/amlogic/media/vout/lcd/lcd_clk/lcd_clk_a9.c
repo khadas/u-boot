@@ -41,22 +41,16 @@ static void lcd_pll_frac_set_a9(struct aml_lcd_drv_s *pdrv, unsigned int frac)
 	lcd_ana_setb(ANACTRL_TCON_PLL_VLOCK + offset, 1, 4, 1);
 	udelay(10);
 	lcd_ana_setb(ANACTRL_TCON_PLL_VLOCK + offset, 0, 4, 1);
-	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-		LCDPR("[%d]: %s: reg 0x%x: 0x%08x->0x%08x\n",
-		      pdrv->index, __func__, reg, val, lcd_ana_read(reg));
-	}
-	LCDPR("[%d]: %s: pll_frac=0x%x\n", pdrv->index, __func__, frac);
+	LCD_DBG(pdrv, "%s: reg 0x%x:0x%08x->0x%08x", __func__, reg, val, lcd_ana_read(reg));
+
+	LCD_PR(pdrv, "%s: pll_frac=0x%x", __func__, frac);
 	if (cconf->pll_mode & LCD_PLL_MODE_DUAL_PLL) {
 		offset = cconf->data->pll_data[1]->pll_offset;
 		reg = ANACTRL_GP2PLL_CTRL1 + offset;
 		val = lcd_ana_read(reg);
 		lcd_ana_setb(reg, cconf->pll_config[1].pll_frac, 0, 17);
-		if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-			LCDPR("[%d]: %s: reg 0x%x: 0x%08x->0x%08x\n",
-				pdrv->index, __func__, reg, val, lcd_ana_read(reg));
-		}
-		LCDPR("[%d]: %s: pixel pll_frac=0x%x\n", pdrv->index,
-		      __func__, cconf->pll_config[1].pll_frac);
+		LCD_DBG(pdrv, "%s: reg 0x%x:0x%08x->0x%08x", __func__, reg, val, lcd_ana_read(reg));
+		LCD_PR(pdrv, "%s: pixel pll_frac=0x%x", __func__, cconf->pll_config[1].pll_frac);
 	}
 }
 
@@ -105,7 +99,7 @@ static void lcd_set_pll_ss_a9(struct aml_lcd_drv_s *pdrv, unsigned int ss_flag)
 	lcd_ana_write(ANACTRL_TCON_PLL0_CNTL1 + offset, pll_ctrl1);
 	lcd_ana_write(ANACTRL_TCON_PLL0_CNTL0 + offset, pll_ctrl0);
 
-	LCDPR("[%d]: set ssc: %s\n", pdrv->index, len ? prt_str : "none");
+	LCD_PR(pdrv, "set ssc: %s", len ? prt_str : "none");
 }
 
 static void lcd_pll_ss_enable_a9(struct aml_lcd_drv_s *pdrv, int status)
@@ -136,11 +130,10 @@ static void lcd_pll_ss_enable_a9(struct aml_lcd_drv_s *pdrv, int status)
 		cconf->ss_en = 1;
 		pll_ctrl0 |= ((1 << 19) | (cconf->ss_dep_sel << 24) |
 					(cconf->ss_str_m << 20));
-		LCDPR("[%d]: pll ss enable: level: %d, %dppm\n",
-		      pdrv->index, cconf->ss_level, cconf->ss_ppm);
+		LCD_PR(pdrv, "pll ss enable: level: %d, %dppm", cconf->ss_level, cconf->ss_ppm);
 	} else {
 		cconf->ss_en = 0;
-		LCDPR("[%d]: pll ss disable\n", pdrv->index);
+		LCD_PR(pdrv, "pll ss disable");
 	}
 	lcd_ana_write(ANACTRL_TCON_PLL0_CNTL0 + offset, pll_ctrl0);
 }
@@ -163,7 +156,7 @@ static void lcd_set_pll_a9(struct aml_lcd_drv_s *pdrv)
 	int offset;
 
 	if (lcd_debug_print_flag & LCD_DBG_PR_ADV2)
-		LCDPR("[%d]: %s\n", pdrv->index, __func__);
+		LCD_PR(pdrv, "%s", __func__);
 
 	cconf = get_lcd_clk_config(pdrv);
 	if (!cconf)
@@ -198,7 +191,7 @@ static void lcd_set_pll_a9(struct aml_lcd_drv_s *pdrv)
 					ANACTRL_TCON_PLL0_STS + offset, 31);
 	} while (ret && ++cnt < PLL_RETRY_MAX);
 	if (ret)
-		LCDERR("[%d]: vx1 pll lock failed\n", pdrv->index);
+		LCD_ERR(pdrv, "vx1 pll lock failed");
 
 	/* set load to 0 */
 	lcd_ana_setb(ANACTRL_TCON_PLL_VLOCK + offset, 0, 4, 1);
@@ -230,7 +223,7 @@ static void lcd_set_pll_a9(struct aml_lcd_drv_s *pdrv)
 						ANACTRL_TCON_PLL2_STS + offset, 31);
 		} while (ret && ++cnt < PLL_RETRY_MAX);
 		if (ret)
-			LCDERR("[%d]: gp2 pll lock failed\n", pdrv->index);
+			LCD_ERR(pdrv, "gp2 pll lock failed");
 	}
 
 	if (cconf->ss_level > 0)
@@ -248,7 +241,7 @@ static void lcd_set_vid_pll_div_a9(struct aml_lcd_drv_s *pdrv)
 		return;
 
 	if (lcd_debug_print_flag & LCD_DBG_PR_ADV2)
-		LCDPR("[%d]: %s\n", pdrv->index, __func__);
+		LCD_PR(pdrv, "%s", __func__);
 
 	lcd_clk_setb(CLKCTRL_HDMI_CLK_CTRL, 1, 15, 1);
 	udelay(5);
@@ -258,15 +251,14 @@ static void lcd_set_vid_pll_div_a9(struct aml_lcd_drv_s *pdrv)
 	lcd_ana_setb(ANACTRL_VID_PLL0_CLK_DIV + offset, 0, 15, 1);
 
 	if (cconf->pll_mode & LCD_PLL_MODE_DUAL_PLL) {
-		if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-			LCDPR("no need to set clk divider for gp2\n\n");
+		LCD_DBG(pdrv, "no need to set clk divider for gp2\n\n");
 		return;
 	}
 
 	if (cconf->data->pll_data[0]->div_sel_max == CLK_DIV_SEL_1 ||
 	    cconf->pll_config[0].div_sel > cconf->data->pll_data[0]->div_sel_max ||
 	    cconf->pll_config[0].div_sel >= ARRAY_SIZE(lcd_clk_div_table)) {
-		LCDERR("[%d]: invalid clk divider\n", pdrv->index);
+		LCD_ERR(pdrv, "invalid clk divider");
 		return;
 	}
 
@@ -363,11 +355,17 @@ static void lcd_set_vclk_crt_a9(struct aml_lcd_drv_s *pdrv)
 static void lcd_clk_set_a9(struct aml_lcd_drv_s *pdrv)
 {
 #ifndef CONFIG_AML_LCD_PXP
+	uint8_t rst_clktree;
+
 	lcd_set_pll_a9(pdrv);
 	lcd_set_vid_pll_div_a9(pdrv);
 
+	rst_clktree = lcd_ana_getb(ANACTRL_DIF_PHY_CNTL9, 25, 1);
+
 	// reset for clk msr
-	lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 0x1, 25, 1);
+	if (!rst_clktree)
+		lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 0x1, 25, 1);
+
 	if (pdrv->index == 0) {
 		lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 0x1, 16, 1);
 		udelay(5);
@@ -378,7 +376,7 @@ static void lcd_clk_set_a9(struct aml_lcd_drv_s *pdrv)
 		udelay(5);
 		lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 0x0, 20, 1);
 	}
-	lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 0x0, 25, 1);
+	// lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 0x0, 25, 1);
 #endif
 
 	lcd_set_vclk_crt_a9(pdrv);
@@ -397,8 +395,7 @@ static void lcd_clk_disable_a9(struct aml_lcd_drv_s *pdrv)
 	lcd_ana_write(ANACTRL_DSIPLL_CTRL3 + offset, 0x0);
 }
 
-static int lcd_prbs_test_a9(struct aml_lcd_drv_s *pdrv, unsigned int ms,
-			    unsigned int mode_flag)
+static int lcd_prbs_test_a9(struct aml_lcd_drv_s *pdrv, unsigned int ms, unsigned int mode_flag)
 {
 	LCDPR("TODO\n");
 	return 0;
@@ -463,10 +460,9 @@ static void lcd_clk_generate_a9(struct aml_lcd_drv_s *pdrv)
 	if (!cconf)
 		return;
 	if (pdrv->config.basic.lcd_type == LCD_MIPI) {
-		LCDPR("[%d]: %s: dual pll config\n", pdrv->index, __func__);
+		LCD_PR(pdrv, "%s: dual pll config", __func__);
 		if (cconf->pll_conf_num < 2) {
-			LCDERR("[%d]: %s: clk_conf_num %d error\n",
-				pdrv->index, __func__, cconf->pll_conf_num);
+			LCD_ERR(pdrv, "%s: clk_conf_num %d error",  __func__, cconf->pll_conf_num);
 			return;
 		}
 		cconf->pll_mode |= LCD_PLL_MODE_DUAL_PLL;
@@ -614,7 +610,7 @@ static struct lcd_clk_data_s lcd_clk_data_a9_1 = {
 	.phy_clk_location = 1,
 
 	.vclk_sel = 7, // dsi_pll_clk
-	.enc_clk_msr_id = 54,
+	.enc_clk_msr_id = 52,
 	.fifo_clk_msr_id = 72,
 
 	.xd_max = 128,
@@ -654,7 +650,7 @@ struct lcd_clk_config_s *lcd_clk_config_chip_init_a9(struct aml_lcd_drv_s *pdrv)
 	if (!pdrv->clk_conf) {
 		cconf = (struct lcd_clk_config_s *)malloc(sizeof(struct lcd_clk_config_s));
 		if (!cconf) {
-			LCDERR("[%d]: %s: Not enough memory\n", pdrv->index, __func__);
+			LCD_ERR(pdrv, "%s: Not enough memory", __func__);
 			return NULL;
 		}
 	} else {
@@ -672,7 +668,7 @@ struct lcd_clk_config_s *lcd_clk_config_chip_init_a9(struct aml_lcd_drv_s *pdrv)
 	//size = cconf->pll_conf_num * sizeof(struct lcd_pll_config_s);
 	//cconf->pll_config = (struct lcd_pll_config_s *)malloc(size);
 	//if (!cconf->pll_config) {
-	//	LCDERR("[%d]: %s: Not enough memory for pll config\n", pdrv->index, __func__);
+	//	LCD_ERR(pdrv, "%s: Not enough memory for pll config", __func__);
 	//	free(cconf);
 	//	return NULL;
 	//}

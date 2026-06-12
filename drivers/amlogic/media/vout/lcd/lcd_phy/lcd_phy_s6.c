@@ -49,7 +49,7 @@ static void lcd_mipi_phy_set(struct aml_lcd_drv_s *pdrv, int status)
 	CHCK_HS_driver_ability = pdrv->config.control.mipi_cfg.bit_rate_max > 1500 ? 0x6 : 0x3;
 	HSTX_50R_calid_val = efuse_get_cali_item("dsi");
 	if (HSTX_50R_calid_val < 0) {
-		LCDERR("[%u]: DSI HSTX 50Ω resistance uncalibrated\n", pdrv->index);
+		LCDERR("[%u]: DSI HSTX 50Ω resistance uncalibrated");
 		HSTX_50R_calid_val = 0xb;
 	}
 

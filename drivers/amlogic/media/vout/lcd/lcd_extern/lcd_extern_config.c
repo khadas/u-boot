@@ -9,6 +9,9 @@
 #include <fdtdec.h>
 #include <amlogic/media/vout/lcd/aml_lcd.h>
 #include <amlogic/media/vout/lcd/lcd_extern.h>
+#include <amlogic/media/vout/panel_utils/panel_utils.h>
+#include <amlogic/media/vout/panel_utils/lcd_ini.h>
+
 #include "lcd_extern.h"
 #include "../lcd_common.h"
 
@@ -1164,7 +1167,7 @@ static int lcd_extern_dt_valid(char *dt_addr, int index)
 	if (propdata && strncmp(propdata, "okay", 2) == 0)
 		return 1;
 
-	LCDERR("[%d]: extern disabled\n", index);
+	LCD_ERR(NULL, "%d extern disabled", index);
 #endif
 	return 0;
 }

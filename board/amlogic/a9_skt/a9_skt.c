@@ -165,7 +165,7 @@ int board_late_init(void)
 #ifdef CONFIG_AML_LCD
 	int ret;
 	struct udevice *lcd_dev;
-#ifdef CONFIG_AML_LCD_BACKLIGHT
+#ifdef CONFIG_AML_BACKLIGHT
 	struct udevice *backlight_dev;
 #endif
 #endif
@@ -223,7 +223,7 @@ int board_late_init(void)
 	ret = uclass_get_device_by_name(UCLASS_MISC, "lcd", &lcd_dev);
 	if (ret)
 		printf("device lcd not found\n");
-#ifdef CONFIG_AML_LCD_BACKLIGHT
+#ifdef CONFIG_AML_BACKLIGHT
 	ret = uclass_get_device_by_name(UCLASS_MISC, "backlight", &backlight_dev);
 	if (ret)
 		printf("device backlight not found\n");

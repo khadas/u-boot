@@ -162,7 +162,7 @@ static void lcd_lvds_phy_set(struct aml_lcd_drv_s *pdrv, int status)
 	unsigned int com_data = 0;
 
 	if (pdrv->index) {
-		LCDERR("invalid drv_index %d for lvds\n", pdrv->index);
+		LCDERR("invalid drv_index %d for lvds");
 		return;
 	}
 

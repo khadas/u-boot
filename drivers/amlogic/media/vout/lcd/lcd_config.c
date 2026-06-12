@@ -7,6 +7,7 @@
 #include <dm.h>
 #include <asm/gpio.h>
 #include <amlogic/media/vout/lcd/aml_lcd.h>
+#include <amlogic/media/vout/panel_utils/panel_utils.h>
 #include "lcd_reg.h"
 #include "lcd_common.h"
 #include "env.h"
@@ -145,69 +146,69 @@ static void lcd_config_load_print(struct aml_lcd_drv_s *pdrv)
 		snprintf(pr_buf + i, 128 - i, "cfg_chk:0x%x, cus_pinmux:%s",
 			 pconf->basic.config_check, pconf->cus_pinmux_name);
 
-		LCDPR("[%d]: load %s config: %s, %s, %dbit, %dx%d, %s\n",
-			pdrv->index, get_lcd_config_load(pdrv->config_load),
+		LCD_PR(pdrv, "load %s config: %s, %s, %dbit, %dx%d, %s",
+			get_lcd_config_load(pdrv->config_load),
 			pconf->basic.model_name, lcd_type_type_to_str(pconf->basic.lcd_type),
 			ptiming->lcd_bits, ptiming->h_active, ptiming->v_active,
 			pr_buf);
 		return;
 	}
 
-	LCDPR("[%d]: load %s config: %s, %s\n",
-	      pdrv->index, get_lcd_config_load(pdrv->config_load), pconf->basic.model_name,
-	      lcd_type_type_to_str(pconf->basic.lcd_type));
+	LCD_PR(pdrv, "load %s config: %s, %s",
+		get_lcd_config_load(pdrv->config_load), pconf->basic.model_name,
+		lcd_type_type_to_str(pconf->basic.lcd_type));
 
 	for (i = 0; i < pdrv->config.timing.num_timings; i++) {
 		ptiming = pdrv->config.timing.timings[i];
-		printf("config timing[%d]:\n", i);
+		LCD_PR(pdrv, "config timing[%d]:", i);
 		lcd_detail_timing_print(pdrv, ptiming);
 	}
 
 	ptiming = pdrv->config.timing.dft_timing;
-	LCDPR("pll_flag = %d\n", pconf->timing.pll_flag);
-	LCDPR("clk_mode = %d\n", ptiming->clk_mode);
-	LCDPR("asf_mode = %d\n", ptiming->asf_mode);
-	LCDPR("ufr_mode = %d\n", ptiming->ufr_mode);
-	LCDPR("pixel_clk = %d\n", ptiming->pixel_clk);
-	LCDPR("custom_pinmux = %s\n", pconf->cus_pinmux_name);
+	LCD_PR(pdrv, "pll_flag = %d", pconf->timing.pll_flag);
+	LCD_PR(pdrv, "clk_mode = %d", ptiming->clk_mode);
+	LCD_PR(pdrv, "asf_mode = %d", ptiming->asf_mode);
+	LCD_PR(pdrv, "ufr_mode = %d", ptiming->ufr_mode);
+	LCD_PR(pdrv, "pixel_clk = %d", ptiming->pixel_clk);
+	LCD_PR(pdrv, "custom_pinmux = %s", pconf->cus_pinmux_name);
 
-	printf("\nphy_config:\n");
+	LCD_PR(pdrv, "\nphy_config:\n");
 	lcd_phy_cfg_print(phy_cfg);
 	for (i = 0; i < phy_cfg->group_num; i++) {
 		phy = pdrv->config.phy_cfg.phys[i];
 		if (!phy)
 			continue;
-		printf("phy_attr[%d]:\n", i);
+		LCD_PR(pdrv, "phy_attr[%d]:", i);
 		lcd_phy_attr_print(phy, phy_cfg->lane_num);
 	}
 
 	pctrl = &pconf->control;
 	switch (pconf->basic.lcd_type) {
 	case LCD_RGB:
-		LCDPR("type = %d\n", pctrl->rgb_cfg.type);
-		LCDPR("clk_pol = %d\n", pctrl->rgb_cfg.clk_pol);
-		LCDPR("de_valid = %d\n", pctrl->rgb_cfg.de_valid);
-		LCDPR("sync_valid = %d\n", pctrl->rgb_cfg.sync_valid);
-		LCDPR("rb_swap = %d\n", pctrl->rgb_cfg.rb_swap);
-		LCDPR("bit_swap = %d\n", pctrl->rgb_cfg.bit_swap);
+		LCD_PR(pdrv, "type = %d", pctrl->rgb_cfg.type);
+		LCD_PR(pdrv, "clk_pol = %d", pctrl->rgb_cfg.clk_pol);
+		LCD_PR(pdrv, "de_valid = %d", pctrl->rgb_cfg.de_valid);
+		LCD_PR(pdrv, "sync_valid = %d", pctrl->rgb_cfg.sync_valid);
+		LCD_PR(pdrv, "rb_swap = %d", pctrl->rgb_cfg.rb_swap);
+		LCD_PR(pdrv, "bit_swap = %d", pctrl->rgb_cfg.bit_swap);
 		break;
 	case LCD_LVDS:
-		LCDPR("lvds_repack = %d\n", pctrl->lvds_cfg.lvds_repack);
-		LCDPR("pn_swap = %d\n", pctrl->lvds_cfg.pn_swap);
-		LCDPR("dual_port = %d\n", pctrl->lvds_cfg.dual_port);
-		LCDPR("port_swap = %d\n", pctrl->lvds_cfg.port_swap);
-		LCDPR("lane_reverse = %d\n", pctrl->lvds_cfg.lane_reverse);
-		LCDPR("phy_vswing = 0x%x\n", pctrl->lvds_cfg.phy_vswing);
-		LCDPR("phy_preem = 0x%x\n", pctrl->lvds_cfg.phy_preem);
+		LCD_PR(pdrv, "lvds_repack = %d", pctrl->lvds_cfg.lvds_repack);
+		LCD_PR(pdrv, "pn_swap = %d", pctrl->lvds_cfg.pn_swap);
+		LCD_PR(pdrv, "dual_port = %d", pctrl->lvds_cfg.dual_port);
+		LCD_PR(pdrv, "port_swap = %d", pctrl->lvds_cfg.port_swap);
+		LCD_PR(pdrv, "lane_reverse = %d", pctrl->lvds_cfg.lane_reverse);
+		LCD_PR(pdrv, "phy_vswing = 0x%x", pctrl->lvds_cfg.phy_vswing);
+		LCD_PR(pdrv, "phy_preem = 0x%x", pctrl->lvds_cfg.phy_preem);
 		break;
 #ifdef CONFIG_AML_LCD_VBYONE
 	case LCD_VBYONE:
-		LCDPR("lane_count = %d\n", pctrl->vbyone_cfg.lane_count);
-		LCDPR("byte_mode = %d\n", pctrl->vbyone_cfg.byte_mode);
-		LCDPR("region_num = %d\n", pctrl->vbyone_cfg.region_num);
-		LCDPR("color_fmt = %d\n", pctrl->vbyone_cfg.color_fmt);
-		LCDPR("phy_vswing = 0x%x\n", pctrl->vbyone_cfg.phy_vswing);
-		LCDPR("phy_preem = 0x%x\n", pctrl->vbyone_cfg.phy_preem);
+		LCD_PR(pdrv, "lane_count = %d", pctrl->vbyone_cfg.lane_count);
+		LCD_PR(pdrv, "byte_mode = %d", pctrl->vbyone_cfg.byte_mode);
+		LCD_PR(pdrv, "region_num = %d", pctrl->vbyone_cfg.region_num);
+		LCD_PR(pdrv, "color_fmt = %d", pctrl->vbyone_cfg.color_fmt);
+		LCD_PR(pdrv, "phy_vswing = 0x%x", pctrl->vbyone_cfg.phy_vswing);
+		LCD_PR(pdrv, "phy_preem = 0x%x", pctrl->vbyone_cfg.phy_preem);
 		break;
 #endif
 #ifdef CONFIG_AML_LCD_TCON
@@ -241,9 +242,6 @@ static void lcd_config_load_print(struct aml_lcd_drv_s *pdrv)
 			pctrl->mipi_cfg.operation_mode_display);
 		LCDPR("video_mode_type = %d\n", pctrl->mipi_cfg.video_mode_type);
 		LCDPR("clk_always_hs = %d\n", pctrl->mipi_cfg.clk_always_hs);
-#ifdef TRY_TO_REMOVE_DSI_EXTERN
-		LCDPR("extern_init = %d\n", pctrl->mipi_cfg.extern_init);
-#endif
 		break;
 #endif
 	default:
@@ -268,15 +266,14 @@ int lcd_base_config_load_from_dts(char *dt_addr, struct aml_lcd_drv_s *pdrv)
 		sprintf(snode, "/lcd%d", pdrv->index);
 	parent_offset = fdt_path_offset(dt_addr, snode);
 	if (parent_offset < 0) {
-		LCDERR("[%d]: not find %s node: %s\n",
-		       pdrv->index, snode, fdt_strerror(parent_offset));
+		LCD_ERR(pdrv, "not find %s node: %s", snode, fdt_strerror(parent_offset));
 		return -1;
 	}
 
 	/* check lcd_mode */
 	propdata = (char *)fdt_getprop(dt_addr, parent_offset, "mode", NULL);
 	if (!propdata) {
-		LCDERR("[%d]: failed to get mode\n", pdrv->index);
+		LCD_ERR(pdrv, "failed to get mode");
 		return -1;
 	}
 	pdrv->mode = lcd_mode_str_to_mode(propdata);
@@ -294,15 +291,14 @@ int lcd_base_config_load_from_dts(char *dt_addr, struct aml_lcd_drv_s *pdrv)
 			pdrv->clk_path = 1;
 		else
 			pdrv->clk_path = 0;
-		LCDPR("[%d]: lcd_clk_path env set clk_path: %d\n",
-		      pdrv->index, pdrv->clk_path);
+		LCD_PR(pdrv, "lcd_clk_path env set clk_path: %d", pdrv->clk_path);
 	}
 
 	i = 0;
 	propdata = (char *)fdt_getprop(dt_addr, parent_offset,
 				       "lcd_cpu_gpio_names", NULL);
 	if (!propdata) {
-		LCDPR("[%d]: failed to get lcd_cpu_gpio_names\n", pdrv->index);
+		LCD_PR(pdrv, "failed to get lcd_cpu_gpio_names");
 	} else {
 		p = propdata;
 		while (i < LCD_CPU_GPIO_NUM_MAX) {
@@ -310,10 +306,7 @@ int lcd_base_config_load_from_dts(char *dt_addr, struct aml_lcd_drv_s *pdrv)
 			if (strlen(str) == 0)
 				break;
 			strlcpy(pconf->power.cpu_gpio[i], str, LCD_CPU_GPIO_NAME_MAX);
-			if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-				LCDPR("[%d]: i=%d, gpio=%s\n",
-				      pdrv->index, i, pconf->power.cpu_gpio[i]);
-			}
+			LCD_DBG(pdrv, "i=%d, gpio=%s", i, pconf->power.cpu_gpio[i]);
 			p += strlen(p) + 1;
 			i++;
 		}
@@ -330,9 +323,9 @@ int lcd_base_config_load_from_dts(char *dt_addr, struct aml_lcd_drv_s *pdrv)
 
 	str_info_len += sprintf(str_info + str_info_len, "clk_path: %d, ", pdrv->clk_path);
 	sprintf(str_info + str_info_len, "cfg_chk_glb: %d", pdrv->config_check_glb);
-	LCDPR("[%d]: drv_ver: %s(%d-%s), lcd_mode: %s, %s\n",
-	      pdrv->index, LCD_DRV_VERSION, pdrv->data->chip_type, pdrv->data->chip_name,
-	      lcd_mode_mode_to_str(pdrv->mode), str_info);
+	LCD_PR(pdrv, "drv_ver: %s(%d-%s), lcd_mode: %s, %s", LCD_DRV_VERSION,
+		pdrv->data->chip_type, pdrv->data->chip_name,
+		lcd_mode_mode_to_str(pdrv->mode), str_info);
 
 	propdata = (char *)fdt_getprop(dt_addr, parent_offset, "display_timing_req_min", NULL);
 	if (!propdata) {
@@ -347,13 +340,11 @@ int lcd_base_config_load_from_dts(char *dt_addr, struct aml_lcd_drv_s *pdrv)
 		pdrv->disp_req.hfp_vid     = be32_to_cpup((((u32 *)propdata) + 2));
 		pdrv->disp_req.vswbp_vid   = be32_to_cpup((((u32 *)propdata) + 3));
 		pdrv->disp_req.vfp_vid     = be32_to_cpup((((u32 *)propdata) + 4));
-		if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-			LCDPR("[%d]: find display_timing_req_min: alert_level:%d\n"
-				"hswbp:%d, hfp:%d, vswbp:%d, vfp:%d\n",
-				pdrv->index, pdrv->disp_req.alert_level,
+		LCD_DBG(pdrv, "find display_timing_req_min: alert_level:%d"
+				" hswbp:%d, hfp:%d, vswbp:%d, vfp:%d",
+				pdrv->disp_req.alert_level,
 				pdrv->disp_req.hswbp_vid, pdrv->disp_req.hfp_vid,
 				pdrv->disp_req.vswbp_vid, pdrv->disp_req.vfp_vid);
-		}
 	}
 
 #endif
@@ -400,14 +391,14 @@ int lcd_get_dts_panel_node_ofst(unsigned char drv_idx)
 	}
 	panel_type = env_get(type_str);
 	if (!panel_type) {
-		LCDERR("[%d]: %s: no env: %s\n", drv_idx, __func__, type_str);
+		LCD_ERR(NULL, "%d %s: no env: %s", drv_idx, __func__, type_str);
 		return -1;
 	}
 	snprintf(propname, 30, "%s/%s", parent_str, panel_type);
 
 	node_ofst = fdt_path_offset(dt_addr, propname);
 	if (node_ofst < 0) {
-		LCDERR("[%d]: %s: not find %s node: %s\n",
+		LCD_ERR(NULL, "%d %s: not find %s node: %s",
 		       drv_idx, __func__, propname, fdt_strerror(node_ofst));
 		return -1;
 	}
@@ -425,7 +416,7 @@ static int lcd_power_load_from_dts(struct aml_lcd_drv_s *pdrv, char *dt_addr, in
 	pstep = pdrv->config.power.power_on_step;
 	propdata = (char *)fdt_getprop(dt_addr, child_offset, "power_on_step", NULL);
 	if (!propdata) {
-		LCDERR("[%d]: failed to get power_on_step\n", pdrv->index);
+		LCD_ERR(pdrv, "failed to get power_on_step");
 		return 0;
 	}
 	i = 0;
@@ -450,12 +441,8 @@ static int lcd_power_load_from_dts(struct aml_lcd_drv_s *pdrv, char *dt_addr, in
 			temp = pstep[i].value;
 			pdrv->config.timing.ss_freq = temp & 0xf;
 			pdrv->config.timing.ss_mode = (temp >> 4) & 0xf;
-			if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-				LCDPR("[%d]: clk_ss value=0x%x: ss_freq=%d, ss_mode=%d\n",
-				      pdrv->index, temp,
-				      pdrv->config.timing.ss_freq,
-				      pdrv->config.timing.ss_mode);
-			}
+			LCD_DBG(pdrv, "clk_ss value=0x%x: ss_freq=%d, ss_mode=%d",
+				temp, pdrv->config.timing.ss_freq, pdrv->config.timing.ss_mode);
 			break;
 #ifdef CONFIG_AML_LCD_EXTERN
 		case LCD_POWER_TYPE_EXTERN:
@@ -496,7 +483,7 @@ static int lcd_power_load_from_dts(struct aml_lcd_drv_s *pdrv, char *dt_addr, in
 	pstep = pdrv->config.power.power_off_step;
 	propdata = (char *)fdt_getprop(dt_addr, child_offset, "power_off_step", NULL);
 	if (!propdata) {
-		LCDERR("[%d]: failed to get power_off_step\n", pdrv->index);
+		LCD_ERR(pdrv, "failed to get power_off_step");
 		return 0;
 	}
 	append_more = 1;
@@ -580,7 +567,7 @@ static int lcd_config_load_from_dts(char *dt_addr, struct aml_lcd_drv_s *pdrv)
 
 	propdata = (char *)fdt_getprop(dt_addr, child_offset, "model_name", NULL);
 	if (!propdata) {
-		LCDERR("[%d]: failed to get model_name\n", pdrv->index);
+		LCD_ERR(pdrv, "failed to get model_name");
 		strlcpy(pconf->basic.model_name, panel_type, sizeof(pconf->basic.model_name));
 	} else {
 		strlcpy(pconf->basic.model_name, propdata, sizeof(pconf->basic.model_name));
@@ -589,7 +576,7 @@ static int lcd_config_load_from_dts(char *dt_addr, struct aml_lcd_drv_s *pdrv)
 
 	propdata = (char *)fdt_getprop(dt_addr, child_offset, "interface", NULL);
 	if (!propdata) {
-		LCDERR("[%d]: failed to get interface\n", pdrv->index);
+		LCD_ERR(pdrv, "failed to get interface");
 		return -1;
 	}
 	pconf->basic.lcd_type = lcd_type_str_to_type(propdata);
@@ -603,18 +590,18 @@ static int lcd_config_load_from_dts(char *dt_addr, struct aml_lcd_drv_s *pdrv)
 		temp = be32_to_cpup((u32 *)propdata);
 		pconf->basic.config_check = temp ? 0x3 : 0x2;
 		if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-			LCDPR("[%d]: find config_check: %d\n", pdrv->index, temp);
+			LCD_PR(pdrv, "find config_check: %d", temp);
 	}
 
 	propdata = (char *)fdt_getprop(dt_addr, child_offset, "basic_setting", NULL);
 	if (!propdata) {
-		LCDERR("[%d]: failed to get basic_setting\n", pdrv->index);
+		LCD_ERR(pdrv, "failed to get basic_setting");
 		return -1;
 	}
 
 	ptiming = lcd_timing_alloc(pdrv);
 	if (!ptiming) {
-		LCDERR("[%d]: failed to alloc timing memory\n", pdrv->index);
+		LCD_ERR(pdrv, "failed to alloc timing memory");
 		return -1;
 	}
 	memset(ptiming, 0, sizeof(*ptiming));
@@ -646,8 +633,7 @@ static int lcd_config_load_from_dts(char *dt_addr, struct aml_lcd_drv_s *pdrv)
 
 	propdata = (char *)fdt_getprop(dt_addr, child_offset, "range_frame_rate", NULL);
 	if (!propdata) {
-		if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-			LCDPR("[%d]: no range_frame_rate\n", pdrv->index);
+		LCD_DBG(pdrv, "no range_frame_rate");
 		ptiming->frame_rate_min = 0;
 		ptiming->frame_rate_max = 0;
 	} else {
@@ -657,8 +643,7 @@ static int lcd_config_load_from_dts(char *dt_addr, struct aml_lcd_drv_s *pdrv)
 
 	propdata = (char *)fdt_getprop(dt_addr, child_offset, "ppc_mode", NULL);
 	if (!propdata) {
-		if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-			LCDPR("[%d]: no ppc_mode, set dft 1\n", pdrv->index);
+		LCD_DBG(pdrv, "no ppc_mode, set dft 1");
 		pconf->timing.ppc = 1;
 	} else {
 		pconf->timing.ppc = (unsigned short)(be32_to_cpup((u32 *)propdata));
@@ -666,7 +651,7 @@ static int lcd_config_load_from_dts(char *dt_addr, struct aml_lcd_drv_s *pdrv)
 
 	propdata = (char *)fdt_getprop(dt_addr, child_offset, "lcd_timing", NULL);
 	if (!propdata) {
-		LCDERR("[%d]: failed to get lcd_timing\n", pdrv->index);
+		LCD_ERR(pdrv, "failed to get lcd_timing");
 		return -1;
 	}
 	ptiming->hsync_width = (unsigned short)(be32_to_cpup((u32 *)propdata));
@@ -682,8 +667,7 @@ static int lcd_config_load_from_dts(char *dt_addr, struct aml_lcd_drv_s *pdrv)
 
 	propdata = (char *)fdt_getprop(dt_addr, child_offset, "pre_de", NULL);
 	if (!propdata) {
-		if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-			LCDERR("failed to get pre_de\n");
+		LCD_DBG(pdrv, "failed to get pre_de");
 		pconf->timing.pre_de_h = 0;
 		pconf->timing.pre_de_v = 0;
 	} else {
@@ -702,7 +686,7 @@ static int lcd_config_load_from_dts(char *dt_addr, struct aml_lcd_drv_s *pdrv)
 
 	propdata = (char *)fdt_getprop(dt_addr, child_offset, "clk_attr", NULL);
 	if (!propdata) {
-		LCDERR("[%d]: failed to get clk_attr\n", pdrv->index);
+		LCD_ERR(pdrv, "failed to get clk_attr");
 		ptiming->fr_adjust_type = 0xff;
 		pconf->timing.ss_level = 0;
 		pconf->timing.pll_flag = 1;
@@ -720,8 +704,7 @@ static int lcd_config_load_from_dts(char *dt_addr, struct aml_lcd_drv_s *pdrv)
 
 	propdata = (char *)fdt_getprop(dt_addr, child_offset, "clk_mode", NULL);
 	if (!propdata) {
-		if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-			LCDERR("[%d]: no clk_mode\n", pdrv->index);
+		LCD_DBG(pdrv, "no clk_mode");
 		ptiming->clk_mode = 0;
 	} else {
 		ptiming->clk_mode = (unsigned char)(be32_to_cpup((u32 *)propdata));
@@ -729,8 +712,7 @@ static int lcd_config_load_from_dts(char *dt_addr, struct aml_lcd_drv_s *pdrv)
 
 	propdata = (char *)fdt_getprop(dt_addr, child_offset, "asf_mode", NULL);
 	if (!propdata) {
-		if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-			LCDERR("[%d]: no asf_mode\n", pdrv->index);
+		LCD_DBG(pdrv, "no asf_mode");
 		ptiming->asf_mode = 0;
 	} else {
 		ptiming->asf_mode = (unsigned char)(be32_to_cpup((u32 *)propdata));
@@ -738,8 +720,7 @@ static int lcd_config_load_from_dts(char *dt_addr, struct aml_lcd_drv_s *pdrv)
 
 	propdata = (char *)fdt_getprop(dt_addr, child_offset, "ufr_mode", NULL);
 	if (!propdata) {
-		if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-			LCDERR("[%d]: no ufr_mode\n", pdrv->index);
+		LCD_DBG(pdrv, "no ufr_mode");
 		ptiming->ufr_mode = 0;
 	} else {
 		ptiming->ufr_mode = (unsigned char)(be32_to_cpup((u32 *)propdata));
@@ -761,7 +742,7 @@ static int lcd_config_load_from_dts(char *dt_addr, struct aml_lcd_drv_s *pdrv)
 	case LCD_LVDS:
 		propdata = (char *)fdt_getprop(dt_addr, child_offset, "lvds_attr", &len);
 		if (!propdata) {
-			LCDERR("[%d]: failed to get lvds_attr\n", pdrv->index);
+			LCD_ERR(pdrv, "failed to get lvds_attr");
 			return -1;
 		}
 		len = len / 4;
@@ -778,25 +759,20 @@ static int lcd_config_load_from_dts(char *dt_addr, struct aml_lcd_drv_s *pdrv)
 			pctrl->lvds_cfg.port_swap   = be32_to_cpup((((u32 *)propdata) + 3));
 			pctrl->lvds_cfg.lane_reverse = 0;
 		} else {
-			LCDERR("[%d]: invalid lvds_attr parameters cnt: %d\n",
-			       pdrv->index, len);
+			LCD_ERR(pdrv, "invalid lvds_attr parameters cnt: %d", len);
 			return -1;
 		}
 
 		propdata = (char *)fdt_getprop(dt_addr, child_offset, "phy_attr", &len);
 		if (!propdata) {
-			if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-				LCDPR("[%d]: failed to get phy_attr\n", pdrv->index);
+			LCD_DBG(pdrv, "failed to get phy_attr");
 			pctrl->lvds_cfg.phy_vswing = LVDS_PHY_VSWING_DFT;
 			pctrl->lvds_cfg.phy_preem  = LVDS_PHY_PREEM_DFT;
 		} else {
 			pctrl->lvds_cfg.phy_vswing = be32_to_cpup((u32 *)propdata);
 			pctrl->lvds_cfg.phy_preem  = be32_to_cpup((((u32 *)propdata) + 1));
-			if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-				LCDPR("[%d]: set phy vswing_level=0x%x, preem_level=0x%x\n",
-				      pdrv->index, pctrl->lvds_cfg.phy_vswing,
-				      pctrl->lvds_cfg.phy_preem);
-			}
+			LCD_DBG(pdrv, "set phy vswing_level=0x%x, preem_level=0x%x",
+				pctrl->lvds_cfg.phy_vswing, pctrl->lvds_cfg.phy_preem);
 		}
 
 		phy_cfg->vswing_level = pctrl->lvds_cfg.phy_vswing & 0xf;
@@ -807,7 +783,7 @@ static int lcd_config_load_from_dts(char *dt_addr, struct aml_lcd_drv_s *pdrv)
 	case LCD_VBYONE:
 		propdata = (char *)fdt_getprop(dt_addr, child_offset, "vbyone_attr", NULL);
 		if (!propdata) {
-			LCDERR("[%d]: failed to get vbyone_attr\n", pdrv->index);
+			LCD_ERR(pdrv, "failed to get vbyone_attr");
 			return -1;
 		}
 		pctrl->vbyone_cfg.lane_count = be32_to_cpup((u32 *)propdata);
@@ -818,18 +794,14 @@ static int lcd_config_load_from_dts(char *dt_addr, struct aml_lcd_drv_s *pdrv)
 
 		propdata = (char *)fdt_getprop(dt_addr, child_offset, "phy_attr", NULL);
 		if (!propdata) {
-			if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-				LCDPR("[%d]: failed to get phy_attr\n", pdrv->index);
+			LCD_DBG(pdrv, "failed to get phy_attr");
 			pctrl->vbyone_cfg.phy_vswing = VX1_PHY_VSWING_DFT;
 			pctrl->vbyone_cfg.phy_preem  = VX1_PHY_PREEM_DFT;
 		} else {
 			pctrl->vbyone_cfg.phy_vswing = be32_to_cpup((u32 *)propdata);
 			pctrl->vbyone_cfg.phy_preem  = be32_to_cpup((((u32 *)propdata) + 1));
-			if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-				LCDPR("set phy vswing_level=0x%x, preem_level=0x%x\n",
-				      pctrl->vbyone_cfg.phy_vswing,
-				      pctrl->vbyone_cfg.phy_preem);
-			}
+			LCD_DBG(pdrv, "set phy vswing_level=0x%x, preem_level=0x%x",
+				pctrl->vbyone_cfg.phy_vswing, pctrl->vbyone_cfg.phy_preem);
 		}
 
 		phy_cfg->vswing_level = pctrl->vbyone_cfg.phy_vswing & 0xf;
@@ -839,7 +811,7 @@ static int lcd_config_load_from_dts(char *dt_addr, struct aml_lcd_drv_s *pdrv)
 		propdata = (char *)fdt_getprop(dt_addr, child_offset, "vbyone_ctrl_flag", NULL);
 		if (!propdata) {
 			if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-				LCDPR("[%d]: failed to get vbyone_ctrl_flag\n", pdrv->index);
+				LCD_PR(pdrv, "failed to get vbyone_ctrl_flag");
 			pctrl->vbyone_cfg.ctrl_flag = 0;
 			pctrl->vbyone_cfg.power_on_reset_delay = VX1_PWR_ON_RESET_DLY_DFT;
 			pctrl->vbyone_cfg.hpd_data_delay = VX1_HPD_DATA_DELAY_DFT;
@@ -852,7 +824,7 @@ static int lcd_config_load_from_dts(char *dt_addr, struct aml_lcd_drv_s *pdrv)
 			propdata = (char *)fdt_getprop(dt_addr, child_offset,
 						"vbyone_ctrl_timing", NULL);
 			if (!propdata) {
-				LCDPR("[%d]: failed to get vbyone_ctrl_timing\n", pdrv->index);
+				LCD_PR(pdrv, "failed to get vbyone_ctrl_timing");
 				pctrl->vbyone_cfg.power_on_reset_delay = VX1_PWR_ON_RESET_DLY_DFT;
 				pctrl->vbyone_cfg.hpd_data_delay = VX1_HPD_DATA_DELAY_DFT;
 				pctrl->vbyone_cfg.cdr_training_hold = VX1_CDR_TRAINING_HOLD_DFT;
@@ -864,32 +836,21 @@ static int lcd_config_load_from_dts(char *dt_addr, struct aml_lcd_drv_s *pdrv)
 				pctrl->vbyone_cfg.cdr_training_hold =
 					be32_to_cpup((((u32 *)propdata) + 2));
 			}
-			if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-				LCDPR("[%d]: power_on_reset_delay: %d\n",
-				      pdrv->index,
-				      pctrl->vbyone_cfg.power_on_reset_delay);
-				LCDPR("[%d]: hpd_data_delay: %d\n",
-				      pdrv->index,
-				      pctrl->vbyone_cfg.hpd_data_delay);
-				LCDPR("[%d]: cdr_training_hold: %d\n",
-				      pdrv->index,
-				      pctrl->vbyone_cfg.cdr_training_hold);
-			}
+			LCD_DBG(pdrv, "power_on_reset_delay: %d",
+							pctrl->vbyone_cfg.power_on_reset_delay);
+			LCD_DBG(pdrv, "hpd_data_delay: %d", pctrl->vbyone_cfg.hpd_data_delay);
+			LCD_DBG(pdrv, "cdr_training_hold: %d", pctrl->vbyone_cfg.cdr_training_hold);
 		}
 		propdata = (char *)fdt_getprop(dt_addr, child_offset, "hw_filter", NULL);
 		if (!propdata) {
-			if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-				LCDPR("[%d]: failed to get hw_filter\n", pdrv->index);
+			LCD_DBG(pdrv, "failed to get hw_filter");
 			pctrl->vbyone_cfg.hw_filter_time = 0;
 			pctrl->vbyone_cfg.hw_filter_cnt = 0;
 		} else {
 			pctrl->vbyone_cfg.hw_filter_time = be32_to_cpup((u32 *)propdata);
 			pctrl->vbyone_cfg.hw_filter_cnt = be32_to_cpup((((u32 *)propdata) + 1));
-			if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-				LCDPR("[%d]: vbyone hw_filter=0x%x 0x%x\n",
-				      pdrv->index, pctrl->vbyone_cfg.hw_filter_time,
-				      pctrl->vbyone_cfg.hw_filter_cnt);
-			}
+			LCD_DBG(pdrv, "vbyone hw_filter=0x%x 0x%x",
+				pctrl->vbyone_cfg.hw_filter_time, pctrl->vbyone_cfg.hw_filter_cnt);
 		}
 		break;
 #endif
@@ -897,7 +858,7 @@ static int lcd_config_load_from_dts(char *dt_addr, struct aml_lcd_drv_s *pdrv)
 	case LCD_MLVDS:
 		propdata = (char *)fdt_getprop(dt_addr, child_offset, "minilvds_attr", &len);
 		if (!propdata) {
-			LCDERR("[%d]: failed to get minilvds_attr\n", pdrv->index);
+			LCD_ERR(pdrv, "failed to get minilvds_attr");
 			return -1;
 		}
 		pctrl->mlvds_cfg.channel_num  = be32_to_cpup((u32 *)propdata);
@@ -909,19 +870,14 @@ static int lcd_config_load_from_dts(char *dt_addr, struct aml_lcd_drv_s *pdrv)
 
 		propdata = (char *)fdt_getprop(dt_addr, child_offset, "phy_attr", &len);
 		if (!propdata) {
-			if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-				LCDPR("[%d]: failed to get phy_attr\n", pdrv->index);
+			LCD_DBG(pdrv, "failed to get phy_attr");
 			pctrl->mlvds_cfg.phy_vswing = LVDS_PHY_VSWING_DFT;
 			pctrl->mlvds_cfg.phy_preem  = LVDS_PHY_PREEM_DFT;
 		} else {
 			pctrl->mlvds_cfg.phy_vswing = be32_to_cpup((u32 *)propdata);
 			pctrl->mlvds_cfg.phy_preem  = be32_to_cpup((((u32 *)propdata) + 1));
-			if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-				LCDPR("[%d]: set phy vswing=0x%x, preem=0x%x\n",
-				      pdrv->index,
-				      pctrl->mlvds_cfg.phy_vswing,
-				      pctrl->mlvds_cfg.phy_preem);
-			}
+			LCD_DBG(pdrv, "set phy vswing=0x%x, preem=0x%x",
+				pctrl->mlvds_cfg.phy_vswing, pctrl->mlvds_cfg.phy_preem);
 		}
 
 		phy_cfg->vswing_level = pctrl->mlvds_cfg.phy_vswing & 0xf;
@@ -931,7 +887,7 @@ static int lcd_config_load_from_dts(char *dt_addr, struct aml_lcd_drv_s *pdrv)
 	case LCD_P2P:
 		propdata = (char *)fdt_getprop(dt_addr, child_offset, "p2p_attr", NULL);
 		if (!propdata) {
-			LCDERR("[%d]: failed to get p2p_attr\n", pdrv->index);
+			LCD_ERR(pdrv, "failed to get p2p_attr");
 			return -1;
 		}
 		pctrl->p2p_cfg.p2p_type = be32_to_cpup((u32 *)propdata);
@@ -943,19 +899,14 @@ static int lcd_config_load_from_dts(char *dt_addr, struct aml_lcd_drv_s *pdrv)
 
 		propdata = (char *)fdt_getprop(dt_addr, child_offset, "phy_attr", NULL);
 		if (!propdata) {
-			if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-				LCDPR("[%d]: failed to get phy_attr\n", pdrv->index);
+			LCD_DBG(pdrv, "failed to get phy_attr");
 			pctrl->p2p_cfg.phy_vswing = 0x5;
 			pctrl->p2p_cfg.phy_preem  = 0x1;
 		} else {
 			pctrl->p2p_cfg.phy_vswing = be32_to_cpup((u32 *)propdata);
 			pctrl->p2p_cfg.phy_preem  = be32_to_cpup((((u32 *)propdata) + 1));
-			if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-				LCDPR("[%d]: set phy vswing=0x%x, preem=0x%x\n",
-				      pdrv->index,
-				      pctrl->p2p_cfg.phy_vswing,
-				      pctrl->p2p_cfg.phy_preem);
-			}
+			LCD_DBG(pdrv, "set phy vswing=0x%x, preem=0x%x",
+				pctrl->p2p_cfg.phy_vswing, pctrl->p2p_cfg.phy_preem);
 		}
 
 		phy_cfg->vswing_level = pctrl->p2p_cfg.phy_vswing & 0xf;
@@ -966,7 +917,7 @@ static int lcd_config_load_from_dts(char *dt_addr, struct aml_lcd_drv_s *pdrv)
 	case LCD_RGB:
 		propdata = (char *)fdt_getprop(dt_addr, child_offset, "rgb_attr", NULL);
 		if (!propdata) {
-			LCDERR("[%d]: failed to get rgb_attr\n", pdrv->index);
+			LCD_ERR(pdrv, "failed to get rgb_attr");
 			return -1;
 		}
 		pctrl->rgb_cfg.type = be32_to_cpup((u32 *)propdata);
@@ -980,7 +931,7 @@ static int lcd_config_load_from_dts(char *dt_addr, struct aml_lcd_drv_s *pdrv)
 	case LCD_BT1120:
 		propdata = (char *)fdt_getprop(dt_addr, child_offset, "bt_attr", NULL);
 		if (!propdata) {
-			LCDERR("[%d]: failed to get bt_attr\n", pdrv->index);
+			LCD_ERR(pdrv, "failed to get bt_attr");
 			return -1;
 		}
 		pctrl->bt_cfg.clk_phase = be32_to_cpup((u32 *)propdata);
@@ -993,7 +944,7 @@ static int lcd_config_load_from_dts(char *dt_addr, struct aml_lcd_drv_s *pdrv)
 	case LCD_MIPI:
 		propdata = (char *)fdt_getprop(dt_addr, child_offset, "mipi_attr", NULL);
 		if (!propdata) {
-			LCDERR("[%d]: failed to get mipi_attr\n", pdrv->index);
+			LCD_ERR(pdrv, "failed to get mipi_attr");
 			return -1;
 		}
 		pctrl->mipi_cfg.lane_num = be32_to_cpup((u32 *)propdata);
@@ -1021,28 +972,6 @@ static int lcd_config_load_from_dts(char *dt_addr, struct aml_lcd_drv_s *pdrv)
 		pctrl->mipi_cfg.check_cnt = 0;
 		lcd_dsi_init_table_load_dts(dt_addr, child_offset, &pctrl->mipi_cfg);
 
-#ifdef TRY_TO_REMOVE_DSI_EXTERN
-		propdata = (char *)fdt_getprop(dt_addr, child_offset, "extern_init", NULL);
-		if (propdata) {
-			pctrl->mipi_cfg.extern_init = be32_to_cpup((u32 *)propdata);
-			if (pctrl->mipi_cfg.extern_init < 0xff) {
-				LCDPR("[%d]: find extern_init: %d\n",
-				      pdrv->index, pctrl->mipi_cfg.extern_init);
-			}
-#ifdef CONFIG_AML_LCD_EXTERN
-			lcd_extern_dev_index_add(pdrv->index, pctrl->mipi_cfg.extern_init);
-#endif
-		}
-		propdata = (char *)fdt_getprop(dt_addr, child_offset, "dsi_detect_attr", NULL);
-		if (propdata) {
-			LCDPR("[%d]: load MIPI-DSI panel detect config\n", pdrv->index);
-			pctrl->mipi_cfg.panel_det_attr = 0x5; // dsi_det_en || dts
-			pctrl->mipi_cfg.panel_det_attr |=
-				(be32_to_cpup(((u32 *)propdata) + 1) && 1) << 1; // store2env
-			pctrl->mipi_cfg.dt_addr = dt_addr;
-		}
-#endif
-
 		phy_cfg->vswing_level = 0;
 		phy_cfg->preem_level = 0;
 		break;
@@ -1054,7 +983,7 @@ static int lcd_config_load_from_dts(char *dt_addr, struct aml_lcd_drv_s *pdrv)
 
 	phy = lcd_phy_alloc(pdrv);
 	if (!phy) {
-		LCDERR("[%d]: failed to alloc phy memory\n", pdrv->index);
+		LCD_ERR(pdrv, "failed to alloc phy memory");
 		return -1;
 	}
 	memset(phy, 0, sizeof(*phy));
@@ -1119,12 +1048,12 @@ static int lcd_config_load_from_dts(char *dt_addr, struct aml_lcd_drv_s *pdrv)
 
 	propdata = (char *)fdt_getprop(dt_addr, child_offset, "backlight_index", NULL);
 	if (!propdata) {
-		LCDERR("[%d]: failed to get backlight_index\n", pdrv->index);
+		LCD_ERR(pdrv, "failed to get backlight_index");
 		pconf->backlight_index = 0xff;
 	} else {
 		pconf->backlight_index = be32_to_cpup((u32 *)propdata);
-#ifdef CONFIG_AML_LCD_BACKLIGHT
-		aml_bl_index_add(pdrv->index, pconf->backlight_index);
+#ifdef CONFIG_AML_BACKLIGHT
+		// aml_bl_config_add_post(pdrv->index, pconf->backlight_index);
 #endif
 	}
 #endif
@@ -1663,7 +1592,7 @@ static int lcd_panel_parse_power(struct json_parse_s *jsp, struct aml_lcd_drv_s 
 			else
 				step->index = 0xff;
 			if (step->index < 255) {
-				LCDPR("drv[%d] add extern device:%d\n", pdrv->index, step->index);
+				LCD_PR(pdrv, "add extern device:%d", step->index);
 				lcd_extern_dev_index_add(pdrv->index, step->index);
 			}
 			break;
@@ -1676,10 +1605,10 @@ static int lcd_panel_parse_power(struct json_parse_s *jsp, struct aml_lcd_drv_s 
 	}
 	cfg->power_on_step[i].type = 0xff;
 	if (lcd_debug_print_flag) {
-		LCDPR("init on:\n");
+		LCD_PR(pdrv, "init on:\n");
 		for (i = 0; i < cnt; i++) {
 			step = &cfg->power_on_step[i];
-			LCDPR("step[%d]: type=%d, index=%d, value=%d, delay=%d\n",
+			LCD_PR(pdrv, "step[%d]: type=%d, index=%d, value=%d, delay=%d\n",
 				i, step->type, step->index, step->value, step->delay);
 		}
 	}
@@ -1724,10 +1653,10 @@ static int lcd_panel_parse_power(struct json_parse_s *jsp, struct aml_lcd_drv_s 
 	cfg->power_off_step[i].type = 0xff;
 
 	if (lcd_debug_print_flag) {
-		LCDPR("init off:\n");
+		LCD_PR(pdrv, "init off:");
 		for (i = 0; i < cnt; i++) {
 			step = &cfg->power_off_step[i];
-			LCDPR("step[%d]: type=%d, index=%d, value=%d, delay=%d\n",
+			LCD_PR(pdrv, "step[%d]: type=%d, index=%d, value=%d, delay=%d",
 				i, step->type, step->index, step->value, step->delay);
 		}
 	}
@@ -1790,13 +1719,14 @@ static int lcd_config_load_from_json(struct aml_lcd_drv_s *pdrv)
 
 	//lcd_panel_parse_data(jsp, pdrv);
 
-#ifdef CONFIG_AML_LCD_BACKLIGHT
-		aml_bl_index_add(pdrv->index, 0);
+	pdrv->config.backlight_index = 0;
+#ifdef CONFIG_AML_BACKLIGHT
+		// aml_bl_config_add_post(pdrv->index, 0);
 #endif
 
 parse_panel_err_exit:
 	if (ret)
-		LCDPR("%s fatal error ret = %d\n", __func__, ret);
+		LCD_PR(pdrv, "%s fatal error ret = %d", __func__, ret);
 
 	return ret;
 }
@@ -1822,20 +1752,19 @@ static int lcd_power_load_from_ini(struct aml_lcd_drv_s *pdrv, void *inip, void 
 	off_cnt = lcd_ini_get_array_cnt(inip, psec, "power_off_step");
 	tmp_cnt = (on_cnt >= off_cnt ? on_cnt : off_cnt);
 	if (tmp_cnt <= 0) {
-		LCDERR("[%d]: %s: get power step failed\n", pdrv->index, __func__);
+		LCD_ERR(pdrv, "%s: get power step failed", __func__);
 		return -1;
 	}
 	tmp_buf_size = tmp_cnt * sizeof(unsigned int);
 	tmp_buf = (unsigned int *)malloc(tmp_buf_size);
 	if (!tmp_buf) {
-		LCDERR("[%d]: %s: malloc buffer error!\n", pdrv->index, __func__);
+		LCD_ERR(pdrv, "%s: malloc buffer error!", __func__);
 		return -1;
 	}
 
 	if (on_cnt > 0) {
 		pstep = pdrv->config.power.power_on_step;
-		if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-			LCDPR("[%d]: power_on step:\n", pdrv->index);
+		LCD_DBG(pdrv, "power_on step:");
 		trans_cnt = lcd_ini_get_array(inip, psec, "power_on_step", tmp_buf, on_cnt);
 		power_on_step = trans_cnt / 4;
 		for (i = 0; i < power_on_step; i++) {
@@ -1844,11 +1773,8 @@ static int lcd_power_load_from_ini(struct aml_lcd_drv_s *pdrv, void *inip, void 
 			pstep[i].index = tmp_buf[j + 1];
 			pstep[i].value = tmp_buf[j + 2];
 			pstep[i].delay = tmp_buf[j + 3];
-			if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-				LCDPR("step[%d]: type=%d, index=%d, value=%d, delay=%d\n",
-					i, pstep[i].type, pstep[i].index,
-					pstep[i].value, pstep[i].delay);
-			}
+			LCD_DBG(pdrv, "step[%d]: type=%d, index=%d, value=%d, delay=%d",
+				i, pstep[i].type, pstep[i].index, pstep[i].value, pstep[i].delay);
 
 			if (pstep[i].type >= LCD_POWER_TYPE_MAX) {
 				i++;
@@ -1861,12 +1787,8 @@ static int lcd_power_load_from_ini(struct aml_lcd_drv_s *pdrv, void *inip, void 
 				temp = pstep[i].value;
 				pdrv->config.timing.ss_freq = temp & 0xf;
 				pdrv->config.timing.ss_mode = (temp >> 4) & 0xf;
-				if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-					LCDPR("[%d]: clk_ss value=0x%x: ss_freq=%d, ss_mode=%d\n",
-						pdrv->index, temp,
-						pdrv->config.timing.ss_freq,
-						pdrv->config.timing.ss_mode);
-				}
+				LCD_DBG(pdrv, "clk_ss value=0x%x: ss_freq=%d, ss_mode=%d", temp,
+					pdrv->config.timing.ss_freq, pdrv->config.timing.ss_mode);
 				break;
 #ifdef CONFIG_AML_LCD_EXTERN
 			case LCD_POWER_TYPE_EXTERN:
@@ -1907,8 +1829,7 @@ static int lcd_power_load_from_ini(struct aml_lcd_drv_s *pdrv, void *inip, void 
 
 	if (off_cnt > 0) {
 		pstep = pdrv->config.power.power_off_step;
-		if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-			LCDPR("[%d]: power_off step:\n", pdrv->index);
+		LCD_DBG(pdrv, "power_off step:");
 		trans_cnt = lcd_ini_get_array(inip, psec, "power_off_step", tmp_buf, off_cnt);
 		power_off_step = trans_cnt / 4;
 		for (i = 0; i < power_off_step; i++) {
@@ -1918,11 +1839,9 @@ static int lcd_power_load_from_ini(struct aml_lcd_drv_s *pdrv, void *inip, void 
 			pstep[i].value = tmp_buf[j + 2];
 			pstep[i].delay = tmp_buf[j + 3];
 
-			if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-				LCDPR("step[%d]: type=%d, index=%d, value=%d, delay=%d\n",
-					i, pstep[i].type, pstep[i].index,
-					pstep[i].value, pstep[i].delay);
-			}
+			LCD_DBG(pdrv, "step[%d]: type=%d, index=%d, value=%d, delay=%d",
+				i, pstep[i].type, pstep[i].index, pstep[i].value, pstep[i].delay);
+
 			if (pstep[i].type >= LCD_POWER_TYPE_MAX) {
 				i++;
 				break;
@@ -1984,8 +1903,7 @@ static int lcd_config_load_from_ini_v2(struct aml_lcd_drv_s *pdrv, void *inip, v
 		return -1;
 
 	phy_cfg->flag = lcd_ini_get_val(inip, psec, "phy_attr_flag", 0);
-	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-		LCDPR("%s: ctrl_flag=0x%x\n", __func__, phy_cfg->flag);
+	LCD_DBG(pdrv, "%s: ctrl_flag=0x%x", __func__, phy_cfg->flag);
 
 	if (phy_cfg->flag & PHY_BIT_VSWING)
 		phy->vswing = lcd_ini_get_val(inip, psec, "phy_attr_0", phy->vswing);
@@ -1997,11 +1915,8 @@ static int lcd_config_load_from_ini_v2(struct aml_lcd_drv_s *pdrv, void *inip, v
 		phy->odt = lcd_ini_get_val(inip, psec, "phy_attr_3", phy->odt);
 	if (phy_cfg->flag & PHY_BIT_CV_MODE)
 		phy->cv_mode = lcd_ini_get_val(inip, psec, "phy_attr_4", phy->cv_mode);
-	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-		LCDPR("[%d]:%s: vswing=0x%x, vcm=0x%x, ref_bias=0x%x, odt=0x%x, cv_mode=%d\n",
-		      pdrv->index, __func__, phy->vswing, phy->vcm, phy->ref_bias,
-		      phy->odt, phy->cv_mode);
-	}
+	LCD_DBG(pdrv, "%s: vswing=0x%x, vcm=0x%x, ref_bias=0x%x, odt=0x%x, cv_mode=%d",
+		__func__, phy->vswing, phy->vcm, phy->ref_bias, phy->odt, phy->cv_mode);
 
 	tmp_cnt = lcd_ini_get_array_cnt(inip, psec, "phy_lane_ctrl");
 	if (tmp_cnt > 0) {
@@ -2026,7 +1941,7 @@ static int lcd_config_load_from_ini_v2(struct aml_lcd_drv_s *pdrv, void *inip, v
 			}
 			if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
 				if (pr_len)
-					LCDPR("%s: lane[%d]:%s\n", __func__, i, pr_buf);
+					LCD_PR(pdrv, "%s: lane[%d]:%s", __func__, i, pr_buf);
 			}
 		}
 		memset(tmp_buf, 0, tmp_buf_size);
@@ -2092,7 +2007,7 @@ static int lcd_config_load_from_ini(struct aml_lcd_drv_s *pdrv)
 
 	psec = lcd_ini_get_section(inip, "lcd_Attr");
 	if (!psec) {
-		LCDERR("[%d]: %s: not find lcd_Attr\n", pdrv->index, __func__);
+		LCD_ERR(pdrv, "%s: not find lcd_Attr", __func__);
 		return -1;
 	}
 	version = lcd_ini_get_val(inip, psec, "version", 0);
@@ -2112,7 +2027,7 @@ static int lcd_config_load_from_ini(struct aml_lcd_drv_s *pdrv)
 
 	ptiming = lcd_timing_alloc(pdrv);
 	if (!ptiming) {
-		LCDERR("[%d]: %s: malloc timing error\n", pdrv->index, __func__);
+		LCD_ERR(pdrv, "%s: malloc timing error", __func__);
 		return -1;
 	}
 	memset(ptiming, 0, sizeof(*ptiming));
@@ -2273,8 +2188,7 @@ static int lcd_config_load_from_ini(struct aml_lcd_drv_s *pdrv)
 		phy_cfg->preem_level = pctrl->p2p_cfg.phy_preem;
 		break;
 	default:
-		LCDERR("[%d]: unsupport lcd_type: %d\n",
-		       pdrv->index, pconf->basic.lcd_type);
+		LCD_ERR(pdrv, "unsupport lcd_type: %d", pconf->basic.lcd_type);
 		break;
 	}
 
@@ -2308,8 +2222,10 @@ static int lcd_config_load_from_ini(struct aml_lcd_drv_s *pdrv)
 	//fix ss in detail timing and phy_attr if not config
 	lcd_ss_config_fix(pdrv);
 
-#ifdef CONFIG_AML_LCD_BACKLIGHT
-	aml_bl_index_add(pdrv->index, 0);
+	pdrv->config.backlight_index = 0;
+
+#ifdef CONFIG_AML_BACKLIGHT
+	// aml_bl_config_add_post(pdrv->index, 0);
 #endif
 
 	return 0;
@@ -2340,7 +2256,7 @@ static int lcd_dt_valid(char *dt_addr, int index)
 	if (propdata && strncmp(propdata, "okay", 2) == 0)
 		return 1;
 
-	LCDPR("[%d]: lcd disabled\n", index);
+	LCD_PR(NULL, "%d lcd disabled\n", index);
 	return 0;
 }
 
@@ -2402,13 +2318,12 @@ unsigned char lcd_panel_config_load_detect(int index, int dt_sta, const char *fu
 
 lcd_panel_config_load_detect_done:
 	if (load == LCD_CONFIG_ERR)
-		LCDERR("[%d]: %s: ERROR, dt_status:%d\n", index, func_name, dt_sta);
+		LCD_ERR(NULL, "%d %s: ERROR, dt_status:%d", index, func_name, dt_sta);
 	else if (load == LCD_CONFIG_NONE)
-		LCDPR("[%d]: %s: NONE, dt_status:%d\n", index, func_name, dt_sta);
-	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-		LCDPR("[%d]: %s: %d, file_type: %d, dt_status:%d\n",
-		      index, func_name, load, file_type, dt_sta);
-	}
+		LCD_PR(NULL, "%d %s: NONE, dt_status:%d", index, func_name, dt_sta);
+
+	LCD_DBG(NULL, "%d %s: %d, file_type: %d, dt_status:%d",
+		index, func_name, load, file_type, dt_sta);
 	return load;
 }
 

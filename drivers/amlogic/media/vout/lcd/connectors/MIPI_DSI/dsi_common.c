@@ -16,11 +16,8 @@
 #include "../lcd_connector.h"
 #include "./dsi_common.h"
 #include "./dsi_ctrl/dsi_ctrl.h"
-#ifdef TRY_TO_REMOVE_DSI_EXTERN
-#ifdef CONFIG_AML_LCD_EXTERN
-#include <amlogic/media/vout/lcd/lcd_extern.h>
-#endif
-#endif
+#include <amlogic/media/vout/panel_utils/panel_utils.h>
+
 
 char *dsi_op_mode_table[] = {"Video", "Command"};
 
@@ -188,27 +185,27 @@ void lcd_dsi_init_table_load_dts(char *dtaddr, int nodeoffset, struct dsi_config
 
 		propdata = (char *)fdt_getprop(dtaddr, nodeoffset, dsi_table[i].name, &node_len);
 		if (!propdata) {
-			LCDPR("[*]: %s: no %s table\n", __func__, dsi_table[i].name);
+			LCD_PR(NULL, "%s: no %s table", __func__, dsi_table[i].name);
 			continue;
 		}
 		// should get sizeof by fdt feature
 		node_len = node_len / sizeof(unsigned int);
 
 		if (node_len <= 0 || node_len > dsi_table[i].size_limit) {
-			LCDERR("[*]: %s: get %s size [%d] (limit:%u) invalid\n",
+			LCD_ERR(NULL, "%s: get %s size [%d] (limit:%u) invalid",
 				__func__, dsi_table[i].name, node_len, dsi_table[i].size_limit);
 			continue;
 		}
 
 		*dsi_table[i].table_addr_addr = (uint8_t *)malloc(sizeof(uint8_t) * node_len + 2);
 		if (!(*dsi_table[i].table_addr_addr)) {
-			LCDERR("[*]: %s: %s table[%d] malloc failed\n", __func__,
+			LCD_ERR(NULL, "%s: %s table[%d] malloc failed", __func__,
 				dsi_table[i].name, node_len);
 			free(*dsi_table[i].table_addr_addr);
 			*dsi_table[i].table_addr_addr = NULL;
 			continue;
 		}
-		LCDPR("[*]: %s: get %s [%d]\n", __func__, dsi_table[i].name, node_len);
+		LCD_PR(NULL, "%s: get %s [%d]", __func__, dsi_table[i].name, node_len);
 		dsi_table_load_dts(propdata, *dsi_table[i].table_addr_addr, node_len);
 
 		(*dsi_table[i].table_addr_addr)[node_len]     = 0xff;
@@ -300,8 +297,8 @@ static uint32_t cmd_pld_cnt_check(struct aml_lcd_drv_s *pdrv, struct dsi_cmd_req
 	}
 
 	if (req->pld_count < pld_req) {
-		LCDERR("[%d]: payload count %d insufficient for 0x%02x (req:%d)\n",
-			pdrv->index, req->pld_count, req->data_type, pld_req);
+		LCD_ERR(pdrv, "payload count %d insufficient for 0x%02x (req:%d)",
+			req->pld_count, req->data_type, pld_req);
 		return -1;
 	}
 	return 0;
@@ -376,8 +373,8 @@ int dsi_run_oneline_cmd(struct aml_lcd_drv_s *pdrv, uint8_t port,
 		// DSI_RD_MAX default size is 4, if any read will return size over 4,
 		// enlarge DSI_RD_MAX, each req will malloc such mem.
 		if (dsi_rd_len > DSI_RD_MAX)
-			LCDPR("[%d]: set max rx %d bytes, need to enlarge DSI_RD_MAX (%d)\n",
-				pdrv->index, dsi_rd_len, DSI_RD_MAX);
+			LCD_PR(pdrv, "set max rx %d bytes, need to enlarge DSI_RD_MAX (%d)",
+				dsi_rd_len, DSI_RD_MAX);
 		ret = dsi_DT_set_max_return_pkt_size(pdrv, port, &dsi_cmd_req);
 		return ret;
 	case DT_GEN_RD_0:
@@ -393,7 +390,7 @@ int dsi_run_oneline_cmd(struct aml_lcd_drv_s *pdrv, uint8_t port,
 		ret = dsi_DT_DCS_read(pdrv, port, &dsi_cmd_req);
 		break;
 	default:
-		LCDERR("[%d]: unsupport DSI cmd: 0x%02x\n", pdrv->index, dsi_cmd_req.data_type);
+		LCD_ERR(pdrv, "unsupport DSI cmd: 0x%02x", dsi_cmd_req.data_type);
 		return -1;
 	}
 
@@ -402,7 +399,7 @@ int dsi_run_oneline_cmd(struct aml_lcd_drv_s *pdrv, uint8_t port,
 
 	if (!ret && is_rd && rd_back_len && rd_back) {
 		if (dsi_cmd_req.rd_out_len > rd_back_len) {
-			LCDERR("[%d]: %s rd out %d, back limit %d\n", pdrv->index, __func__,
+			LCD_ERR(pdrv, "%s rd out %d, back limit %d", __func__,
 				dsi_cmd_req.rd_out_len, rd_back_len);
 			return 0;
 		}
@@ -446,7 +443,7 @@ int dsi_exec_init_table(struct aml_lcd_drv_s *pdrv,
 			continue;
 		}
 		if (i + 2 + cmd_size > pld_limit) {
-			LCDERR("[%d]: (%d): cmd_size out of support\n", pdrv->index, step);
+			LCD_ERR(pdrv, "(%d): cmd_size out of support", step);
 			break;
 		}
 
@@ -459,8 +456,7 @@ int dsi_exec_init_table(struct aml_lcd_drv_s *pdrv,
 			break;
 		case LCD_EXT_CMD_TYPE_GPIO:
 			if (cmd_size < 2) {
-				LCDERR("[%d]: (%d): invalid size %d for gpio\n",
-					pdrv->index, step, cmd_size);
+				LCD_ERR(pdrv, "(%d): invalid size %d for gpio", step, cmd_size);
 				break;
 			}
 			str = pdrv->config.power.cpu_gpio[payload[i + 2]];
@@ -471,23 +467,19 @@ int dsi_exec_init_table(struct aml_lcd_drv_s *pdrv,
 			break;
 		case LCD_EXT_CMD_TYPE_CHECK:
 			if (cmd_size < 3) {
-				LCDERR("[%d]: (%d): invalid size %d for check\n",
-					pdrv->index, step, cmd_size);
+				LCD_ERR(pdrv, "(%d): invalid size %d for check", step, cmd_size);
 				break;
 			}
 			mipi_dsi_check_state(pdrv, payload[i + 2], payload[i + 3]);
 			break;
 		case LCD_EXT_CMD_TYPE_SWITCH_PORT:
 			if (cmd_size != 1) {
-				LCDERR("[%d]: (%d): invalid size %d for switch port\n",
-					pdrv->index, step, cmd_size);
+				LCD_ERR(pdrv, "(%d): invalid size %d for switch port",
+					step, cmd_size);
 				break;
 			}
-			if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-				LCDPR("[%d]: (%d): following cmd will be on port-%c%c\n",
-					pdrv->index, step,
-					payload[i + 2] & 0x1 ? 'A' : ' ',
-					payload[i + 2] & 0x2 ? 'B' : ' ');
+			LCD_DBG(pdrv, "(%d): following cmd will be on port-%c%c", step,
+				payload[i + 2] & 0x1 ? 'A' : ' ', payload[i + 2] & 0x2 ? 'B' : ' ');
 			curr_port = payload[i + 2];
 			break;
 		case DT_GEN_SHORT_WR_0:
@@ -557,7 +549,7 @@ int dsi_read(struct aml_lcd_drv_s *pdrv, uint8_t *payload, uint8_t *rd_data, uin
 		ret = dsi_DT_DCS_read(pdrv, 0, &dsi_cmd_req);
 		break;
 	default:
-		LCDPR("[%d]: invalid data_type: 0x%02x\n", pdrv->index, dsi_cmd_req.data_type);
+		LCD_PR(pdrv, "invalid data_type: 0x%02x", dsi_cmd_req.data_type);
 		break;
 	}
 
@@ -572,32 +564,9 @@ static void dsi_panel_init(struct aml_lcd_drv_s *pdrv)
 {
 	struct dsi_config_s *dconf = &pdrv->config.control.mipi_cfg;
 
-#ifdef TRY_TO_REMOVE_DSI_EXTERN
-#ifdef CONFIG_AML_LCD_EXTERN
-	struct lcd_extern_driver_s *edrv;
-	struct lcd_extern_dev_s *edev;
-
-	if (dconf->extern_init == LCD_EXTERN_INDEX_INVALID) {
-		LCDPR("[%d]: %s extern [%d] invalid\n", pdrv->index, __func__, dconf->extern_init);
-		goto dsi_panel_init_main;
-	}
-	edrv = lcd_extern_get_driver(pdrv->index);
-	edev = lcd_extern_get_dev(edrv, dconf->extern_init);
-	if (!edrv || !edev) {
-		LCDPR("[%d]: no lcd_extern dev\n", pdrv->index);
-		goto dsi_panel_init_main;
-	}
-	// remove support on dsi cmd on extern driver
-	if (edev->config.table_init_on && edev->power_on) {
-		edev->power_on(edrv, edev);
-		LCDPR("[%d]: [extern]%s dsi init on\n", pdrv->index, edev->config.name);
-	}
-dsi_panel_init_main:
-#endif
-#endif
 	if (dconf->dsi_init_on) {
 		dsi_exec_init_table(pdrv, dconf->dsi_init_on, DSI_INIT_ON_MAX, NULL, 0);
-		LCDPR("[%d]: %s table\n", pdrv->index, __func__);
+		LCD_PR(pdrv, "%s table", __func__);
 	}
 }
 
@@ -607,30 +576,8 @@ static void dsi_panel_deinit(struct aml_lcd_drv_s *pdrv)
 
 	if (dconf->dsi_init_off) {
 		dsi_exec_init_table(pdrv, dconf->dsi_init_off, DSI_INIT_OFF_MAX, NULL, 0);
-		LCDPR("[%d]: %s table\n", pdrv->index, __func__);
+		LCD_PR(pdrv, "%s table", __func__);
 	}
-
-#ifdef TRY_TO_REMOVE_DSI_EXTERN
-#ifdef CONFIG_AML_LCD_EXTERN
-	struct lcd_extern_driver_s *edrv;
-	struct lcd_extern_dev_s *edev;
-
-	if (dconf->extern_init == LCD_EXTERN_INDEX_INVALID) {
-		LCDPR("[%d]: %s extern [%d] invalid\n", pdrv->index, __func__, dconf->extern_init);
-		return;
-	}
-	edrv = lcd_extern_get_driver(pdrv->index);
-	edev = lcd_extern_get_dev(edrv, dconf->extern_init);
-	if (!edrv || !edev) {
-		LCDPR("[%d]: no lcd_extern dev\n", pdrv->index);
-		return;
-	}
-	if (edev->config.table_init_off && edev->power_off) {
-		edev->power_off(edrv, edev);
-		LCDPR("[%d]: [extern]%s dsi init off\n", pdrv->index, edev->config.name);
-	}
-#endif
-#endif
 }
 
 void lcd_dsi_tx_ctrl(struct aml_lcd_drv_s *pdrv, uint8_t en)
@@ -667,7 +614,7 @@ u64 lcd_dsi_get_min_bitrate(struct aml_lcd_drv_s *pdrv)
 		else
 			band_width = band_width * pdrv->config.timing.dft_timing->lcd_bits;
 	} else {
-		LCDERR("[%d]: %s: Only VIDEO mode need HS bitrate\n", pdrv->index, __func__);
+		LCD_ERR(pdrv, "%s: Only VIDEO mode need HS bitrate", __func__);
 		return 0;
 	}
 

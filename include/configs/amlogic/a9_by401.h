@@ -73,8 +73,16 @@
 #define SYSTEM_PRI_ENV_SETTINGS  " \0"
 #endif
 
-#define VOUT_OSD_LOGO_CMD         "osd open;osd clear;run load_bmp_logo;bmp scale;"
+//this will be called before hdmi output be called
+#define VOUT_HDMITX_HPD_CHECK_CMD "hdmitx hpd;hdmitx get_parse_edid;"
 
+//this will be called before connector0 output be called
+#define VOUT_OSD_LOGO_0_CMD       "osd open;osd clear;run load_bmp_logo;bmp scale;"
+
+//this will be called before connector1 output be called
+#define VOUT_OSD_LOGO_1_CMD       "osd open;osd clear;run load_bmp_logo;bmp scale;"
+
+//this will be called after hdmi output be called
 #define VOUT_HDMITX_HDMI_CMD2     "vpp hdrpkt;"
 
 #ifdef CONFIG_HDMITX_ONLY
