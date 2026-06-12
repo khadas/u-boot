@@ -48,8 +48,8 @@ uint8_t dptx_clk_msr_check(uint32_t msr_id, uint32_t freq)
 		return 0;
 
 	clk_msrd = clk_util_clk_msr(msr_id) * 1000000;
-	if (dptx_diff(freq, clk_msrd) >= PLL_CLK_CHECK_MAX) {
-		DPTXPR(0, LOG_E, "%s[%d]: exp:%d, msr:%d", __func__, msr_id, freq, clk_msrd);
+	if (edptx_diff(freq, clk_msrd) >= PLL_CLK_CHECK_MAX) {
+		eDPPR(0, LOG_E, "%s[%d]: exp:%d, msr:%d", __func__, msr_id, freq, clk_msrd);
 		return 1;
 	}
 
@@ -62,7 +62,7 @@ uint8_t dptx_pll_wait_lock(uint32_t reg, uint8_t lock_bit)
 
 	do {
 		udelay(50);
-		pll_lock = dptx_ana_getb(reg, lock_bit, 1);
+		pll_lock = edp_ana_getb(reg, lock_bit, 1);
 		wait_loop--;
 	} while ((pll_lock == 0) && (wait_loop > 0));
 	if (pll_lock == 0)
@@ -80,7 +80,7 @@ unsigned long long dptx_clk_pll_div_calc(unsigned long long clk, uint8_t div_sel
 	unsigned long long clk_ret, num, den;
 
 	if (div_sel >= CLK_DIV_SEL_MAX) {
-		DPTXPR(0, LOG_E, "clk_div_sel: Invalid parameter\n");
+		eDPPR(0, LOG_E, "clk_div_sel: Invalid parameter\n");
 		return 0;
 	}
 
@@ -91,26 +91,26 @@ unsigned long long dptx_clk_pll_div_calc(unsigned long long clk, uint8_t div_sel
 		num = dptx_clk_div_table[div_sel].den;
 		den = dptx_clk_div_table[div_sel].num;
 	}
-	clk_ret = dptx_div_around(clk * num, den);
+	clk_ret = edptx_div_around(clk * num, den);
 
 	return clk_ret;
 }
 
 static inline unsigned long long edptx_pll_fvco_calc(unsigned long long pll_fvco,
-							struct dptx_clk_cfg_s *pll_config,
-							struct dptx_pll_data_s *pll_data)
+							struct edptx_clk_cfg_s *pll_config,
+							struct edptx_pll_data_s *pll_data)
 {
 	static const uint8_t od_fb_table[2] = {1, 2};
 
-	pll_fvco = dptx_div(pll_fvco, od_fb_table[pll_data->pll_od_fb]);
+	pll_fvco = edptx_div(pll_fvco, od_fb_table[pll_data->pll_od_fb]);
 	if (pll_data->pll_0_5_div_en)
 		pll_fvco = pll_fvco * 2;
 	return pll_fvco;
 }
 
-void edptx_check_vco(struct dptx_clk_cfg_s *cconf, unsigned long long pll_fvco)
+void edptx_check_vco(struct edptx_clk_cfg_s *cconf, unsigned long long pll_fvco)
 {
-	struct dptx_pll_data_s *pll_data = (struct dptx_pll_data_s *)cconf->pll_data;
+	struct edptx_pll_data_s *pll_data = (struct edptx_pll_data_s *)cconf->pll_data;
 	unsigned int m, n;
 	unsigned int pll_frac;
 	unsigned long long temp;
@@ -119,19 +119,19 @@ void edptx_check_vco(struct dptx_clk_cfg_s *cconf, unsigned long long pll_fvco)
 		return;
 
 	if (pll_fvco < pll_data->pll_vco_range[0] || pll_fvco > pll_data->pll_vco_range[1]) {
-		DPTXPR(0, LOG_E, "pll_fvco %lld is out of range\n", pll_fvco);
+		eDPPR(0, LOG_E, "pll_fvco %lld is out of range\n", pll_fvco);
 		return;
 	}
 
 	cconf->pll_fvco = pll_fvco;
 	n = 1;
 	pll_fvco = edptx_pll_fvco_calc(pll_fvco, cconf, pll_data);
-	m = dptx_div(pll_fvco, pll_data->fin_base);
+	m = edptx_div(pll_fvco, pll_data->fin_base);
 	temp = pll_data->fin_base;
 	temp *= m;
 	temp = pll_fvco - temp;
-	pll_frac = dptx_div_around((temp * pll_data->pll_frac_range * 10), cconf->fin);
-	pll_frac = dptx_div_around(pll_frac, 10);
+	pll_frac = edptx_div_around((temp * pll_data->pll_frac_range * 10), cconf->fin);
+	pll_frac = edptx_div_around(pll_frac, 10);
 	cconf->pll_m = m;
 	cconf->pll_n = n;
 	cconf->pll_frac = pll_frac;
@@ -144,7 +144,7 @@ void edptx_check_vco(struct dptx_clk_cfg_s *cconf, unsigned long long pll_fvco)
 			cconf->pll_frac_half_shift = 0;
 		}
 	}
-	DPTXPR(0, LOG_A, "m=%d, n=%d, frac=0x%x, pll_fvco=%lld", m, n, pll_frac, pll_fvco);
+	eDPPR(0, LOG_A, "m=%d, n=%d, frac=0x%x, pll_fvco=%lld", m, n, pll_frac, pll_fvco);
 
 	return;
 }

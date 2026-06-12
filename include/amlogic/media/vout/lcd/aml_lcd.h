@@ -9,12 +9,12 @@
 #include <linux/delay.h>
 #include <linux/list.h>
 #include <amlogic/media/vout/lcd/lcd_vout.h>
-#include <amlogic/media/vout/lcd/aml_bl.h>
+#include <amlogic/media/vout/backlight/aml_bl.h>
 #ifdef CONFIG_AML_LCD_EXTERN
 #include <amlogic/media/vout/lcd/lcd_extern.h>
 #endif
 #ifdef CONFIG_AML_BL_EXTERN
-#include <amlogic/media/vout/lcd/bl_extern.h>
+#include <amlogic/media/vout/backlight/bl_extern.h>
 #endif
 
 #define LCD_EXT_I2C_BUS_0     0  //A

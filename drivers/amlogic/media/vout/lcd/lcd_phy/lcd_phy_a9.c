@@ -164,17 +164,16 @@ static void lcd_phy_serializer_common_update(struct aml_lcd_drv_s *pdrv)
 		if (dual_port) {
 			lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 0x1, 20, 1);
 			lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, model_set, 22, 2);
-			lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 0, 24, 2);
+			lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 0, 24, 1);
 		}
 	} else if (pdrv->index == 1) {
 		lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 0x1, 20, 1);
 		lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, model_set, 22, 2);
-		lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 1, 24, 2);
+		lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 1, 24, 1);
 	}
 
 	lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 1, 25, 2);
 }
-
 
 static void lcd_phy_ch_set(struct aml_lcd_drv_s *pdrv)
 {
@@ -299,9 +298,9 @@ static void lcd_mipi_phy_set(struct aml_lcd_drv_s *pdrv, int status)
 		lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 1, 22, 2); // mode set
 
 		if (pdrv->index == 1)
-			lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 1, 24, 2);
+			lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 1, 24, 1);
 		else // dsi_2p
-			lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 0, 24, 2);
+			lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 0, 24, 1);
 
 		for (i = 0; i < 5; i++)
 			lcd_ana_setb(chctrl_reg[i], chctrl | (((i == 2) ? 1 : 0) << 14), 16, 16);

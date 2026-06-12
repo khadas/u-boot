@@ -54,7 +54,7 @@ unsigned int lcd_get_max_line_cnt(struct aml_lcd_drv_s *pdrv)
 		return 0;
 	if (!lcd_venc_op.get_max_lcnt) {
 		if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-			LCDERR("[%d]: %s: invalid\n", pdrv->index, __func__);
+			LCD_ERR(pdrv, "%s: invalid", __func__);
 		return 0;
 	}
 
@@ -69,18 +69,18 @@ void lcd_debug_test(struct aml_lcd_drv_s *pdrv, unsigned int num)
 	if (!pdrv)
 		return;
 	if (!lcd_venc_op.venc_debug_test) {
-		LCDERR("[%d]: %s: invalid\n", pdrv->index, __func__);
+		LCD_ERR(pdrv, "%s: invalid", __func__);
 		return;
 	}
 
 	ret = lcd_venc_op.venc_debug_test(pdrv, num);
 	if (ret) {
-		LCDERR("[%d]: %s: %d not support\n", pdrv->index, __func__, num);
+		LCD_ERR(pdrv, "%s: %d not support", __func__, num);
 		return;
 	}
 
 	if (num == 0)
-		LCDPR("[%d]: disable test pattern\n", pdrv->index);
+		LCD_PR(pdrv, "disable test pattern");
 }
 
 void lcd_debug_window(struct aml_lcd_drv_s *pdrv, struct lcd_window_attr_s *window_attr)
@@ -90,13 +90,13 @@ void lcd_debug_window(struct aml_lcd_drv_s *pdrv, struct lcd_window_attr_s *wind
 	if (!pdrv)
 		return;
 	if (!lcd_venc_op.venc_debug_test) {
-		LCDERR("[%d]: %s: invalid\n", pdrv->index, __func__);
+		LCD_ERR(pdrv, "%s: invalid", __func__);
 		return;
 	}
 
 	ret = lcd_venc_op.window_attr_set(pdrv, window_attr);
 	if (ret) {
-		LCDERR("[%d]: %s: window attr set failed\n", pdrv->index, __func__);
+		LCD_ERR(pdrv, "%s: window attr set failed", __func__);
 		return;
 	}
 }
@@ -105,7 +105,7 @@ void lcd_probe_cursor(struct aml_lcd_drv_s *pdrv, struct lcd_cursor_attr_s *curs
 	if (!pdrv)
 		return;
 	if (!lcd_venc_op.venc_probe_cursor) {
-		LCDERR("[%d]: %s: invalid\n", pdrv->index, __func__);
+		LCD_ERR(pdrv, "%s: invalid", __func__);
 		return;
 	}
 
@@ -141,7 +141,7 @@ void lcd_set_venc_timing(struct aml_lcd_drv_s *pdrv)
 		return;
 
 	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-		LCDPR("[%d]: %s\n", pdrv->index, __func__);
+		LCD_PR(pdrv, "%s", __func__);
 	lcd_venc_op.venc_set_timing(pdrv);
 }
 
@@ -150,12 +150,12 @@ void lcd_set_venc(struct aml_lcd_drv_s *pdrv)
 	if (!pdrv)
 		return;
 	if (!lcd_venc_op.venc_set) {
-		LCDERR("[%d]: %s: invalid\n", pdrv->index, __func__);
+		LCD_ERR(pdrv, "%s: invalid", __func__);
 		return;
 	}
 
 	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-		LCDPR("[%d]: %s\n", pdrv->index, __func__);
+		LCD_PR(pdrv, "%s", __func__);
 	lcd_venc_op.venc_set(pdrv);
 
 	lcd_gamma_init(pdrv);
@@ -166,12 +166,12 @@ void lcd_venc_enable(struct aml_lcd_drv_s *pdrv, int flag)
 	if (!pdrv)
 		return;
 	if (!lcd_venc_op.venc_enable) {
-		LCDERR("[%d]: %s: invalid\n", pdrv->index, __func__);
+		LCD_ERR(pdrv, "%s: invalid", __func__);
 		return;
 	}
 
 	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-		LCDPR("[%d]: %s: %d\n", pdrv->index, __func__, flag);
+		LCD_PR(pdrv, "%s: %d", __func__, flag);
 	lcd_venc_op.venc_enable(pdrv, flag);
 }
 
@@ -180,16 +180,16 @@ static void lcd_venc_mute_ctrl(struct aml_lcd_drv_s *pdrv,  unsigned char flag)
 	if (lcd_venc_op.mute_set) {
 		lcd_venc_op.mute_set(pdrv, flag);
 		if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-			LCDPR("[%d]: %s, venc mute %d\n", pdrv->index, __func__, flag);
+			LCD_PR(pdrv, "%s, venc mute %d", __func__, flag);
 	} else {
 #ifdef CONFIG_AML_VPP
-		LCDPR("[%d]: %s, vpp mute todo!!\n", pdrv->index, __func__);
+		LCD_PR(pdrv, "%s, vpp mute todo!!", __func__);
 		//if (flag)
 		//	set_vpp_mute();
 		//else
 		//	set_vpp_unmute();
 		//if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-		//	LCDPR("[%d]: %s, vpp mute %d\n", pdrv->index, __func__, flag);
+		//	LCD_PR(pdrv, "%s, vpp mute %d", __func__, flag);
 #endif
 	}
 	pdrv->boot_ctrl.mute_flag = flag ?  1 : 0;
@@ -211,7 +211,7 @@ void lcd_on_off_mute_ctrl(struct aml_lcd_drv_s *pdrv,  unsigned char flag)
 		return;
 	if (pdrv->boot_ctrl.init_level == LCD_INIT_LEVEL_PREBOOT && flag == 0) {
 		if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-			LCDPR("[%d]: preboot bypass unmute\n", pdrv->index);
+			LCD_PR(pdrv, "preboot bypass unmute");
 		return;
 	}
 	lcd_venc_mute_ctrl(pdrv, flag);
@@ -222,7 +222,7 @@ void lcd_venc_reg_print(struct aml_lcd_drv_s *pdrv)
 	if (!pdrv)
 		return;
 	if (!lcd_venc_op.venc_reg_dump) {
-		LCDERR("[%d]: %s: invalid\n", pdrv->index, __func__);
+		LCD_ERR(pdrv, "%s: invalid", __func__);
 		return;
 	}
 
@@ -236,7 +236,7 @@ void lcd_venc_save_bootctrl_to_regs(struct aml_lcd_drv_s *pdrv)
 		return;
 	if (!lcd_venc_op.bootctrl_to_regs) {
 		if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-			LCDPR("[%d]: %s: no spare regs for bootctrl\n", pdrv->index, __func__);
+			LCD_PR(pdrv, "%s: no spare regs for bootctrl", __func__);
 		return;
 	}
 

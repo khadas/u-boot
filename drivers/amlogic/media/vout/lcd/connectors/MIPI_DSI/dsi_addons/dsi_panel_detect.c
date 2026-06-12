@@ -37,7 +37,7 @@ static void dsi_panel_detect_envset(struct aml_lcd_drv_s *pdrv)
 		run_command(type_str, 0);
 	}
 
-	LCDPR("[%d]: %s: %s %s, stored:%d\n", pdrv->index, __func__,
+	LCD_PR(pdrv, "%s: %s %s, stored:%d", __func__,
 		(dconf->panel_det_attr & 0x08) ? "matched" : "fallback",
 		dconf->matched_panel, dconf->panel_det_attr & 0x02 && 1);
 }
@@ -89,12 +89,12 @@ static void dsi_panel_try_match_dts(struct aml_lcd_drv_s *pdrv)
 		// no match_seq & type at same time, consider as end
 		if (!seq_propdata && !type_propdata) {
 			if (!t)
-				LCDERR("%d: %s no det sequence or type\n", pdrv->index, __func__);
+				LCD_ERR(pdrv, "%s no det sequence or type", __func__);
 			break;
 		}
 		// match_seq & type & table0 always needed, allow table1+ non-exist
 		if (!seq_propdata || !type_propdata || !(table_propdata || t)) {
-			LCDERR("[%d]: %s lack %s %s %s\n", pdrv->index, __func__,
+			LCD_ERR(pdrv, "%s lack %s %s %s", __func__,
 				seq_propdata ? "" : seq_name,
 				type_propdata ? "" : type_name,
 				(table_propdata || t) ? "" : table_propdata);
@@ -116,7 +116,7 @@ static void dsi_panel_try_match_dts(struct aml_lcd_drv_s *pdrv)
 
 			dsi_table_load_dts(table_propdata, _init_table, len_p / 4);
 			if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-				LCDPR("[%d]: %s match[%u]_table:", pdrv->index, __func__, t);
+				LCD_PR(pdrv, "%s match[%u]_table:", __func__, t);
 				dsi_table_print(_init_table, DSI_DET_TABLE_MAX);
 			}
 
@@ -145,7 +145,7 @@ static void dsi_panel_try_match_dts(struct aml_lcd_drv_s *pdrv)
 		}
 
 		if (k == match_len) { // finish compare, all chars are same
-			LCDPR("[%d]: det [%u] -> %s\n", pdrv->index, t, dconf->matched_panel);
+			LCD_PR(pdrv, "det [%u] -> %s", t, dconf->matched_panel);
 			dconf->panel_det_attr |= 0x8;
 			break;
 		}
@@ -156,7 +156,7 @@ static void dsi_panel_try_match_dts(struct aml_lcd_drv_s *pdrv)
 		if (type_propdata) {
 			strlcpy(dconf->matched_panel, type_propdata, 19);
 		} else {
-			LCDERR("[%d]: failed to get fallback_type\n", pdrv->index);
+			LCD_ERR(pdrv, "failed to get fallback_type");
 			strlcpy(dconf->matched_panel, "NULL", 5);
 		}
 	}
@@ -181,21 +181,21 @@ static void dsi_panel_detect_drv_config_reload(struct aml_lcd_drv_s *pdrv)
 	else
 		dt_addr_temp = (unsigned char *)gd->fdt_blob;
 	load_id_temp = pdrv->config.control.mipi_cfg.panel_det_attr & 0x4 ?  0x1 : 0x4;
-	LCDPR("[%d]: rerun panel=%s\n", pdrv->index, pdrv->config.control.mipi_cfg.matched_panel);
+	LCD_PR(pdrv, "rerun panel=%s", pdrv->config.control.mipi_cfg.matched_panel);
 	pdrv->config.control.mipi_cfg.panel_det_attr = 0;
 
 	if (lcd_get_panel_config(dt_addr_temp, load_id_temp, pdrv)) {
-		LCDERR("[%d]: %s: load panel failed\n", pdrv->index, __func__);
+		LCD_ERR(pdrv, "%s: load panel failed", __func__);
 		return;
 	}
 	lcd_init_config_to_drv(pdrv);
 
-#ifdef CONFIG_AML_LCD_BACKLIGHT
-	aml_bl_reprobe(pdrv->index, dt_addr_temp, load_id_temp);
+#ifdef CONFIG_AML_BACKLIGHT
+	aml_bl_config_add_post(pdrv->index, load_id_temp, 0x00 & pdrv->index);
 #endif
 	lcd_encl_on(pdrv);
 	if ((pdrv->status & LCD_STATUS_ENCL_ON) == 0)
-		LCDERR("[%d]: %s: encl_on failed!\n", pdrv->index, __func__);
+		LCD_ERR(pdrv, "%s: encl_on failed!", __func__);
 }
 
 void dsi_panel_detect(struct aml_lcd_drv_s *pdrv)

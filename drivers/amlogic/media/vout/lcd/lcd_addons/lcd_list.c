@@ -7,6 +7,7 @@
 #include <dm.h>
 #include <asm/gpio.h>
 #include <amlogic/media/vout/lcd/lcd_timing.h>
+#include <amlogic/media/vout/panel_utils/panel_utils.h>
 #include "../lcd_common.h"
 #include "env.h"
 #include <command.h>

@@ -33,11 +33,11 @@ aux_write_retry:
 		state = dptx_reg_read(index, EDP_TX_AUX_STATE);
 	} while (state & (1 << 1));
 
-	dptx_reg_write(index, EDP_TX_AUX_ADDRESS, addr);
+	edp_reg_write(index, EDP_TX_AUX_ADDRESS, addr);
 	for (i = 0; i < len; i++)
-		dptx_reg_write(index, EDP_TX_AUX_WRITE_FIFO, buf[i]);
+		edp_reg_write(index, EDP_TX_AUX_WRITE_FIFO, buf[i]);
 
-	dptx_reg_write(index, EDP_TX_AUX_COMMAND, (0x800 | ((len - 1) & 0xf)));
+	edp_reg_write(index, EDP_TX_AUX_COMMAND, (0x800 | ((len - 1) & 0xf)));
 
 	while (timeout++ < EDP_AUX_TIMEOUT) {
 		udelay(EDP_AUX_INTERVAL);
@@ -81,8 +81,8 @@ aux_read_retry:
 		state = dptx_reg_read(index, EDP_TX_AUX_STATE);
 	} while (state & (1 << 1));
 
-	dptx_reg_write(index, EDP_TX_AUX_ADDRESS, addr);
-	dptx_reg_write(index, EDP_TX_AUX_COMMAND, (0x900 | ((len - 1) & 0xf)));
+	edp_reg_write(index, EDP_TX_AUX_ADDRESS, addr);
+	edp_reg_write(index, EDP_TX_AUX_COMMAND, (0x900 | ((len - 1) & 0xf)));
 
 	while (timeout++ < EDP_AUX_TIMEOUT) {
 		udelay(EDP_AUX_INTERVAL);
@@ -129,8 +129,8 @@ static void dptx_link_fast_training(int index)
 	int ret;
 
 	LCDPR("..... Sending edp training pattern 1 .....\n");
-	dptx_reg_write(index, EDP_TX_SCRAMBLING_DISABLE, 0x1);   // disable scrambling
-	dptx_reg_write(index, EDP_TX_TRAINING_PATTERN_SET, 0x1); // set training pattern 1
+	edp_reg_write(index, EDP_TX_SCRAMBLING_DISABLE, 0x1);   // disable scrambling
+	edp_reg_write(index, EDP_TX_TRAINING_PATTERN_SET, 0x1); // set training pattern 1
 
 	p_data = 0x21;
 	ret = dptx_aux_write(index, 0x102, 1, &p_data);    // set pattern 1 in the RX
@@ -142,7 +142,7 @@ static void dptx_link_fast_training(int index)
 	udelay(10);
 
 	LCDPR("..... Sending training pattern 2 .....\n");
-	dptx_reg_write(index, EDP_TX_TRAINING_PATTERN_SET, 0x2);
+	edp_reg_write(index, EDP_TX_TRAINING_PATTERN_SET, 0x2);
 	p_data = 0x22;
 	ret = dptx_aux_write(index, 0x102, 1, &p_data);      // set pattern 2 in the RX
 	if (ret) {
@@ -153,7 +153,7 @@ static void dptx_link_fast_training(int index)
 	udelay(10);
 
 	LCDPR("..... Sending training pattern 3 .....\n");
-	dptx_reg_write(index, EDP_TX_TRAINING_PATTERN_SET, 0x3);
+	edp_reg_write(index, EDP_TX_TRAINING_PATTERN_SET, 0x3);
 	p_data = 0x23;
 	ret = dptx_aux_write(index, 0x102, 1, &p_data);      // set pattern 3 in the RX
 	if (ret) {
@@ -171,7 +171,7 @@ static void dptx_link_fast_training(int index)
 	}
 
 	// disable the training pattern
-	dptx_reg_write(index, EDP_TX_TRAINING_PATTERN_SET, 0x0);
+	edp_reg_write(index, EDP_TX_TRAINING_PATTERN_SET, 0x0);
 }
 
 static void dptx_set_msa(int index)
@@ -202,22 +202,22 @@ static void dptx_set_msa(int index)
 	misc0_data = (cfmt << 1) | (1 << 0);
 	misc0_data |= (0x1 << 5); //6bit:0x0, 8bit:0x1, 10bit:0x2, 12bit:0x3
 
-	dptx_reg_write(index, EDP_TX_MAIN_STREAM_HTOTAL, htotal);
-	dptx_reg_write(index, EDP_TX_MAIN_STREAM_VTOTAL, vtotal);
-	dptx_reg_write(index, EDP_TX_MAIN_STREAM_POLARITY, (0 << 1) | (0 << 0));
-	dptx_reg_write(index, EDP_TX_MAIN_STREAM_HSWIDTH, hsw);
-	dptx_reg_write(index, EDP_TX_MAIN_STREAM_VSWIDTH, vsw);
-	dptx_reg_write(index, EDP_TX_MAIN_STREAM_HRES, hactive);
-	dptx_reg_write(index, EDP_TX_MAIN_STREAM_VRES, vactive);
-	dptx_reg_write(index, EDP_TX_MAIN_STREAM_HSTART, (hsw + hbp));
-	dptx_reg_write(index, EDP_TX_MAIN_STREAM_VSTART, (vsw + vbp));
-	dptx_reg_write(index, EDP_TX_MAIN_STREAM_MISC0, misc0_data);
-	dptx_reg_write(index, EDP_TX_MAIN_STREAM_MISC1, 0x00000000);
-	dptx_reg_write(index, EDP_TX_MAIN_STREAM_M_VID, m_vid); //unit: 1kHz
-	dptx_reg_write(index, EDP_TX_MAIN_STREAM_N_VID, n_vid); //unit: 10kHz
-	dptx_reg_write(index, EDP_TX_MAIN_STREAM_TRANSFER_UNIT_SIZE, 32);
-	dptx_reg_write(index, EDP_TX_MAIN_STREAM_DATA_COUNT_PER_LANE, data_per_lane);
-	dptx_reg_write(index, EDP_TX_MAIN_STREAM_USER_PIXEL_WIDTH, ppc);
+	edp_reg_write(index, EDP_TX_MAIN_STREAM_HTOTAL, htotal);
+	edp_reg_write(index, EDP_TX_MAIN_STREAM_VTOTAL, vtotal);
+	edp_reg_write(index, EDP_TX_MAIN_STREAM_POLARITY, (0 << 1) | (0 << 0));
+	edp_reg_write(index, EDP_TX_MAIN_STREAM_HSWIDTH, hsw);
+	edp_reg_write(index, EDP_TX_MAIN_STREAM_VSWIDTH, vsw);
+	edp_reg_write(index, EDP_TX_MAIN_STREAM_HRES, hactive);
+	edp_reg_write(index, EDP_TX_MAIN_STREAM_VRES, vactive);
+	edp_reg_write(index, EDP_TX_MAIN_STREAM_HSTART, (hsw + hbp));
+	edp_reg_write(index, EDP_TX_MAIN_STREAM_VSTART, (vsw + vbp));
+	edp_reg_write(index, EDP_TX_MAIN_STREAM_MISC0, misc0_data);
+	edp_reg_write(index, EDP_TX_MAIN_STREAM_MISC1, 0x00000000);
+	edp_reg_write(index, EDP_TX_MAIN_STREAM_M_VID, m_vid); //unit: 1kHz
+	edp_reg_write(index, EDP_TX_MAIN_STREAM_N_VID, n_vid); //unit: 10kHz
+	edp_reg_write(index, EDP_TX_MAIN_STREAM_TRANSFER_UNIT_SIZE, 32);
+	edp_reg_write(index, EDP_TX_MAIN_STREAM_DATA_COUNT_PER_LANE, data_per_lane);
+	edp_reg_write(index, EDP_TX_MAIN_STREAM_USER_PIXEL_WIDTH, ppc);
 
 	LCDPR(" edp%d MSA done\n", index);
 }
@@ -243,7 +243,7 @@ static void dptx_reset(int index)
 	writel(data32, RESETCTRL_RESET1_LEVEL);
 
 	// Set clock-divider for EDP-APB
-	dptx_reg_write(index, EDP_TX_AUX_CLOCK_DIVIDER, 24); // Set Aux channel clk-div: 24MHz
+	edp_reg_write(index, EDP_TX_AUX_CLOCK_DIVIDER, 24); // Set Aux channel clk-div: 24MHz
 }
 
 static void dptx_phy_reset(int index)
@@ -315,7 +315,7 @@ static void dptx_init(int index)
 	writel(data32, PADCTRL_PIN_MUX_REGK);
 
 	// Set clock-divider for EDP-APB
-	dptx_reg_write(index, EDP_TX_AUX_CLOCK_DIVIDER, 24); // Set Aux channel clk-div: 24MHz
+	edp_reg_write(index, EDP_TX_AUX_CLOCK_DIVIDER, 24); // Set Aux channel clk-div: 24MHz
 }
 
 static void dptx_set_phy_clk(int index, uint16_t linkclk_x100)
@@ -455,11 +455,11 @@ static void edp_tx_init(int index)
 	writel(0, ENCL_VIDEO_EN + offset);
 
 	// Enable the transmitter
-	//dptx_reg_write(index, EDP_TX_TRANSMITTER_OUTPUT_ENABLE, 0x1);
-	dptx_reg_write(index, EDP_TX_PHY_RESET, 0);  // remove the reset on the PHY
+	//edp_reg_write(index, EDP_TX_TRANSMITTER_OUTPUT_ENABLE, 0x1);
+	edp_reg_write(index, EDP_TX_PHY_RESET, 0);  // remove the reset on the PHY
 	dptx_wait_phy_ready(index);
 	mdelay(10);
-	dptx_reg_write(index, EDP_TX_TRANSMITTER_OUTPUT_ENABLE, 0x1);
+	edp_reg_write(index, EDP_TX_TRANSMITTER_OUTPUT_ENABLE, 0x1);
 
 	i = 0;
 	while (i++ < EDP_HPD_TIMEOUT) {
@@ -471,8 +471,8 @@ static void edp_tx_init(int index)
 	LCDPR("HPD state: %d, i=%d\n", hpd_state, i);
 
 	// Program Link-rate and Lane_count
-	dptx_reg_write(index, EDP_TX_LINK_BW_SET, 0x0a); // Link-rate
-	dptx_reg_write(index, EDP_TX_LINK_COUNT_SET, 0x02); // Number of Lanes
+	edp_reg_write(index, EDP_TX_LINK_BW_SET, 0x0a); // Link-rate
+	edp_reg_write(index, EDP_TX_LINK_COUNT_SET, 0x02); // Number of Lanes
 
 	// Program Lane count
 	LCDPR("edp set lane bw & count\n");
@@ -501,7 +501,7 @@ static void edp_tx_init(int index)
 	writel(1, ENCL_VIDEO_EN + offset);
 
 	LCDPR("edp enabling the main stream video\n");
-	dptx_reg_write(index, EDP_TX_MAIN_STREAM_ENABLE, 0x1); // Enable main-link
+	edp_reg_write(index, EDP_TX_MAIN_STREAM_ENABLE, 0x1); // Enable main-link
 
 	LCDPR(" edp%d tx finish\n", index);
 }

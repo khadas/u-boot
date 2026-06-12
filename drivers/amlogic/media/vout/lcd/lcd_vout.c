@@ -14,7 +14,8 @@
 #endif
 #include <amlogic/media/vout/aml_vout.h>
 #include <amlogic/media/vout/lcd/aml_lcd.h>
-#include <amlogic/media/vout/lcd/lcd_memory.h>
+#include <amlogic/media/vout/panel_utils/lcd_memory.h>
+#include <amlogic/media/vout/panel_utils/panel_utils.h>
 #ifdef CONFIG_AML_LCD_EXTERN
 #include <amlogic/media/vout/lcd/lcd_extern.h>
 #endif
@@ -182,19 +183,18 @@ static void lcd_power_ctrl(struct aml_lcd_drv_s *pdrv, int status)
 #endif
 
 #ifdef CONFIG_AML_LCD_PXP
-	LCDPR("[%d]: %s: lcd_pxp bypass\n", pdrv->index, __func__);
+	LCD_PR(pdrv, "%s: lcd_pxp bypass", __func__);
 	return;
 #endif
 
-	LCDPR("[%d]: %s: %d\n", pdrv->index, __func__, status);
+	LCD_PR(pdrv, "%s: %d", __func__, status);
 
 	i = 0;
 	lcd_power = &pdrv->config.power;
 	if (status) {
 		/* check if factory test */
 		if (pdrv->factory_lcd_power_on_step) {
-			LCDPR("[%d]: %s: factory test power_on_step!\n",
-			      pdrv->index, __func__);
+			LCD_PR(pdrv, "%s: factory test power_on_step!",  __func__);
 			power_step = pdrv->factory_lcd_power_on_step;
 		} else {
 			power_step = &lcd_power->power_on_step[0];
@@ -206,12 +206,10 @@ static void lcd_power_ctrl(struct aml_lcd_drv_s *pdrv, int status)
 	while (i < LCD_PWR_STEP_MAX) {
 		if (power_step->type >= LCD_POWER_TYPE_MAX)
 			break;
-		if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-			LCDPR("[%d]: power_ctrl: %d, step %d: type=%d, index=%d, value=%d, delay=%d\n",
-			      pdrv->index, status, i,
-			      power_step->type, power_step->index,
-			      power_step->value, power_step->delay);
-		}
+		LCD_DBG(pdrv, "power_ctrl: %d, step %d: type=%d, index=%d, value=%d, delay=%d",
+			status, i,
+			power_step->type, power_step->index, power_step->value, power_step->delay);
+
 		delay = power_step->delay;
 		switch (power_step->type) {
 		case LCD_POWER_TYPE_GPIO:
@@ -220,8 +218,7 @@ static void lcd_power_ctrl(struct aml_lcd_drv_s *pdrv, int status)
 				gpio = lcd_gpio_name_map_num(str);
 				lcd_gpio_set(gpio, power_step->value);
 			} else {
-				LCDERR("[%d]: invalid cpu_gpio index: %d\n",
-				       pdrv->index, power_step->index);
+				LCD_ERR(pdrv, "invalid cpu_gpio index: %d", power_step->index);
 			}
 			break;
 		case LCD_POWER_TYPE_SIGNAL:
@@ -260,23 +257,20 @@ static void lcd_power_ctrl(struct aml_lcd_drv_s *pdrv, int status)
 				gpio = lcd_gpio_name_map_num(str);
 				lcd_gpio_set(gpio, LCD_GPIO_INPUT);
 			} else {
-				LCDERR("[%d]: wait_gpio index: %d\n",
-				       pdrv->index, power_step->index);
+				LCD_ERR(pdrv, "wait_gpio index: %d", power_step->index);
 				break;
 			}
-			LCDPR("[%d]: lcd_power_type_wait_gpio wait\n", pdrv->index);
+			LCD_PR(pdrv, "lcd_power_type_wait_gpio wait");
 			for (wait = 0; wait < power_step->delay; wait++) {
 				value = lcd_gpio_input_get(gpio);
 				if (value == power_step->value) {
-					LCDPR("[%d]: get value: %d, wait ok\n",
-					      pdrv->index, value);
+					LCD_PR(pdrv, "get value: %d, wait ok", value);
 					break;
 				}
 				mdelay(1);
 			}
 			if (wait == power_step->delay) {
-				LCDERR("[%d]: get value: %d, wait timeout!\n",
-				       pdrv->index, value);
+				LCD_ERR(pdrv, "get value: %d, wait timeout!", value);
 			}
 			break;
 		case LCD_POWER_TYPE_CLK_SS:
@@ -285,14 +279,13 @@ static void lcd_power_ctrl(struct aml_lcd_drv_s *pdrv, int status)
 #ifdef CONFIG_AML_LCD_TCON
 		case LCD_POWER_TYPE_TCON_SPI_DATA_LOAD:
 			if (!pdrv->tcon_spi_data_load) {
-				LCDERR("[%d]: %s: tcon_spi_data_load is null\n",
-				       pdrv->index, __func__);
+				LCD_ERR(pdrv, "%s: tcon_spi_data_load is null",  __func__);
 				break;
 			}
 			pdrv->tcon_spi_data_load(pdrv);
 			break;
 #endif
-#ifdef CONFIG_AML_LCD_BACKLIGHT
+#ifdef CONFIG_AML_BACKLIGHT
 		case LCD_POWER_TYPE_BACKLIGHT:
 			if (power_step->value)
 				aml_bl_lcd_on_ctrl(pdrv->index);
@@ -321,7 +314,7 @@ static void lcd_power_ctrl(struct aml_lcd_drv_s *pdrv, int status)
 	}
 
 	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-		LCDPR("[%d]: %s: %d\n", pdrv->index, __func__, status);
+		LCD_PR(pdrv, "%s: %d", __func__, status);
 }
 
 void lcd_encl_on(struct aml_lcd_drv_s *pdrv)
@@ -330,12 +323,11 @@ void lcd_encl_on(struct aml_lcd_drv_s *pdrv)
 
 	if (pdrv->config_check_en == 0) {
 		if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-			LCDPR("[%d]: config_check disabled\n", pdrv->index);
+			LCD_PR(pdrv, "config_check disabled");
 	} else {
 		ret = lcd_config_timing_check(pdrv, &pdrv->config.timing.act_timing);
 		if (ret & 0x55) {
-			LCDERR("[%d]: %s: config timing check fatal error!\n",
-				pdrv->index, __func__);
+			LCD_ERR(pdrv, "%s: config timing check fatal error!", __func__);
 			return;
 		}
 	}
@@ -359,8 +351,7 @@ static void lcd_interface_on(struct aml_lcd_drv_s *pdrv)
 	while (pdrv->config.retry_enable_flag) {
 		if (pdrv->config.retry_enable_cnt++ >= LCD_ENABLE_RETRY_MAX)
 			break;
-		LCDPR("[%d]: retry enable...%d\n",
-		      pdrv->index, pdrv->config.retry_enable_cnt);
+		LCD_PR(pdrv, "retry enable...%d", pdrv->config.retry_enable_cnt);
 		lcd_power_ctrl(pdrv, 0);
 		mdelay(1000);
 		lcd_power_ctrl(pdrv, 1);
@@ -394,14 +385,14 @@ static void lcd_module_enable(struct aml_lcd_drv_s *pdrv, char *mode)
 	pconf = &pdrv->config;
 	ret = pdrv->config_valid(pdrv, mode);
 	if (ret) {
-		LCDERR("[%d]: init exit\n", pdrv->index);
+		LCD_ERR(pdrv, "init exit");
 		return;
 	}
 
 	sync_duration = pconf->timing.act_timing.sync_duration_num;
 	sync_duration = (sync_duration * 100) / pconf->timing.act_timing.sync_duration_den;
-	LCDPR("[%d]: enable: %s, %s, %ux%u@%u.%02uHz, ver:%s\n",
-	      pdrv->index, pconf->basic.model_name,
+	LCD_PR(pdrv, "enable: %s, %s, %ux%u@%u.%02uHz, ver:%s",
+	      pconf->basic.model_name,
 	      lcd_type_type_to_str(pconf->basic.lcd_type),
 	      pconf->timing.act_timing.h_active,
 	      pconf->timing.act_timing.v_active,
@@ -411,35 +402,40 @@ static void lcd_module_enable(struct aml_lcd_drv_s *pdrv, char *mode)
 	if ((pdrv->status & LCD_STATUS_ENCL_ON) == 0)
 		lcd_encl_on(pdrv);
 	if ((pdrv->status & LCD_STATUS_ENCL_ON) == 0) {
-		LCDERR("[%d]: %s: encl_on failed!\n", pdrv->index, __func__);
+		LCD_ERR(pdrv, "%s: encl_on failed!", __func__);
 		return;
 	}
 
 	if (pdrv->power_on_suspend == 1) {
 		strlcpy(pdrv->init_mode, mode, sizeof(pdrv->init_mode));
-		LCDPR("[%d]: %s: power_on_suspend: mode=%s\n",
-		      pdrv->index, __func__, pdrv->init_mode);
+		LCD_PR(pdrv, "%s: power_on_suspend: mode=%s", __func__, pdrv->init_mode);
 		return;
 	}
 
 	if (is_dccd_flow(pdrv)) {
-		LCDPR("[%d]: dccd flow bypass module enable\n", pdrv->index);
+		LCD_PR(pdrv, "dccd flow bypass module enable");
 		return;
 	}
 	if ((pdrv->status & LCD_STATUS_IF_ON) == 0) {
 #ifdef CONFIG_AML_LCD_MIPI_DSI
-		if (unlikely(pdrv->mode == LCD_MODE_TABLET &&
+		if (unlikely(pdrv->config.basic.lcd_type == LCD_MIPI &&
 			     pdrv->config.control.mipi_cfg.panel_det_attr & 0x01))
 			lcd_power_ctrl(pdrv, 1);
 #endif
+
+#ifdef CONFIG_AML_BACKLIGHT
+		aml_bl_config_add_post(pdrv->index,
+			pdrv->config.backlight_index, 0x00 & pdrv->index);
+#endif
+
 		switch (pdrv->boot_ctrl.init_level) {
 		case LCD_INIT_LEVEL_NORMAL:
 		case LCD_INIT_LEVEL_PREBOOT:
 			lcd_interface_on(pdrv);
 			break;
 		default:
-			LCDPR("[%d]: bypass interface for init_level %d\n",
-			      pdrv->index, pdrv->boot_ctrl.init_level);
+			LCD_PR(pdrv, "bypass interface for init_level %d",
+				pdrv->boot_ctrl.init_level);
 			break;
 		}
 	}
@@ -449,7 +445,7 @@ static void lcd_module_enable(struct aml_lcd_drv_s *pdrv, char *mode)
 
 static void lcd_module_disable(struct aml_lcd_drv_s *pdrv)
 {
-	LCDPR("[%d]: disable: %s\n", pdrv->index, pdrv->config.basic.model_name);
+	LCD_PR(pdrv, "disable: %s", pdrv->config.basic.model_name);
 
 	if (pdrv->status & LCD_STATUS_IF_ON) {
 		lcd_power_ctrl(pdrv, 0);
@@ -471,7 +467,7 @@ static void lcd_module_prepare(struct aml_lcd_drv_s *pdrv, char *mode)
 
 	ret = pdrv->config_valid(pdrv, mode);
 	if (ret) {
-		LCDERR("[%d]: prepare exit\n", pdrv->index);
+		LCD_ERR(pdrv, "prepare exit");
 		return;
 	}
 
@@ -486,10 +482,10 @@ static int lcd_mode_init(struct aml_lcd_drv_s *pdrv)
 	int ret = -1;
 
 	if (debug_ctrl.debug_lcd_mode == 1) {
-		LCDPR("[%d]: lcd_debug_mode: 1,tv\n", pdrv->index);
+		LCD_PR(pdrv, "lcd_debug_mode: 1,tv");
 		pdrv->mode = LCD_MODE_TV;
 	} else if (debug_ctrl.debug_lcd_mode == 2) {
-		LCDPR("[%d]: lcd_debug_mode: 2,tablet\n", pdrv->index);
+		LCD_PR(pdrv, "lcd_debug_mode: 2,tablet");
 		pdrv->mode = LCD_MODE_TABLET;
 	}
 
@@ -501,13 +497,13 @@ static int lcd_mode_init(struct aml_lcd_drv_s *pdrv)
 		ret = lcd_mode_tablet_init(pdrv);
 		break;
 	default:
-		LCDERR("[%d]: invalid lcd mode: %d\n", pdrv->index, pdrv->mode);
+		LCD_ERR(pdrv, "invalid lcd mode: %d", pdrv->mode);
 		break;
 	}
 
 	if (ret) {
 		pdrv->probe_done = 0;
-		LCDERR("[%d]: %s: invalid config\n", pdrv->index, __func__);
+		LCD_ERR(pdrv, "%s: invalid config", __func__);
 		return -1;
 	}
 
@@ -625,7 +621,7 @@ void lcd_update_ctrl_bootargs(struct aml_lcd_drv_s *pdrv)
 	pdrv->boot_ctrl.clk_mode = pdrv->config.timing.act_timing.clk_mode;
 	pdrv->boot_ctrl.frame_rate = pdrv->config.timing.act_timing.frame_rate;
 	pdrv->boot_ctrl.if_state = (pdrv->status & LCD_STATUS_IF_ON) ? 1 : 0;
-#ifdef CONFIG_AML_LCD_BACKLIGHT
+#ifdef CONFIG_AML_BACKLIGHT
 	pdrv->boot_ctrl.bl_state = aml_bl_get_state(pdrv->index);
 #endif
 	switch (pdrv->config.timing.ppc) {
@@ -687,13 +683,10 @@ void lcd_update_ctrl_bootargs(struct aml_lcd_drv_s *pdrv)
 		type_str ? type_str : "");
 	env_set(env_str, ctrl_str);
 
-	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-		LCDPR("[%d]: %s: ppc=%d, clk_mode=%d, frame_rate=%d, bootctrl=%s\n",
-			pdrv->index, __func__,
-			pdrv->config.timing.ppc,
-			pdrv->config.timing.act_timing.clk_mode,
-			pdrv->config.timing.act_timing.frame_rate, ctrl_str);
-	}
+	LCD_DBG(pdrv, "%s: ppc=%d, clk_mode=%d, frame_rate=%d, bootctrl=%s", __func__,
+		pdrv->config.timing.ppc,
+		pdrv->config.timing.act_timing.clk_mode,
+		pdrv->config.timing.act_timing.frame_rate, ctrl_str);
 
 	debug_bypass = env_get_ulong("lcd_bootargs_bypass", 10, 0);
 	if (debug_bypass == 0) {
@@ -825,7 +818,7 @@ static int lcd_config_probe(struct udevice *dev, unsigned int index)
 		snprintf(node_extern, 12, "lcd%d_extern", index);
 	ret = uclass_get_device_by_name(UCLASS_MISC, node_extern, &extern_dev);
 	if (ret)
-		LCDPR("node %s not found\n", node_extern);
+		LCD_PR(pdrv, "node %s not found", node_extern);
 #endif
 	return 0;
 }
@@ -873,14 +866,14 @@ static void lcd_global_init_once(void)
 #endif
 	lcd_phy_config_init(lcd_data);
 	lcd_venc_probe(lcd_data);
-#ifdef CONFIG_AML_LCD_BACKLIGHT
+#ifdef CONFIG_AML_BACKLIGHT
 	aml_bl_pwm_chip_init(lcd_data);
 #endif
 	lcd_power_domain_off(lcd_data);
 
 	lcd_debug_print_flag = env_get_ulong("lcd_debug_print", 16, 0);
 	if (lcd_debug_print_flag)
-		LCDPR("lcd_debug_print flag: 0x%x\n", lcd_debug_print_flag);
+		LCD_PR(NULL, "lcd_debug_print flag: 0x%x", lcd_debug_print_flag);
 
 	lcd_debug_test_flag = env_get_ulong("lcd_debug_test", 10, 0);
 
@@ -913,17 +906,16 @@ static int lcd_probe(struct udevice *dev)
 
 	ret = dev_read_u32(dev, "index", &index);
 	if (ret) {
-		if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-			LCDPR("%s: no index exist, default to 0\n", __func__);
+		LCD_DBG(NULL, "%s: no index exist, default to 0", __func__);
 		index = 0;
 	}
 
 #ifdef CONFIG_AML_LCD_EXTERN
 	lcd_extern_init(index);
 #endif
-#ifdef CONFIG_AML_LCD_BACKLIGHT
-	aml_bl_init(index);
-#endif
+//#ifdef CONFIG_AML_BACKLIGHT
+//	aml_bl_init(index);
+//#endif
 
 	ret = lcd_config_probe(dev, index);
 	if (ret)
@@ -944,7 +936,7 @@ int lcd_remove(void)
 
 	for (i = 0; i < LCD_MAX_DRV; i++) {
 		if (lcd_driver[i]) {
-#ifdef CONFIG_AML_LCD_BACKLIGHT
+#ifdef CONFIG_AML_BACKLIGHT
 			bl_driver_remove(i);
 #endif
 #ifdef CONFIG_AML_LCD_EXTERN
@@ -963,14 +955,14 @@ int lcd_remove(void)
 }
 
 /* ********************************************** *
-  lcd driver API
+ * lcd driver API
  * ********************************************** */
 int aml_lcd_driver_probe(int index)
 {
 	int ret;
 	struct udevice *lcd_dev;
 	char node_lcd[5];
-#ifdef CONFIG_AML_LCD_BACKLIGHT
+#ifdef CONFIG_AML_BACKLIGHT
 	struct udevice *backlight_dev;
 	char node_bl[11];
 #ifdef CONFIG_AML_LCD_BL_LDIM
@@ -991,7 +983,7 @@ int aml_lcd_driver_probe(int index)
 	if (!ret)
 		device_remove(lcd_extern_dev, DM_REMOVE_NORMAL);
 #endif
-#ifdef CONFIG_AML_LCD_BACKLIGHT
+#ifdef CONFIG_AML_BACKLIGHT
 #ifdef CONFIG_AML_LCD_BL_LDIM
 	ret = uclass_get_device_by_name(UCLASS_MISC, "local_dimming_device", &ldim_dev);
 	if (!ret)
@@ -1013,7 +1005,7 @@ int aml_lcd_driver_probe(int index)
 	if (!ret) {
 		device_remove(lcd_dev, DM_REMOVE_NORMAL);
 		device_probe(lcd_dev);
-#ifdef CONFIG_AML_LCD_BACKLIGHT
+#ifdef CONFIG_AML_BACKLIGHT
 		device_probe(backlight_dev);
 #endif
 	}
@@ -1082,7 +1074,7 @@ void aml_lcd_driver_prepare(int index, char *mode)
 		return;
 
 	if (pdrv->status & LCD_STATUS_ENCL_ON) {
-		LCDPR("[%d]: already enabled\n", pdrv->index);
+		LCD_PR(pdrv, "already enabled");
 		return;
 	}
 
@@ -1103,7 +1095,7 @@ void aml_lcd_driver_enable(int index, char *mode)
 		return;
 
 	if (pdrv->status & LCD_STATUS_IF_ON) {
-		LCDPR("[%d]: already enabled\n", pdrv->index);
+		LCD_PR(pdrv, "already enabled");
 		return;
 	}
 
@@ -1119,7 +1111,7 @@ void aml_lcd_driver_disable(int index)
 		return;
 
 	if ((pdrv->status & LCD_STATUS_ENCL_ON) == 0) {
-		LCDPR("[%d]: already disabled\n", pdrv->index);
+		LCD_PR(pdrv, "already disabled");
 		return;
 	}
 
@@ -1136,14 +1128,14 @@ void aml_lcd_driver_power_ctrl(int index, int status)
 
 	if (status) {
 		if (pdrv->status & LCD_STATUS_IF_ON) {
-			LCDPR("[%d]: already power on\n", pdrv->index);
+			LCD_PR(pdrv, "already power on");
 			return;
 		}
 		lcd_interface_on(pdrv);
 		pdrv->status |= LCD_STATUS_IF_ON;
 	} else {
 		if ((pdrv->status & LCD_STATUS_IF_ON) == 0) {
-			LCDPR("[%d]: already power off\n", pdrv->index);
+			LCD_PR(pdrv, "already power off");
 			return;
 		}
 		pdrv->status &= ~LCD_STATUS_IF_ON;
@@ -1164,7 +1156,7 @@ void aml_lcd_driver_set_ss(int index, unsigned int level, unsigned int freq,
 		return;
 
 	if ((pdrv->status & LCD_STATUS_ENCL_ON) == 0) {
-		LCDPR("[%d]: already disabled\n", pdrv->index);
+		LCD_PR(pdrv, "already disabled");
 		return;
 	}
 
@@ -1188,7 +1180,7 @@ void aml_lcd_driver_get_ss(int index)
 		return;
 
 	if ((pdrv->status & LCD_STATUS_ENCL_ON) == 0) {
-		LCDPR("[%d]: already disabled\n", pdrv->index);
+		LCD_PR(pdrv, "already disabled");
 		return;
 	}
 
@@ -1212,7 +1204,7 @@ void aml_lcd_driver_test(int index, int num)
 	//}
 
 	if ((pdrv->status & LCD_STATUS_IF_ON) == 0) {
-		LCDPR("[%d]: already disabled\n", pdrv->index);
+		LCD_PR(pdrv, "already disabled");
 		return;
 	}
 
@@ -1236,7 +1228,7 @@ void aml_lcd_driver_window(int index, struct lcd_window_attr_s *window_attr)
 	//}
 
 	if ((pdrv->status & LCD_STATUS_IF_ON) == 0) {
-		LCDPR("[%d]: already disabled\n", pdrv->index);
+		LCD_PR(pdrv, "already disabled");
 		return;
 	}
 
@@ -1260,7 +1252,7 @@ void aml_lcd_driver_cursor(int index, struct lcd_cursor_attr_s *cursor_attr)
 	//}
 
 	if ((pdrv->status & LCD_STATUS_IF_ON) == 0) {
-		LCDPR("[%d]: already disabled\n", pdrv->index);
+		LCD_PR(pdrv, "already disabled");
 		return;
 	}
 
@@ -1308,6 +1300,17 @@ void aml_lcd_driver_reg_info(int index)
 		return;
 
 	lcd_reg_print(pdrv);
+}
+
+uint32_t aml_lcd_driver_get_max_encl_line_cnt(int index)
+{
+	struct aml_lcd_drv_s *pdrv;
+
+	pdrv = lcd_driver_check_valid(index);
+	if (!pdrv)
+		return 0;
+
+	return lcd_get_max_line_cnt(pdrv);
 }
 
 void aml_lcd_config_check(int index)
@@ -1499,7 +1502,7 @@ void aml_lcd_driver_bl_on(int index)
 	pdrv = lcd_driver_check_valid(index);
 	if (!pdrv)
 		return;
-#ifdef CONFIG_AML_LCD_BACKLIGHT
+#ifdef CONFIG_AML_BACKLIGHT
 	aml_bl_driver_enable(pdrv->index);
 #endif
 }
@@ -1511,7 +1514,7 @@ void aml_lcd_driver_bl_off(int index)
 	pdrv = lcd_driver_check_valid(index);
 	if (!pdrv)
 		return;
-#ifdef CONFIG_AML_LCD_BACKLIGHT
+#ifdef CONFIG_AML_BACKLIGHT
 	aml_bl_driver_disable(pdrv->index);
 #endif
 }
@@ -1523,7 +1526,7 @@ void aml_lcd_driver_set_bl_level(int index, int level)
 	pdrv = lcd_driver_check_valid(index);
 	if (!pdrv)
 		return;
-#ifdef CONFIG_AML_LCD_BACKLIGHT
+#ifdef CONFIG_AML_BACKLIGHT
 	aml_bl_set_level(pdrv->index, level);
 #endif
 }
@@ -1535,7 +1538,7 @@ int aml_lcd_driver_get_bl_level(int index)
 	pdrv = lcd_driver_check_valid(index);
 	if (!pdrv)
 		return 0;
-#ifdef CONFIG_AML_LCD_BACKLIGHT
+#ifdef CONFIG_AML_BACKLIGHT
 	return aml_bl_get_level(pdrv->index);
 #endif
 	return 0;
@@ -1548,7 +1551,7 @@ void aml_lcd_driver_bl_config_print(int index)
 	pdrv = lcd_driver_check_valid(index);
 	if (!pdrv)
 		return;
-#ifdef CONFIG_AML_LCD_BACKLIGHT
+#ifdef CONFIG_AML_BACKLIGHT
 	aml_bl_config_print(pdrv->index);
 #endif
 }
@@ -1618,7 +1621,7 @@ static int aml_lcd_driver_suspend(void *pm_ops)
 
 	aml_lcd_driver_disable(i);
 	pdrv->power_on_suspend = 1;
-	LCDPR("[%d]: %s: driver disabled\n", pdrv->index, __func__);
+	LCD_PR(pdrv, "%s: driver disabled", __func__);
 #endif
 	return 0;
 }
@@ -1642,7 +1645,7 @@ static int aml_lcd_driver_resume(void *pm_ops)
 
 	pdrv->power_on_suspend = 0;
 	aml_lcd_driver_enable(i, pdrv->init_mode);
-	LCDPR("[%d]: %s: driver enable\n", pdrv->index, __func__);
+	LCD_PR(pdrv, "%s: driver enable", __func__);
 #endif
 	return 0;
 }

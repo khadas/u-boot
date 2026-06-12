@@ -86,12 +86,12 @@ void dptx_edid_print_raw(unsigned char *_buf)
 	}
 }
 
-void dptx_edid_print_parsed(struct dptx_drv_s *dptx, uint8_t port)
+void dptx_edid_print_parsed(struct edptx_drv_s *edp, uint8_t port)
 {
 	unsigned char i;
-	struct dptx_edid_info_s *edid;
+	struct edptx_edid_info_s *edid;
 
-	edid = &dptx->sink.edid;
+	edid = &edp->sink.edid;
 
 	printf("Manufacturer: %s\n"
 		"Product ID:   0x%04x\n"
@@ -115,36 +115,36 @@ void dptx_edid_print_parsed(struct dptx_drv_s *dptx, uint8_t port)
 			edid->range.hfreq[0], edid->range.hfreq[1], edid->range.h_blank_min,
 			edid->range.pclk[0] / 1000, edid->range.pclk[1] / 1000);
 	}
-	for (i = 0; i < dptx->panel_data.timing_cnt; i++) {
+	for (i = 0; i < edp->sink.panel_data.timing_cnt; i++) {
 		printf("Detail Timing Desctipter[%d]:\n"
 			"  Pixel Clock: %u.%u MHz\n"
 			"  H: Active:%4u Blank:%4u FP:%3u PW:%2u %s Size:%4umm Border:%u\n"
 			"  V: Active:%4u Blank:%4u FP:%3u PW:%2u %s Size:%4umm Border:%u\n",
-			i, dptx->panel_data.timing[i].pclk / 1000000,
-			(dptx->panel_data.timing[i].pclk % 1000000) / 1000,
-			dptx->panel_data.timing[i].h_act, dptx->panel_data.timing[i].h_blank,
-			dptx->panel_data.timing[i].h_fp, dptx->panel_data.timing[i].h_pw,
-			dptx->panel_data.timing[i].ctrl & 0x1 ? "P" : "N",
-			dptx->panel_data.timing[i].h_size,
-			// dptx->sink.edid.dtd_timing[i].h_border,
+			i, edp->sink.panel_data.timing[i].pclk / 1000000,
+			(edp->sink.panel_data.timing[i].pclk % 1000000) / 1000,
+			edp->sink.panel_data.timing[i].h_act, edp->sink.panel_data.timing[i].h_blank,
+			edp->sink.panel_data.timing[i].h_fp, edp->sink.panel_data.timing[i].h_pw,
+			edp->sink.panel_data.timing[i].ctrl & 0x1 ? "P" : "N",
+			edp->sink.panel_data.timing[i].h_size,
+			// edp->sink.edid.dtd_timing[i].h_border,
 			0,
-			dptx->panel_data.timing[i].v_act, dptx->panel_data.timing[i].v_blank,
-			dptx->panel_data.timing[i].v_fp, dptx->panel_data.timing[i].v_pw,
-			dptx->panel_data.timing[i].ctrl & 0x2 ? "P" : "N",
-			dptx->panel_data.timing[i].v_size,
-			// dptx->sink.edid.dtd_timing[i].v_border);
+			edp->sink.panel_data.timing[i].v_act, edp->sink.panel_data.timing[i].v_blank,
+			edp->sink.panel_data.timing[i].v_fp, edp->sink.panel_data.timing[i].v_pw,
+			edp->sink.panel_data.timing[i].ctrl & 0x2 ? "P" : "N",
+			edp->sink.panel_data.timing[i].v_size,
+			// edp->sink.edid.dtd_timing[i].v_border);
 			0);
 	}
 }
 
 // need fill bp, total
 // return 0=good. 1=warn. 2=severe-fix. 3=error
-static uint8_t dptx_edid_dtd_complete(struct dptx_drv_s *dptx, struct dptx_detail_timing_s *timing)
+static uint8_t dptx_edid_dtd_complete(struct edptx_drv_s *edp, struct edptx_detail_timing_s *timing)
 {
 	uint32_t fp, blank, pw, ret = 0;
 
 	if (timing->h_act == 0 || timing->v_act == 0) {
-		DPTX_ERR(dptx, "checked invalid dtd para act=%ux%u", timing->h_act, timing->v_act);
+		eDP_ERR(edp, "checked invalid dtd para act=%ux%u", timing->h_act, timing->v_act);
 		return 4;
 	}
 
@@ -152,32 +152,32 @@ static uint8_t dptx_edid_dtd_complete(struct dptx_drv_s *dptx, struct dptx_detai
 	pw = timing->h_pw;
 	blank = timing->h_blank;
 	if (fp == 0) {
-		DPTX_ERR(dptx, "invalid H-fp 0, force to 12");
+		eDP_ERR(edp, "invalid H-fp 0, force to 12");
 		fp = 12;
 		ret = 3;
 	}
 	if (fp < 8 || fp > 512) {
-		DPTX_DBG(dptx, " ! fp=%u", fp);
+		eDP_DBG(edp, " ! fp=%u", fp);
 		ret = 2;
 	}
 
 	if (pw == 0) {
-		DPTX_ERR(dptx, "invalid H-pw 0, force to 8");
+		eDP_ERR(edp, "invalid H-pw 0, force to 8");
 		pw = 8;
 		ret = 3;
 	}
 	if (pw < 4 || pw > 512) {
-		DPTX_DBG(dptx, " ! pw=%u", fp);
+		eDP_DBG(edp, " ! pw=%u", fp);
 		ret = 2;
 	}
 
 	if (blank == 0 || (blank <= (fp + pw))) {
-		DPTX_ERR(dptx, "invalid H-blank(%u), force to pw + fp + 8", blank);
+		eDP_ERR(edp, "invalid H-blank(%u), force to pw + fp + 8", blank);
 		blank = pw + fp + 8;
 		ret = 3;
 	}
 	if (blank < (pw + fp + 8) || blank > 1024) {
-		DPTX_DBG(dptx, " ! H-blank=%u", blank);
+		eDP_DBG(edp, " ! H-blank=%u", blank);
 		ret = 2;
 	}
 
@@ -191,32 +191,32 @@ static uint8_t dptx_edid_dtd_complete(struct dptx_drv_s *dptx, struct dptx_detai
 	pw = timing->v_pw;
 	blank = timing->v_blank;
 	if (fp == 0) {
-		DPTX_ERR(dptx, "invalid V-fp 0, force to 12");
+		eDP_ERR(edp, "invalid V-fp 0, force to 12");
 		fp = 12;
 		ret = 3;
 	}
 	if (fp < 8 || fp > 512) {
-		DPTX_DBG(dptx, " ! fp=%u", fp);
+		eDP_DBG(edp, " ! fp=%u", fp);
 		ret = 2;
 	}
 
 	if (pw == 0) {
-		DPTX_ERR(dptx, "invalid V-pw 0, force to 8");
+		eDP_ERR(edp, "invalid V-pw 0, force to 8");
 		pw = 8;
 		ret = 3;
 	}
 	if (pw < 4 || pw > 512) {
-		DPTX_DBG(dptx, " ! pw=%u", fp);
+		eDP_DBG(edp, " ! pw=%u", fp);
 		ret = 2;
 	}
 
 	if (blank == 0 || (blank <= (fp + pw))) {
-		DPTX_ERR(dptx, "invalid V-blank(%u), force to pw + fp + 8", blank);
+		eDP_ERR(edp, "invalid V-blank(%u), force to pw + fp + 8", blank);
 		blank = pw + fp + 8;
 		ret = 3;
 	}
 	if (blank < (pw + fp + 8) || blank > 1024) {
-		DPTX_DBG(dptx, " ! V-blank=%u", blank);
+		eDP_DBG(edp, " ! V-blank=%u", blank);
 		ret = 2;
 	}
 
@@ -229,14 +229,14 @@ static uint8_t dptx_edid_dtd_complete(struct dptx_drv_s *dptx, struct dptx_detai
 	return ret;
 }
 
-void temp_timing_add_to_timing_list(struct dptx_drv_s *dptx, struct dptx_detail_timing_s *timing)
+void temp_timing_add_to_timing_list(struct edptx_drv_s *edp, struct edptx_detail_timing_s *timing)
 {
 	uint16_t h_period, h_active, hsync_width, hsync_bp;//, hsync_fp;//, h_blank;//, hsync_pol;
 	uint16_t v_period, v_active, vsync_width, vsync_bp;//, vsync_fp;//, v_blank;//, vsync_pol;
 	uint64_t fr_temp;
 	uint8_t port_cnt, i, k;
 
-	port_cnt = count_bit(dptx->sink.port_mask);
+	port_cnt = count_bit(edp->sink.port_mask);
 	timing->h_period *= port_cnt;
 	timing->h_act    *= port_cnt;
 	timing->h_bp     *= port_cnt;
@@ -245,24 +245,24 @@ void temp_timing_add_to_timing_list(struct dptx_drv_s *dptx, struct dptx_detail_
 	timing->h_blank  *= port_cnt;
 	timing->pclk     *= port_cnt;
 
-	for (i = 0; i < dptx->panel_data.timing_cnt; i++) {
-		h_period    = dptx->panel_data.timing[i].h_period;
-		h_active    = dptx->panel_data.timing[i].h_act;
-		hsync_bp    = dptx->panel_data.timing[i].h_bp;
-		hsync_width = dptx->panel_data.timing[i].h_bp;
-		// hsync_fp    = dptx->panel_data.timing[i].h_fp;
-		// h_blank     = dptx->panel_data.timing[i].h_blank;
-		// hsync_pol   = dptx->panel_data.timing[i].hsync_pol;
+	for (i = 0; i < edp->sink.panel_data.timing_cnt; i++) {
+		h_period    = edp->sink.panel_data.timing[i].h_period;
+		h_active    = edp->sink.panel_data.timing[i].h_act;
+		hsync_bp    = edp->sink.panel_data.timing[i].h_bp;
+		hsync_width = edp->sink.panel_data.timing[i].h_bp;
+		// hsync_fp    = edp->sink.panel_data.timing[i].h_fp;
+		// h_blank     = edp->sink.panel_data.timing[i].h_blank;
+		// hsync_pol   = edp->sink.panel_data.timing[i].hsync_pol;
 
-		v_period    = dptx->panel_data.timing[i].v_period;
-		v_active    = dptx->panel_data.timing[i].v_act;
-		vsync_bp    = dptx->panel_data.timing[i].v_bp;
-		vsync_width = dptx->panel_data.timing[i].v_pw;
-		// vsync_fp    = dptx->panel_data.timing[i].v_fp;
-		// v_blank     = dptx->panel_data.timing[i].v_blank;
-		// vsync_pol   = dptx->panel_data.timing[i].vsync_pol;
+		v_period    = edp->sink.panel_data.timing[i].v_period;
+		v_active    = edp->sink.panel_data.timing[i].v_act;
+		vsync_bp    = edp->sink.panel_data.timing[i].v_bp;
+		vsync_width = edp->sink.panel_data.timing[i].v_pw;
+		// vsync_fp    = edp->sink.panel_data.timing[i].v_fp;
+		// v_blank     = edp->sink.panel_data.timing[i].v_blank;
+		// vsync_pol   = edp->sink.panel_data.timing[i].vsync_pol;
 
-		// pclk        = dptx->panel_data.timing[i].pclk;
+		// pclk        = edp->sink.panel_data.timing[i].pclk;
 
 		if (timing->h_period == h_period && timing->h_act == h_active &&
 		    timing->h_bp == hsync_bp && timing->h_pw  == hsync_width &&
@@ -270,16 +270,16 @@ void temp_timing_add_to_timing_list(struct dptx_drv_s *dptx, struct dptx_detail_
 		    timing->v_bp == vsync_bp && timing->v_pw  == vsync_width) {
 			fr_temp = 1000U;
 			fr_temp = fr_temp * timing->pclk;
-			fr_temp = dptx_div_around(fr_temp, timing->h_period);
-			fr_temp = dptx_div_around(fr_temp, timing->v_period);
-			fr_temp = dptx_div_around(fr_temp, 1000);
+			fr_temp = edptx_div_around(fr_temp, timing->h_period);
+			fr_temp = edptx_div_around(fr_temp, timing->v_period);
+			fr_temp = edptx_div_around(fr_temp, 1000);
 
 			for (k = 0; k < 8; k++) {
-				if (dptx->panel_data.timing[i].vmode_add_fr[k] == fr_temp)
+				if (edp->sink.panel_data.timing[i].vmode_add_fr[k] == fr_temp)
 					return;
-				if (dptx->panel_data.timing[i].vmode_add_fr[k] == 0) {
-					dptx->panel_data.timing[i].vmode_add_fr[k] = fr_temp;
-					DPTX_DBG(dptx, "%s: EDID timing[%u] add fr[%u]=%llu",
+				if (edp->sink.panel_data.timing[i].vmode_add_fr[k] == 0) {
+					edp->sink.panel_data.timing[i].vmode_add_fr[k] = fr_temp;
+					eDP_DBG(edp, "%s: EDID timing[%u] add fr[%u]=%llu",
 						__func__, i, k, fr_temp);
 					return;
 				}
@@ -287,86 +287,86 @@ void temp_timing_add_to_timing_list(struct dptx_drv_s *dptx, struct dptx_detail_
 		}
 	}
 	//add new timing
-	if (dptx->panel_data.timing_cnt == DPTX_DRV_TIMING_MAX) {
-		DPTX_ERR(dptx, "%s: EDID timing full", __func__);
+	if (edp->sink.panel_data.timing_cnt == DPTX_DRV_TIMING_MAX) {
+		eDP_ERR(edp, "%s: EDID timing full", __func__);
 		return;
 	}
 
-	memcpy(&dptx->panel_data.timing[i], timing, sizeof(struct dptx_detail_timing_s));
-	DPTX_DBG(dptx, "%s: EDID add timing[%u]", __func__, dptx->panel_data.timing_cnt);
-	dptx->panel_data.timing_cnt++;
+	memcpy(&edp->sink.panel_data.timing[i], timing, sizeof(struct edptx_detail_timing_s));
+	eDP_DBG(edp, "%s: EDID add timing[%u]", __func__, edp->sink.panel_data.timing_cnt);
+	edp->sink.panel_data.timing_cnt++;
 }
 
-static char dptx_edid_base_block_parse(struct dptx_drv_s *dptx, uint8_t port, unsigned char *_buf)
+static char dptx_edid_base_block_parse(struct edptx_drv_s *edp, uint8_t port, unsigned char *_buf)
 {
-	struct dptx_edid_range_limit_s *range = &dptx->sink.edid.range;
+	struct dptx_edid_range_limit_s *range = &edp->sink.edid.range;
 	uint64_t temp1;
 	unsigned int temp;
 	unsigned int checksum = 0;
 	unsigned short i, j;
 	char *ret;
-	struct dptx_detail_timing_s tmg_t;
+	struct edptx_detail_timing_s tmg_t;
 
 	if (memcmp(_buf, base_block_header, 8)) {
-		DPTX_P_ERR(dptx, port, "%s: invalid EDID header", __func__);
+		eDP_P_ERR(edp, port, "%s: invalid EDID header", __func__);
 		return 1;
 	}
 
 	for (i = 0; i < 128; i++)
 		checksum += _buf[i];
 	if ((checksum & 0xff)) {
-		DPTX_P_ERR(dptx, port, "%s: EDID checksum Wrong", __func__);
+		eDP_P_ERR(edp, port, "%s: EDID checksum Wrong", __func__);
 		return 1;
 	}
 
-	memset(&dptx->sink.edid, 0, sizeof(struct dptx_edid_info_s));
+	memset(&edp->sink.edid, 0, sizeof(struct edptx_edid_info_s));
 
 	temp = ((_buf[8] << 8) | _buf[9]);
 	for (i = 0; i < 3; i++)
-		dptx->sink.edid.manufacturer_id[i] = (((temp >> ((2 - i) * 5)) & 0x1f) - 1) + 'A';
+		edp->sink.edid.manufacturer_id[i] = (((temp >> ((2 - i) * 5)) & 0x1f) - 1) + 'A';
 
-	dptx->sink.edid.manufacturer_id[3] = '\0';
+	edp->sink.edid.manufacturer_id[3] = '\0';
 	temp = ((_buf[11] << 8) | _buf[10]);
-	dptx->sink.edid.product_id = temp;
+	edp->sink.edid.product_id = temp;
 	temp = ((_buf[12] << 24) | (_buf[13] << 16) | (_buf[14] << 8) | _buf[15]);
-	dptx->sink.edid.product_sn = temp;
-	dptx->sink.edid.week = _buf[16];
-	dptx->sink.edid.year = _buf[17];
+	edp->sink.edid.product_sn = temp;
+	edp->sink.edid.week = _buf[16];
+	edp->sink.edid.year = _buf[17];
 	temp = ((_buf[18] << 8) | _buf[19]);
-	dptx->sink.edid.version = temp;
+	edp->sink.edid.version = temp;
 
 	if (!(_buf[20] & 0x80) || ((_buf[20] & 0xf) != 0x5))
-		DPTX_P_ERR(dptx, port, "non digital or not DP device [%2x]", _buf[20]);
+		eDP_P_ERR(edp, port, "non digital or not DP device [%2x]", _buf[20]);
 
-	dptx->sink.edid.cfmt_support = 1 << DPTX_CFMT_RGB_6bit;
+	edp->sink.edid.cfmt_support = 1 << eDPTX_CFMT_RGB_6bit;
 	// [20]BIT[4:6]: bpc: 000=undefined, 001=6, 010=8, 011=10, 100=12, 101=14, 110=16
 	// [24]BIT[3:4]: RGB + BIT[0]=YUV444/BIT[1]=YUV422
 	if (((_buf[20] >> 4) & 0x7) >= 0x4) {
-		dptx->sink.edid.cfmt_support |= 1 << DPTX_CFMT_RGB_12bit;
+		edp->sink.edid.cfmt_support |= 1 << eDPTX_CFMT_RGB_12bit;
 		if (_buf[24] & 0x08)
-			dptx->sink.edid.cfmt_support |= 1 << DPTX_CFMT_YCbCr444_12bit;
+			edp->sink.edid.cfmt_support |= 1 << eDPTX_CFMT_YCbCr444_12bit;
 		if (_buf[24] & 0x10)
-			dptx->sink.edid.cfmt_support |= 1 << DPTX_CFMT_YCbCr422_12bit;
+			edp->sink.edid.cfmt_support |= 1 << eDPTX_CFMT_YCbCr422_12bit;
 	}
 	if (((_buf[20] >> 4) & 0x7) >= 0x3) {
-		dptx->sink.edid.cfmt_support |= 1 << DPTX_CFMT_RGB_10bit;
+		edp->sink.edid.cfmt_support |= 1 << eDPTX_CFMT_RGB_10bit;
 		if (_buf[24] & 0x08)
-			dptx->sink.edid.cfmt_support |= 1 << DPTX_CFMT_YCbCr444_10bit;
+			edp->sink.edid.cfmt_support |= 1 << eDPTX_CFMT_YCbCr444_10bit;
 		if (_buf[24] & 0x10)
-			dptx->sink.edid.cfmt_support |= 1 << DPTX_CFMT_YCbCr422_10bit;
+			edp->sink.edid.cfmt_support |= 1 << eDPTX_CFMT_YCbCr422_10bit;
 	}
 	if (((_buf[20] >> 4) & 0x7) >= 0x2) {
-		dptx->sink.edid.cfmt_support |= 1 << DPTX_CFMT_RGB_8bit;
+		edp->sink.edid.cfmt_support |= 1 << eDPTX_CFMT_RGB_8bit;
 		if (_buf[24] & 0x08)
-			dptx->sink.edid.cfmt_support |= 1 << DPTX_CFMT_YCbCr444_8bit;
+			edp->sink.edid.cfmt_support |= 1 << eDPTX_CFMT_YCbCr444_8bit;
 		if (_buf[24] & 0x10)
-			dptx->sink.edid.cfmt_support |= 1 << DPTX_CFMT_YCbCr422_8bit;
+			edp->sink.edid.cfmt_support |= 1 << eDPTX_CFMT_YCbCr422_8bit;
 	}
 
 	for (i = 0; i < 4; i++) {
 		j = 54 + i * 18;
 		if (_buf[j] || _buf[j + 1]) {//detail timing
-			memset(&tmg_t, 0, sizeof(struct dptx_detail_timing_s));
+			memset(&tmg_t, 0, sizeof(struct edptx_detail_timing_s));
 
 			tmg_t.pclk    = ((_buf[j + 1] << 8) | (_buf[j])) * 10000;
 			tmg_t.h_act   = (((_buf[j + 4] >> 4) & 0xf) << 8) | _buf[j + 2];
@@ -386,13 +386,13 @@ static char dptx_edid_base_block_parse(struct dptx_drv_s *dptx, uint8_t port, un
 			tmg_t.ctrl |= _buf[j + 17] & 0x1 ? CTRL_HSYNC_POS : 0;
 			tmg_t.ctrl |= _buf[j + 17] & 0x2 ? CTRL_VSYNC_POS : 0;
 
-			dptx_edid_dtd_complete(dptx, &tmg_t);
+			dptx_edid_dtd_complete(edp, &tmg_t);
 
 			temp1 = 1000ULL * tmg_t.pclk;
 			temp  = tmg_t.h_period * tmg_t.v_period;
-			tmg_t.fr1000 = dptx_div_around(temp1, temp);
+			tmg_t.fr1000 = edptx_div_around(temp1, temp);
 
-			temp_timing_add_to_timing_list(dptx, &tmg_t);
+			temp_timing_add_to_timing_list(edp, &tmg_t);
 		}
 
 		// some panel didn`t follow spec, keep compatibility
@@ -400,11 +400,11 @@ static char dptx_edid_base_block_parse(struct dptx_drv_s *dptx, uint8_t port, un
 		if (!(_buf[j] || _buf[j + 1] || _buf[j + 2])) {
 			switch (_buf[j + 3]) {
 			case EDID_BASE_BLOCK_ID_PRODUCT_NAME: //monitor name
-				memcpy(dptx->sink.edid.name, &_buf[j + 5], 13);
-				ret = strstr(dptx->sink.edid.name, "\n");
+				memcpy(edp->sink.edid.name, &_buf[j + 5], 13);
+				ret = strstr(edp->sink.edid.name, "\n");
 				if (ret)
-					dptx->sink.edid.name[ret - dptx->sink.edid.name] = '\0';
-				dptx->sink.edid.name[13] = '\0';
+					edp->sink.edid.name[ret - edp->sink.edid.name] = '\0';
+				edp->sink.edid.name[13] = '\0';
 				break;
 			case EDID_BASE_BLOCK_ID_RANGE_TIMING: //monitor range limits
 				range->vfreq[0] = _buf[j + 5] + (_buf[j + 4] & 0x1 ? 255 : 0);
@@ -415,20 +415,20 @@ static char dptx_edid_base_block_parse(struct dptx_drv_s *dptx, uint8_t port, un
 				range->pclk[0]  = 0; // Hz
 				break;
 			case EDID_BASE_BLOCK_ID_ASCII_STR: //ascii string
-				memcpy(dptx->sink.edid.asc_string, &_buf[j + 5], 13);
-				ret = strstr(dptx->sink.edid.asc_string, "\n");
+				memcpy(edp->sink.edid.asc_string, &_buf[j + 5], 13);
+				ret = strstr(edp->sink.edid.asc_string, "\n");
 				if (ret)
-					dptx->sink.edid.asc_string
-						[ret - dptx->sink.edid.asc_string] = '\0';
-				dptx->sink.edid.asc_string[13] = '\0';
+					edp->sink.edid.asc_string
+						[ret - edp->sink.edid.asc_string] = '\0';
+				edp->sink.edid.asc_string[13] = '\0';
 				break;
 			case EDID_BASE_BLOCK_ID_SN: //monitor serial num
-				memcpy(dptx->sink.edid.serial_num, &_buf[j + 5], 13);
-				ret = strstr(dptx->sink.edid.serial_num, "\n");
+				memcpy(edp->sink.edid.serial_num, &_buf[j + 5], 13);
+				ret = strstr(edp->sink.edid.serial_num, "\n");
 				if (ret)
-					dptx->sink.edid.serial_num
-						[ret - dptx->sink.edid.serial_num] = '\0';
-				dptx->sink.edid.serial_num[13] = '\0';
+					edp->sink.edid.serial_num
+						[ret - edp->sink.edid.serial_num] = '\0';
+				edp->sink.edid.serial_num[13] = '\0';
 				break;
 			default:
 				break;
@@ -438,9 +438,9 @@ static char dptx_edid_base_block_parse(struct dptx_drv_s *dptx, uint8_t port, un
 	return 0;
 }
 
-static char dptx_edid_DisplayID_parse(struct dptx_drv_s *dptx, uint8_t port, unsigned char *_buf)
+static char dptx_edid_DisplayID_parse(struct edptx_drv_s *edp, uint8_t port, unsigned char *_buf)
 {
-	struct dptx_detail_timing_s tmg_t;
+	struct edptx_detail_timing_s tmg_t;
 	unsigned int checksum = 0, temp;
 	u64 temp1;
 	int i;
@@ -449,7 +449,7 @@ static char dptx_edid_DisplayID_parse(struct dptx_drv_s *dptx, uint8_t port, uns
 	for (i = 0; i < 128; i++)
 		checksum += _buf[i];
 	if ((checksum & 0xff)) {
-		DPTX_P_ERR(dptx, port, "%s: DisplayID checksum Wrong", __func__);
+		eDP_P_ERR(edp, port, "%s: DisplayID checksum Wrong", __func__);
 		return -1;
 	}
 
@@ -461,7 +461,7 @@ static char dptx_edid_DisplayID_parse(struct dptx_drv_s *dptx, uint8_t port, uns
 
 			for (i = 0; i < dtd_cnt; i++) { //Type I Detailed Timing Descriptor
 				d_pos = tag_ofst + 3 + 20 * i;
-				memset(&tmg_t, 0, sizeof(struct dptx_detail_timing_s));
+				memset(&tmg_t, 0, sizeof(struct edptx_detail_timing_s));
 
 				tmg_t.pclk = ((_buf[d_pos + 2] << 16) | (_buf[d_pos + 1] << 8)  |
 						(_buf[d_pos + 0] << 0)) * 10000;
@@ -483,13 +483,13 @@ static char dptx_edid_DisplayID_parse(struct dptx_drv_s *dptx, uint8_t port, uns
 				tmg_t.h_size = tmg_t.h_act;
 				tmg_t.v_size = tmg_t.v_act;
 
-				dptx_edid_dtd_complete(dptx, &tmg_t);
+				dptx_edid_dtd_complete(edp, &tmg_t);
 
 				temp1 = 1000ULL * tmg_t.pclk;
 				temp  = tmg_t.h_period * tmg_t.v_period;
-				tmg_t.fr1000 = dptx_div_around(temp1, temp);
+				tmg_t.fr1000 = edptx_div_around(temp1, temp);
 
-				temp_timing_add_to_timing_list(dptx, &tmg_t);
+				temp_timing_add_to_timing_list(edp, &tmg_t);
 			}
 			break;
 		case DisplayID_Video_Timing_Range: //09h
@@ -539,18 +539,18 @@ static char dptx_edid_DisplayID_parse(struct dptx_drv_s *dptx, uint8_t port, uns
 	return 0;
 }
 
-static char dptx_edid_CEA_861_parse(struct dptx_drv_s *dptx, uint8_t port, unsigned char *_buf)
+static char dptx_edid_CEA_861_parse(struct edptx_drv_s *edp, uint8_t port, unsigned char *_buf)
 {
 	u32 temp, checksum = 0;
 	u64 temp1;
 	u8 i, j;
 	unsigned char dtd_ofst, tag, count;//, native_dtd_cnt;
-	struct dptx_detail_timing_s tmg_t;
+	struct edptx_detail_timing_s tmg_t;
 
 	for (i = 0; i < 128; i++)
 		checksum += _buf[i];
 	if ((checksum & 0xff)) {
-		DPTX_P_ERR(dptx, port, "%s: EDID_CEA_861 checksum Wrong", __func__);
+		eDP_P_ERR(edp, port, "%s: EDID_CEA_861 checksum Wrong", __func__);
 		return -1;
 	}
 
@@ -580,7 +580,7 @@ static char dptx_edid_CEA_861_parse(struct dptx_drv_s *dptx, uint8_t port, unsig
 		if (j > 128 || !_buf[j])
 			break;
 
-		memset(&tmg_t, 0, sizeof(struct dptx_detail_timing_s));
+		memset(&tmg_t, 0, sizeof(struct edptx_detail_timing_s));
 
 		tmg_t.pclk    =                ((_buf[j + 1] << 8) | _buf[j]) * 10000;
 		tmg_t.h_act   =  (((_buf[j + 4] >> 4) & 0xf) << 8) | _buf[j + 2];
@@ -598,31 +598,31 @@ static char dptx_edid_CEA_861_parse(struct dptx_drv_s *dptx, uint8_t port, unsig
 		tmg_t.ctrl = (_buf[j + 17] & 0x1 ? CTRL_HSYNC_POS : 0) |
 				(_buf[j + 17] & 0x2 ? CTRL_VSYNC_POS : 0);
 
-		dptx_edid_dtd_complete(dptx, &tmg_t);
+		dptx_edid_dtd_complete(edp, &tmg_t);
 
 		temp1 = 1000ULL * tmg_t.pclk;
 		temp  = tmg_t.h_period * tmg_t.v_period;
-		tmg_t.fr1000 = dptx_div_around(temp1, temp);
+		tmg_t.fr1000 = edptx_div_around(temp1, temp);
 
-		temp_timing_add_to_timing_list(dptx, &tmg_t);
+		temp_timing_add_to_timing_list(edp, &tmg_t);
 	}
 	return 0;
 }
 
-static char dptx_edid_ext_block_parse(struct dptx_drv_s *dptx, uint8_t port, unsigned char *_buf)
+static char dptx_edid_ext_block_parse(struct edptx_drv_s *edp, uint8_t port, unsigned char *_buf)
 {
 	if (_buf[0] == EXTENDED_HEADER_DisplayID)
-		return dptx_edid_DisplayID_parse(dptx, port, _buf);
+		return dptx_edid_DisplayID_parse(edp, port, _buf);
 	else if (_buf[0] == EXTENDED_HEADER_EDID_CEA_861)
-		return dptx_edid_CEA_861_parse(dptx, port, _buf);
+		return dptx_edid_CEA_861_parse(edp, port, _buf);
 	else if (_buf[0] == 0x0)
 		return 0;
 
-	DPTX_P_ERR(dptx, port, "%s: not a DisplayID or EDID CEA-861", __func__);
+	eDP_P_ERR(edp, port, "%s: not a DisplayID or EDID CEA-861", __func__);
 	return 0;
 }
 
-static int dptx_read_edid(struct dptx_drv_s *dptx, uint8_t port, unsigned char *edid_buf)
+static int dptx_read_edid(struct edptx_drv_s *edp, uint8_t port, unsigned char *edid_buf)
 {
 	int i, ret;
 	unsigned char aux_data;
@@ -630,23 +630,23 @@ static int dptx_read_edid(struct dptx_drv_s *dptx, uint8_t port, unsigned char *
 	unsigned char ext_block_cnt = 0, retry_cnt;
 
 	if (!edid_buf) {
-		DPTX_ERR(dptx, "%s: edid buf is null", __func__);
+		eDP_ERR(edp, "%s: edid buf is null", __func__);
 		return -1;
 	}
 
 	retry_cnt = 0;
 edid_read_retry_p0:
 	aux_data = 0x00;
-	ret = dptx_if_aux_i2c_op(dptx, port, DPTX_AUX_CMD_I2C_WRITE_MOT, 0x50, 1, &aux_data);
+	ret = edptx_if_aux_i2c_op(edp, port, DPTX_AUX_CMD_I2C_WRITE_MOT, 0x50, 1, &aux_data);
 	for (i = 0; i < read_count; i++) {
-		ret = dptx_if_aux_i2c_op(dptx, port,
+		ret = edptx_if_aux_i2c_op(edp, port,
 			(i == (read_count - 1)) ?
 				DPTX_AUX_CMD_I2C_READ : DPTX_AUX_CMD_I2C_READ_MOT,
 			0x50, 16, &edid_buf[i * 16]);
 		if (ret && (retry_cnt++ < 7))
 			goto edid_read_retry_p0;
 	}
-	ret = dptx_edid_base_block_parse(dptx, port, edid_buf);
+	ret = dptx_edid_base_block_parse(edp, port, edid_buf);
 	if (ret) {
 		if (retry_cnt++ < 7)
 			goto edid_read_retry_p0;
@@ -662,17 +662,17 @@ edid_read_retry_p0:
 edid_read_retry_p1:
 	if (ext_block_cnt >= 1) {
 		aux_data = 0x80; // read from 0x80
-		ret = dptx_if_aux_i2c_op(dptx, port,
+		ret = edptx_if_aux_i2c_op(edp, port,
 					DPTX_AUX_CMD_I2C_WRITE_MOT, 0x50, 1, &aux_data);
 		for (i = 0; i < read_count; i++) {
-			ret = dptx_if_aux_i2c_op(dptx, port,
+			ret = edptx_if_aux_i2c_op(edp, port,
 				(i == (read_count - 1)) ?
 					DPTX_AUX_CMD_I2C_READ : DPTX_AUX_CMD_I2C_READ_MOT,
 				0x50, 16, &edid_buf[128 + i * 16]);
 			if (ret && (retry_cnt++ < 7))
 				goto edid_read_retry_p1;
 		}
-		dptx_edid_ext_block_parse(dptx, port, edid_buf + 128);
+		dptx_edid_ext_block_parse(edp, port, edid_buf + 128);
 		if (ret) {
 			if (retry_cnt++ < 7)
 				goto edid_read_retry_p1;
@@ -685,21 +685,21 @@ edid_read_retry_p1:
 edid_read_retry_p2:
 	if (ext_block_cnt >= 2) {
 		aux_data = 0x01; //switch
-		ret = dptx_if_aux_i2c_op(dptx, port,
+		ret = edptx_if_aux_i2c_op(edp, port,
 			DPTX_AUX_CMD_I2C_WRITE_MOT, 0x30, 1, &aux_data);
 
 		aux_data = 0x00; // read from 0x80
-		ret = dptx_if_aux_i2c_op(dptx, port,
+		ret = edptx_if_aux_i2c_op(edp, port,
 			DPTX_AUX_CMD_I2C_WRITE_MOT, 0x50, 1, &aux_data);
 		for (i = 0; i < read_count; i++) {
-			ret = dptx_if_aux_i2c_op(dptx, port,
+			ret = edptx_if_aux_i2c_op(edp, port,
 				(i == (read_count - 1)) ?
 					DPTX_AUX_CMD_I2C_READ : DPTX_AUX_CMD_I2C_READ_MOT,
 				0x50, 16, &edid_buf[256 + i * 16]);
 			if (ret && (retry_cnt++ < 7))
 				goto edid_read_retry_p2;
 		}
-		dptx_edid_ext_block_parse(dptx, port, edid_buf + 256);
+		dptx_edid_ext_block_parse(edp, port, edid_buf + 256);
 		if (ret) {
 			if (retry_cnt++ < 7)
 				goto edid_read_retry_p2;
@@ -712,17 +712,17 @@ edid_read_retry_p2:
 edid_read_retry_p3:
 	if (ext_block_cnt >= 3) {
 		aux_data = 0x80; // read from 0x80
-		ret = dptx_if_aux_i2c_op(dptx, port,
+		ret = edptx_if_aux_i2c_op(edp, port,
 				DPTX_AUX_CMD_I2C_WRITE_MOT, 0x50, 1, &aux_data);
 		for (i = 0; i < read_count; i++) {
-			ret = dptx_if_aux_i2c_op(dptx, port,
+			ret = edptx_if_aux_i2c_op(edp, port,
 				(i == (read_count - 1)) ?
 					DPTX_AUX_CMD_I2C_READ : DPTX_AUX_CMD_I2C_READ_MOT,
 				0x50, 16, &edid_buf[384 + i * 16]);
 			if (ret && (retry_cnt++ < 7))
 				goto edid_read_retry_p3;
 		}
-		dptx_edid_ext_block_parse(dptx, port, edid_buf + 256);
+		dptx_edid_ext_block_parse(edp, port, edid_buf + 256);
 		if (ret) {
 			if (retry_cnt++ < 7)
 				goto edid_read_retry_p3;
@@ -735,68 +735,68 @@ edid_read_retry_p3:
 }
 
 /*
-static void dptx_edid_crc_cal(struct dptx_drv_s *dptx)
+static void dptx_edid_crc_cal(struct edptx_drv_s *edp)
 {
 	uint8_t i, crc = 0;
 
 	for (i = 0; i < 14; i++)
-		crc += dptx->sink.edid.name[i];
+		crc += edp->sink.edid.name[i];
 
-	crc += dptx->sink.edid.range.vfreq[0];
-	crc += dptx->sink.edid.range.vfreq[1];
+	crc += edp->sink.edid.range.vfreq[0];
+	crc += edp->sink.edid.range.vfreq[1];
 
-	crc += dptx->sink.edid.dtd_cnt;
+	crc += edp->sink.edid.dtd_cnt;
 
-	for (i = 0; i < dptx->sink.edid.dtd_cnt; i++) {
-		crc += dptx->sink.edid.dtd_timing[i].h_period;
-		crc += dptx->sink.edid.dtd_timing[i].h_act;
-		crc += dptx->sink.edid.dtd_timing[i].v_period;
-		crc += dptx->sink.edid.dtd_timing[i].v_act;
-		crc += dptx->sink.edid.dtd_timing[i].pclk;
+	for (i = 0; i < edp->sink.edid.dtd_cnt; i++) {
+		crc += edp->sink.edid.dtd_timing[i].h_period;
+		crc += edp->sink.edid.dtd_timing[i].h_act;
+		crc += edp->sink.edid.dtd_timing[i].v_period;
+		crc += edp->sink.edid.dtd_timing[i].v_act;
+		crc += edp->sink.edid.dtd_timing[i].pclk;
 	}
-	DPTX_DBG(dptx, "sink EDID crc: 0x%2x", crc);
-	dptx->sink.edid.edid_crc = crc;
+	eDP_DBG(edp, "sink EDID crc: 0x%2x", crc);
+	edp->sink.edid.edid_crc = crc;
 }
 */
 // read & parse EDID
-int __dptx_EDID_probe(struct dptx_drv_s *dptx)
+int __dptx_EDID_probe(struct edptx_drv_s *edp)
 {
 	unsigned char *edid_buf;
 	int ret;
 	uint8_t retry_cnt, port = 0, res = 0;
 
-	if (!dptx)
+	if (!edp)
 		return -1;
 
 	// read port 0 EDID only
 	edid_buf = malloc(512 * sizeof(unsigned char));
 	if (!edid_buf) {
-		DPTX_ERR(dptx, "EDID buffer malloc failed");
+		eDP_ERR(edp, "EDID buffer malloc failed");
 		return -1;
 	}
 
 	retry_cnt = 0;
 dptx_EDID_probe_retry:
 	memset(edid_buf, 0, 512 * sizeof(unsigned char));
-	ret = dptx_read_edid(dptx, port, edid_buf);
+	ret = dptx_read_edid(edp, port, edid_buf);
 	if (ret) {
-		DPTX_P_ERR(dptx, port, "%s: read fail @%d", __func__, retry_cnt);
+		eDP_P_ERR(edp, port, "%s: read fail @%d", __func__, retry_cnt);
 		if (retry_cnt++ < DPTX_EDID_READ_RETRY_MAX)
 			goto dptx_EDID_probe_retry;
 	}
 
-	if (dptx_print_level >= LOG_V) {
+	if (edptx_print_level >= LOG_V) {
 		dptx_edid_print_raw(edid_buf);
-		dptx_edid_print_parsed(dptx, port);
+		dptx_edid_print_parsed(edp, port);
 	}
 
 	if (ret) {
-		DPTX_ERR(dptx, "%s failed, port result = 0x%x", __func__, res);
+		eDP_ERR(edp, "%s failed, port result = 0x%x", __func__, res);
 		free(edid_buf);
 		return -1;
 	}
 
-	DPTX_DBG(dptx, "%s ok", __func__);
+	eDP_DBG(edp, "%s ok", __func__);
 	free(edid_buf);
 	return 0;
 }

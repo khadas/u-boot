@@ -7,6 +7,8 @@
 #include <env.h>
 #include <malloc.h>
 #include "../../lcd_common.h"
+#include <amlogic/media/vout/panel_utils/panel_utils.h>
+#include <amlogic/media/vout/panel_utils/lcd_ini.h>
 #include "lcd_tcon.h"
 #include "lcd_tcon_dccd.h"
 

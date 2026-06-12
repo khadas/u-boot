@@ -13,14 +13,12 @@
 #include <amlogic/clk_measure.h>
 #include <asm/amlogic/arch/timer.h>
 #include "../connectors/lcd_connector.h"
+#include <amlogic/media/vout/panel_utils/panel_utils.h>
 
 #define LCD_PLL_SEL_PHY 0
 #define LCD_PLL_SEL_PIX 1
 
-static unsigned int edp_div0_table[15] = {1, 2, 3, 4, 5, 7, 8, 9, 11, 13, 17, 19, 23, 29, 31};
-static unsigned int edp_div1_table[10] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 13};
-
-struct lcd_clk_div_table_s lcd_clk_div_table[] = {
+const struct lcd_clk_div_table_s lcd_clk_div_table[] = {
 	/* name, num, den, shift_sel, shift_val    divider */
 	{"1",     1,   1,    0,       0xffff},  //CLK_DIV_SEL_1,
 	{"2",     1,   2,    0,       0x0aaa},  //CLK_DIV_SEL_2,
@@ -72,7 +70,7 @@ int lcd_clk_msr_check(int msr_id, unsigned int freq)
 
 	encl_clk_msr = clk_util_clk_msr(msr_id) * 1000000;
 	if (lcd_diff(freq, encl_clk_msr) >= PLL_CLK_CHECK_MAX) {
-		LCDERR("%s[%d]: msr_id, expected:%d, msr:%d\n",
+		LCD_ERR(NULL, "%s[%d]: msr_id, expected:%d, msr:%d",
 		       __func__, msr_id, freq, encl_clk_msr);
 		return -1;
 	}
@@ -183,7 +181,7 @@ int lcd_pll_wait_lock(int id, unsigned int reg, unsigned int lock_bit)
 	} while ((pll_lock == 0) && (wait_loop > 0));
 	if (pll_lock == 0)
 		ret = -1;
-	LCDPR("%s: [%d]: pll_lock=%d, wait_loop=%d\n",
+	LCD_PR(NULL, "%s: [%d]: pll_lock=%d, wait_loop=%d",
 	      __func__, id, pll_lock, (PLL_WAIT_LOCK_CNT - wait_loop));
 
 	return ret;
@@ -259,11 +257,10 @@ int lcd_pll_get_frac(struct lcd_clk_config_s *cconf, int pll_sel, unsigned long 
 		}
 	}
 	pll_config->pll_frac = frac | (offset << pll_data->pll_frac_sign_bit);
-	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-		LCDPR("pll[%d] get_frac: 0x%x%s\n",
+
+	LCD_DBG(NULL, "pll[%d] get_frac: 0x%x%s",
 		      pll_sel, pll_config->pll_frac,
 		      pll_config->pll_frac_half_shift ? "(half_shift)" : "");
-	}
 
 	return 0;
 }
@@ -772,7 +769,7 @@ static unsigned char lcd_dsi_generate_DSI_PLL_s6_model(struct aml_lcd_drv_s *pdr
 
 	clk_div_tb = (struct dsi_clk_tb_s *)malloc(32 * sizeof(struct dsi_clk_tb_s));
 	if (!clk_div_tb) {
-		LCDERR("[%d]: %s: kcalloc failed\n", pdrv->index, __func__);
+		LCD_ERR(pdrv, "%s: kcalloc failed", __func__);
 		return 0;
 	}
 	memset(clk_div_tb, 0, 32 * sizeof(struct dsi_clk_tb_s));
@@ -805,7 +802,7 @@ static unsigned char lcd_dsi_generate_DSI_PLL_s6_model(struct aml_lcd_drv_s *pdr
 					continue;
 
 				if (tb_idx == 32) {
-					LCDERR("[%d]: dsi clk table full!\n", pdrv->index);
+					LCD_ERR(pdrv, "dsi clk table full!");
 					goto dsi_clk_tabel_buffer_full;
 				}
 
@@ -820,7 +817,7 @@ static unsigned char lcd_dsi_generate_DSI_PLL_s6_model(struct aml_lcd_drv_s *pdr
 	}
 
 	if (!tb_idx) {
-		LCDERR("[%d]: %s: no div for pll_out:%lluHz~%lluHz, bit_rate:%lluHz ++ %uMHz ++\n",
+		LCD_ERR(pdrv, "%s: no div for pll_out:%lluHz~%lluHz, bit_rate:%lluHz ++ %uMHz ++\n",
 			pdrv->index, __func__, cconf->data->pll_data[0]->pll_out_fmin,
 			cconf->data->pll_data[0]->pll_out_fmax, bitrate_min,
 			dconf->bit_rate_target);
@@ -831,7 +828,7 @@ static unsigned char lcd_dsi_generate_DSI_PLL_s6_model(struct aml_lcd_drv_s *pdr
 dsi_clk_tabel_buffer_full:
 	x = tb_idx - 1;
 
-	LCDPR("[%d]: DSI_PLL: pll_out:%lluHz: xd[%hu]*frac[%s]->fout=%uhz, div[%hu]->phy=%lluhz\n",
+	LCD_PR(pdrv, "DSI_PLL: pll_out:%lluHz: xd[%hu]*frac[%s]->fout=%uhz, div[%hu]->phy=%lluhz\n",
 		pdrv->index, clk_div_tb[x].pll_out,
 		clk_div_tb[x].enc_xd, lcd_clk_div_table[clk_div_tb[x].frac_div_sel].name,
 		cconf->fout, clk_div_tb[x].phy_div, clk_div_tb[x].phy_clk);
@@ -896,7 +893,7 @@ static unsigned char lcd_clk_generate_DSI_1PLL(struct aml_lcd_drv_s *pdrv)
 
 	clk_div_tb = (struct dsi_clk_tb_s *)malloc(DSI_CLK_TB_SIZE * sizeof(struct dsi_clk_tb_s));
 	if (!clk_div_tb) {
-		LCDERR("[%d]: %s: kcalloc failed\n", pdrv->index, __func__);
+		LCD_ERR(pdrv, "%s: kcalloc failed", __func__);
 		return 0;
 	}
 	memset(clk_div_tb, 0, DSI_CLK_TB_SIZE * sizeof(struct dsi_clk_tb_s));
@@ -933,7 +930,7 @@ static unsigned char lcd_clk_generate_DSI_1PLL(struct aml_lcd_drv_s *pdrv)
 					continue;
 
 				if (tb_idx == DSI_CLK_TB_SIZE) {
-					LCDERR("[%d]: dsi clk table full!\n", pdrv->index);
+					LCD_ERR(pdrv, "dsi clk table full!");
 					goto dsi_clk_tabel_buffer_full;
 				}
 
@@ -948,8 +945,8 @@ static unsigned char lcd_clk_generate_DSI_1PLL(struct aml_lcd_drv_s *pdrv)
 	}
 
 	if (!tb_idx) {
-		LCDERR("[%d]: %s: no div for pll_out:(%lluHz~%lluHz), bit_rate:(%lluHz~%uMHz)\n",
-			pdrv->index, __func__, cconf->data->pll_data[0]->pll_out_fmin,
+		LCD_ERR(pdrv, "%s: no div for pll_out:(%lluHz~%lluHz), bit_rate:(%lluHz~%uMHz)\n",
+			__func__, cconf->data->pll_data[0]->pll_out_fmin,
 			cconf->data->pll_data[0]->pll_out_fmax, bitrate_min,
 			dconf->bit_rate_target);
 		free(clk_div_tb);
@@ -965,15 +962,15 @@ dsi_clk_tabel_buffer_full:
 		x--;
 	}
 	if (!done) {
-		LCDERR("[%d]: %s: no pll setting available\n", pdrv->index, __func__);
+		LCD_ERR(pdrv, "%s: no pll setting available", __func__);
 		free(clk_div_tb);
 		return 0;
 	}
 
-	LCDPR("[%d]: vco=%lluHz pll_out:%lluHz div[%s] xd[%hu]->fout=%uhz div[%hu]->phy=%lluhz\n",
-	      pdrv->index, cconf->pll_config[0].pll_fvco, clk_div_tb[x].pllout,
-	      lcd_clk_div_table[clk_div_tb[x].frac_sel].name, clk_div_tb[x].enc_xd, cconf->fout,
-	      clk_div_tb[x].phy_n, clk_div_tb[x].phy_clk);
+	LCD_PR(pdrv, "vco=%lluHz pll_out:%lluHz div[%s] xd[%hu]->fout=%uhz div[%hu]->phy=%lluhz",
+		cconf->pll_config[0].pll_fvco, clk_div_tb[x].pllout,
+		lcd_clk_div_table[clk_div_tb[x].frac_sel].name, clk_div_tb[x].enc_xd, cconf->fout,
+		clk_div_tb[x].phy_n, clk_div_tb[x].phy_clk);
 
 	cconf->phy_clk = clk_div_tb[x].phy_clk;
 	pdrv->config.timing.bit_rate = clk_div_tb[x].phy_clk;
@@ -1022,7 +1019,7 @@ static unsigned char lcd_clk_generate_DSI_1PLL_tcon_div(struct aml_lcd_drv_s *pd
 
 	clk_div_tb = (struct dsi_clk_tb_s *)malloc(DSI_CLK_TB_SIZE * sizeof(struct dsi_clk_tb_s));
 	if (!clk_div_tb) {
-		LCDERR("[%d]: %s: kcalloc failed\n", pdrv->index, __func__);
+		LCD_ERR(pdrv, "%s: kcalloc failed", __func__);
 		return 0;
 	}
 	memset(clk_div_tb, 0, DSI_CLK_TB_SIZE * sizeof(struct dsi_clk_tb_s));
@@ -1062,7 +1059,7 @@ static unsigned char lcd_clk_generate_DSI_1PLL_tcon_div(struct aml_lcd_drv_s *pd
 					continue;
 
 				if (tb_idx == DSI_CLK_TB_SIZE) {
-					LCDERR("[%d]: dsi clk table full!\n", pdrv->index);
+					LCD_ERR(pdrv, "dsi clk table full!");
 					goto dsi_clk_tabel_buffer_full;
 				}
 
@@ -1078,8 +1075,8 @@ static unsigned char lcd_clk_generate_DSI_1PLL_tcon_div(struct aml_lcd_drv_s *pd
 	}
 
 	if (!tb_idx) {
-		LCDERR("[%d]: %s: no div for pll_out:(%lluHz~%lluHz), bit_rate:(%lluHz~%uMHz)\n",
-			pdrv->index, __func__, cconf->data->pll_data[0]->pll_out_fmin,
+		LCD_ERR(pdrv, "%s: no div for pll_out:(%lluHz~%lluHz), bit_rate:(%lluHz~%uMHz)",
+			__func__, cconf->data->pll_data[0]->pll_out_fmin,
 			cconf->data->pll_data[0]->pll_out_fmax, bitrate_min,
 			dconf->bit_rate_target);
 		free(clk_div_tb);
@@ -1095,15 +1092,15 @@ dsi_clk_tabel_buffer_full:
 		x--;
 	}
 	if (!done) {
-		LCDERR("[%d]: %s: no pll setting available\n", pdrv->index, __func__);
+		LCD_ERR(pdrv, "%s: no pll setting available", __func__);
 		free(clk_div_tb);
 		return 0;
 	}
 
-	LCDPR("[%d]: vco=%lluHz pll_out:%lluHz div[%s] xd[%hu]->fout=%uhz div[%hu]->phy=%lluhz\n",
-	      pdrv->index, cconf->pll_config[0].pll_fvco, clk_div_tb[x].pllout,
-	      lcd_clk_div_table[clk_div_tb[x].frac_sel].name, clk_div_tb[x].enc_xd, cconf->fout,
-	      clk_div_tb[x].phy_n, clk_div_tb[x].phy_clk);
+	LCD_PR(pdrv, "vco=%lluHz pll_out:%lluHz div[%s] xd[%hu]->fout=%uhz div[%hu]->phy=%lluhz",
+		cconf->pll_config[0].pll_fvco, clk_div_tb[x].pllout,
+		lcd_clk_div_table[clk_div_tb[x].frac_sel].name, clk_div_tb[x].enc_xd, cconf->fout,
+		clk_div_tb[x].phy_n, clk_div_tb[x].phy_clk);
 
 	cconf->phy_clk = clk_div_tb[x].phy_clk;
 
@@ -1167,7 +1164,7 @@ static unsigned char lcd_clk_generate_DSI_2PLL(struct aml_lcd_drv_s *pdrv)
 				goto dsi_2pll_pixel_clk_done;
 		}
 	}
-	LCDERR("[%d]: %s: pixel[%u] failed\n", pdrv->index, __func__, cconf->fout);
+	LCD_ERR(pdrv, "%s: pixel[%u] failed", __func__, cconf->fout);
 	return 0;
 dsi_2pll_pixel_clk_done:
 
@@ -1181,14 +1178,14 @@ dsi_2pll_pixel_clk_done:
 		if (done)
 			goto dsi_2pll_phy_clk_done;
 	}
-	LCDERR("[%d]: %s: bitrate[%llu] failed\n", pdrv->index, __func__, bitrate);
+	LCD_ERR(pdrv, "%s: bitrate[%llu] failed", __func__, bitrate);
 	return 0;
 
 dsi_2pll_phy_clk_done:
-	LCDPR("[%d]: pix_pll_out:%lluHz div[%s] xd[%hu]->fout=%uhz\n"
-		"       phy_vco[%llu]->phy_tcon_div[%hu]->phy=%lluhz\n",
-	      pdrv->index, pll_out, lcd_clk_div_table[frac_sel].name, enc_xd, cconf->fout,
-	      pll_fvco, tcon_div_table[tcon_div], bitrate);
+	LCD_PR(pdrv, "pix_pll_out:%lluHz div[%s] xd[%hu]->fout=%uhz\n"
+		"        phy_vco[%llu]->phy_tcon_div[%hu]->phy=%lluhz",
+		pll_out, lcd_clk_div_table[frac_sel].name, enc_xd, cconf->fout,
+		pll_fvco, tcon_div_table[tcon_div], bitrate);
 
 	cconf->pll_tcon_div_sel = tcon_div;
 	cconf->phy_clk = bitrate;
@@ -1428,7 +1425,7 @@ static int lcd_clk_generate_pix_clk(struct lcd_clk_config_s *cconf)
 		if (clk_div_out > cconf->data->pll_data[1]->div_out_fmax)
 			continue;
 		if (lcd_debug_print_flag & LCD_DBG_PR_CLK) {
-			LCDPR("fout=%d, xd=%d, clk_div_out=%d\n",
+			LCD_PR(NULL, "fout=%d, xd=%d, clk_div_out=%d",
 				cconf->fout, xd, clk_div_out);
 		}
 
@@ -1440,7 +1437,7 @@ static int lcd_clk_generate_pix_clk(struct lcd_clk_config_s *cconf)
 			if (clk_div_in > cconf->data->pll_data[1]->div_in_fmax)
 				continue;
 			if (lcd_debug_print_flag & LCD_DBG_PR_CLK) {
-				LCDPR("clk_div_sel=%s(%d), clk_div_in=%lld\n",
+				LCD_PR(NULL, "clk_div_sel=%s(%d), clk_div_in=%lld",
 					lcd_clk_div_table[clk_div_sel].name,
 					clk_div_sel, clk_div_in);
 			}
@@ -1449,7 +1446,7 @@ static int lcd_clk_generate_pix_clk(struct lcd_clk_config_s *cconf)
 			cconf->pll_config[1].pll_div_fout = clk_div_out;
 			pll_fout = clk_div_in;
 			if (lcd_debug_print_flag & LCD_DBG_PR_CLK)
-				LCDPR("pll_fout=%lld\n", pll_fout);
+				LCD_PR(NULL, "pll_fout=%lld", pll_fout);
 
 			done = pll_od_setting_generate(cconf, LCD_PLL_SEL_PIX, pll_fout);
 			if (done)
@@ -1498,7 +1495,7 @@ void lcd_clk_generate_dft(struct aml_lcd_drv_s *pdrv)
 			if (clk_div_out > cconf->data->pll_data[0]->div_out_fmax)
 				continue;
 			if (lcd_debug_print_flag & LCD_DBG_PR_CLK) {
-				LCDPR("fout=%u, xd=%d, clk_div_out=%u\n",
+				LCD_PR(pdrv, "fout=%u, xd=%d, clk_div_out=%u",
 				      cconf->fout, xd, clk_div_out);
 			}
 			clk_div_in = clk_vid_pll_div_calc(clk_div_out, clk_div_sel, CLK_DIV_O2I);
@@ -1509,7 +1506,7 @@ void lcd_clk_generate_dft(struct aml_lcd_drv_s *pdrv)
 			cconf->pll_config[0].pll_div_fout = clk_div_out;
 			pll_fout = clk_div_in;
 			if (lcd_debug_print_flag & LCD_DBG_PR_CLK) {
-				LCDPR("clk_div_sel=%s(index %d), pll_fout=%lld\n",
+				LCD_PR(pdrv, "clk_div_sel=%s(index %d), pll_fout=%lld",
 				      lcd_clk_div_table[clk_div_sel].name,
 				      clk_div_sel, pll_fout);
 			}
@@ -1538,7 +1535,7 @@ void lcd_clk_generate_dft(struct aml_lcd_drv_s *pdrv)
 		if (clk_div_out > cconf->data->pll_data[0]->div_out_fmax)
 			goto generate_clk_dft_done;
 		if (lcd_debug_print_flag & LCD_DBG_PR_CLK) {
-			LCDPR("fout=%u, xd=%d, clk_div_out=%u\n",
+			LCD_PR(pdrv, "fout=%u, xd=%d, clk_div_out=%u",
 			      cconf->fout, xd, clk_div_out);
 		}
 		clk_div_in = clk_vid_pll_div_calc(clk_div_out, clk_div_sel, CLK_DIV_O2I);
@@ -1549,7 +1546,7 @@ void lcd_clk_generate_dft(struct aml_lcd_drv_s *pdrv)
 		cconf->pll_config[0].pll_div_fout = clk_div_out;
 		pll_fout = clk_div_in;
 		if (lcd_debug_print_flag & LCD_DBG_PR_CLK) {
-			LCDPR("clk_div_sel=%s(index %d), pll_fout=%lld\n",
+			LCD_PR(pdrv, "clk_div_sel=%s(index %d), pll_fout=%lld",
 			      lcd_clk_div_table[clk_div_sel].name, clk_div_sel, pll_fout);
 		}
 
@@ -1593,7 +1590,7 @@ void lcd_clk_generate_dft(struct aml_lcd_drv_s *pdrv)
 		if (clk_div_in > cconf->data->pll_data[0]->div_in_fmax)
 			goto generate_clk_dft_done;
 		if (lcd_debug_print_flag & LCD_DBG_PR_CLK)
-			LCDPR("pll_fout=%lld, clk_div_in=%lld\n", pll_fout, clk_div_in);
+			LCD_PR(pdrv, "pll_fout=%lld, clk_div_in=%lld", pll_fout, clk_div_in);
 
 		clk_div_sel = CLK_DIV_SEL_1;
 		for (; clk_div_sel <= cconf->data->pll_data[0]->div_sel_max; clk_div_sel++) {
@@ -1601,7 +1598,7 @@ void lcd_clk_generate_dft(struct aml_lcd_drv_s *pdrv)
 			if (clk_div_out > cconf->data->pll_data[0]->div_out_fmax)
 				continue;
 			if (lcd_debug_print_flag & LCD_DBG_PR_CLK) {
-				LCDPR("clk_div_out=%u, clk_div_sel=%s(%d)\n",
+				LCD_PR(pdrv, "clk_div_out=%u, clk_div_sel=%s(%d)",
 					clk_div_out,
 					lcd_clk_div_table[clk_div_sel].name,
 					clk_div_sel);
@@ -1618,7 +1615,7 @@ void lcd_clk_generate_dft(struct aml_lcd_drv_s *pdrv)
 					cconf->pll_config[0].pll_div_fout = clk_div_out;
 					done = 1;
 					if (lcd_debug_print_flag & LCD_DBG_PR_CLK)
-						LCDPR("fout=%u, xd=%d\n", cconf->fout, xd);
+						LCD_PR(pdrv, "fout=%u, xd=%d", cconf->fout, xd);
 					break;
 				}
 			}
@@ -1751,7 +1748,7 @@ generate_clk_dft_done:
 		cconf->pll_config[0].done = 1;
 	} else {
 		cconf->pll_config[0].done = 0;
-		LCDERR("[%d]: clk_generate: Out of pll0 clock range\n", pdrv->index);
+		LCD_ERR(pdrv, "clk_generate: Out of pll0 clock range");
 	}
 	if (cconf->pll_mode & LCD_PLL_MODE_DUAL_PLL) {
 		if (cconf->pll_conf_num > 1) {
@@ -1759,12 +1756,12 @@ generate_clk_dft_done:
 				cconf->pll_config[1].done = 1;
 			} else {
 				cconf->pll_config[1].done = 0;
-				LCDERR("[%d]: clk_generate: Out of pll1 clock range\n",
-				       pdrv->index);
+				LCD_ERR(pdrv, "clk_generate: Out of pll1 clock range");
 			}
 		} else {
-			LCDERR("[%d]: clk_generate: no pll1 config\n", pdrv->index);
+			LCD_ERR(pdrv, "clk_generate: no pll1 config");
 		}
+
 	}
 }
 
@@ -1784,7 +1781,7 @@ void lcd_clk_generate_od_div_5_7(struct aml_lcd_drv_s *pdrv)
 	cconf->pll_mode |= pconf->timing.pll_flag;
 	cconf->fout = pconf->timing.enc_clk;
 	if (cconf->fout > cconf->data->xd_out_fmax) {
-		LCDERR("%s: enc_clk %uHz out of %uHz\n",
+		LCD_ERR(pdrv, "%s: enc_clk %uHz out of %uHz",
 		       __func__, cconf->fout, cconf->data->xd_out_fmax);
 		goto generate_clk_dft_done;
 	}
@@ -1820,7 +1817,7 @@ generate_clk_dft_done:
 		}
 	} else {
 		cconf->pll_config[0].done = 0;
-		LCDERR("[%d]: clk_generate: Out of pll0 clock range\n", pdrv->index);
+		LCD_ERR(pdrv, "clk_generate: Out of pll0 clock range");
 	}
 	if (cconf->pll_mode & LCD_PLL_MODE_DUAL_PLL) {
 		if (cconf->pll_conf_num > 1) {
@@ -1828,12 +1825,12 @@ generate_clk_dft_done:
 				cconf->pll_config[1].done = 1;
 			} else {
 				cconf->pll_config[1].done = 0;
-				LCDERR("[%d]: clk_generate: Out of pll1 clock range\n",
-				       pdrv->index);
+				LCD_ERR(pdrv, "clk_generate: Out of pll1 clock range");
 			}
 		} else {
-			LCDERR("[%d]: clk_generate: no pll1 config\n", pdrv->index);
+			LCD_ERR(pdrv, "clk_generate: no pll1 config");
 		}
+
 	}
 }
 
@@ -1931,7 +1928,7 @@ lcd_clk_generate_prbs_clk_done:
 		cconf->pll_config[0].done = 1;
 	} else {
 		cconf->pll_config[0].done = 0;
-		LCDERR("[%d]: %s: Out of clock range\n", pdrv->index, __func__);
+		LCD_ERR(pdrv, "%s: Out of clock range", __func__);
 	}
 }
 
@@ -2070,7 +2067,7 @@ void lcd_clk_config_init_print_dft(struct aml_lcd_drv_s *pdrv)
 		return;
 
 	data = cconf->data;
-	LCDPR("[%d]: clk data init:\n"
+	LCD_PR(pdrv, "clk data init:\n"
 		"xd_out_fmax:     %d\n"
 		"ss_level_max:    %d\n"
 		"ss_dep_base:     %d\n"
@@ -2078,19 +2075,19 @@ void lcd_clk_config_init_print_dft(struct aml_lcd_drv_s *pdrv)
 		"ss_str_m_max:    %d\n"
 		"ss_freq_max:     %d\n"
 		"ss_mode_max:     %d\n\n",
-		pdrv->index,
 		data->xd_out_fmax, data->ss_level_max,
 		data->ss_dep_base, data->ss_dep_sel_max,
 		data->ss_str_m_max,
 		data->ss_freq_max, data->ss_mode_max);
 	for (i = 0; i < cconf->pll_conf_num; i++) {
 		if (!cconf->data->pll_data[i]) {
-			LCDERR("[%d]: %s: cconf[%d] data is NULL\n", pdrv->index, __func__, i);
+			LCD_ERR(pdrv, "%s: cconf[%d] data is NULL", __func__, i);
 			return;
 		}
 		pll_config = &cconf->pll_config[i];
 		pll_data = cconf->data->pll_data[i];
-		LCDPR("[%d]: pll[%d] data init:\n"
+
+		LCD_PR(pdrv, "pll[%d] data init:\n"
 			"pll_offset:      0x%x\n"
 			"pll_m_max:       %d\n"
 			"pll_m_min:       %d\n"
@@ -2108,7 +2105,7 @@ void lcd_clk_config_init_print_dft(struct aml_lcd_drv_s *pdrv)
 			"pll_out_fmin:    %lld\n"
 			"div_in_fmax:     %lld\n"
 			"div_out_fmax:    %d\n\n",
-			pdrv->index, pll_config->pll_id,
+			pll_config->pll_id,
 			pll_data->pll_offset,
 			pll_data->pll_m_max, pll_data->pll_m_min,
 			pll_data->pll_n_max, pll_data->pll_n_min,
@@ -2135,7 +2132,7 @@ void lcd_clk_config_print_dft(struct aml_lcd_drv_s *pdrv)
 		pll_num = cconf->pll_conf_num;
 	for (i = 0; i < pll_num; i++) {
 		pll_config = &cconf->pll_config[i];
-		LCDPR("[%d]: pll[%d] config:\n"
+		LCD_PR(pdrv, "pll[%d] config:"
 			"  pll_m:      %d(0x%x)(od_fb:%d, div_0p5:%d)\n"
 			"  pll_n:      %d\n"
 			"  pll_frac:   0x%x%s\n"
@@ -2143,8 +2140,8 @@ void lcd_clk_config_print_dft(struct aml_lcd_drv_s *pdrv)
 			"  pll_od:     %d %d %d\n"
 			"  pll_out:    %lldHz\n"
 			"  pll_div_sel:  %s(index %d)\n"
-			"  pll_div_fout: %uHz\n\n",
-			pdrv->index, pll_config->pll_id,
+			"  pll_div_fout: %uHz\n",
+			pll_config->pll_id,
 			pll_config->pll_m, pll_config->pll_m,
 			cconf->data->pll_data[i]->pll_od_fb,
 			cconf->data->pll_data[i]->pll_div_0p5_en,
@@ -2156,24 +2153,22 @@ void lcd_clk_config_print_dft(struct aml_lcd_drv_s *pdrv)
 			lcd_clk_div_table[pll_config->div_sel].name,
 			pll_config->div_sel, pll_config->pll_div_fout);
 	}
-	LCDPR("[%d]: clk config:\n"
+	LCD_PR(pdrv, "clk config:\n"
 		"  pll_mode:   0x%x\n"
 		"  tcon_div_sel: %d\n"
 		"  phy_clk:    %lldHz\n"
-		"  edp_div0:   %d %d\n"
 		"  xd:         %d\n"
 		"  fout:       %uHz\n"
 		"  vclk_sel:   %d\n",
-		pdrv->index, cconf->pll_mode,
+		cconf->pll_mode,
 		cconf->pll_tcon_div_sel, cconf->phy_clk,
-		edp_div0_table[cconf->edp_div0], edp_div1_table[cconf->edp_div1],
 		cconf->xd, cconf->fout, cconf->data->vclk_sel);
 	if (cconf->data->ss_support) {
-		LCDPR("  ss_level:   %d\n"
+		LCD_PR(pdrv, "  ss_level:   %d\n"
 			"  ss_ppm:     %d (dep_sel:%d, str_m:%d)\n"
 			"  ss_freq:    %d\n"
 			"  ss_mode:    %d\n"
-			"  ss_en:      %d\n\n",
+			"  ss_en:      %d\n",
 			cconf->ss_level, cconf->ss_ppm,
 			cconf->ss_dep_sel, cconf->ss_str_m,
 			cconf->ss_freq, cconf->ss_mode, cconf->ss_en);

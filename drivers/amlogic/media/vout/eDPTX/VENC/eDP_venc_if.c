@@ -16,142 +16,140 @@
 
 struct edptx_venc_op_s *edptx_venc_op;
 
-void dptx_wait_vsync(struct dptx_drv_s *dptx)
+void dptx_wait_vsync(struct edptx_drv_s *edp)
 {
-	if (!dptx || !edptx_venc_op->wait_vsync)
+	if (!edp || !edptx_venc_op->wait_vsync)
 		return;
 
-	edptx_venc_op->wait_vsync(dptx);
+	edptx_venc_op->wait_vsync(edp);
 }
 
-unsigned int dptx_get_encl_line_cnt(struct dptx_drv_s *dptx)
+unsigned int edptx_get_encl_line_cnt(struct edptx_drv_s *edp)
 {
 	unsigned int lcnt;
 
-	if (!dptx || !edptx_venc_op->get_encl_line_cnt)
+	if (!edp || !edptx_venc_op->get_encl_line_cnt)
 		return 0;
 
-	lcnt = edptx_venc_op->get_encl_line_cnt(dptx);
+	lcnt = edptx_venc_op->get_encl_line_cnt(edp);
 	return lcnt;
 }
 
-unsigned int dptx_get_max_line_cnt(struct dptx_drv_s *dptx)
+unsigned int edptx_get_max_line_cnt(struct edptx_drv_s *edp)
 {
 	unsigned int lcnt;
 
-	if (!dptx)
+	if (!edp)
 		return 0;
 	if (!edptx_venc_op->get_max_lcnt) {
-		DPTX_ERR(dptx, "%s: invalid\n", __func__);
+		eDP_ERR(edp, "%s: invalid\n", __func__);
 		return 0;
 	}
 
-	lcnt = edptx_venc_op->get_max_lcnt(dptx);
+	lcnt = edptx_venc_op->get_max_lcnt(edp);
 	return lcnt;
 }
 
-void dptx_debug_test(struct dptx_drv_s *dptx, u8 num)
+void edptx_debug_test(struct edptx_drv_s *edp, u8 num)
 {
 	int ret;
 
-	if (!dptx)
+	if (!edp)
 		return;
 	if (!edptx_venc_op->venc_debug_test) {
-		DPTX_ERR(dptx, "%s: invalid\n", __func__);
+		eDP_ERR(edp, "%s: invalid\n", __func__);
 		return;
 	}
 
-	ret = edptx_venc_op->venc_debug_test(dptx, num);
+	ret = edptx_venc_op->venc_debug_test(edp, num);
 	if (ret) {
-		DPTX_ERR(dptx, "%s: %d not support\n", __func__, num);
+		eDP_ERR(edp, "%s: %d not support\n", __func__, num);
 		return;
 	}
 
 	if (num == 0)
-		DPTX_PR(dptx, "disable test pattern");
+		eDP_PR(edp, "disable test pattern");
 }
 
-/*
- *static void dptx_gamma_init(struct dptx_drv_s *dptx)
- *{
- *	if (!dptx)
- *		return;
- *#ifdef CONFIG_AML_VPP
- *	dptx_wait_vsync(dptx);
- *	vpp_disable_lcd_gamma_table(dptx->idx);
- *
- *	vpp_init_lcd_gamma_table(dptx->idx);
- *
- *	dptx_wait_vsync(dptx);
- *	vpp_enable_lcd_gamma_table(dptx->idx);
- *#endif
- *}
- */
-
-void dptx_set_venc_timing(struct dptx_drv_s *dptx)
+static void edptx_gamma_init(struct edptx_drv_s *edp)
 {
-	if (!dptx)
+	if (!edp)
+		return;
+#ifdef CONFIG_AML_VPP
+	dptx_wait_vsync(edp);
+	vpp_disable_lcd_gamma_table(edp->idx);
+
+	vpp_init_lcd_gamma_table(edp->idx);
+
+	dptx_wait_vsync(edp);
+	vpp_enable_lcd_gamma_table(edp->idx);
+#endif
+}
+
+void edptx_set_venc_timing(struct edptx_drv_s *edp)
+{
+	if (!edp)
 		return;
 	if (!edptx_venc_op->venc_set_timing) {
-		DPTX_ERR(dptx, "%s: invalid", __func__);
+		eDP_ERR(edp, "%s: invalid", __func__);
 		return;
 	}
 
-	DPTX_PR(dptx, "%s", __func__);
-	edptx_venc_op->venc_set_timing(dptx);
+	eDP_PR(edp, "%s", __func__);
+	edptx_venc_op->venc_set_timing(edp);
 }
 
-void dptx_set_venc(struct dptx_drv_s *dptx)
+void edptx_set_venc(struct edptx_drv_s *edp)
 {
-	if (!dptx)
+	if (!edp)
 		return;
 	if (!edptx_venc_op->venc_set) {
-		DPTX_ERR(dptx, "%s: invalid", __func__);
+		eDP_ERR(edp, "%s: invalid", __func__);
 		return;
 	}
 
-	DPTX_PR(dptx, "%s", __func__);
-	edptx_venc_op->venc_set(dptx);
-	// lcd_gamma_init(dptx);
+	eDP_PR(edp, "%s", __func__);
+	edptx_venc_op->venc_set(edp);
+	edptx_gamma_init(edp);
 }
 
-void dptx_venc_enable(struct dptx_drv_s *dptx, uint8_t flag)
+void edptx_venc_enable(struct edptx_drv_s *edp, uint8_t flag)
 {
-	if (!dptx)
+	if (!edp)
 		return;
 	if (!edptx_venc_op->venc_switch) {
-		DPTX_ERR(dptx, "%s: invalid", __func__);
+		eDP_ERR(edp, "%s: invalid", __func__);
 		return;
 	}
 
-	DPTX_PR(dptx, "%s: %d", __func__, flag);
-	edptx_venc_op->venc_switch(dptx, flag);
+	eDP_PR(edp, "%s: %d", __func__, flag);
+	edptx_venc_op->venc_switch(edp, flag);
 }
 
-void dptx_mute_set(struct dptx_drv_s *dptx, uint8_t flag)
+void edptx_mute_set(struct edptx_drv_s *edp, uint8_t flag)
 {
-	if (!dptx)
+	if (!edp)
 		return;
 	if (!edptx_venc_op->mute_set) {
-		DPTX_ERR(dptx, "%s: invalid", __func__);
+		eDP_ERR(edp, "%s: invalid", __func__);
 		return;
 	}
 
-	DPTX_PR(dptx, "%s: %d", __func__, flag);
-	edptx_venc_op->mute_set(dptx, flag);
+	eDP_PR(edp, "%s: %d", __func__, flag);
+	edptx_venc_op->mute_set(edp, flag);
 }
 
-int edptx_venc_probe(struct dptx_drv_s *dptx)
+int edptx_venc_probe(struct edptx_drv_s *edp)
 {
-	switch (dptx->data->chip_type) {
+	switch (edp->data->chip_type) {
 #if defined(CONFIG_MESON_T7) || defined(CONFIG_MESON_T7C)
 	case eDPTX_CHIP_T7:
-		edptx_venc_op = dptx_venc_op_init_t7(dptx);
+		edptx_venc_op = dptx_venc_op_init_t7(edp);
 		break;
 #endif
 #if defined(CONFIG_MESON_A9)
 	case eDPTX_CHIP_A9:
-		edptx_venc_op = dptx_venc_op_init_a9(dptx);
+		edptx_venc_op = dptx_venc_op_init_a9(edp);
 		break;
 #endif
 	default:

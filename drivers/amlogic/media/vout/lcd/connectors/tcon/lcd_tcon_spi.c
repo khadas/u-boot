@@ -7,6 +7,8 @@
 // #include <asm/arch/io.h>
 #include <amlogic/media/vout/lcd/aml_lcd.h>
 #include <amlogic/media/vout/lcd/lcd_extern.h>
+#include <amlogic/media/vout/panel_utils/panel_utils.h>
+#include <amlogic/media/vout/panel_utils/lcd_ini.h>
 #include "../../lcd_common.h"
 #include "lcd_tcon.h"
 

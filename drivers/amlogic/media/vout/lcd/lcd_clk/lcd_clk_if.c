@@ -8,10 +8,11 @@
 #include "../lcd_reg.h"
 #include "../lcd_common.h"
 #include "lcd_clk_config.h"
+#include <amlogic/media/vout/panel_utils/panel_utils.h>
 #include "lcd_clk_ctrl.h"
 #include "lcd_clk_utils.h"
 
-static char *lcd_ss_freq_table_dft[] = {
+static const char *lcd_ss_freq_table_dft[] = {
 	"0, 29.5KHz",
 	"1, 31.5KHz",
 	"2, 50KHz",
@@ -22,7 +23,7 @@ static char *lcd_ss_freq_table_dft[] = {
 	"3, 29.5KHz",
 };
 
-static char *lcd_ss_mode_table_dft[] = {
+static const char *lcd_ss_mode_table_dft[] = {
 	"0, center ss",
 	"1, up ss",
 	"2, down ss",
@@ -37,14 +38,13 @@ struct lcd_clk_config_s *get_lcd_clk_config(struct aml_lcd_drv_s *pdrv)
 		return NULL;
 
 	if (!pdrv->clk_conf) {
-		LCDERR("[%d]: %s: clk_config is null\n", pdrv->index, __func__);
+		LCD_ERR(pdrv, "%s: clk_config is null", __func__);
 		return NULL;
 	}
 	cconf = (struct lcd_clk_config_s *)pdrv->clk_conf;
 	for (i = 0; i < cconf->pll_conf_num; i++) {
 		if (!cconf->data->pll_data[i]) {
-			LCDERR("[%d]: %s: clk config data is null\n",
-				pdrv->index, __func__);
+			LCD_ERR(pdrv, "%s: clk config data is null", __func__);
 			return NULL;
 		}
 	}
@@ -142,11 +142,8 @@ static void lcd_phy_match_ss(struct aml_lcd_drv_s *pdrv)
 				cconf->data->ss_freq_max : tim->ss_freq;
 
 	cconf->ss_mode = (tim->ss_mode > cconf->data->ss_mode_max) ? 0 : tim->ss_mode;
-	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-		LCDPR("[%d]: %s: ss_level=%d, ss_freq=%d, ss_mode=%d\n",
-		      pdrv->index, __func__,
-		      cconf->ss_level, cconf->ss_freq, cconf->ss_mode);
-	}
+	LCD_DBG(pdrv, "%s: ss_level=%d, ss_freq=%d, ss_mode=%d", __func__,
+		 cconf->ss_level, cconf->ss_freq, cconf->ss_mode);
 }
 
 void lcd_clk_generate_parameter(struct aml_lcd_drv_s *pdrv)
@@ -197,16 +194,16 @@ void lcd_get_ss(struct aml_lcd_drv_s *pdrv)
 	if (!cconf || !cconf->data)
 		return;
 	if (cconf->data->ss_support == 0) {
-		printf("[%d]: spread spectrum is not support\n", pdrv->index);
+		LCD_PR(pdrv, "spread spectrum is not support");
 		return;
 	}
 
-	printf("ss_level: %d, %dppm, dep_sel=%d, str_m=%d, stable=%d\n",
-	       cconf->ss_level, cconf->ss_ppm,
-	       cconf->ss_dep_sel, cconf->ss_str_m, cconf->ss_freq_stable);
+	LCD_PR(pdrv, "ss_level: %d, %dppm, dep_sel=%d, str_m=%d, stable=%d",
+		cconf->ss_level, cconf->ss_ppm,
+		cconf->ss_dep_sel, cconf->ss_str_m, cconf->ss_freq_stable);
 	freq_id = pdrv->data->chip_type == LCD_CHIP_T6W && cconf->ss_freq == 3 ? 7 : cconf->ss_freq;
-	printf("ss_freq: %d, %s\n", cconf->ss_freq, lcd_ss_freq_table_dft[freq_id]);
-	printf("ss_mode: %d, %s\n", cconf->ss_mode, lcd_ss_mode_table_dft[cconf->ss_mode]);
+	LCD_PR(pdrv, "ss_freq: %d, %s", cconf->ss_freq, lcd_ss_freq_table_dft[freq_id]);
+	LCD_PR(pdrv, "ss_mode: %d, %s", cconf->ss_mode, lcd_ss_mode_table_dft[cconf->ss_mode]);
 }
 
 int lcd_set_ss(struct aml_lcd_drv_s *pdrv, unsigned int level,
@@ -219,7 +216,7 @@ int lcd_set_ss(struct aml_lcd_drv_s *pdrv, unsigned int level,
 	if (!cconf || !cconf->data)
 		return -1;
 	if (cconf->data->ss_support == 0) {
-		LCDERR("[%d]: %s: not support\n", pdrv->index, __func__);
+		LCD_ERR(pdrv, "%s: not support", __func__);
 		return -1;
 	}
 
@@ -254,8 +251,7 @@ int lcd_set_ss(struct aml_lcd_drv_s *pdrv, unsigned int level,
 	if (cconf->data->set_ss && ss_flag)
 		cconf->data->set_ss(pdrv, ss_flag);
 
-	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-		LCDPR("[%d]: %s\n", pdrv->index, __func__);
+	LCD_DBG(pdrv, "%s", __func__);
 	return 0;
 }
 
@@ -272,10 +268,7 @@ void lcd_update_clk_frac(struct aml_lcd_drv_s *pdrv)
 		cconf->data->pll_frac_set(pdrv, cconf->pll_config[0].pll_frac);
 
 	pdrv->config.timing.clk_change = 0; /* clear clk_change flag */
-	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-		LCDPR("[%d]: %s: clk_change=0x%x\n",
-			pdrv->index, __func__, pdrv->config.timing.clk_change);
-	}
+	LCD_DBG(pdrv, "%s: clk_change=0x%x", __func__, pdrv->config.timing.clk_change);
 }
 
 /* for timing init */
@@ -298,7 +291,7 @@ lcd_set_clk_retry:
 
 	while (lcd_clk_msr_check(cconf->data->enc_clk_msr_id, cconf->fout)) {
 		if (cnt++ >= 3) {
-			LCDERR("[%d]: %s timeout\n", pdrv->index, __func__);
+			LCD_ERR(pdrv, "%s timeout", __func__);
 			break;
 		}
 		goto lcd_set_clk_retry;
@@ -309,10 +302,7 @@ lcd_set_clk_retry:
 
 	pdrv->config.timing.clk_change = 0; /* clear clk_change flag */
 	lcd_phy_reset(pdrv);
-	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-		LCDPR("[%d]: %s: clk_change=0x%x\n",
-			pdrv->index, __func__, pdrv->config.timing.clk_change);
-	}
+	LCD_DBG(pdrv, "%s: clk_change=0x%x", __func__, pdrv->config.timing.clk_change);
 }
 
 void lcd_disable_clk(struct aml_lcd_drv_s *pdrv)
@@ -326,7 +316,7 @@ void lcd_disable_clk(struct aml_lcd_drv_s *pdrv)
 	if (cconf->data->clk_disable)
 		cconf->data->clk_disable(pdrv);
 
-	LCDPR("[%d]: %s\n", pdrv->index, __func__);
+	LCD_PR(pdrv, "%s", __func__);
 }
 
 void lcd_clk_config_print(struct aml_lcd_drv_s *pdrv)
@@ -397,7 +387,7 @@ void lcd_clk_config_probe(struct aml_lcd_drv_s *pdrv)
 		break;
 #endif
 	default:
-		LCDPR("[%d]: %s: invalid chip type\n", pdrv->index, __func__);
+		LCD_PR(pdrv, "%s: invalid chip type", __func__);
 		break;
 	}
 

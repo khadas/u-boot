@@ -7,6 +7,7 @@
 #include <fdtdec.h>
 #include <amlogic/media/vout/lcd/aml_lcd.h>
 #include "./lcd_common.h"
+#include <amlogic/media/vout/panel_utils/panel_utils.h>
 #include <string.h>
 #include "env.h"
 
@@ -59,7 +60,7 @@ static int lcd_vmode_add_single(struct aml_lcd_drv_s *pdrv, struct lcd_vmode_inf
 	}
 	pdrv->vmode_mgr.vmode_cnt += vmode_info->duration_cnt + 1;
 
-	LCDPR("%s: name:%s, base_fr:%dhz\n",
+	LCD_PR(pdrv, "%s: name:%s, base_fr:%dhz",
 		__func__, cur_list->info->name, cur_list->info->base_fr);
 
 	return 0;
@@ -227,18 +228,14 @@ static int lcd_tablet_connector_check(struct aml_lcd_drv_s *pdrv, char *mode)
 			pdrv->viu_sel = i + 1;
 			goto check_connector_suggested_timing;
 		} else if (!strcmp(lcd_to_cnt_name, cnt_type_name)) {
-			LCDPR("[%d]: %s: connector[%hu] to lcd(%s)\n",
-				pdrv->index, __func__, i, cnt_type_name);
+			LCD_PR(pdrv, "%s: connector[%hu] to lcd(%s)",  __func__, i, cnt_type_name);
 			return 0;
 		}
 
-		if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-			LCDPR("[%d]: %s: connector[%hu]: %s\n",
-				pdrv->index, __func__, i, cnt_type_name);
-		}
+		LCD_DBG(pdrv, "%s: connector[%hu]: %s", __func__, i, cnt_type_name);
 	}
 
-	LCDERR("[%d]: %s: no connector to lcd: %s\n", pdrv->index, __func__, lcd_to_cnt_name);
+	LCD_ERR(pdrv, "%s: no connector to lcd: %s", __func__, lcd_to_cnt_name);
 	return -1;
 
 check_connector_suggested_timing:
@@ -267,21 +264,21 @@ check_connector_suggested_timing:
 
 	if (pdrv->mode == LCD_MODE_TABLET) {
 		pdrv->vmode_mgr.next_vmode_info = NULL;
-		LCDPR("[%d]: %s: connector[%hu] to lcd(%s), suggested timing: %s(not match)\n",
-			pdrv->index, __func__, i, cnt_type_name, outputmode);
+		LCD_PR(pdrv, "%s: connector[%hu] to lcd(%s), suggested timing: %s(not match)",
+			__func__, i, cnt_type_name, outputmode);
 		return 0;
 	}
 
-	LCDPR("[%d]: %s: connector[%hu] to lcd(%s), timing: %s(wrong)\n",
-		pdrv->index, __func__, i, cnt_type_name, outputmode);
+	LCD_PR(pdrv, "%s: connector[%hu] to lcd(%s), timing: %s(wrong)",
+		__func__, i, cnt_type_name, outputmode);
 	return -1;
 
 connector_suggested_timing_matched:
 	if (pdrv->vmode_mgr.cur_vmode_info != temp_list->info)
 		pdrv->vmode_mgr.next_vmode_info = temp_list->info;
 
-	LCDPR("[%d]: %s: connector[%hu] to lcd(%s), suggested timing: %s\n",
-		pdrv->index, __func__, i, cnt_type_name, outputmode);
+	LCD_PR(pdrv, "%s: connector[%hu] to lcd(%s), suggested timing: %s",
+		__func__, i, cnt_type_name, outputmode);
 	return 0;
 }
 
@@ -306,8 +303,7 @@ static void lcd_vmode_update(struct aml_lcd_drv_s *pdrv)
 	}
 
 	if (!pdrv->vmode_mgr.cur_vmode_info || !pdrv->std_duration) {
-		LCDERR("[%d]: %s: cur_vmode_info or std_duration is null\n",
-			pdrv->index, __func__);
+		LCD_ERR(pdrv, "%s: cur_vmode_info or std_duration is null", __func__);
 		return;
 	}
 	dur_index = pdrv->vmode_mgr.cur_vmode_info->duration_index;
@@ -331,16 +327,12 @@ static void lcd_vmode_update(struct aml_lcd_drv_s *pdrv)
 	}
 	//lcd_frame_rate_change(pdrv);
 
-	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-		LCDPR("[%d]: %s: %dx%dp%dhz, duration=%d:%d, dur_index=%d\n",
-		      pdrv->index, __func__,
-		      pdrv->config.timing.act_timing.h_active,
-		      pdrv->config.timing.act_timing.v_active,
-		      pdrv->config.timing.act_timing.frame_rate,
-		      pdrv->config.timing.act_timing.sync_duration_num,
-		      pdrv->config.timing.act_timing.sync_duration_den,
-		      dur_index);
-	}
+	LCD_DBG(pdrv, "%s: %dx%dp%dhz, duration=%d:%d, dur_index=%d", __func__,
+		pdrv->config.timing.act_timing.h_active, pdrv->config.timing.act_timing.v_active,
+		pdrv->config.timing.act_timing.frame_rate,
+		pdrv->config.timing.act_timing.sync_duration_num,
+		pdrv->config.timing.act_timing.sync_duration_den,
+		dur_index);
 }
 
 static void lcd_update_outputmode(struct aml_lcd_drv_s *pdrv)
@@ -391,7 +383,7 @@ check_connector_outputmode:
 		      pdrv->vmode_mgr.vmode_list_header->info->base_fr);
 
 	env_set(mode_env_name, curr_mode);
-	LCDPR("[%d]: connector[%u]=%s, update [%s] to %s\n", pdrv->index,
+	LCD_PR(pdrv, "connector[%u]=%s, update [%s] to %s",
 		i, cnt_type_name, mode_env_name, curr_mode);
 }
 

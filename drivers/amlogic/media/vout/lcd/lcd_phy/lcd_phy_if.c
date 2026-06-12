@@ -166,7 +166,7 @@ void lcd_phy_set(struct aml_lcd_drv_s *pdrv, int status)
 	return;
 #endif
 	if (!lcd_phy_ctrl || !pdrv->phy_set) {
-		LCDPR("[%d]: %s: phy_set is null\n", pdrv->index, __func__);
+		LCD_PR(pdrv, "%s: phy_set is null", __func__);
 		return;
 	}
 
@@ -174,9 +174,8 @@ void lcd_phy_set(struct aml_lcd_drv_s *pdrv, int status)
 		if (pdrv->index == i)
 			continue;
 		if (phy->lane_valid & lcd_phy_ctrl->lane_lock[i]) {
-			LCDERR("[%d]: %s: lane_valid 0x%x conflict with lane_lock[%d] 0x%x\n",
-			       pdrv->index, __func__, phy->lane_valid,
-			       i, lcd_phy_ctrl->lane_lock[i]);
+			LCD_ERR(pdrv, "%s: lane_valid 0x%x conflict with lane_lock[%d] 0x%x",
+			       __func__, phy->lane_valid, i, lcd_phy_ctrl->lane_lock[i]);
 			return;
 		}
 	}
@@ -187,11 +186,8 @@ void lcd_phy_set(struct aml_lcd_drv_s *pdrv, int status)
 	else
 		lcd_phy_ctrl->lane_lock_total &= ~phy->lane_valid;
 
-	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-		LCDPR("[%d]: phy_set: %d: lane_valid=0x%x, lane_lock_total=0x%x\n",
-		      pdrv->index, status, phy->lane_valid,
-		      lcd_phy_ctrl->lane_lock_total);
-	}
+	LCD_DBG(pdrv, "phy_set: %d: lane_valid=0x%x, lane_lock_total=0x%x",
+		status, phy->lane_valid, lcd_phy_ctrl->lane_lock_total);
 	pdrv->phy_set(pdrv, status);
 	phy->state = status;
 }
@@ -206,13 +202,13 @@ void lcd_phy_reset(struct aml_lcd_drv_s *pdrv)
 
 	lcd_phy_ctrl->phy_reset(pdrv);
 	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-		LCDPR("[%d]: %s\n", pdrv->index, __func__);
+		LCD_PR(pdrv, "%s", __func__);
 }
 
 int lcd_phy_probe(struct aml_lcd_drv_s *pdrv)
 {
 #ifdef CONFIG_AML_LCD_PXP
-	LCDPR("[%d]: %s: lcd_pxp bypass\n", pdrv->index, __func__);
+	LCD_PR(pdrv, "%s: lcd_pxp bypass", __func__);
 	pdrv->phy_set = NULL;
 	return 0;
 #endif
@@ -221,7 +217,7 @@ int lcd_phy_probe(struct aml_lcd_drv_s *pdrv)
 
 	if (lcd_phy_ctrl->phy_default_off) {
 		lcd_phy_ctrl->phy_default_off(pdrv);
-		LCDPR("[%d]: phy_default_off done\n", pdrv->index);
+		LCD_PR(pdrv, "phy_default_off done");
 	}
 
 	if (!pdrv->config.phy_cfg.act_phy) {

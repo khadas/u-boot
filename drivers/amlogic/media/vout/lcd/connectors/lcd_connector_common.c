@@ -39,7 +39,7 @@ static int lcd_type_supported(struct aml_lcd_drv_s *pdrv)
 	default:
 		break;
 	}
-	LCDERR("[%d]: invalid lcd mode(%u) type: %s(%d)\n", pdrv->index, pdrv->mode,
+	LCD_ERR(pdrv, "invalid lcd mode(%u) type: %s(%d)", pdrv->mode,
 		lcd_type_type_to_str(pdrv->config.basic.lcd_type), pdrv->config.basic.lcd_type);
 	return 1;
 }
@@ -56,7 +56,7 @@ void lcd_connector_driver_init_pre(struct aml_lcd_drv_s *pdrv)
 void lcd_connector_driver_init(struct aml_lcd_drv_s *pdrv)
 {
 #ifdef CONFIG_AML_LCD_PXP
-	LCDPR("[%d]: %s: lcd_pxp bypass\n", pdrv->index, __func__);
+	LCD_PR(pdrv, "%s: lcd_pxp bypass", __func__);
 	return;
 #endif
 	if (lcd_type_supported(pdrv))
@@ -124,15 +124,15 @@ void lcd_connector_driver_init(struct aml_lcd_drv_s *pdrv)
 	}
 
 	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-		LCDPR("[%d]: %s finished\n", pdrv->index, __func__);
+		LCD_PR(pdrv, "%s finished", __func__);
 }
 
 void lcd_connector_driver_disable(struct aml_lcd_drv_s *pdrv)
 {
-	LCDPR("[%d]: disable driver\n", pdrv->index);
+	LCD_PR(pdrv, "disable driver");
 
 #ifdef CONFIG_AML_LCD_PXP
-	LCDPR("[%d]: %s: lcd_pxp bypass\n", pdrv->index, __func__);
+	LCD_PR(pdrv, "%s: lcd_pxp bypass", __func__);
 	return;
 #endif
 	if (lcd_type_supported(pdrv))
@@ -191,5 +191,5 @@ void lcd_connector_driver_disable(struct aml_lcd_drv_s *pdrv)
 	}
 
 	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-		LCDPR("[%d]: %s finished\n", pdrv->index, __func__);
+		LCD_PR(pdrv, "%s finished", __func__);
 }

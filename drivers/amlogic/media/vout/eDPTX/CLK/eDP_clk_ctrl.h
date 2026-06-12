@@ -19,31 +19,31 @@ uint8_t dptx_pll_wait_lock(uint32_t reg, uint8_t lock_bit);
 unsigned long long dptx_clk_pll_div_calc(unsigned long long clk, uint8_t div_sel, uint8_t dir);
 
 #if defined(CONFIG_MESON_T7) || defined(CONFIG_MESON_T7C)
-struct dptx_clk_op_s *dptx_clk_op_init_t7(struct dptx_drv_s *dptx);
+struct edptx_clk_op_s *edptx_clk_op_init_t7(struct edptx_drv_s *edp);
 #endif
 #if defined(CONFIG_MESON_A9)
-struct dptx_clk_op_s *dptx_clk_op_init_a9(struct dptx_drv_s *dptx);
+struct edptx_clk_op_s *edptx_clk_op_init_a9(struct edptx_drv_s *edp);
 #endif
 
 
-void edptx_check_vco(struct dptx_clk_cfg_s *cconf, unsigned long long pll_fvco);
+void edptx_check_vco(struct edptx_clk_cfg_s *cconf, unsigned long long pll_fvco);
 
 #define PLL_RETRY_MAX        20
-struct dptx_clk_op_s {
-	void (*clk_config_print)(struct dptx_drv_s *dptx);
-	void (*clktree_set)(struct dptx_drv_s *dptx);
+struct edptx_clk_op_s {
+	void (*clk_config_print)(struct edptx_drv_s *edp);
+	void (*clktree_set)(struct edptx_drv_s *edp);
 
-	void (*link_clk_config)(struct dptx_drv_s *dptx, uint8_t port, u8 dptx_link_rate);
-	void (*link_clk_set)(struct dptx_drv_s *dptx, uint8_t port);
-	void (*link_clk_disable)(struct dptx_drv_s *dptx, u8 port);
+	void (*link_clk_config)(struct edptx_drv_s *edp, uint8_t port, u8 dptx_link_rate);
+	void (*link_clk_set)(struct edptx_drv_s *edp, uint8_t port);
+	void (*link_clk_disable)(struct edptx_drv_s *edp, u8 port);
 
-	void (*vid_clk_config)(struct dptx_drv_s *dptx, u32 pixel_clk);
-	void (*vid_clk_set)(struct dptx_drv_s *dptx);
-	void (*vid_clk_disable)(struct dptx_drv_s *dptx);
+	void (*vid_clk_config)(struct edptx_drv_s *edp, u32 pixel_clk);
+	void (*vid_clk_set)(struct edptx_drv_s *edp);
+	void (*vid_clk_disable)(struct edptx_drv_s *edp);
 
-	void (*clk_ssc_switch)(struct dptx_drv_s *dptx, uint8_t port, u8 status);
+	void (*clk_ssc_switch)(struct edptx_drv_s *edp, uint8_t port, u8 status);
 
-	// void (*prbs)(struct dptx_drv_s *dptx);
+	// void (*prbs)(struct edptx_drv_s *edp);
 };
 
 /* **********************************

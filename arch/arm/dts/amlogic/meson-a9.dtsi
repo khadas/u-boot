@@ -717,13 +717,43 @@
 	eDPTX_pins: eDPTX_pins {
 		mux {
 			groups = "edp_hpd_y";
-			function = "edp";
+			function = "edp_hpd";
 		};
 	};
 
 	eDPTX_off_pins: eDPTX_off_pins {
 		mux {
 			groups = "GPIOY_9";
+			function = "gpio_periphs";
+			input-enable;
+		};
+	};
+
+	bl0_pwm_i_y1_pins: bl0_pwm_i_y1_pins {
+		mux {
+			groups = "pwm_i";
+			function = "pwm_i";
+		};
+	};
+
+	bl0_pwm_i_y1_off_pins: bl0_pwm_i_y1_off_pins {
+		mux {
+			groups = "GPIOY_1";
+			function = "gpio_periphs";
+			input-enable;
+		};
+	};
+
+	bl1_pwm_j_y5_pins: bl1_pwm_j_y5_pins {
+		mux {
+			groups = "pwm_j";
+			function = "pwm_j";
+		};
+	};
+
+	bl1_pwm_j_y5_off_pins: bl1_pwm_j_y5_off_pins {
+		mux {
+			groups = "GPIOY_5";
 			function = "gpio_periphs";
 			input-enable;
 		};

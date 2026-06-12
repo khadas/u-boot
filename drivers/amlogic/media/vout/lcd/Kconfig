@@ -24,8 +24,8 @@ config AML_LCD_MIPI_DSI
 	help
 	  Support for lcd MIPI-DSI output
 
-source "drivers/amlogic/media/vout/lcd/lcd_parser/Kconfig"
+# source "drivers/amlogic/media/vout/lcd/lcd_parser/Kconfig"
 source "drivers/amlogic/media/vout/lcd/lcd_extern/Kconfig"
-source "drivers/amlogic/media/vout/lcd/backlight/Kconfig"
+# source "drivers/amlogic/media/vout/lcd/backlight/Kconfig"
 
 endmenu

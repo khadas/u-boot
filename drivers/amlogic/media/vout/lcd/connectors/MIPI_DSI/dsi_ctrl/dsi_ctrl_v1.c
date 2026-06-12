@@ -11,6 +11,7 @@
 #include "../../../lcd_common.h"
 #include "./dsi_ctrl.h"
 #include "./dsi_ctrl_v1.h"
+#include <amlogic/media/vout/panel_utils/panel_utils.h>
 
 #ifdef CONFIG_SECURE_POWER_CONTROL
 #include <asm/amlogic/arch/pwr_ctrl.h>
@@ -76,7 +77,7 @@ static void check_phy_status(struct aml_lcd_drv_s *pdrv, uint8_t port)
 
 	while (dsi_host_getb(pdrv, port, MIPI_DSI_DWC_PHY_STATUS_OS, BIT_PHY_LOCK, 1) == 0) {
 		if (i++ >= DPHY_TIMEOUT) {
-			LCDERR("[%d]: %s: phy_lock timeout\n", pdrv->index, __func__);
+			LCD_ERR(pdrv, "%s: phy_lock timeout", __func__);
 			break;
 		}
 		udelay(5);
@@ -87,9 +88,9 @@ static void check_phy_status(struct aml_lcd_drv_s *pdrv, uint8_t port)
 	while (dsi_host_getb(pdrv, port,
 		MIPI_DSI_DWC_PHY_STATUS_OS, BIT_PHY_STOPSTATECLKLANE, 1) == 0) {
 		if (i == 0)
-			LCDPR("[%d]: Waiting STOP STATE LANE\n", pdrv->index);
+			LCD_PR(pdrv, "Waiting STOP STATE LANE");
 		if (i++ >= DPHY_TIMEOUT) {
-			LCDERR("[%d]: %s: lane_state timeout\n", pdrv->index, __func__);
+			LCD_ERR(pdrv, "%s: lane_state timeout", __func__);
 			break;
 		}
 		udelay(5);
@@ -308,7 +309,7 @@ static void set_dsi_phy_config(struct aml_lcd_drv_s *pdrv, uint8_t port)
 	struct dsi_config_s *dconf = &pdrv->config.control.mipi_cfg;
 
 	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-		LCDPR("[%d]: %s\n", pdrv->index, __func__);
+		LCD_PR(pdrv, "%s", __func__);
 
 	/* Digital */
 	/* Power up DSI */
@@ -338,7 +339,7 @@ static void set_dsi_phy_config(struct aml_lcd_drv_s *pdrv, uint8_t port)
 static void startup_mipi_dsi_host(struct aml_lcd_drv_s *pdrv, uint8_t port)
 {
 	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-		LCDPR("[%d]: %s[%d]\n", pdrv->index, __func__, port);
+		LCD_PR(pdrv, "%s[%d]", __func__, port);
 
 	/* Enable dwc mipi_dsi_host's clock */
 	// dsi_host_set_mask(pdrv, port, MIPI_DSI_TOP_CNTL, ((1 << 4) | (1 << 5) | (0 << 6)));
@@ -534,7 +535,7 @@ static inline void print_mipi_cmd_status(struct aml_lcd_drv_s *pdrv, uint8_t por
 	if (cnt)
 		return;
 
-	LCDPR("[%d]: cmd error: status=0x%04x, int0=0x%06x, int1=0x%06x\n", pdrv->index, status,
+	LCD_PR(pdrv, "cmd error: status=0x%04x, int0=0x%06x, int1=0x%06x", status,
 		dsi_host_read(pdrv, port, MIPI_DSI_DWC_INT_ST0_OS),
 		dsi_host_read(pdrv, port, MIPI_DSI_DWC_INT_ST1_OS));
 }
@@ -563,7 +564,7 @@ static int wait_bta_ack(struct aml_lcd_drv_s *pdrv, uint8_t port)
 		i--;
 	} while ((((phy_status & 0x2) >> BIT_PHY_DIRECTION) == 0x0) && (i > 0));
 	if (i == 0) {
-		LCDERR("[%d]: phy direction error: RX\n", pdrv->index);
+		LCD_ERR(pdrv, "phy direction error: RX");
 		return -1;
 	}
 
@@ -575,7 +576,7 @@ static int wait_bta_ack(struct aml_lcd_drv_s *pdrv, uint8_t port)
 		i--;
 	} while ((((phy_status & 0x2) >> BIT_PHY_DIRECTION) == 0x1) && (i > 0));
 	if (i == 0) {
-		LCDERR("[%d]: phy direction error: TX\n", pdrv->index);
+		LCD_ERR(pdrv, "phy direction error: TX");
 		return -1;
 	}
 
@@ -1148,7 +1149,7 @@ static void dsi_host_on_pre(struct aml_lcd_drv_s *pdrv)
 		mipi_dsi_init_a9(pdrv->index, port_mask);
 
 	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-		LCDPR("[%d]: %s, DSI[0x%x]\n", pdrv->index, __func__, port_mask);
+		LCD_PR(pdrv, "%s, DSI[0x%x]", __func__, port_mask);
 
 	lcd_venc_enable(pdrv, 0);
 	udelay(100);
@@ -1253,7 +1254,7 @@ static void dsi_host_off_post(struct aml_lcd_drv_s *pdrv)
 		port_mask = BIT(0) | BIT(1);
 
 	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-		LCDPR("[%d]: %s\n", pdrv->index, __func__);
+		LCD_PR(pdrv, "%s", __func__);
 
 	//bit[3]: ULPS exit on data
 	//bit[2]: ULPS request on data

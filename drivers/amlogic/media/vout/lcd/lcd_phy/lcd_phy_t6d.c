@@ -234,8 +234,8 @@ static void lcd_phy_ch_set(struct aml_lcd_drv_s *pdrv)
 			sel = lcd_phy_get_phase(phy_cfg, PHY_GET_PHASE_REG_BY_SEL,
 						phy_cfg->ch_ctrl[i].phase_sel);
 			if (sel < 0) {
-				LCDERR("[%d]: err ch[%d].phase_sel=%#x\n",
-				       pdrv->index, i, phy_cfg->ch_ctrl[i].phase_sel);
+				LCD_ERR(pdrv, "err ch[%d].phase_sel=%#x",
+				       i, phy_cfg->ch_ctrl[i].phase_sel);
 			} else {
 				chreg |= ((unsigned char)sel) << 1;
 			}

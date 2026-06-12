@@ -59,7 +59,7 @@ static unsigned int lcd_venc_get_max_lint_cnt(struct aml_lcd_drv_s *pdrv)
 	reg = ENCL_VIDEO_MAX_CNT + offset;
 
 	line_cnt = lcd_vcbus_getb(reg, 0, 16) + 1;
-	/*LCDPR("[%d]: %s: line_cnt=%d", pdrv->index, __func__, line_cnt); */
+	/*LCD_PR(pdrv, "%s: line_cnt=%d", pdrv->index, __func__, line_cnt); */
 
 	return line_cnt;
 }
@@ -131,10 +131,8 @@ static int lcd_venc_pattern(struct aml_lcd_drv_s *pdrv, unsigned int num)
 	/* 1: rgb to rgb   0: yuv to rgb) */
 	lcd_vcbus_setb(ENCL_VIDEO_MODE + offset, lcd_enc_tst[num].rgb_in, 16,  1);
 
-	if (num > 0) {
-		LCDPR("[%d]: show test pattern: %s\n",
-		      pdrv->index, lcd_enc_tst[num].name);
-	}
+	if (num > 0)
+		LCD_PR(pdrv, "show test pattern: %s", lcd_enc_tst[num].name);
 
 	return 0;
 }
@@ -338,8 +336,7 @@ static void lcd_venc_set(struct aml_lcd_drv_s *pdrv)
 		reg_disp_viu_ctrl = VPU_DISP_VIU2_CTRL;
 		break;
 	default:
-		LCDERR("[%d]: %s: invalid drv_index\n",
-			pdrv->index, __func__);
+		LCD_ERR(pdrv, "%s: invalid drv_index\n", __func__);
 		return;
 	}
 

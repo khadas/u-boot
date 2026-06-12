@@ -53,8 +53,7 @@ static int lcd_lane_vbyone_ch_data_map(struct aml_lcd_drv_s *pdrv, unsigned char
 	slice_cnt = pdrv->config.control.vbyone_cfg.slice;
 	lane_pre_slice = (lane_cnt + slice_cnt - 1) / slice_cnt;
 	if (lane_cnt >= CH_LANE_MAX) {
-		LCDERR("[%d]: %s: vbyone lane_cnt %d err\n",
-		       pdrv->index, __func__, lane_cnt);
+		LCD_ERR(pdrv, "%s: vbyone lane_cnt %d err", __func__, lane_cnt);
 		return -1;
 	}
 
@@ -62,8 +61,8 @@ static int lcd_lane_vbyone_ch_data_map(struct aml_lcd_drv_s *pdrv, unsigned char
 		slice_idx = i / lane_pre_slice;
 		ch_idx = i % lane_pre_slice;
 		if (slice_idx >= 2 || ch_idx >= 8) {
-			LCDERR("[%d]: %s: slice_idx %d or ch_idx %d err\n",
-			       pdrv->index, __func__, slice_idx, ch_idx);
+			LCD_ERR(pdrv, "%s: slice_idx %d or ch_idx %d err",
+				__func__, slice_idx, ch_idx);
 			return -1;
 		}
 		data_map[i] = ch_slice[slice_idx][ch_idx];
@@ -129,11 +128,8 @@ static void lcd_lane_sel_to_ch_swap(struct aml_lcd_drv_s *pdrv, struct phy_confi
 	}
 
 	phy_cfg->lane_valid = (valid_flag & phy_cfg->lane_mask) << phy_cfg->lane_offset;
-	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-		LCDPR("[%d]: %s: lane_num:%d, ch_swap:0x%08x,0x%08x, lane_valid:0x%x\n",
-		      pdrv->index, __func__, phy_cfg->lane_num,
-		      phy_cfg->ch_swap0, phy_cfg->ch_swap1, phy_cfg->lane_valid);
-	}
+	LCD_DBG(pdrv, "%s: lane_num:%d, ch_swap:0x%08x,0x%08x, lane_valid:0x%x", __func__,
+		phy_cfg->lane_num, phy_cfg->ch_swap0, phy_cfg->ch_swap1, phy_cfg->lane_valid);
 }
 
 static void lcd_ch_swap_to_lane_sel(struct aml_lcd_drv_s *pdrv, struct phy_config_s *phy_cfg)
@@ -188,11 +184,8 @@ static void lcd_ch_swap_to_lane_sel(struct aml_lcd_drv_s *pdrv, struct phy_confi
 	}
 
 	phy_cfg->lane_valid = (valid_flag & phy_cfg->lane_mask) << phy_cfg->lane_offset;
-	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-		LCDPR("[%d]: %s: lane_num:%d, ch_swap:0x%08x,0x%08x, lane_valid:0x%x\n",
-		      pdrv->index, __func__, phy_cfg->lane_num,
-		      phy_cfg->ch_swap0, phy_cfg->ch_swap1, phy_cfg->lane_valid);
-	}
+	LCD_DBG(pdrv, "%s: lane_num:%d, ch_swap:0x%08x,0x%08x, lane_valid:0x%x", __func__,
+		phy_cfg->lane_num, phy_cfg->ch_swap0, phy_cfg->ch_swap1, phy_cfg->lane_valid);
 }
 
 struct lvds_valid_port_s {
@@ -261,8 +254,7 @@ static void lcd_lvds_lane_init(struct aml_lcd_drv_s *pdrv, unsigned int *map0, u
 	unsigned char temp, i, n;
 	int ret;
 
-	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-		LCDPR("[%d]: %s\n", pdrv->index, __func__);
+	LCD_DBG(pdrv, "%s", __func__);
 
 	// 10-12 channel: //2k chips
 	// d0_a:0 d1_a:1 d2_a:2 clk_a:3 d3_a:4 d0_b:6 d1_b:7 d2_b:8 clk_b:9 d3_b:a
@@ -298,11 +290,10 @@ static void lcd_lvds_lane_init(struct aml_lcd_drv_s *pdrv, unsigned int *map0, u
 		return;
 	}
 
-	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-		LCDPR("[%d]: %s: dual_port=%d, valid_port s0=0x%x, e0=0x%x, s1=0x%x, e1=0x%x\n",
-		      pdrv->index, __func__, pdrv->config.control.lvds_cfg.dual_port,
-		      valid_port.s0, valid_port.e0, valid_port.s1, valid_port.e1);
-	}
+	LCD_DBG(pdrv, "%s: dual_port=%d, valid_port s0=0x%x, e0=0x%x, s1=0x%x, e1=0x%x", __func__,
+		pdrv->config.control.lvds_cfg.dual_port,
+		valid_port.s0, valid_port.e0, valid_port.s1, valid_port.e1);
+
 	for (i = 0; i < phy_cfg->lane_num; i++) {
 		if (i < 8) {
 			n = i * 4;
@@ -337,8 +328,7 @@ static void lcd_lvds_lane_swap(struct aml_lcd_drv_s *pdrv, struct phy_config_s *
 	unsigned char temp, i, n;
 	int ret;
 
-	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-		LCDPR("[%d]: %s\n", pdrv->index, __func__);
+	LCD_DBG(pdrv, "%s", __func__);
 
 	ret = lcd_lvds_get_valid_port_num(pdrv, &valid_port);
 	if (ret)
@@ -408,7 +398,7 @@ static void lcd_mlvds_phy_ckdi_config(struct aml_lcd_drv_s *pdrv)
 
 	phy_cfg->ckdi = pi_clk_sel;
 	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-		LCDPR("[%d]: mlvds ckdi=0x%03x\n", pdrv->index, phy_cfg->ckdi);
+		LCD_PR(pdrv, "mlvds ckdi=0x%03x", phy_cfg->ckdi);
 }
 
 void lcd_lane_map_preset(struct aml_lcd_drv_s *pdrv)
@@ -548,9 +538,8 @@ static void lcd_lane_map_set(struct aml_lcd_drv_s *pdrv)
 	case LCD_CHIP_T3X: /* reg P2P_CH_SWAP can't readback, so print value when write reg */
 		lcd_vcbus_write(P2P_CH_SWAP0 + offset, pdrv->config.phy_cfg.ch_swap0);
 		lcd_vcbus_write(P2P_CH_SWAP1 + offset, pdrv->config.phy_cfg.ch_swap1);
-		LCDPR("[%d]: %s: P2P_CH_SWAP0=0x%x, P2P_CH_SWAP1=0x%x\n",
-		      pdrv->index, __func__, pdrv->config.phy_cfg.ch_swap0,
-		      pdrv->config.phy_cfg.ch_swap1);
+		LCD_PR(pdrv, "%s: P2P_CH_SWAP0=0x%x, P2P_CH_SWAP1=0x%x", __func__,
+			pdrv->config.phy_cfg.ch_swap0, pdrv->config.phy_cfg.ch_swap1);
 		break;
 	//case LCD_CHIP_T7: //when MIPI-DSI using dual-port, swap B to venc1
 	//	offset = pdrv->data->offset_venc_if[pdrv->index];
@@ -572,8 +561,7 @@ static void lcd_lane_map_set(struct aml_lcd_drv_s *pdrv)
 
 void lcd_mipi_dphy_set(struct aml_lcd_drv_s *pdrv, unsigned char on_off)
 {
-	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-		LCDPR("[%d]: %s\n", pdrv->index, __func__);
+	LCD_DBG(pdrv, "%s", __func__);
 
 	switch (pdrv->data->chip_type) {
 	//case LCD_CHIP_T7:
@@ -591,7 +579,7 @@ void lcd_mipi_dphy_set(struct aml_lcd_drv_s *pdrv, unsigned char on_off)
 	//	} else if (pdrv->index == 1) {
 	//		lcd_combo_dphy_setb(COMBO_DPHY_CNTL1, 0x0, 16, 10);
 	//	} else {
-	//		LCDERR("[%d]: %s: invalid drv_index\n", pdrv->index, __func__);
+	//		LCD_ERR(pdrv, "%s: invalid drv_index", __func__);
 	//		return;
 	//	}
 	//	lcd_lane_map_set(pdrv);
@@ -763,7 +751,7 @@ void lcd_vbyone_dphy_set(struct aml_lcd_drv_s *pdrv, unsigned char on_off)
 	unsigned int bit_data_in_lvds = 0, bit_data_in_edp = 0, bit_lane_sel = 0;
 
 	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-		LCDPR("[%d]: %s\n", pdrv->index, __func__);
+		LCD_PR(pdrv, "%s", __func__);
 
 	lane_num = pdrv->config.control.vbyone_cfg.lane_count;
 
@@ -858,7 +846,7 @@ void lcd_mlvds_dphy_set(struct aml_lcd_drv_s *pdrv, unsigned char on_off)
 	unsigned int div_sel;
 
 	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-		LCDPR("[%d]: %s\n", pdrv->index, __func__);
+		LCD_PR(pdrv, "%s", __func__);
 
 	/* phy_div: 0=div6, 1=div 7, 2=div8, 3=div10 */
 	if (pdrv->config.timing.act_timing.lcd_bits == 18)
@@ -905,7 +893,7 @@ void lcd_p2p_dphy_set(struct aml_lcd_drv_s *pdrv, unsigned char on_off)
 	unsigned int p2p_type, phy_div, bit_data_in_lvds, bit_data_in_edp;
 
 	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-		LCDPR("[%d]: %s\n", pdrv->index, __func__);
+		LCD_PR(pdrv, "%s", __func__);
 
 	/* phy_div: 0=div6, 1=div 7, 2=div8, 3=div10 */
 	p2p_type = pdrv->config.control.p2p_cfg.p2p_type & 0x1f;
@@ -983,7 +971,7 @@ void lcd_dphy_set_data(struct aml_lcd_drv_s *pdrv, int data)
 	unsigned int reg_phy_tx_ctrl0;
 
 	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-		LCDPR("[%d]: %s\n", pdrv->index, __func__);
+		LCD_PR(pdrv, "%s", __func__);
 
 	switch (pdrv->data->chip_type) {
 	case LCD_CHIP_T3X:
@@ -1052,7 +1040,7 @@ void lcd_dphy_set_data(struct aml_lcd_drv_s *pdrv, int data)
 			lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL1, 3, 28, 2);
 			break;
 		case 2:
-			LCDPR("not support\n");
+			LCD_PR(pdrv, "not support");
 			break;
 		default:
 			lcd_ana_setb(ANACTRL_LVDS_TX_PHY_CNTL1, 0, 26, 4);

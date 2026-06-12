@@ -8,39 +8,40 @@
 #include <dm/pinctrl.h>
 #include <asm/gpio.h>
 #include <amlogic/media/vout/lcd/aml_lcd.h>
+#include <amlogic/media/vout/panel_utils/panel_utils.h>
 #include "lcd_reg.h"
 #include "lcd_common.h"
 #include "env.h"
 #include "connectors/lcd_connector.h"
 #include <command.h>
 
-int strnum_get_num(const char *str, struct num_str_s *arr, int size_arr, int dft)
-{
-	int i = 0;
+// int strnum_get_num(const char *str, struct num_str_s *arr, int size_arr, int dft)
+// {
+// 	int i = 0;
 
-	if (!str || !arr)
-		return dft;
+// 	if (!str || !arr)
+// 		return dft;
 
-	for (i = 0; i < size_arr; i++) {
-		if (strcmp(str, arr[i].str) == 0)
-			return arr[i].num;
-	}
-	return dft;
-}
+// 	for (i = 0; i < size_arr; i++) {
+// 		if (strcmp(str, arr[i].str) == 0)
+// 			return arr[i].num;
+// 	}
+// 	return dft;
+// }
 
-char *strnum_get_str(int num, struct num_str_s *arr, int size_arr, char *dft)
-{
-	int i = 0;
+// char *strnum_get_str(int num, struct num_str_s *arr, int size_arr, char *dft)
+// {
+// 	int i = 0;
 
-	if (!arr)
-		return dft;
+// 	if (!arr)
+// 		return dft;
 
-	for (i = 0; i < size_arr; i++) {
-		if (num == arr[i].num)
-			return arr[i].str;
-	}
-	return dft;
-}
+// 	for (i = 0; i < size_arr; i++) {
+// 		if (num == arr[i].num)
+// 			return arr[i].str;
+// 	}
+// 	return dft;
+// }
 
 unsigned char *lcd_init_table_dynamic_load_array(char *name, unsigned int *buf, int buf_len,
 						 int tbl_max, int *tbl_cnt)
@@ -51,25 +52,22 @@ unsigned char *lcd_init_table_dynamic_load_array(char *name, unsigned int *buf, 
 	if (!buf || buf_len == 0 || tbl_max == 0 || !tbl_cnt)
 		return NULL;
 
-	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-		LCDPR("%s: %s: buf_len=%d, tbl_max=%d\n", __func__, name, buf_len, tbl_max);
+	LCD_DBG(NULL, "%s: %s: buf_len=%d, tbl_max=%d", __func__, name, buf_len, tbl_max);
 
 	while (1) {
 		if ((i + 2) > buf_len) {
-			LCDERR("%s: %s: step[%d]: no ending error\n", __func__, name, step);
+			LCD_ERR(NULL, "%s: %s: step[%d]: no ending error\n", __func__, name, step);
 			return NULL;
 		}
 		if ((i + 2) > tbl_max) {
-			LCDERR("%s: %s: step[%d]: size out of support (max %d)\n",
+			LCD_ERR(NULL, "%s: %s: step[%d]: size out of support (max %d)",
 			       __func__, name, step, tbl_max);
 			return NULL;
 		}
 		type = buf[i];
 		size = buf[i + 1];
-		if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-			LCDPR("%s: %s: step[%d]: type=0x%x, size=%d, i=%d\n",
+		LCD_DBG(NULL, "%s: %s: step[%d]: type=0x%x, size=%d, i=%d",
 			      __func__, name, step, type, size, i);
-		}
 		i += 2;
 
 		if (type == LCD_EXT_CMD_TYPE_END)
@@ -77,12 +75,12 @@ unsigned char *lcd_init_table_dynamic_load_array(char *name, unsigned int *buf, 
 		if (size == 0)
 			goto init_dynamic_array_next;
 		if ((i + size) > buf_len) {
-			LCDERR("%s: %s: step[%d]: size out of support (buf_len %d)\n",
+			LCD_ERR(NULL, "%s: %s: step[%d]: size out of support (buf_len %d)",
 			       __func__, name, step, buf_len);
 			return NULL;
 		}
 		if ((i + size) > tbl_max) {
-			LCDERR("%s: %s: step[%d]: size out of support (max %d)\n",
+			LCD_ERR(NULL, "%s: %s: step[%d]: size out of support (max %d)",
 				__func__, name, step, tbl_max);
 			return NULL;
 		}
@@ -117,16 +115,15 @@ unsigned char *lcd_init_table_fixed_load_array(char *name, unsigned char cmd_siz
 	if (cmd_size == 0 || !buf || buf_len == 0 || tbl_max == 0 || !tbl_cnt)
 		return NULL;
 
-	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-		LCDPR("%s: %s: buf_len=%d, tbl_max=%d\n", __func__, name, buf_len, tbl_max);
+	LCD_DBG(NULL, "%s: %s: buf_len=%d, tbl_max=%d", __func__, name, buf_len, tbl_max);
 
 	while (1) {
 		if ((i + cmd_size) > buf_len) {
-			LCDERR("%s: %s: step[%d]: no ending error\n", __func__, name, step);
+			LCD_ERR(NULL, "%s: %s: step[%d]: no ending error", __func__, name, step);
 			return NULL;
 		}
 		if ((i + cmd_size) > tbl_max) {
-			LCDERR("%s: %s: step[%d]: size out of support (max %d)\n",
+			LCD_ERR(NULL, "%s: %s: step[%d]: size out of support (max %d)",
 			       __func__, name, step, tbl_max);
 			return NULL;
 		}
@@ -141,7 +138,7 @@ unsigned char *lcd_init_table_fixed_load_array(char *name, unsigned char cmd_siz
 
 	table = (unsigned char *)malloc(data_cnt);
 	if (!table) {
-		LCDERR("%s: Not enough memory\n", __func__);
+		LCD_ERR(NULL, "%s: Not enough memory", __func__);
 		return NULL;
 	}
 	memset(table, 0, data_cnt);
@@ -478,18 +475,15 @@ void lcd_lvds_bit_rate_config(struct aml_lcd_drv_s *pdrv)
 	unsigned long long bit_rate, band_width;
 	unsigned int port_div;
 
-	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-		LCDPR("[%d]: %s\n", pdrv->index, __func__);
+	LCD_DBG(pdrv, "%s", __func__);
 
 	band_width = pconf->timing.act_timing.pixel_clk * 7;
 	port_div = pconf->control.lvds_cfg.dual_port ? 2 : 1;
 	bit_rate = lcd_do_div(band_width, port_div);
 	pconf->timing.bit_rate = bit_rate;
 
-	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-		LCDPR("[%d]: port_div:%d bit_rate=%lluHz, pclk=%uhz\n",
-		      pdrv->index, port_div, bit_rate, pconf->timing.act_timing.pixel_clk);
-	}
+	LCD_DBG(pdrv, "port_div:%d bit_rate=%lluHz, pclk=%uhz",
+		port_div, bit_rate, pconf->timing.act_timing.pixel_clk);
 }
 
 static unsigned int vbyone_lane_num[] = {
@@ -509,8 +503,7 @@ void lcd_vbyone_bit_rate_config(struct aml_lcd_drv_s *pdrv)
 	unsigned long long bit_rate, band_width;
 	unsigned int temp, i;
 
-	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-		LCDPR("[%d]: %s\n", pdrv->index, __func__);
+	LCD_DBG(pdrv, "%s", __func__);
 
 	//auto calculate bandwidth, clock
 	lane_count = pconf->control.vbyone_cfg.lane_count;
@@ -528,7 +521,7 @@ void lcd_vbyone_bit_rate_config(struct aml_lcd_drv_s *pdrv)
 	}
 	minlane = vbyone_lane_num[i];
 	if (lane_count < minlane) {
-		LCDERR("vbyone lane_num(%d) is less than min(%d), change to min lane_num\n",
+		LCD_ERR(pdrv, "vbyone lane_num(%d) is less than min(%d), change to min lane_num",
 			lane_count, minlane);
 		lane_count = minlane;
 		pconf->control.vbyone_cfg.lane_count = lane_count;
@@ -541,21 +534,19 @@ void lcd_vbyone_bit_rate_config(struct aml_lcd_drv_s *pdrv)
 		bit_rate = lcd_do_div(bit_rate, 2);
 	}
 	if (bit_rate > VBYONE_BIT_RATE_MAX) {
-		LCDERR("vbyone bit rate(%lldHz) is out of max(%lldHz)\n",
+		LCD_ERR(pdrv, "vbyone bit rate(%lldHz) is out of max(%lldHz)",
 			bit_rate, VBYONE_BIT_RATE_MAX);
 	}
 	if (bit_rate < VBYONE_BIT_RATE_MIN) {
-		LCDERR("vbyone bit rate(%lldHz) is out of min(%dHz)\n",
+		LCD_ERR(pdrv, "vbyone bit rate(%lldHz) is out of min(%dHz)",
 			bit_rate, VBYONE_BIT_RATE_MIN);
 	}
 
 	pconf->control.vbyone_cfg.phy_div = phy_div;
 	pconf->timing.bit_rate = bit_rate;
 
-	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-		LCDPR("lane_count=%u, bit_rate = %lluHz, pclk=%uhz\n",
-			lane_count, bit_rate, pconf->timing.act_timing.pixel_clk);
-	}
+	LCD_DBG(pdrv, "lane_count=%u, bit_rate = %lluHz, pclk=%uhz",
+		lane_count, bit_rate, pconf->timing.act_timing.pixel_clk);
 }
 
 void lcd_mlvds_bit_rate_config(struct aml_lcd_drv_s *pdrv)
@@ -564,8 +555,7 @@ void lcd_mlvds_bit_rate_config(struct aml_lcd_drv_s *pdrv)
 	unsigned long long bit_rate, band_width;
 	unsigned int lcd_bits, channel_num;
 
-	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-		LCDPR("[%d]: %s\n", pdrv->index, __func__);
+	LCD_DBG(pdrv, "%s", __func__);
 
 	lcd_bits = pconf->timing.act_timing.lcd_bits;
 	channel_num = pconf->control.mlvds_cfg.channel_num;
@@ -574,10 +564,8 @@ void lcd_mlvds_bit_rate_config(struct aml_lcd_drv_s *pdrv)
 	bit_rate = lcd_do_div(band_width, channel_num);
 	pconf->timing.bit_rate = bit_rate;
 
-	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-		LCDPR("channel_num=%u, bit_rate=%lluHz, pclk=%uhz\n",
+	LCD_DBG(pdrv, "channel_num=%u, bit_rate=%lluHz, pclk=%uhz",
 		      channel_num, bit_rate, pconf->timing.act_timing.pixel_clk);
-	}
 }
 
 void lcd_p2p_bit_rate_config(struct aml_lcd_drv_s *pdrv)
@@ -587,17 +575,15 @@ void lcd_p2p_bit_rate_config(struct aml_lcd_drv_s *pdrv)
 	unsigned long long bit_rate, band_width;
 
 	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-		LCDPR("[%d]: %s\n", pdrv->index, __func__);
+		LCD_PR(pdrv, "%s", __func__);
 
 	clk_mode = pconf->timing.act_timing.clk_mode;
 	lcd_bits = pconf->timing.act_timing.lcd_bits;
 	lane_num = pconf->control.p2p_cfg.lane_num;
 	band_width = pconf->timing.act_timing.pixel_clk;
 	p2p_type = pconf->control.p2p_cfg.p2p_type & 0x1f;
-	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-		LCDPR("clk_mode=%d (%s)\n", clk_mode,
-			(clk_mode == LCD_BIT_RATE_ADAPT) ? "adapt" : "fixed");
-	}
+	LCD_DBG(pdrv, "clk_mode=%d (%s)", clk_mode,
+		(clk_mode == LCD_BIT_RATE_ADAPT) ? "adapt" : "fixed");
 	switch (p2p_type) {
 	case P2P_CEDS:
 	case P2P_EPI: /*24to28*/
@@ -632,11 +618,8 @@ void lcd_p2p_bit_rate_config(struct aml_lcd_drv_s *pdrv)
 	bit_rate = lcd_do_div(band_width, lane_num);
 	pconf->timing.bit_rate = bit_rate;
 
-	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-		LCDPR("[%d]: lane_num=%u, lcd_bits:%d bit_rate=%lluHz, pclk=%uhz\n",
-		      pdrv->index, lane_num, lcd_bits,
-		      bit_rate, pconf->timing.act_timing.pixel_clk);
-	}
+	LCD_DBG(pdrv, "lane_num=%u, lcd_bits:%d bit_rate=%lluHz, pclk=%uhz",
+		lane_num, lcd_bits, bit_rate, pconf->timing.act_timing.pixel_clk);
 }
 
 void lcd_mipi_dsi_bit_rate_config(struct aml_lcd_drv_s *pdrv)
@@ -749,13 +732,11 @@ static void lcd_fr_range_update(struct lcd_detail_timing_s *ptiming)
 		}
 	}
 
-	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-		LCDPR("%s: pclk=%u, h_period=%d, range: v_period(%d %d), vrr(%d %d), fr(%d %d)\n",
-			__func__, ptiming->pixel_clk, ptiming->h_period,
-			ptiming->v_period_min, ptiming->v_period_max,
-			ptiming->vfreq_vrr_min, ptiming->vfreq_vrr_max,
-			ptiming->frame_rate_min, ptiming->frame_rate_max);
-	}
+	LCD_DBG(NULL, "%s: pclk=%u, h_period=%d, range: v_period(%d %d), vrr(%d %d), fr(%d %d)",
+		__func__, ptiming->pixel_clk, ptiming->h_period,
+		ptiming->v_period_min, ptiming->v_period_max,
+		ptiming->vfreq_vrr_min, ptiming->vfreq_vrr_max,
+		ptiming->frame_rate_min, ptiming->frame_rate_max);
 }
 
 void lcd_clk_frame_rate_init(struct lcd_detail_timing_s *ptiming)
@@ -822,11 +803,10 @@ void lcd_enc_timing_init_config(struct aml_lcd_drv_s *pdrv)
 		pconf->timing.ppc = 1;
 	pconf->timing.enc_clk = pconf->timing.act_timing.pixel_clk / pconf->timing.ppc;
 	if (pdrv->config.timing.ppc > 1) {
-		LCDPR("[%d]: %s: ppc=%d, pixel_clk=%d, enc_clk=%d\n",
-		      pdrv->index, __func__,
-		      pdrv->config.timing.ppc,
-		      pconf->timing.act_timing.pixel_clk,
-		      pconf->timing.enc_clk);
+		LCD_PR(pdrv, "%s: ppc=%d, pixel_clk=%d, enc_clk=%d",  __func__,
+			pdrv->config.timing.ppc,
+			pconf->timing.act_timing.pixel_clk,
+			pconf->timing.enc_clk);
 	}
 
 	h_period = ptiming->h_period;
@@ -865,14 +845,12 @@ void lcd_enc_timing_init_config(struct aml_lcd_drv_s *pdrv)
 	pconf->timing.vs_vs_addr = vstart;
 	pconf->timing.vs_ve_addr = vend;
 
-	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-		LCDPR("hs_hs_addr=%d, hs_he_addr=%d, hs_vs_addr=%d, hs_ve_addr=%d\n",
-			pconf->timing.hs_hs_addr, pconf->timing.hs_he_addr,
-			pconf->timing.hs_vs_addr, pconf->timing.hs_ve_addr);
-		LCDPR("vs_hs_addr=%d, vs_he_addr=%d, vs_vs_addr=%d, vs_ve_addr=%d\n",
-			pconf->timing.vs_hs_addr, pconf->timing.vs_he_addr,
-			pconf->timing.vs_vs_addr, pconf->timing.vs_ve_addr);
-	}
+	LCD_DBG(pdrv, "hs_hs_addr=%d, hs_he_addr=%d, hs_vs_addr=%d, hs_ve_addr=%d",
+		pconf->timing.hs_hs_addr, pconf->timing.hs_he_addr,
+		pconf->timing.hs_vs_addr, pconf->timing.hs_ve_addr);
+	LCD_DBG(pdrv, "vs_hs_addr=%d, vs_he_addr=%d, vs_vs_addr=%d, vs_ve_addr=%d",
+		pconf->timing.vs_hs_addr, pconf->timing.vs_he_addr,
+		pconf->timing.vs_vs_addr, pconf->timing.vs_ve_addr);
 }
 
 int lcd_fr_is_frac(struct aml_lcd_drv_s *pdrv, unsigned int frame_rate)
@@ -990,8 +968,7 @@ int lcd_frame_rate_change(struct aml_lcd_drv_s *pdrv)
 				temp = temp * h_period * v_period;
 				pclk = lcd_do_div(temp, duration_den);
 				if (pclk > pclk_max) {
-					LCDERR("[%d]: %s: invalid vmode\n",
-						pdrv->index, __func__);
+					LCD_ERR(pdrv, "%s: invalid vmode", __func__);
 					return -1;
 				}
 				if (pconf->timing.act_timing.pixel_clk != pclk)
@@ -1008,8 +985,7 @@ int lcd_frame_rate_change(struct aml_lcd_drv_s *pdrv)
 				temp = temp * h_period * v_period;
 				pclk = lcd_do_div(temp, duration_den);
 				if (pclk < pclk_min) {
-					LCDERR("[%d]: %s: invalid vmode\n",
-						pdrv->index, __func__);
+					LCD_ERR(pdrv, "%s: invalid vmode", __func__);
 					return -1;
 				}
 				if (pconf->timing.act_timing.pixel_clk != pclk)
@@ -1078,8 +1054,7 @@ int lcd_frame_rate_change(struct aml_lcd_drv_s *pdrv)
 		}
 		break;
 	default:
-		LCDERR("[%d]: %s: invalid fr_adjust_type: %d\n",
-		       pdrv->index, __func__, type);
+		LCD_ERR(pdrv, "%s: invalid fr_adjust_type: %d", __func__, type);
 		return 0;
 	}
 	//recovery flag for vmode switch
@@ -1114,16 +1089,10 @@ int lcd_frame_rate_change(struct aml_lcd_drv_s *pdrv)
 				pdrv->config.timing.ppc, pconf->timing.enc_clk);
 		}
 	}
-	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
-		if (len > 0) {
-			LCDPR("[%d]: %s: sync_duration: %d/%d, %s\n",
-				pdrv->index, __func__,
-				pconf->timing.act_timing.sync_duration_num,
-				pconf->timing.act_timing.sync_duration_den,
-				str);
-		}
-	}
-
+	LCD_DBG(pdrv, "%s: sync_duration: %d/%d, %s", __func__,
+		pconf->timing.act_timing.sync_duration_num,
+		pconf->timing.act_timing.sync_duration_den,
+		str);
 	return 0;
 }
 

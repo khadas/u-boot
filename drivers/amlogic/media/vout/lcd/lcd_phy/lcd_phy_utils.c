@@ -31,7 +31,7 @@ unsigned int lcd_phy_preem_level_to_value_dft(struct aml_lcd_drv_s *pdrv, unsign
 			return phy_cmode_preem[level];
 	}
 
-	LCDERR("[%d]: %s: level %d invalid\n", pdrv->index, __func__, level);
+	LCD_ERR(pdrv, "%s: level %d invalid", __func__, level);
 	return 0;
 }
 

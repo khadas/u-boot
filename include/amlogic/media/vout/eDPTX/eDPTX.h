@@ -3,8 +3,8 @@
  * Copyright (c) 2019 Amlogic, Inc. All rights reserved.
  */
 
-#ifndef _AMLOGIC_DisplayPort_TX_H
-#define _AMLOGIC_DisplayPort_TX_H
+#ifndef _AMLOGIC_eDPTX_H_
+#define _AMLOGIC_eDPTX_H_
 
 // #include <common.h>
 #include <linux/list.h>
@@ -16,53 +16,53 @@
 #define eDPTX_GPIO_NAME_MAX    12
 
 //#define LCD_DEBUG_INFO
-extern uint8_t dptx_print_level;
+extern uint8_t edptx_print_level;
 //bit[15:0]
 #define LOG_E      0 // log level ERROR & Key
 #define LOG_I      1 // log level Informative
 #define LOG_V      2 // log level Verbose
 #define LOG_A      3 // log level All
 
-#define DPTXPR(idx, level, fmt, args...) \
+#define eDPPR(idx, level, fmt, args...) \
 	do { \
 		if (!level) \
 			printf("[eDP:%u](err) " fmt "\n", idx, ## args); \
-		else if (dptx_print_level >= level) \
+		else if (edptx_print_level >= level) \
 			printf("[eDP:%u] " fmt "\n", idx, ## args); \
 	} while (0)
 
-#define DPTX_ERR(dptx, fmt, ...)   pr_err("[eDP:%u](err) " fmt "\n", (dptx)->idx, ##__VA_ARGS__)
-#define DPTX_PR(dptx, fmt, ...)           \
+#define eDP_ERR(edp, fmt, ...)   pr_err("[eDP:%u](err) " fmt "\n", (edp)->idx, ##__VA_ARGS__)
+#define eDP_PR(edp, fmt, ...)           \
 	do { \
-		if (dptx_print_level >= LOG_I) \
-			printf("[eDP:%u] " fmt "\n", (dptx)->idx, ##__VA_ARGS__); \
+		if (edptx_print_level >= LOG_I) \
+			printf("[eDP:%u] " fmt "\n", (edp)->idx, ##__VA_ARGS__); \
 	} while (0)
-#define DPTX_DBG(dptx, fmt, ...)          \
+#define eDP_DBG(edp, fmt, ...)          \
 	do { \
-		if (dptx_print_level >= LOG_V) \
-			printf("[eDP:%u] " fmt "\n", (dptx)->idx, ##__VA_ARGS__); \
+		if (edptx_print_level >= LOG_V) \
+			printf("[eDP:%u] " fmt "\n", (edp)->idx, ##__VA_ARGS__); \
 	} while (0)
-#define DPTX_DBG2(dptx, fmt, ...)         \
+#define eDP_DBG2(edp, fmt, ...)         \
 	do { \
-		if (dptx_print_level >= LOG_A) \
-			printf("[eDP:%u] " fmt "\n", (dptx)->idx, ##__VA_ARGS__); \
+		if (edptx_print_level >= LOG_A) \
+			printf("[eDP:%u] " fmt "\n", (edp)->idx, ##__VA_ARGS__); \
 	} while (0)
-#define DPTX_P_ERR(dptx, port, fmt, ...)  \
-			printf("[eDP:%u]-%u(err) " fmt "\n", (dptx)->idx, port, ##__VA_ARGS__)
-#define DPTX_P_PR(dptx, port, fmt, ...)   \
+#define eDP_P_ERR(edp, port, fmt, ...)  \
+			printf("[eDP:%u]-%u(err) " fmt "\n", (edp)->idx, port, ##__VA_ARGS__)
+#define eDP_P_PR(edp, port, fmt, ...)   \
 	do { \
-		if (dptx_print_level >= LOG_I) \
-			printf("[eDP:%u]-%u: " fmt "\n", (dptx)->idx, port, ##__VA_ARGS__); \
+		if (edptx_print_level >= LOG_I) \
+			printf("[eDP:%u]-%u " fmt "\n", (edp)->idx, port, ##__VA_ARGS__); \
 	} while (0)
-#define DPTX_P_DBG(dptx, port, fmt, ...)   \
+#define eDP_P_DBG(edp, port, fmt, ...)   \
 	do { \
-		if (dptx_print_level >= LOG_V) \
-			printf("[eDP:%u]-%u: " fmt "\n", (dptx)->idx, port, ##__VA_ARGS__); \
+		if (edptx_print_level >= LOG_V) \
+			printf("[eDP:%u]-%u " fmt "\n", (edp)->idx, port, ##__VA_ARGS__); \
 	} while (0)
-#define DPTX_P_DBG2(dptx, port, fmt, ...)   \
+#define eDP_P_DBG2(edp, port, fmt, ...)   \
 	do { \
-		if (dptx_print_level >= LOG_A) \
-			printf("[eDP:%u]-%u: " fmt "\n", (dptx)->idx, port, ##__VA_ARGS__); \
+		if (edptx_print_level >= LOG_A) \
+			printf("[eDP:%u]-%u " fmt "\n", (edp)->idx, port, ##__VA_ARGS__); \
 	} while (0)
 
 #define PR_BUF_MAX              (4 * 1024)
@@ -72,7 +72,7 @@ extern uint8_t dptx_print_level;
 #define eDPTX_MAX_PORT             2
 #define eDPTX_MAX_VOUT             3
 #elif defined(CONFIG_MESON_A9)
-#define eDPTX_MAX_DRV              1
+#define eDPTX_MAX_DRV              2
 #define eDPTX_MAX_PORT             1
 #define eDPTX_MAX_VOUT             2
 #else
@@ -80,7 +80,6 @@ extern uint8_t dptx_print_level;
 #define eDPTX_MAX_PORT             1
 #define eDPTX_MAX_VOUT             1
 #endif
-
 
 #define RGB_DELAY                   13
 #define PRE_DE_DELAY                8
@@ -95,13 +94,13 @@ struct edptx_chip_data_s {
 	enum dptx_chip_e chip_type;
 	const char *chip_name;
 	uint8_t  drv_max;
-	uint32_t offset_venc[eDPTX_MAX_DRV];     // 0x600
-	uint32_t offset_venc_if[eDPTX_MAX_DRV];  // 0x500
-	uint32_t offset_venc_data[eDPTX_MAX_DRV];// 0x100
-	uint8_t venc_clk_msr_id[eDPTX_MAX_DRV];
+	uint32_t offset_venc;     // 0x600
+	uint32_t offset_venc_if;  // 0x500
+	uint32_t offset_venc_data;// 0x100
+	uint8_t venc_clk_msr_id;
 
-	uint32_t link_rate[eDPTX_MAX_DRV][eDPTX_MAX_PORT];
-	uint32_t lane_count[eDPTX_MAX_DRV][eDPTX_MAX_PORT];
+	uint32_t link_rate[eDPTX_MAX_PORT];
+	uint32_t lane_count[eDPTX_MAX_PORT];
 	uint8_t  TPS_support;
 	uint8_t  DACP_support;
 	uint32_t pixel_clk_limit;
@@ -137,9 +136,9 @@ struct edptx_board_info_s {
 	uint8_t assigned_lane_count;
 };
 
-#define MOD_LEN_MAX        30
+// #define MOD_LEN_MAX        30
 
-struct dptx_venc_cfg_s {
+struct edptx_venc_cfg_s {
 	uint8_t pll_flag;
 	uint8_t clk_mode;
 	uint8_t ppc;
@@ -185,7 +184,7 @@ struct dptx_venc_cfg_s {
 	unsigned short pre_vso_end;
 };
 
-struct dptx_phy_cfg_s {
+struct edptx_phy_cfg_s {
 	uint32_t flag;
 	uint32_t vswing;
 	struct dptx_phy_lane_s {
@@ -198,7 +197,7 @@ struct dptx_phy_cfg_s {
 };
 
 #define DPTX_DRV_TIMING_MAX  8
-struct dptx_edid_info_s {
+struct edptx_edid_info_s {
 	uint8_t manufacturer_id[4];  //[8:9]2byte
 	uint16_t product_id;         //[10:11]2byte
 	uint32_t product_sn;         //[12:15]4byte
@@ -227,66 +226,9 @@ struct dptx_edid_info_s {
 	uint8_t edid_crc;
 };
 
-struct dptx_link_cfg_s {
+struct edptx_link_cfg_s {
 	/* internal used */
 	// unsigned char coding_support;
-	struct dptx_link_cap_s {
-		uint8_t DPCD_ver;
-
-		uint8_t max_lane_count;
-		uint8_t max_link_rate;
-		// uint8_t max_link_rate_UHBR; // [0]=10G [1]=20G [2]=13.5G
-
-		// [0]=TPS3 [1]=TPS4 [4]=enh_frame [5]=ss [6]=no-train [7]=POST_LT_ADJ_REQ
-		uint8_t link_cap;
-		uint8_t DACP_support;      // [0]=M1(HDCP) [1]=M2(Panel Limit) [2]=M3a(eDP ASSR)
-		uint8_t train_rd_intv;
-		// uint8_t NORP;              //Number of Receiver Ports
-		// uint8_t dev_type;          // 0=DP; 1=eDP
-		uint8_t DPCD_reg_func;     // [0]=ext-DPCD [1]=eDP-PCD //[2]=DPCD_BL [3]=DPCD_TOUCH
-		uint8_t coding_cap;        // [0]=8b/10b [0]=128b/132b
-		uint8_t msa_ignore;        // [0]=msa [1]=adpt-sync_SDP
-		// uint8_t training_mode;
-		uint8_t sync_clk_mode;
-
-		struct eDP_cap_s {
-			uint8_t ver;
-			uint8_t bl_ctrl_cap; // [0]=TCON_bl [1]=pin_en [2]=aux_en [3]=lm_cap [4:5]=bl_reg
-			uint8_t bl_adj_cap;  // as 00702h
-				// [0]=bl_pwm [1]=bl_aux [2]=bl-2byte [3]=aux-pwm_combo
-				// [4]=bl_pwm_freq_pass-thru [5]=aux_pwm_freq [6]=dynamic_bl [7]=bl-vsync
-			uint8_t bl_rgn_x;
-			uint8_t bl_rgn_y;
-			uint8_t od_cap;    // [0]=od_cap [1]=od_aux
-			uint8_t test_cap;  // [0]=pin [1]=aux
-			uint8_t ctrl_cap;  // [0]=frc [1]=color_eng [2]=set_power
-
-			uint8_t PSR_cap;   // as 00702h
-				// 0=n 1=PSR1 2=1+PSR2(SU) 3=2+PSR2(Y-coor) 4=3+PSR2(early_transport)
-			uint8_t PSR_setup_time; // as 00071h
-			uint8_t PSR_req; // [0]=LT_need_when_1_exit
-				// [1]Y-coor need on SU [2]=Update Granularity [3]=no_fr_sync on SU
-			uint16_t PSR2_SU_X_GRANULARITY;
-			uint8_t PSR2_SU_Y_GRANULARITY;
-		} eDP;
-		struct DSC_cap_s {
-			uint8_t cap;            // as 00060h
-			uint8_t algm_ver;       // as 00061h
-			uint8_t buf_block_size; // as 00062h
-			uint8_t slice_cap1;     // as 00064h
-			uint8_t buf_bit_depth;  // as 00065h
-			uint8_t feature_spt;    // as 00066h
-			uint8_t max_bpp_0;      // as 00067h
-			uint8_t max_bpp_1;      // as 00068h
-			uint8_t color_fmt_cap;  // as 00069h
-			uint8_t color_dep_cap;  // as 0006ah
-			uint8_t peak_throughput;// as 0006bh
-			uint8_t max_slice_width;// as 0006ch
-			uint8_t slice_cap2;     // as 0006dh
-			uint8_t bpp_delta_increment0;// as 0006eh
-			uint8_t bpp_delta_increment1;// as 0006fh
-		} dsc;
-	} cap;
 
 	uint8_t preset_ds[4];
 
@@ -302,6 +244,64 @@ struct dptx_link_cfg_s {
 	uint8_t phy_update;
 	uint8_t curr_ds[4];
 	uint8_t adj_req_ds[4];
+};
+
+struct edptx_link_cap_s {
+	uint8_t DPCD_ver;
+
+	uint8_t max_lane_count;
+	uint8_t max_link_rate;
+	// uint8_t max_link_rate_UHBR; // [0]=10G [1]=20G [2]=13.5G
+
+	// [0]=TPS3 [1]=TPS4 [4]=enh_frame [5]=ss [6]=no-train [7]=POST_LT_ADJ_REQ
+	uint8_t link_cap;
+	uint8_t DACP_support;      // [0]=M1(HDCP) [1]=M2(Panel Limit) [2]=M3a(eDP ASSR)
+	uint8_t train_rd_intv;
+	// uint8_t NORP;              //Number of Receiver Ports
+	// uint8_t dev_type;          // 0=DP; 1=eDP
+	uint8_t DPCD_reg_func;     // [0]=ext-DPCD [1]=eDP-PCD //[2]=DPCD_BL [3]=DPCD_TOUCH
+	uint8_t coding_cap;        // [0]=8b/10b [0]=128b/132b
+	uint8_t msa_ignore;        // [0]=msa [1]=adpt-sync_SDP
+	// uint8_t training_mode;
+	uint8_t sync_clk_mode;
+
+	struct eDP_cap_s {
+		uint8_t ver;
+		uint8_t bl_ctrl_cap; // [0]=TCON_bl [1]=pin_en [2]=aux_en [3]=lm_cap [4:5]=bl_reg
+		uint8_t bl_adj_cap;  // as 00702h
+			// [0]=bl_pwm [1]=bl_aux [2]=bl-2byte [3]=aux-pwm_combo
+			// [4]=bl_pwm_freq_pass-thru [5]=aux_pwm_freq [6]=dynamic_bl [7]=bl-vsync
+		uint8_t bl_rgn_x;
+		uint8_t bl_rgn_y;
+		uint8_t od_cap;    // [0]=od_cap [1]=od_aux
+		uint8_t test_cap;  // [0]=pin [1]=aux
+		uint8_t ctrl_cap;  // [0]=frc [1]=color_eng [2]=set_power
+
+		uint8_t PSR_cap;   // as 00702h
+			// 0=n 1=PSR1 2=1+PSR2(SU) 3=2+PSR2(Y-coor) 4=3+PSR2(early_transport)
+		uint8_t PSR_setup_time; // as 00071h
+		uint8_t PSR_req; // [0]=LT_need_when_1_exit
+			// [1]Y-coor need on SU [2]=Update Granularity [3]=no_fr_sync on SU
+		uint16_t PSR2_SU_X_GRANULARITY;
+		uint8_t PSR2_SU_Y_GRANULARITY;
+	} eDP;
+	struct DSC_cap_s {
+		uint8_t cap;            // as 00060h
+		uint8_t algm_ver;       // as 00061h
+		uint8_t buf_block_size; // as 00062h
+		uint8_t slice_cap1;     // as 00064h
+		uint8_t buf_bit_depth;  // as 00065h
+		uint8_t feature_spt;    // as 00066h
+		uint8_t max_bpp_0;      // as 00067h
+		uint8_t max_bpp_1;      // as 00068h
+		uint8_t color_fmt_cap;  // as 00069h
+		uint8_t color_dep_cap;  // as 0006ah
+		uint8_t peak_throughput;// as 0006bh
+		uint8_t max_slice_width;// as 0006ch
+		uint8_t slice_cap2;     // as 0006dh
+		uint8_t bpp_delta_increment0;// as 0006eh
+		uint8_t bpp_delta_increment1;// as 0006fh
+	} dsc;
 };
 
 #define LCD_CLK_SS_BIT_FREQ             0
@@ -321,7 +321,7 @@ struct dptx_link_cfg_s {
 #define LCD_PLL_MODE_FRAC_SHIFT      BIT(2)
 
 
-struct dptx_pll_data_s {
+struct edptx_pll_data_s {
 	/* clk path node parameters */
 	u8 pll_od_fb;
 	u32 fin_base;
@@ -351,12 +351,12 @@ struct dptx_pll_data_s {
 	uint8_t pll_0_5_div_en;
 };
 
-struct dptx_clk_cfg_s {
+struct edptx_clk_cfg_s {
 	u64 fin;
 	u64 fout;
 	uint8_t clk_src; // 0=PLL, 1=FIX_PLL, 2=LINK_CLK
 	// void *pll_data;
-	struct dptx_pll_data_s  *pll_data;
+	struct edptx_pll_data_s *pll_data;
 
 
 	/* pll parameters */
@@ -394,28 +394,28 @@ struct dptx_clk_cfg_s {
 	// unsigned int done;
 };
 
-#define DPTX_DRV_VMODE_MAX   64
+#define eDPTX_DRV_VMODE_MAX   64
 #define VMODE_FLAG_VALID     BIT(0)
 #define VMODE_FLAG_FR_RANGE  BIT(1)
 #define VMODE_FLAG_PREFERRED BIT(2)
 // #define VMODE_FLAG_BW_ENOUGH BIT(3)
-struct dptx_vmode_mgr_s {
-	struct dptx_vmode_s {
+struct edptx_vmode_mgr_s {
+	struct edptx_vmode_s {
 		uint32_t fr100_int;
 		uint8_t fr_adv; // 0=fr_int; 1=fr_frac; 0xff=raw fr
 		uint8_t base_dtd_idx;
 		uint8_t flag;
 		uint16_t cfmt_support;
-	} vmodes[DPTX_DRV_VMODE_MAX];
+	} vmodes[eDPTX_DRV_VMODE_MAX];
 	uint8_t vmode_sel_idx;
 	uint8_t vmode_cfmt_sel;
 };
 
-#define DPTX_STA_PROBE_DONE   BIT(0)
-#define DPTX_STA_DRV_READY    BIT(1)
-#define DPTX_STA_HPD_HIGH     BIT(2)
-#define DPTX_STA_LINK_ON      BIT(3)
-#define DPTX_STA_DISP_ON      BIT(4)
+#define eDPTX_STA_PROBE_DONE   BIT(0)
+#define eDPTX_STA_DRV_READY    BIT(1)
+#define eDPTX_STA_HPD_HIGH     BIT(2)
+#define eDPTX_STA_LINK_ON      BIT(3)
+#define eDPTX_STA_DISP_ON      BIT(4)
 
 #define eDPTX_PHY_CH_LANE_MAX 5
 
@@ -423,7 +423,7 @@ struct edptx_panel_data_s {
 	char sink_name[32];
 	uint16_t size[2];
 	uint8_t timing_cnt;
-	struct dptx_detail_timing_s timing[DPTX_DRV_TIMING_MAX];
+	struct edptx_detail_timing_s timing[DPTX_DRV_TIMING_MAX];
 	struct signal_eDP_cfg_s {
 		uint8_t port_count;  //dft: 1
 		bool link_from_DPCD;
@@ -444,7 +444,7 @@ struct edptx_panel_data_s {
 	// struct backlight_cfg_s backlight;
 
 	uint8_t ch_ctrl_use_default;
-	struct phy_ch_ctrl_s {
+	struct edp_phy_ch_ctrl_s {
 		uint8_t en;
 		uint8_t sel;
 		uint8_t pn_swap;
@@ -452,14 +452,13 @@ struct edptx_panel_data_s {
 	} ch_ctrl[eDPTX_PHY_CH_LANE_MAX];
 };
 
-struct dptx_drv_s {
+struct edptx_drv_s {
 	uint8_t idx;
 	uint8_t status;
 	uint8_t viu_sel; // 1=vout; 2=vou2; 3=vout3
 
 	struct edptx_chip_data_s *data;
 	struct edptx_board_info_s board_data;
-	struct edptx_panel_data_s panel_data;
 
 	struct dptx_user_set_s {
 		char dev_name[32];
@@ -474,30 +473,30 @@ struct dptx_drv_s {
 		uint16_t user_disable_PSR;
 	} setting;
 
-	struct dptx_phy_cfg_s phy_cfg;  // !move to link
-	struct dptx_clk_cfg_s vid_clk;
-	struct dptx_clk_cfg_s link_clk; // !move to link
+	struct edptx_phy_cfg_s phy_cfg;  // !move to link
+	struct edptx_clk_cfg_s vid_clk;
+	struct edptx_clk_cfg_s link_clk; // !move to link
 
-	struct dptx_venc_cfg_s venc_cfg;
+	struct edptx_venc_cfg_s venc_cfg;
 
-	struct dptx_vmode_mgr_s vmode_mgr;
-	struct dptx_detail_timing_s act_timing;
+	struct edptx_vmode_mgr_s vmode_mgr;
+	struct edptx_detail_timing_s act_timing;
 
-	struct dptx_sink_dev_s {
+	struct edptx_sink_dev_s {
 		uint8_t port_mask;
 		uint8_t dual_port_type;
-		uint8_t user_port_count;
 
-		uint8_t hpd_mask;
-		// uint8_t pwr_gpio_mask;
-		// uint8_t dt_cnt;
-		// struct dptx_detail_timing_s timing[8];
+		struct edptx_panel_data_s panel_data;
 
-		struct dptx_edid_info_s edid;
-		struct dptx_link_cfg_s link[eDPTX_MAX_PORT];
+		struct edptx_edid_info_s edid;
+
+		struct edptx_link_cap_s cap;
+
+		struct edptx_link_cfg_s link[eDPTX_MAX_PORT];
 	} sink;
 
 	struct dev_pm_ops *dev_pm_ops;
+	struct udevice *dev;
 };
 
 #endif

@@ -1,0 +1,14 @@
+config AML_LCD_JSON
+	bool "lcd json parse for lcd"
+	help
+	  Support for lcd json parameter parse
+
+config CMD_AML_MODEL
+	bool "lcd model parse for lcd"
+	help
+	  Support for lcd json parameter parse
+
+config AML_Panel_Utils
+	bool "panel utils for lcd/eDP"
+	help
+	  Support for panel

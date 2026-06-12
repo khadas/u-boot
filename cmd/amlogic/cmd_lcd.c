@@ -7,7 +7,7 @@
 #include <malloc.h>
 #include <amlogic/aml_model.h>
 #include <amlogic/media/vout/lcd/aml_lcd.h>
-#include <amlogic/media/vout/lcd/lcd_memory.h>
+#include <amlogic/media/vout/panel_utils/lcd_memory.h>
 
 static int do_lcd_probe(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 {

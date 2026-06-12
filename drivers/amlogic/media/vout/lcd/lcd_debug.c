@@ -462,7 +462,7 @@ void lcd_info_print(struct aml_lcd_drv_s *pdrv)
 	struct lcd_debug_info_s *dbg_info;
 
 	pconf = &pdrv->config;
-	LCDPR("[%d]: lcd driver version: %s\n", pdrv->index, LCD_DRV_VERSION);
+	LCD_PR(pdrv, "lcd driver version: %s", LCD_DRV_VERSION);
 	LCDPR("config_check_glb: %d, config_check_para: 0x%x, config_check_en: %d\n",
 		pdrv->config_check_glb, pconf->basic.config_check, pdrv->config_check_en);
 	LCDPR("custom_pinmux: %s\n", pconf->cus_pinmux_name);
@@ -522,7 +522,7 @@ void lcd_reg_print(struct aml_lcd_drv_s *pdrv)
 	if (!dbg_info)
 		LCDERR("%s: lcd_debug_info is null\n", __func__);
 
-	LCDPR("[%d]: lcd regs:\n", pdrv->index);
+	LCD_PR(pdrv, "lcd regs:");
 	lcd_clk_reg_print(pdrv);
 
 	lcd_venc_reg_print(pdrv);

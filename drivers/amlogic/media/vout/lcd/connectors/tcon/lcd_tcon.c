@@ -9,7 +9,9 @@
 #include <amlogic/tee_aml.h>
 #endif
 #include <amlogic/media/vout/lcd/aml_lcd.h>
-#include <amlogic/media/vout/lcd/lcd_memory.h>
+#include <amlogic/media/vout/panel_utils/lcd_memory.h>
+#include <amlogic/media/vout/panel_utils/panel_utils.h>
+#include <amlogic/media/vout/panel_utils/lcd_ini.h>
 #include "../../lcd_reg.h"
 #include "../../lcd_common.h"
 #include "lcd_tcon.h"
@@ -451,7 +453,7 @@ int lcd_tcon_data_multi_init_check(struct aml_lcd_drv_s *pdrv,
 				   struct lcd_tcon_data_part_ctrl_s *ctrl_part,
 				   unsigned char *p)
 {
-#ifdef CONFIG_AML_LCD_BACKLIGHT
+#ifdef CONFIG_AML_BACKLIGHT
 	struct aml_bl_drv_s *bldrv;
 	struct bl_pwm_config_s *bl_pwm = NULL;
 	unsigned int data = 0;
@@ -498,7 +500,7 @@ int lcd_tcon_data_multi_init_check(struct aml_lcd_drv_s *pdrv,
 			LCDPR("%s: resolution %dx%d hit\n", __func__, hsize, vsize);
 		break;
 	case LCD_TCON_DATA_CTRL_MULTI_BL_LEVEL:
-#ifdef CONFIG_AML_LCD_BACKLIGHT
+#ifdef CONFIG_AML_BACKLIGHT
 		bldrv = aml_bl_get_driver(pdrv->index);
 		if (!bldrv)
 			goto lcd_tcon_data_multi_init_check_err_type;
@@ -518,7 +520,7 @@ int lcd_tcon_data_multi_init_check(struct aml_lcd_drv_s *pdrv,
 #endif
 		break;
 	case LCD_TCON_DATA_CTRL_MULTI_BL_PWM_DUTY:
-#ifdef CONFIG_AML_LCD_BACKLIGHT
+#ifdef CONFIG_AML_BACKLIGHT
 		bldrv = aml_bl_get_driver(pdrv->index);
 		if (!bldrv)
 			goto lcd_tcon_data_multi_init_check_err_type;
@@ -578,7 +580,7 @@ lcd_tcon_data_multi_init_check_err_data_cnt:
 	LCDERR("%s: ctrl_part %s data_cnt error\n", __func__, ctrl_part->name);
 	return -1;
 
-#ifdef CONFIG_AML_LCD_BACKLIGHT
+#ifdef CONFIG_AML_BACKLIGHT
 lcd_tcon_data_multi_init_check_err_type:
 	LCDERR("%s: ctrl_part %s type invalid\n", __func__, ctrl_part->name);
 	return -1;

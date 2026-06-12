@@ -61,10 +61,16 @@
 /* args/envs */
 #define CONFIG_SYS_MAXARGS  64
 
+//this will be called before hdmi output be called
 #define VOUT_HDMITX_HPD_CHECK_CMD "hdmitx hpd;hdmitx get_parse_edid;"
 
-#define VOUT_OSD_LOGO_CMD         "osd open;osd clear;run load_bmp_logo;bmp scale;"
+//this will be called before connector0 output be called
+#define VOUT_OSD_LOGO_0_CMD       "osd open;osd clear;run load_bmp_logo;bmp scale;"
 
+//this will be called before connector1 output be called
+#define VOUT_OSD_LOGO_1_CMD       "osd open;osd clear;run load_bmp_logo;bmp scale;"
+
+//this will be called after hdmi output be called
 #define VOUT_HDMITX_HDMI_CMD2     "vpp hdrpkt;"
 
 #ifdef CONFIG_BOARD_COMPILE_HDMITX_ONLY

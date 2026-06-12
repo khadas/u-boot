@@ -4,6 +4,10 @@ source "drivers/amlogic/media/vout/lcd/Kconfig"
 
 source "drivers/amlogic/media/vout/eDPTX/Kconfig"
 
+source "drivers/amlogic/media/vout/backlight/Kconfig"
+
+source "drivers/amlogic/media/vout/panel_utils/Kconfig"
+
 source "drivers/amlogic/media/vout/hdmitx/Kconfig"
 
 source "drivers/amlogic/media/vout/meson_tx_connector/Kconfig"

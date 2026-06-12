@@ -16,7 +16,7 @@ void lcd_lvds_enable(struct aml_lcd_drv_s *pdrv)
 	unsigned int offset;
 
 	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-		LCDPR("[%d]: %s\n", pdrv->index, __func__);
+		LCD_PR(pdrv, "%s", __func__);
 
 	offset = pdrv->data->offset_venc_if[pdrv->index];
 	lvds_repack = pdrv->config.control.lvds_cfg.lvds_repack & 0x3;
