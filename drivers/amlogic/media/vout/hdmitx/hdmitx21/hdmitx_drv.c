@@ -1388,6 +1388,16 @@ void hdmitx21_set(struct hdmitx_dev *hdev)
 	}
 	/* dsc program step8.1: Make sure VENC timing gen is disabled. */
 	hdmitx21_venc_en(0, 0);
+
+	/* turn off venc0/1 */
+	switch (hdev->chip_type) {
+	case MESON_CPU_ID_A9:
+		hd21_set_reg_bits(VPU_HDMI_SETTING_A9, 0, (hdev->enc_idx == 0) ? 0 : 1, 1);
+		break;
+	default:
+		break;
+	}
+
 	/* dsc program step8.3: Program VPU/HDMI setting. */
 	/* below crt_video_encp* is ENC for T7 */
 	if (hdev->chip_type == MESON_CPU_ID_T7) {
@@ -1747,14 +1757,7 @@ void hdmitx21_set(struct hdmitx_dev *hdev)
 		break;
 	case MESON_CPU_ID_A9:
 		vpu_hdmi_setting_reg = VPU_HDMI_SETTING_A9;
-		/* bit[1:0]
-		 * 1: set enc0 to hdmi
-		 * 2: set enc1 to hdmi
-		 */
-		if (hdev->enc_idx == 1)
-			data32 |= (2 << 0);
-		else
-			data32 |= (1 << 0);
+
 		data32 |= (para->timing.h_pol << 2);
 		data32 |= (para->timing.v_pol << 3);
 		//bit[5]  = 0 output CrYCb(BRG)
@@ -1813,6 +1816,19 @@ void hdmitx21_set(struct hdmitx_dev *hdev)
 		aml_dsc_enable(true);
 	}
 #endif
+	/* enable decouple fifo and venc tmg */
+	switch (hdev->chip_type) {
+	case MESON_CPU_ID_A9:
+		/* bit[1:0]: turn on venc0/venc1
+		 * 1: set enc0 to hdmi
+		 * 2: set enc1 to hdmi
+		 */
+		hd21_set_reg_bits(VPU_HDMI_SETTING_A9, 1, (hdev->enc_idx == 0) ? 0 : 1, 1);
+		break;
+	default:
+		break;
+	}
+
 	/* enable venc */
 	if (para->timing.pi_mode == 0 &&
 	    (para->timing.v_active == 480 || para->timing.v_active == 576) &&
