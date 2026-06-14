@@ -14,6 +14,7 @@
 #include <dm/lists.h>
 #include <dm/util.h>
 #include <dm/pinctrl.h>
+#include <asm/amlogic/arch/sd_emmc.h>
 #include <spi.h>
 #include <amlogic/aml_pageinfo.h>
 #include <asm/amlogic/arch/register.h>
@@ -425,6 +426,49 @@ static int spi_nfc_set_wordlen(struct udevice *bus, u32 wordlen)
 	return 0;
 }
 
+static void spi_nfc_reset_shared_sd_emmc_state(void)
+{
+	/*
+	 * NFC and sd_emmc_c share the same controller block on A9.
+	 * If eMMC has been probed first, its tuning/descriptor state is left
+	 * behind in the SD_EMMC_C global registers and SPI NOR reads come
+	 * back as all 0xff even after pinmux is switched back to spinf.
+	 * Restore the baseline register state observed when SPI NOR probes
+	 * successfully with sd_emmc_c disabled.
+	 */
+	writel(0, SD_EMMC_DLY1);
+	writel(0, SD_EMMC_DLY2);
+	writel(0, MESON_SD_EMMC_ADJUST + SD_EMMC_BASE_C);
+	writel(0, MESON_SD_EMMC_START + SD_EMMC_BASE_C);
+	writel(STATUS_MASK, MESON_SD_EMMC_STATUS + SD_EMMC_BASE_C);
+	writel(0, MESON_SD_EMMC_IRQ_EN + SD_EMMC_BASE_C);
+	writel(CFG_BL_LEN_512 | CFG_RESP_TIMEOUT_256 | CFG_RC_CC_16 |
+	       CFG_AUTO_CLK, MESON_SD_EMMC_CFG + SD_EMMC_BASE_C);
+}
+
+static int spi_nfc_claim_bus(struct udevice *dev)
+{
+	struct dm_spi_slave_plat *plat = dev_get_parent_plat(dev);
+	enum NFC_STORAGE_TYPE storage_type = plat->cs[0] ? SPINAND_FLASH : SPINOR_FLASH;
+	struct udevice *bus = dev->parent;
+	int ret;
+
+	ret = pinctrl_select_state(bus, "default");
+	if (ret == -ENOSYS)
+		ret = 0;
+	if (ret)
+		pr_err("select state %s failed\n", "default");
+
+	if (ret)
+		return ret;
+
+	spi_nfc_reset_shared_sd_emmc_state();
+	nfc_select_mode(SPI_MODE);
+	nfc_set_clock_and_timing(NFC_STATUS_OFF, storage_type);
+
+	return 0;
+}
+
 static const struct udevice_id spi_nfc_ids[] = {
 	{ .compatible = "amlogic,spi_nfc" },
 	{ }
@@ -432,6 +476,7 @@ static const struct udevice_id spi_nfc_ids[] = {
 
 static struct dm_spi_ops spi_nfc_ops = {
 	.xfer = spi_nfc_xfer,
+	.claim_bus = spi_nfc_claim_bus,
 	.set_speed = spi_nfc_set_speed,
 	.set_mode = spi_nfc_set_mode,
 	.set_wordlen = spi_nfc_set_wordlen,

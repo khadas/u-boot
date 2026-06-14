@@ -7,6 +7,7 @@
 #include <config.h>
 #include <cpu_func.h>
 #include <dm.h>
+#include <errno.h>
 #include <fdtdec.h>
 #include <malloc.h>
 #include <pwrseq.h>
@@ -44,6 +45,23 @@ static inline u32 meson_read(struct mmc *mmc, int offset)
 static inline void meson_write(struct mmc *mmc, u32 val, int offset)
 {
 	writel(val, get_regbase(mmc) + offset);
+}
+
+static int meson_mmc_select_pins(struct udevice *dev)
+{
+	struct meson_host *host = dev_get_priv(dev);
+	int ret;
+
+	if (!aml_card_type_mmc(host))
+		return 0;
+
+	ret = pinctrl_select_state(dev, "default");
+	if (ret == -ENOSYS)
+		return 0;
+	if (ret)
+		pr_err("select state %s failed\n", "default");
+
+	return ret;
 }
 
 void mmc_print_reg(struct udevice *dev)
@@ -231,6 +249,11 @@ static int meson_dm_mmc_set_ios(struct udevice *dev)
 	struct meson_host *host = dev_get_priv(dev);
 	struct mmc *mmc = mmc_get_mmc_dev(dev);
 	u32 meson_mmc_cfg;
+	int ret;
+
+	ret = meson_mmc_select_pins(dev);
+	if (ret)
+		return ret;
 
 	if (!mmc->clock) {
 		meson_write(mmc, 0, MESON_SD_EMMC_DELAY1);
@@ -583,6 +606,10 @@ static int meson_dm_mmc_send_cmd(struct udevice *dev, struct mmc_cmd *cmd,
 	/* max block size supported by chip is 512 byte */
 	if (data && data->blocksize > 512)
 		return -EINVAL;
+
+	ret = meson_mmc_select_pins(dev);
+	if (ret)
+		return ret;
 
 	ret = meson_mmc_desc_transfer(dev, cmd, data);
 
@@ -1157,6 +1184,10 @@ static int meson_mmc_probe(struct udevice *dev)
 	struct clk_bulk clocks;
 	u32 val;
 	int ret;
+
+	ret = meson_mmc_select_pins(dev);
+	if (ret)
+		return ret;
 
 	/* Enable the clocks feeding the MMC controller */
 	ret = clk_get_bulk(dev, &clocks);
