@@ -1305,6 +1305,16 @@ config CMD_I2C
 	help
 	  I2C support.
 
+config CMD_KBI
+	bool "kbi"
+	depends on CMD_I2C && CMD_ADC && CMD_EFUSE
+	depends on AML_DRIVER && ARCH_MESON
+	imply CMD_MII
+	help
+	  Khadas Bootloader Instructions command set. This provides access
+	  to the Khadas MCU over I2C for reading board information and
+	  controlling boot triggers, LEDs, boot mode and power-off behavior.
+
 config CMD_I3C
 	bool "i3c"
 	depends on I3C
