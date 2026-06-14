@@ -15,6 +15,7 @@
 #include <dm/util.h>
 #include <dm/pinctrl.h>
 #include <asm/amlogic/arch/sd_emmc.h>
+#include <linux/mtd/spi-nor.h>
 #include <spi.h>
 #include <amlogic/aml_pageinfo.h>
 #include <asm/amlogic/arch/register.h>
@@ -36,6 +37,7 @@ struct spi_nfc_priv {
 	unsigned char save_cmd;
 	u32 save_addr;
 	u32 save_addr_len;
+	u32 save_dummy_bytes;
 
 	u8 *data_buf;
 	u8 *info_buf;
@@ -57,6 +59,40 @@ static struct spi_nand_id host_ecc_list[] = {
 #define DATA_BUF_SIZE		(4096)
 #define OOB_BUF_SIZE		(128)
 #define SPI_NFC_BUF_SIZE	(DATA_BUF_SIZE + OOB_BUF_SIZE)
+
+static u32 spi_nfc_get_nor_dummy_bytes(u8 cmd)
+{
+	switch (cmd) {
+	case SPINOR_OP_READ_FAST:
+	case SPINOR_OP_READ_FAST_4B:
+	case SPINOR_OP_READ_1_1_2:
+	case SPINOR_OP_READ_1_1_2_4B:
+	case SPINOR_OP_READ_1_1_4:
+	case SPINOR_OP_READ_1_1_4_4B:
+	case SPINOR_OP_READ_1_1_8:
+	case SPINOR_OP_READ_1_1_8_4B:
+	case SPINOR_OP_RDSFDP:
+		return 1;
+	default:
+		return 0;
+	}
+}
+
+static unsigned short spi_nfc_get_dummy_ctrl(const struct spi_nfc_priv *priv)
+{
+	if (!priv->save_dummy_bytes)
+		return 0;
+
+	return (DUMMY_AFTER_ADDRESS << STATE_AND_DUMMY_CTL_BIT_SHIFT) |
+	       (priv->save_dummy_bytes * 8);
+}
+
+static enum NFC_STORAGE_TYPE spi_nfc_get_storage_type(struct udevice *dev)
+{
+	struct dm_spi_slave_plat *plat = dev_get_parent_plat(dev);
+
+	return plat->cs[0] ? SPINAND_FLASH : SPINOR_FLASH;
+}
 
 static void spi_nfc_select_ecc(u8 mfr_id, u8 dev_id, struct udevice *dev)
 {
@@ -95,7 +131,12 @@ static int spi_nfc_probe(struct udevice *bus)
 
 	page_info_pre_init();
 	page_info_initialize(DEFAULT_ECC_MODE, 0, 0);
-	nfc_set_clock_and_timing(NFC_STATUS_OFF, SPINAND_FLASH);
+	/*
+	 * Default the shared controller to SPI NOR timing. The active device
+	 * type is re-applied in claim_bus(), but initializing as SPI NAND here
+	 * leaves the controller in the wrong mode for early NOR transfers.
+	 */
+	nfc_set_clock_and_timing(NFC_STATUS_OFF, SPINOR_FLASH);
 
 	return 0;
 }
@@ -298,9 +339,10 @@ static int spi_nfc_dma_xfer(struct spi_nfc_priv *priv,
 	if (!disable_host_ecc)
 		priv->save_addr &= ~((page_size << ((read) ? 9 : 1)) - 1);
 
-	ret = NFC_SEND_CMD_ADDR(priv->save_cmd,
-				(uint8_t *)&priv->save_addr,
-				priv->save_addr_len);
+	ret = NFC_SEND_CMD_ADDR_CTRL(priv->save_cmd,
+				     (uint8_t *)&priv->save_addr,
+				     priv->save_addr_len,
+				     spi_nfc_get_dummy_ctrl(priv));
 	if (ret)
 		return ret;
 
@@ -347,14 +389,24 @@ static int spi_nfc_xfer(struct udevice *dev,
 			void *din, unsigned long flags)
 {
 	struct udevice *bus = dev->parent;
+	struct dm_spi_slave_plat *plat = dev_get_parent_plat(dev);
 	struct spi_nfc_priv *priv = dev_get_priv(bus);
 	int len = bitlen >> 3;
 	u8 *buf = (u8 *)dout;
 	int ret = 0, i = 0;
 
 	if (flags & SPI_XFER_BEGIN) {
+		priv->save_cmd = buf[0];
 		priv->save_addr = 0;
-		priv->save_addr_len = len - 1;
+		priv->save_addr_len = len ? len - 1 : 0;
+		priv->save_dummy_bytes = 0;
+		if (!plat->cs[0] && priv->save_addr_len) {
+			priv->save_dummy_bytes =
+				spi_nfc_get_nor_dummy_bytes(priv->save_cmd);
+			if (priv->save_dummy_bytes >= priv->save_addr_len)
+				priv->save_dummy_bytes = 0;
+			priv->save_addr_len -= priv->save_dummy_bytes;
+		}
 		for (i = 0; i < priv->save_addr_len; i++) {
 			priv->save_addr <<= 8;
 			priv->save_addr |= buf[i + 1];
@@ -363,15 +415,14 @@ static int spi_nfc_xfer(struct udevice *dev,
 		if (flags & SPI_XFER_END) {
 			/*  simple case , only command and address */
 			if (priv->save_addr_len)
-				ret = NFC_SEND_CMD_ADDR(buf[0],
+				ret = NFC_SEND_CMD_ADDR_CTRL(priv->save_cmd,
 					(uint8_t *)&priv->save_addr,
-					len - 1);
+					priv->save_addr_len,
+					spi_nfc_get_dummy_ctrl(priv));
 			else
-				ret = NFC_SEND_CMD(buf[0]);
+				ret = NFC_SEND_CMD(priv->save_cmd);
 			return ret;
 		}
-		/* command with data  */
-		priv->save_cmd = buf[0];
 		return 0;
 	}
 
@@ -381,9 +432,12 @@ static int spi_nfc_xfer(struct udevice *dev,
 	if (!(flags & SPI_XFER_DATE)) {
 		nfc_set_data_bus_width(0);
 		if (din) {
-			ret = NFC_SEND_CMD_ADDR_DATA_RD(priv->save_cmd,
+			ret = nfc_send_cmd_addr_and_wait(CMD_ADDR_DATA_RD,
+				priv->save_cmd,
 				(uint8_t *)&priv->save_addr,
-				priv->save_addr_len, buf, len);
+				priv->save_addr_len,
+				buf, len,
+				spi_nfc_get_dummy_ctrl(priv));
 			if (priv->save_cmd == 0x9F)
 				spi_nfc_select_ecc(buf[1], buf[2], dev);
 		} else {
@@ -396,9 +450,9 @@ static int spi_nfc_xfer(struct udevice *dev,
 	}
 
 	spi_nfc_xfer_prepare(dev);
-	spi_nfc_dma_xfer(priv, flags, buf, len, din);
+	ret = spi_nfc_dma_xfer(priv, flags, buf, len, din);
 
-	return 0;
+	return ret;
 }
 
 static int spi_nfc_set_speed(struct udevice *bus, uint hz)
@@ -408,12 +462,24 @@ static int spi_nfc_set_speed(struct udevice *bus, uint hz)
 
 static int spi_nfc_set_mode(struct udevice *bus, uint mode)
 {
+	struct udevice *child;
+	enum NFC_STORAGE_TYPE storage_type = SPINOR_FLASH;
+
 	if (mode & SPI_RX_QUAD)
 		page_info->dev_cfg0.bus_width |= 2;
 	else if (mode & SPI_RX_DUAL)
 		page_info->dev_cfg0.bus_width |= 1;
 
-	nfc_set_clock_and_timing(NFC_STATUS_OFF, SPINAND_FLASH);
+	/*
+	 * DM SPI calls set_mode() on the bus before claim_bus(). Infer the
+	 * target child from the active child device when possible so the
+	 * controller is not forced into SPI NAND timing for NOR flashes.
+	 */
+	device_find_first_child(bus, &child);
+	if (child)
+		storage_type = spi_nfc_get_storage_type(child);
+
+	nfc_set_clock_and_timing(NFC_STATUS_OFF, storage_type);
 
 	return 0;
 }
@@ -448,8 +514,7 @@ static void spi_nfc_reset_shared_sd_emmc_state(void)
 
 static int spi_nfc_claim_bus(struct udevice *dev)
 {
-	struct dm_spi_slave_plat *plat = dev_get_parent_plat(dev);
-	enum NFC_STORAGE_TYPE storage_type = plat->cs[0] ? SPINAND_FLASH : SPINOR_FLASH;
+	enum NFC_STORAGE_TYPE storage_type = spi_nfc_get_storage_type(dev);
 	struct udevice *bus = dev->parent;
 	int ret;
 
