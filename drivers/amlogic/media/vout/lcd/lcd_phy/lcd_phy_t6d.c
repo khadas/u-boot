@@ -256,9 +256,9 @@ static void lcd_phy_cntl_disable(struct aml_lcd_drv_s *pdrv)
 	if (phy->cv_mode == PHY_VMODE)
 		lcd_ana_setb(ANACTRL_DIF_PHY_CNTL15, 0, 24, 5); //vinlp[12:8]=0
 	if (phy_ctrl_bit_on)
-		lcd_ana_setb(ANACTRL_DIF_PHY_CNTL15, 2, 22, 2); //vinlp[7:6]=2
+		lcd_ana_setb(ANACTRL_DIF_PHY_CNTL15, 0, 22, 2); //vinlp[7:6]=2
 	else
-		lcd_ana_setb(ANACTRL_DIF_PHY_CNTL15, 0, 22, 2); //vinlp[7:6]=0
+		lcd_ana_setb(ANACTRL_DIF_PHY_CNTL15, 2, 22, 2); //vinlp[7:6]=0
 
 	for (i = 0; i < 10; i++) {
 		if ((phy_cfg->lane_valid & (1 << i)) == 0)
@@ -279,7 +279,7 @@ static void lcd_phy_cntl_output(struct aml_lcd_drv_s *pdrv, int status)
 
 static void lcd_phy_init_off_t6d(struct aml_lcd_drv_s *pdrv)
 {
-	unsigned int cntl14 = 0x1300d100, cntl15 = 0x17300000;
+	unsigned int cntl14 = 0x1300d100, cntl15 = 0x17b00000;
 	struct phy_attr_s *phy = NULL;
 	int i;
 
@@ -322,7 +322,7 @@ static void lcd_phy_init_off_t6d(struct aml_lcd_drv_s *pdrv)
 		cntl15 &= ~(1 << 19);  //vinlp[3]=0
 	}
 	cntl15 &= ~(3 << 22);  //vinlp[7:6]=0
-	if (phy_ctrl_bit_on)
+	if (!phy_ctrl_bit_on)
 		cntl15 |= 2 << 22; //vinlp[7:6]=2
 
 	lcd_ana_write(ANACTRL_DIF_PHY_CNTL14, cntl14);
