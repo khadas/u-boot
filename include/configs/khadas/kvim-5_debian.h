@@ -75,7 +75,7 @@
 	"tftp_initrd_path=boot/initrd.img \0" \
 	"nfsroot_path= \0" \
 	"initargs="\
-		"init=data=writeback rw rootfstype=ext4 loglevel=4 "\
+		"rootflags=data=writeback rw rootfstype=ext4 loglevel=4 "\
 		"console=ttyS0,921600 console=tty0 no_console_suspend "\
 		"earlycon=aml-uart,0xfe078000 ramoops.pstore_en=1 ramoops.record_size=0x8000 "\
 		"ramoops.console_size=0x4000 loop.max_part=4 scsi_mod.scan=async "\
