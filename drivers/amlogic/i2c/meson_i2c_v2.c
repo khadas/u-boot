@@ -9,7 +9,7 @@
 #include <i2c.h>
 #include <dm/device_compat.h>
 
-#define I2C_TIMEOUT_MS		100
+#define I2C_TIMEOUT_MS		500
 
 /* CFG RDY fields */
 #define RDY_TEE_ONLY		BIT(1)
@@ -73,6 +73,10 @@
 #define A9_TRANS_DONE		(A9_PHY_DONE | A9_NCK_ERROR)
 #define A9_TRANS_ERROR		(A9_NCK_ERROR)
 
+/* SHAKE_BLK_CNT fields */
+#define BLK_CNT_MASK		GENMASK(16, 4)
+#define BLK_CNT_SHIFTS		4
+
 // #define I2C_PXP
 // #define M_DEBUG
 struct i2c_regs {
@@ -131,6 +135,67 @@ static void meson_i2c_dump_reg(struct meson_i2c *i2c, const char func[23], int l
 
 }
 #endif
+
+static int controller_is_error(struct meson_i2c *i2c)
+{
+	int ret = 0;
+
+	if (readl(&i2c->regs->cfg_irq_state) & i2c->data->xfer_err_bits)
+		ret = -ENXIO;
+
+	return ret;
+}
+
+static int controller_is_done(struct meson_i2c *i2c)
+{
+	return readl(&i2c->regs->cfg_irq_state) & i2c->data->xfer_done_bits;
+}
+
+static void clear_irq_status(struct meson_i2c *i2c, u32 irq_bits)
+{
+	writel(irq_bits, &i2c->regs->cfg_irq_state);
+}
+
+static int wait_controller_done(struct meson_i2c *i2c)
+{
+	ulong time_cnt = 0;
+	int ret = 0;
+
+	time_cnt = get_timer(0);
+	while (!controller_is_done(i2c)) {
+		if (get_timer(time_cnt) > I2C_TIMEOUT_MS)
+			return -ETIMEDOUT;
+	}
+	ret = controller_is_error(i2c);
+
+	return ret;
+}
+
+static int get_tx_count(struct meson_i2c *i2c)
+{
+	int rd_val;
+
+	rd_val = (readl(&i2c->regs->cfg_shake) & BLK_CNT_MASK) >> BLK_CNT_SHIFTS;
+
+	return rd_val;
+}
+
+static int wait_tx_done(struct meson_i2c *i2c, u32 des_count)
+{
+	ulong time_cnt = 0;
+	int ret = 0;
+
+	time_cnt = get_timer(0);
+	while (get_tx_count(i2c) != des_count) {
+		if (get_timer(time_cnt) > I2C_TIMEOUT_MS)
+			return -ETIMEDOUT;
+		ret = controller_is_error(i2c);
+		if (ret)
+			return ret;
+	}
+
+	return ret;
+}
 
 /*
  * Retrieve data for the current transfer (which can be at most 8
@@ -210,7 +275,8 @@ static int meson_i2c_xfer_msg(struct meson_i2c *i2c, struct i2c_msg *msg,
 			      int last)
 {
 	ulong start;
-	int32_t rd_val;
+	s32 ret;
+	u32 rd_val;
 
 	debug("meson i2c: %s addr 0x%x len %u\n",
 	      (msg->flags & I2C_M_RD) ? "read" : "write",
@@ -228,65 +294,35 @@ static int meson_i2c_xfer_msg(struct meson_i2c *i2c, struct i2c_msg *msg,
 	setbits_le32(&i2c->regs->cfg_start, START_STRAT);
 	do {
 		if (msg->flags & I2C_M_RD) {//for rx
-
 			start = get_timer(0);
 			do {
 				rd_val = readl(&i2c->regs->cfg_rx);
 				if (get_timer(start) > I2C_TIMEOUT_MS) {
-					clrbits_le32(&i2c->regs->cfg_start, START_STRAT);
-					meson_i2c_reset_fifo(i2c);
-					writel(0xffff, &i2c->regs->cfg_irq_state);//clear irq bit
 					printf("meson i2c: rx timeout\n");
-					return -ETIMEDOUT;
+					ret = -ETIMEDOUT;
+					goto xfer_out;
 				}
+				ret = controller_is_error(i2c);
+				if (ret)
+					goto xfer_out;
 			} while(rd_val & TX_RX_EMPTY);//waiting data
 			meson_i2c_push_data_to_user(i2c, rd_val & TX_RX_DATA);
 		} else { //for tx
-			// setbits_le32(&i2c->regs->cfg_start, START_STRAT);
 			meson_i2c_prepare_xfer(i2c);
-			start = get_timer(0);
-			if (i2c->count == i2c->fifo_depth) {/*wait fifo empty*/
-				while (!(readl(&i2c->regs->cfg_tx) & TX_RX_EMPTY)) {
-					/*time out*/
-					if (get_timer(start) > I2C_TIMEOUT_MS) {
-						clrbits_le32(&i2c->regs->cfg_start, START_STRAT);
-						meson_i2c_reset_fifo(i2c);
-						writel(0xffff, &i2c->regs->cfg_irq_state);
-						printf("meson i2c: tx timeout\n");
-						return -ETIMEDOUT;
-					}
-				}
-			}
-		}
-		if (readl(&i2c->regs->cfg_irq_state) & (i2c->data->xfer_err_bits)) {
-			debug("meson i2c: error 0x%x\n", readl(&i2c->regs->cfg_irq_state));
-			writel(0xffff, &i2c->regs->cfg_irq_state);
-			meson_i2c_reset_fifo(i2c);
-			return -EREMOTEIO;
+			ret = wait_tx_done(i2c, i2c->pos + i2c->count);
+			if (ret)
+				goto xfer_out;
 		}
 		i2c->pos += i2c->count;
 	} while (i2c->pos < msg->len);
 	//wait trans done
-	start = get_timer(0);
-	while (!(readl(&i2c->regs->cfg_irq_state) & (i2c->data->xfer_done_bits))) {
-		if (get_timer(start) > I2C_TIMEOUT_MS) {
-			clrbits_le32(&i2c->regs->cfg_start, START_STRAT);
-			meson_i2c_reset_fifo(i2c);
-			writel(0xffff, &i2c->regs->cfg_irq_state);//clear irq bit
-			printf("meson i2c: rx timeout\n");
-			return -ETIMEDOUT;
-		}
-	}
-	clrbits_le32(&i2c->regs->cfg_start, START_STRAT);
-	if (readl(&i2c->regs->cfg_irq_state) & (i2c->data->xfer_err_bits)) {
-		debug("meson i2c: error 0x%x\n", readl(&i2c->regs->cfg_irq_state));
-		writel(0xffff, &i2c->regs->cfg_irq_state);//clear irq bit
-		meson_i2c_reset_fifo(i2c);
-		return -EREMOTEIO;
-	}
-	writel(0xffff, &i2c->regs->cfg_irq_state);//clear irq bit
+	ret = wait_controller_done(i2c);
+
+xfer_out:
+	clear_irq_status(i2c, 0xffff);//clear all irq
 	meson_i2c_reset_fifo(i2c);
-	return 0;
+
+	return ret;
 }
 
 static int meson_i2c_set_speed(struct meson_i2c *i2c)
@@ -335,11 +371,11 @@ static void meson_i2c_init(struct meson_i2c *i2c)
 {
 	clrbits_le32(&i2c->regs->cfg_start, START_STRAT);
 	clrsetbits_le32(&i2c->regs->cfg_bus, BUS_FILTLE_MASK | BUS_NO_STOP, 1 << 12 | BUS_NO_STOP);
-	writel(0xffff, &i2c->regs->cfg_irq_state);//clr irq, specific code.
+	clear_irq_status(i2c, 0xffff);
 	/*
-	 * enable irq, we must enable phy done irq at least.
+	 * no need irq in polling mode.
 	 */
-	writel(0x9b, &i2c->regs->cfg_irq_en);
+	writel(0, &i2c->regs->cfg_irq_en);
 	//set fifo depth and should clear dma mode avoid tcon set DMA before
 	clrsetbits_le32(&i2c->regs->cfg_i2c, I2C_DMA | I2C_RX_THR | I2C_TX_THR, 16 << 16 | 16 << 8);
 	i2c->fifo_depth = 16;
