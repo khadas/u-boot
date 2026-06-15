@@ -4927,6 +4927,10 @@ void osd_init_hw_viux(u32 index)
 		data32 |= 64 << 12;
 		osd_reg_write(hw_osd_reg_array[index].osd_fifo_ctrl_stat, data32);
 
+		/* a9 osd23_hdr_mux need to select osd3 go filed */
+		if (osd_get_chip_type() == MESON_CPU_MAJOR_ID_A9)
+			osd_reg_set_bits(VIU_OSD2_PATH_CTRL, 0x1, 20, 1);
+
 		/* just disable osd to avoid booting hang up */
 		data32 = 0x0 << 0;
 		data32 |= OSD_GLOBAL_ALPHA_DEF << 12;
