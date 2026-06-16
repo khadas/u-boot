@@ -28,6 +28,14 @@ config V3_USB_BURN_FULL_SPEED
 	---help---
 	  Change Y Only when u testing on usb or FS mode have problem
 
+config AML_AVB2_ANTIROLLBACK
+	bool "aml avb2 support"
+	select LIBAVB
+	select AVB_VERIFY
+	help
+	This option enables the anti-rollback protection mechanism for
+	the Amlogic AVB2 (Android Verified Boot 2.0) implementation.
+
 config V3_KEY_BURNING_SUPPORT
 	depends on UNIFY_KEY_MANAGE
 	bool "support burning unifykey in v3 burning"
