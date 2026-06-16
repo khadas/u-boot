@@ -1458,6 +1458,14 @@ config AML_STORAGE
 	help
 	storage cmd support
 
+config AML_AVB2_ANTIROLLBACK
+	bool "aml avb2 support"
+	select LIBAVB
+	select AVB_VERIFY
+	help
+	This option enables the anti-rollback protection mechanism for
+	the Amlogic AVB2 (Android Verified Boot 2.0) implementation.
+
 config CMD_MTD
 	bool "mtd"
 	depends on MTD

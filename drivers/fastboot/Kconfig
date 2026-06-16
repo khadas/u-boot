@@ -48,6 +48,14 @@ config TCP_FUNCTION_FASTBOOT
 	help
 	  This enables the fastboot protocol over TCP.
 
+config AML_AVB2_ANTIROLLBACK
+	bool "aml avb2 support"
+	select LIBAVB
+	select AVB_VERIFY
+	help
+	This option enables the anti-rollback protection mechanism for
+	the Amlogic AVB2 (Android Verified Boot 2.0) implementation.
+
 if FASTBOOT
 
 config FASTBOOT_BUF_ADDR
