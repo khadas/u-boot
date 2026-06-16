@@ -3,6 +3,7 @@
  * Copyright (c) 2019 Amlogic, Inc. All rights reserved.
  */
 #include <asm/amlogic/arch-a9/register.h>
+#include <asm/io.h>
 #include <dm.h>
 #include <dt-bindings/amlogic/clock/a9-clkc.h>
 #include <amlogic/clk-core.h>
@@ -428,8 +429,25 @@ struct aml_clk_data a9_clks[] = {
 		 0 /* flags */),
 };
 
+/*
+ * hdmi1_tx_clk is used for DPTX, and these clocks can be disabled to reduce
+ * power consumption when DPTX is not used.
+ *
+ * hdmi1_tx_clk contains these clocks and corresponding register bit for gate:
+ *   - hdmi1_tx_pixel_clk: CLKCTRL_VID_CLK_CTRL2[12]
+ *   - hdmi1_tx_fe_clk: CLKCTRL_VID_CLK_CTRL2[13]
+ *
+ * Disable the hdmi1_tx_clk here, and enable it when it is needed.
+ */
+static void disable_hdmi1_tx_clk(void)
+{
+	clrbits_32(CLKCTRL_VID_CLK_CTRL2, BIT(12) | BIT(13));
+}
+
 static int aml_clk_probe(struct udevice *dev)
 {
+	disable_hdmi1_tx_clk();
+
 	return aml_clk_register_all(a9_clks, ARRAY_SIZE(a9_clks));
 }
 
