@@ -444,9 +444,39 @@ const struct mtd_partition *get_spinand_partition_table(int *partitions)
 int checkhw(char *name)
 {
 	char dtb_name[64] = { 0 };
+	ulong ddr_size = (readl(SYSCTRL_SEC_STATUS_REG4) & ~0xfffffUL) << 4;
 
-	strcpy(dtb_name, "a9_a311y3_by401\0");
-
+#ifdef CONFIG_HDMITX_ONLY
+	switch (ddr_size) {
+	case 0x100000000UL:
+		strcpy(dtb_name, "a9_a311y3_by401-4g-hdmi\0");
+		break;
+	case 0x200000000UL:
+		strcpy(dtb_name, "a9_a311y3_by401-8g-hdmi\0");
+		break;
+	case 0x400000000UL:
+		strcpy(dtb_name, "a9_a311y3_by401-16g-hdmi\0");
+		break;
+	default:
+		strcpy(dtb_name, "a9_a311y3_by401-8g-hdmi\0");
+		break;
+	}
+#else
+	switch (ddr_size) {
+	case 0x100000000UL:
+		strcpy(dtb_name, "a9_a311y3_by401-4g\0");
+		break;
+	case 0x200000000UL:
+		strcpy(dtb_name, "a9_a311y3_by401-8g\0");
+		break;
+	case 0x400000000UL:
+		strcpy(dtb_name, "a9_a311y3_by401-16g\0");
+		break;
+	default:
+		strcpy(dtb_name, "a9_a311y3_by401-8g\0");
+		break;
+	}
+#endif
 	strcpy(name, dtb_name);
 	env_set("aml_dt", dtb_name);
 	return 0;
