@@ -8,6 +8,7 @@
 #include <errno.h>
 #include <env.h>
 #include <fdt_support.h>
+#include <i2c.h>
 #include <linux/libfdt.h>
 #include <amlogic/cpu_id.h>
 #include <asm/amlogic/arch/secure_apb.h>
@@ -208,6 +209,70 @@ static void ddr_save_fastboot_para(void)
 
 extern void usb_typec_chip_scan(void);
 
+#ifdef CONFIG_AML_LCD
+void board_lcd_detect(void)
+{
+	int ret = 0;
+	int res = 0;
+	u8 value = 0;
+	uchar linebuf[1];
+	struct udevice *bus;
+	struct udevice *dev;
+
+	ret = uclass_get_device_by_seq(UCLASS_I2C, 2, &bus);
+	if (ret) {
+		printf("get i2c bus 2 failed: %d\n", ret);
+		goto lcd_detect_done;
+	}
+
+	ret = i2c_get_chip(bus, 0x38, 1, &dev);
+	if (!ret) {
+		res = dm_i2c_read(dev, 0xA8, linebuf, 1);
+		if (!res) {
+			printf("TP05 id=0x%x\n", linebuf[0]);
+			if (linebuf[0] == 0x51) {//old ts050
+				env_set("panel_type", "mipi_0");
+				env_set("connector0_type", "MIPI-A");
+				env_set("connector1_type", "HDMI-A-B");
+				value = 1;
+				printf("panel_type : mipi_0\n");
+			} else if (linebuf[0] == 0x79) {//new ts050
+				env_set("panel_type", "mipi_2");
+				env_set("connector0_type", "MIPI-A");
+				env_set("connector1_type", "HDMI-A-B");
+				value = 1;
+				printf("panel_type : mipi_2\n");
+			}
+		}
+	}
+	if (ret || res) {
+		ret = i2c_get_chip(bus, 0x14, 1, &dev);
+		if (!ret) {
+			res = dm_i2c_read(dev, 0x9e, linebuf, 1);
+			if (!res) {
+				printf("TP10 id=0x%x\n", linebuf[0]);
+				if (linebuf[0] == 0x00) {//TS101
+					env_set("panel_type", "mipi_1");
+					env_set("connector0_type", "MIPI-A");
+					env_set("connector1_type", "HDMI-A-B");
+					value = 1;
+					printf("panel_type : mipi_1\n");
+				}
+			}
+		}
+	}
+
+	if (!value) {
+		env_set("connector0_type", "HDMI-A-A");
+		env_set("connector1_type", "");
+	}
+
+lcd_detect_done:
+	env_set_ulong("lcd_exist", value);
+	printf("lcd_exist : %d\n", value);
+}
+#endif /* CONFIG_AML_LCD */
+
 int board_late_init(void)
 {
 	printf("board late init\n");
@@ -229,6 +294,9 @@ int board_late_init(void)
 	vpp_init();
 #endif
 
+#ifdef CONFIG_AML_LCD
+	board_lcd_detect();
+#endif
 	aml_board_display_env_handler();
 
 	int ret;
