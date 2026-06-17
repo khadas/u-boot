@@ -48,8 +48,10 @@
 
 #ifdef CONFIG_HDMITX_ONLY
 #define FDTFILE "fdtfile=a9_a311y3_by401_hdmi_linux.dtb\0"
+#define DEFAULT_DISPLAY "video=HDMI-A-1:1920x1080@60e "
 #else
 #define FDTFILE "fdtfile=a9_a311y3_by401_linux.dtb\0"
+#define DEFAULT_DISPLAY " "
 #endif //CONFIG_HDMITX_ONLY
 
 /* debian private env, cmds */
@@ -99,6 +101,7 @@
 		"get_bootloaderversion;" \
 		"run storeargs_base;"\
 		"setenv bootargs ${bootargs} kvm-arm.mode=none init_on_alloc=0 earlycon=aml_uart,0xffa1e000 console=ttyS0,921600 "\
+		DEFAULT_DISPLAY\
 		"lcd0=${lcd0_attr} lcd_debug=${lcd_debug} lcd1=${lcd1_attr} "\
 		"connector0_type=${connector0_type} connector1_type=${connector1_type} "\
 		"connector2_type=${connector2_type} vout=2160p60hz,enable outputmode=2160p60hz "\
