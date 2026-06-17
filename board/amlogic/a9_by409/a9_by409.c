@@ -179,6 +179,8 @@ static void ddr_save_fastboot_para(void)
 	}
 }
 
+extern void usb_typec_chip_scan(void);
+
 int board_late_init(void)
 {
 #ifdef CONFIG_AML_LCD
@@ -227,6 +229,7 @@ int board_late_init(void)
 	if (ret)
 		printf("device backlight1 not found\n");
 #endif
+	usb_typec_chip_scan();
 	aml_board_late_init_tail(NULL);
 	return 0;
 }

@@ -19,6 +19,9 @@
 #include <asm-generic/gpio.h>
 #include <asm/amlogic/arch/timer.h>
 
+#include <i2c.h>
+#include <env.h>
+
 #define PHY_20_BASE 			0xfe48e000
 #define PHY_21_BASE				0xfe4ce000
 #define PHY_22_BASE				0xfe4ae000
@@ -575,4 +578,89 @@ void usb_device_mode_init(int phy_num)
 	force_usb3_enable = POC_USB_CHANNEL_A(poc);
 
 	set_usb_phy2x_config(force_usb3_enable);
+}
+
+/**************************************************************/
+/*           Type-C chip scan                                 */
+/**************************************************************/
+#define MESON_TCC_AW35615 BIT(0)
+#define MESON_TCC_HUSB311 BIT(1)
+
+void usb_typec_chip_scan(void)
+{
+	int ret;
+	struct udevice *tcc = NULL;
+	/* typec chip bit map. */
+	char tcc_tbl[10] = {'\0'};
+	const char *tcc_tbl_temp = "tcc_tbl=";
+
+	ret = i2c_get_chip_for_busnum(3, 0x22, 1, &tcc);
+	if (!ret) {
+		pr_info("tcc 0x22 found successfully\n");
+		ret = snprintf(tcc_tbl, sizeof(tcc_tbl), "%s%lu", tcc_tbl_temp, MESON_TCC_AW35615);
+		if (ret < strlen(tcc_tbl_temp) + 1) {
+			pr_err("tcc_tbl failed to initialize.\n");
+			return;
+		}
+	} else {
+		debug("Failed to find tcc 0x22, ret=%d\n", ret);
+	}
+
+	ret = i2c_get_chip_for_busnum(3, 0x4e, 1, &tcc);
+	if (!ret) {
+		pr_info("tcc 0x4e found successfully\n");
+		ret = snprintf(tcc_tbl, sizeof(tcc_tbl), "%s%lu", tcc_tbl_temp, MESON_TCC_HUSB311);
+		if (ret < strlen(tcc_tbl_temp) + 1) {
+			pr_err("tcc_tbl failed to initialize.\n");
+			return;
+		}
+	} else {
+		debug("Failed to find tcc 0x4e, ret=%d\n", ret);
+	}
+
+	int len = strlen(tcc_tbl);
+
+	char *initargs = env_get("initargs");
+
+	if (initargs)
+		len += strlen(initargs);
+	else
+		pr_err("initargs is NULL\n");
+
+	debug("initargs: %s tcc_tbl: %s len: %d\n", initargs, tcc_tbl, len);
+
+	if (initargs) {
+		char *original_tc = strstr(initargs, "tcc_tbl=");
+
+		if (original_tc) {
+			/* The tc index won't exceed bit 3 for a9. +1 bytes is safe here. */
+			if (!strncmp(original_tc, tcc_tbl, strlen(tcc_tbl_temp) + 1))
+				return;
+
+			original_tc[strlen(tcc_tbl_temp)] = tcc_tbl[strlen(tcc_tbl_temp)];
+			//env_set("initargs", initargs);
+			return;
+		}
+	}
+
+	/* +2 for the space and the tailing null terminator. */
+	char *newinitargs = malloc(len + 2);
+
+	if (!newinitargs) {
+		pr_err("Error: malloc in %s failed!\n", __func__);
+		return;
+	}
+	*newinitargs = '\0';
+
+	if (initargs) {
+		strcpy(newinitargs, initargs);
+		strcat(newinitargs, " ");
+	}
+
+	if (strlen(tcc_tbl))
+		strcat(newinitargs, tcc_tbl);
+
+	env_set("initargs", newinitargs);
+	debug("newinitargs = %s\n", newinitargs);
+	free(newinitargs);
 }

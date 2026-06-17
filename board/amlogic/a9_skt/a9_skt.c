@@ -158,6 +158,8 @@ int board_init(void)
 	return 0;
 }
 
+extern void usb_typec_chip_scan(void);
+
 int board_late_init(void)
 {
 #ifdef CONFIG_AML_LCD
@@ -227,6 +229,7 @@ int board_late_init(void)
 		printf("device backlight not found\n");
 #endif
 #endif
+	usb_typec_chip_scan();
 
 	run_command("amlsecurecheck", 0);
 	run_command("update_tries", 0);

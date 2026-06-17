@@ -253,6 +253,8 @@ static void ddr_save_fastboot_para(void)
 	}
 }
 
+extern void usb_typec_chip_scan(void);
+
 int board_late_init(void)
 {
 	printf("board late init\n");
@@ -311,6 +313,7 @@ int board_late_init(void)
 #endif
 	// boot freertos
 	board_boot_freertos();
+	usb_typec_chip_scan();
 
 	aml_board_late_init_tail(NULL);
 	return 0;

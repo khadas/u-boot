@@ -199,6 +199,8 @@ static void ddr_save_fastboot_para(void)
 	}
 }
 
+extern void usb_typec_chip_scan(void);
+
 int board_late_init(void)
 {
 	printf("board late init\n");
@@ -259,6 +261,7 @@ int board_late_init(void)
 	cvbs_init();
 #endif
 	aml_board_late_init_tail(NULL);
+	usb_typec_chip_scan();
 	return 0;
 }
 
