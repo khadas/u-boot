@@ -986,7 +986,7 @@
 	i2c2_pins3:i2c2_pins3 {
 		mux {
 			groups = "i2c_c_scl_ao_ao",
-				"i2c_c_scl_ao_ao";
+				"i2c_c_sda_ao_ao";
 			function = "i2c_c_ao";
 			drive-strength = <3>;
 			bias-disable;
