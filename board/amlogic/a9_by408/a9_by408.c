@@ -178,6 +178,8 @@ static void ddr_save_fastboot_para(void)
 	}
 }
 
+extern void usb_typec_chip_scan(void);
+
 int board_late_init(void)
 {
 #ifdef CONFIG_AML_LCD
@@ -226,6 +228,7 @@ int board_late_init(void)
 #ifdef CONFIG_AML_CVBS
 	cvbs_init();
 #endif
+	usb_typec_chip_scan();
 	aml_board_late_init_tail(NULL);
 	return 0;
 }

@@ -56,6 +56,13 @@ cvbsout {
 	pinctrl-0 = <&i2c2_pins2>;
 };
 
+&i2c3 {
+	status= "okay";
+	clock-frequency = <300000>;
+	pinctrl-names = "default";
+	pinctrl-0 = <&i2c3_pins4>;
+};
+
 &i3c1 {
 	status= "disabled";
 	pinctrl-names = "default";
