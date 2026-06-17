@@ -444,6 +444,14 @@ static void meson_i2c_init(struct meson_i2c *i2c)
 	meson_i2c_set_speed(i2c);
 }
 
+static void meson_i2c_cleanup(struct meson_i2c *i2c)
+{
+	clrbits_le32(&i2c->regs->cfg_start, START_STRAT);
+	writel(0x0, &i2c->regs->cfg_irq_en);
+	writel(0xffff, &i2c->regs->cfg_irq_state);
+	meson_i2c_reset_fifo(i2c);
+}
+
 static int meson_i2c_xfer(struct udevice *bus, struct i2c_msg *msg,
 			  int nmsgs)
 {
@@ -454,10 +462,12 @@ static int meson_i2c_xfer(struct udevice *bus, struct i2c_msg *msg,
 	for (i = 0; i < nmsgs; i++) {
 		ret = meson_i2c_xfer_msg(i2c, msg + i, i == nmsgs - 1);
 		if (ret)
-			return ret;
+			break;
 	}
 
-	return 0;
+	meson_i2c_cleanup(i2c);
+
+	return ret;
 }
 
 static int meson_i2c_probe(struct udevice *bus)
