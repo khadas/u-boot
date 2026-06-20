@@ -800,6 +800,13 @@ int video_display_bitmap(ulong bmp_image, int x, int y)
 	int bmp_line_bytes;
 	int bmp_line_align_offset;
 
+#define BMP_ALIGN_CENTER     0x7FFF
+	if (BMP_ALIGN_CENTER == x)
+		x = -1;
+
+	if (BMP_ALIGN_CENTER == y)
+		y = -1;
+
 	osd_index = get_osd_layer();
 	if (osd_index < 0) {
 		osd_loge("video_display_bitmap: invalid osd_index\n");
