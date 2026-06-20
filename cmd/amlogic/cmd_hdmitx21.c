@@ -18,6 +18,7 @@
 #include <amlogic/media/vout/aml_vinfo.h>
 #include <linux/arm-smccc.h>
 #include <linux/compat.h>
+#include <amlogic/edid-decode.h>
 #include "../../drivers/amlogic/media/vout/hdmitx/hdmitx_common/hdmitx_check_valid.h"
 #include "../../drivers/amlogic/media/vout/hdmitx/hdmitx_common/hdmitx_policy_setting.h"
 #include "../../drivers/amlogic/media/vout/hdmitx/hdmitx_common/hdmitx_compliance.h"
@@ -26,6 +27,7 @@
 #endif
 
 #define msleep(i) udelay((i) * 1000)
+#define EDID_RETRY_WAITTIME 500
 static unsigned char edid_raw_buf[512] = {0};
 
 /*
@@ -56,6 +58,46 @@ static void dump_full_edid(const unsigned char *buf)
 	for (i = 0; i < blk_no * EDID_BLK_SIZE; i++)
 		printf("%02x", buf[i]);
 	printf("\n");
+}
+
+static int do_edid(cmd_tbl_t *cmdtp, int flag, int argc, char *const argv[])
+{
+	int st;
+	unsigned char count = 0;
+	char *bestmode;
+	struct hdmitx_dev *hdev = get_hdmitx21_device();
+
+	if (!hdev || !hdev->hwop.read_edid || !hdev->hwop.get_hpd_state)
+		return CMD_RET_FAILURE;
+
+	if (!hdev->hwop.get_hpd_state()) {
+		printf("HDMI HPD low, no need decode EDID\n");
+		return CMD_RET_FAILURE;
+	}
+
+read_edid:
+	memset(edid_raw_buf, 0, sizeof(edid_raw_buf));
+	st = hdev->hwop.read_edid(edid_raw_buf);
+	if (!st) {
+		printf("edid read failed\n");
+		return CMD_RET_FAILURE;
+	}
+
+	st = parse_edid(edid_raw_buf, st, count);
+	if (st == -EDID_ERR_RETRY) {
+		printf("hdmitx: read edid fails.. retry..\n");
+		mdelay(EDID_RETRY_WAITTIME);
+		count++;
+		goto read_edid;
+	}
+	if (st == -EDID_ERR_NO_VALID_EDID)
+		return CMD_RET_FAILURE;
+
+	bestmode = select_best_resolution();
+	env_set("hdmimode", bestmode);
+	env_set("outputmode", bestmode);
+
+	return CMD_RET_SUCCESS;
 }
 
 static int do_rx_det(cmd_tbl_t *cmdtp, int flag, int argc, char *const argv[])
@@ -2201,6 +2243,7 @@ static cmd_tbl_t cmd_hdmi_sub[] = {
 	U_BOOT_CMD_MKENT(dump, 1, 1, do_dump, "", ""),
 	U_BOOT_CMD_MKENT(info, 1, 1, do_info, "", ""),
 	U_BOOT_CMD_MKENT(reg, 3, 1, do_reg, "", ""),
+	U_BOOT_CMD_MKENT(edid, 1, 1, do_edid, "", ""),
 	U_BOOT_CMD_MKENT(get_parse_edid, 1, 1, do_get_parse_edid, "", ""),
 	U_BOOT_CMD_MKENT(dsc_policy, 1, 1, do_dsc_policy, "", ""),
 	U_BOOT_CMD_MKENT(frl_rate, 1, 1, do_manual_frl_rate, "", ""),
@@ -2251,6 +2294,8 @@ U_BOOT_CMD(hdmitx, CONFIG_SYS_MAXARGS, 0, do_hdmitx,
 	"    Turn off hdmitx output\n"
 	"hdmitx info\n"
 	"    current mode info\n"
+	"hdmitx edid\n"
+	"    Read and decode HDMI RX EDID\n"
 	"hdmitx rx_det\n"
 	"    Auto detect if RX is FBC and set outputmode\n"
 );
@@ -2317,4 +2362,3 @@ U_BOOT_CMD(dsc, CONFIG_SYS_MAXARGS, 0, do_dsc_enc,
 	   "dsc list_mode\n"
 	   "    show supported dsc encode mode list\n"
 );
-
