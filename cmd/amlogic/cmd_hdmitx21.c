@@ -66,6 +66,7 @@ static int do_edid(cmd_tbl_t *cmdtp, int flag, int argc, char *const argv[])
 	unsigned char count = 0;
 	char *bestmode;
 	struct hdmitx_dev *hdev = get_hdmitx21_device();
+	char *lcd_exist = NULL;
 
 	if (!hdev || !hdev->hwop.read_edid || !hdev->hwop.get_hpd_state)
 		return CMD_RET_FAILURE;
@@ -93,9 +94,17 @@ read_edid:
 	if (st == -EDID_ERR_NO_VALID_EDID)
 		return CMD_RET_FAILURE;
 
+	/* select best resolution */
 	bestmode = select_best_resolution();
 	env_set("hdmimode", bestmode);
-	env_set("outputmode", bestmode);
+	lcd_exist = env_get("lcd_exist");
+	if (0 == strcmp(lcd_exist, "1")) {
+		// LCD exist,HDMI is outputmode2
+		env_set("outputmode2", env_get("hdmimode"));
+	} else {
+		env_set("outputmode", env_get("hdmimode"));
+		env_set("outputmode2", "");
+	}
 
 	return CMD_RET_SUCCESS;
 }
