@@ -265,6 +265,9 @@ void board_lcd_detect(void)
 	if (!value) {
 		env_set("connector0_type", "HDMI-A-A");
 		env_set("connector1_type", "");
+
+		printf("MIPI LCD not exist, setup amhdmitx enc_idx to 0 for u-boot dtb.\n");
+		run_command("fdt addr ${fdt_addr_r}; fdt resize 65536; fdt set /lcd status disabled;fdt set /lcd1 status disabled; fdt set /soc/bus@ffa00000/i2c@e200/gt9xx@14 status disabled; fdt set /soc/bus@ffa00000/i2c@e200/ft5336@38 status disabled; fdt set /amhdmitx enc_idx <0>;", 0);
 	}
 
 lcd_detect_done:
