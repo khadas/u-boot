@@ -268,8 +268,6 @@
 &usb30_phy_v2 {
 	status = "okay";
 	portnum = <0>;
-	gpio-vbus-power = "GPIOA_17";
-	gpios = <&gpio GPIOA_17 GPIO_ACTIVE_HIGH>;
 };
 
 &dwc31 {
@@ -285,8 +283,6 @@
 &usb31_phy_v2 {
 	status = "okay";
 	portnum = <0>;
-	gpio-vbus-power = "GPIOA_18";
-	gpios = <&gpio GPIOA_18 GPIO_ACTIVE_HIGH>;
 };
 
 &dwc32 {

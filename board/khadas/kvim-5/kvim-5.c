@@ -19,6 +19,7 @@
 #include <amlogic/aml_v3_burning.h>
 #include <amlogic/aml_v2_burning.h>
 #include <linux/mtd/partitions.h>
+#include <linux/delay.h>
 #include <asm/amlogic/arch/bl31_apis.h>
 #include <amlogic/aml_mtd.h>
 #include <asm-generic/u-boot.h>
@@ -161,6 +162,12 @@ int board_init(void)
 
 	usb_power_init();
 #endif // #if !defined(CONFIG_PXP_DDR) //bypass below operations for pxp
+
+	run_command("gpio clear GPIOA_8", 0); // pcie reset-gpio
+	run_command("gpio set GPIOA_18", 0);// 5G reset
+	mdelay(500);
+	run_command("gpio clear GPIOA_18", 0);// 5G reset
+	mdelay(500);
 
 	return 0;
 }
