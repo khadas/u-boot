@@ -39,6 +39,7 @@
 		pwm12 = &pwm_m;
 		pwm13 = &pwm_n;
 		pci0 = &pcie_a;
+		ethernet0 = &ethmac;
 	};
 
 	chosen {

@@ -94,8 +94,13 @@
 &ethmac {
 	status = "okay";
 	phy-mode = "rgmii";
+	phy-handle = <&external_phy_a>;
+	max-speed = <1000>;
 	phy-mii-clk-sel = <0x3>;
-	reset-gpios = <&gpio GPIOZ_15 (GPIO_ACTIVE_LOW | GPIO_OPEN_DRAIN)>;
+	amlogic,tx-delay-ns = <2>;
+	snps,reset-gpio = <&gpio GPIOZ_15 (GPIO_ACTIVE_LOW | GPIO_OPEN_DRAIN)>;
+	snps,reset-active-low;
+	snps,reset-delays-us = <0 20000 50000>;
 	pinctrl-names = "external_eth_rgmii_pins";
 	pinctrl-0 = <&external_eth_rgmii_pins>;
 	internal_phy = <0>;
@@ -111,4 +116,18 @@
 &pwm_j {
 	status= "okay";
 	pinctrl-names = "bl1_pwm";
+};
+
+&mdio0 {
+	status = "okay";
+
+	external_phy_a: ethernet-phy@0 {
+		reg = <0>;
+		max-speed = <1000>;
+		reset-gpios = <&gpio GPIOZ_15 (GPIO_ACTIVE_LOW | GPIO_OPEN_DRAIN)>;
+		reset-assert-us = <20000>;
+		reset-deassert-us = <50000>;
+		realtek,clkout-disable;
+		realtek,aldps-enable;
+	};
 };
