@@ -75,6 +75,9 @@
 	"qms_en=1\0"\
 	"dtb_mem_addr=0x01000000\0"\
 	"hdmichecksum=0x00000000\0"\
+	"connector0_type=MIPI-A\0"\
+	"outputmode=1024x600p60hz\0"\
+	"lcd0_attr=0x0,,mipi_0\0"\
 	"fb_addr=0x00300000\0"\
 	"boot_part=boot\0"\
 	"recovery_part=recovery\0"\
