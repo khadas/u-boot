@@ -125,21 +125,6 @@ static void lcd_timing_info_print(struct aml_lcd_drv_s *pdrv)
 	       "hstart:%d, vstart:%d\n\n",
 	       pconf->timing.pre_de_h, pconf->timing.pre_de_v,
 	       pconf->timing.hstart, pconf->timing.vstart);
-
-	printf("pll_ctrl       0x%08x\n"
-		"div_ctrl       0x%08x\n"
-		"clk_ctrl       0x%08x\n",
-		pconf->timing.pll_ctrl, pconf->timing.div_ctrl,
-		pconf->timing.clk_ctrl);
-
-	if (cconf->pll_mode & LCD_PLL_MODE_DUAL_PLL) {
-		printf("pll_ctrl2      0x%08x\n"
-			"div_ctrl2      0x%08x\n"
-			"clk_ctrl2      0x%08x\n",
-			pconf->timing.pll_ctrl2, pconf->timing.div_ctrl2,
-			pconf->timing.clk_ctrl2);
-	}
-	printf("\n");
 }
 
 static void lcd_gpio_info_print(struct aml_lcd_drv_s *pdrv)

@@ -110,7 +110,6 @@ struct lcd_clk_data_s {
 	void (*clk_ss_enable)(struct aml_lcd_drv_s *pdrv, int status);
 	void (*pll_frac_set)(struct aml_lcd_drv_s *pdrv, unsigned int frac);
 	void (*clk_set)(struct aml_lcd_drv_s *pdrv);
-	void (*vclk_crt_set)(struct aml_lcd_drv_s *pdrv);
 	void (*clk_disable)(struct aml_lcd_drv_s *pdrv);
 	void (*clktree_set)(struct aml_lcd_drv_s *pdrv);
 	void (*clk_config_init_print)(struct aml_lcd_drv_s *pdrv);

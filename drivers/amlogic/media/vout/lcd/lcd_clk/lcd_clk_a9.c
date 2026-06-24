@@ -237,26 +237,6 @@ static void lcd_set_pll_a9(struct aml_lcd_drv_s *pdrv)
 		lcd_set_pll_ss_a9(pdrv, (LCD_SSC_LEVEL | LCD_SSC_FREQ | LCD_SSC_MODE));
 }
 
-static void lcd_clk_set_a9(struct aml_lcd_drv_s *pdrv)
-{
-	lcd_set_pll_a9(pdrv);
-
-	// reset for clk msr
-	lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 0x1, 25, 1);
-	if (pdrv->index == 0) {
-		lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 0x1, 16, 1);
-		udelay(5);
-		lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 0x0, 16, 1);
-
-	} else {
-		lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 0x1, 20, 1);
-		udelay(5);
-		lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 0x0, 20, 1);
-
-	}
-	lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 0x0, 25, 1);
-}
-
 static void lcd_set_vid_pll_div_a9(struct aml_lcd_drv_s *pdrv)
 {
 	struct lcd_clk_config_s *cconf;
@@ -342,8 +322,6 @@ static void lcd_set_vclk_crt_a9(struct aml_lcd_drv_s *pdrv)
 	lcd_clk_setb(reg_vid_clk_ctrl, 0, VCLK2_EN, 1);
 	udelay(2);
 
-	lcd_set_vid_pll_div_a9(pdrv);
-
 #ifdef CONFIG_AML_LCD_PXP
 	/* setup the XD divider value */
 	lcd_clk_setb(reg_vid_clk_div, 0, VCLK2_XD, 8);
@@ -380,6 +358,30 @@ static void lcd_set_vclk_crt_a9(struct aml_lcd_drv_s *pdrv)
 		lcd_clk_setb(CLKCTRL_VID_CLK_CTRL, 1, 1, 1); // enable div2 gate
 	}
 	udelay(2);
+}
+
+static void lcd_clk_set_a9(struct aml_lcd_drv_s *pdrv)
+{
+#ifndef CONFIG_AML_LCD_PXP
+	lcd_set_pll_a9(pdrv);
+	lcd_set_vid_pll_div_a9(pdrv);
+
+	// reset for clk msr
+	lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 0x1, 25, 1);
+	if (pdrv->index == 0) {
+		lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 0x1, 16, 1);
+		udelay(5);
+		lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 0x0, 16, 1);
+
+	} else {
+		lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 0x1, 20, 1);
+		udelay(5);
+		lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 0x0, 20, 1);
+	}
+	lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 0x0, 25, 1);
+#endif
+
+	lcd_set_vclk_crt_a9(pdrv);
 }
 
 static void lcd_clk_disable_a9(struct aml_lcd_drv_s *pdrv)
@@ -597,7 +599,6 @@ static struct lcd_clk_data_s lcd_clk_data_a9_0 = {
 	.clk_ss_enable = lcd_pll_ss_enable_a9,
 	.pll_frac_set = lcd_pll_frac_set_a9,
 	.clk_set = lcd_clk_set_a9,
-	.vclk_crt_set = lcd_set_vclk_crt_a9,
 	.clk_disable = lcd_clk_disable_a9,
 	.clktree_set = NULL,
 	.clk_config_init_print = lcd_clk_config_init_print_dft,
@@ -634,7 +635,6 @@ static struct lcd_clk_data_s lcd_clk_data_a9_1 = {
 	.clk_ss_enable = lcd_pll_ss_enable_a9,
 	.pll_frac_set = lcd_pll_frac_set_a9,
 	.clk_set = lcd_clk_set_a9,
-	.vclk_crt_set = lcd_set_vclk_crt_a9,
 	.clk_disable = lcd_clk_disable_a9,
 	.clktree_set = NULL,
 	.clk_config_init_print = lcd_clk_config_init_print_dft,
