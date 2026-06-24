@@ -282,6 +282,14 @@ int board_late_init(void)
 	env_set("defenv_para", "-c");
 	if (env_get_ulong("default_env", 10, 0))
 		env_set("defenv_para", "-c0"); //andr factory reset or factory burn
+
+	if (!env_get("fdt_addr_r"))
+		env_set("fdt_addr_r", "0x01000000");
+	if (!env_get("fdtaddr"))
+		env_set("fdtaddr", "0x01000000");
+	if (!env_get("fdtfile"))
+		env_set("fdtfile", "amlogic/" CONFIG_DEFAULT_DEVICE_TREE ".dtb");
+
 	aml_board_late_init_front(NULL);
 
 	ddr_save_fastboot_para();
