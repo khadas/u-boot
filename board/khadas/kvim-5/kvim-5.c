@@ -278,6 +278,9 @@ lcd_detect_done:
 
 int board_late_init(void)
 {
+	// Set boot source
+	board_set_boot_source();
+
 	printf("board late init\n");
 	env_set("defenv_para", "-c");
 	if (env_get_ulong("default_env", 10, 0))

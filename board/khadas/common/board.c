@@ -9,6 +9,7 @@
 #include <cli.h>
 #include <exports.h>
 #include <asm/amlogic/arch/secure_apb.h>
+#include <asm/amlogic/arch-a9/romboot.h>
 #include <abuf.h>
 #include <version.h>
 #include <dm.h>
@@ -639,6 +640,65 @@ int board_rng_seed(struct abuf *buf)
 	return 0;
 }
 #endif
+
+static int board_get_bootid(void)
+{
+	const cpu_id_t cpuid = get_cpu_id();
+	const int familyId   = cpuid.family_id;
+	int boot_id = 0;
+
+#ifdef SYSCTRL_SEC_STATUS_REG2
+	if (MESON_CPU_MAJOR_ID_SC2 <= familyId && MESON_CPU_MAJOR_ID_C2 != familyId &&
+		familyId != MESON_CPU_MAJOR_ID_T5W) {
+		boot_id = readl(SYSCTRL_SEC_STATUS_REG2);
+		boot_id = (boot_id >> 4) & 0xf;
+	}
+#endif// #ifdef SYSCTRL_SEC_STATUS_REG2
+
+#if defined(P_AO_SEC_GP_CFG0)
+	if ((familyId <= MESON_CPU_MAJOR_ID_T5D &&
+		familyId != MESON_CPU_MAJOR_ID_SC2) ||
+		familyId == MESON_CPU_MAJOR_ID_TXHD2 ||
+		familyId == MESON_CPU_MAJOR_ID_T5W) {
+		boot_id = readl(P_AO_SEC_GP_CFG0) & 0xf;
+	}
+#endif// #if defined(P_AO_SEC_GP_CFG0)
+
+	return boot_id;
+}
+
+void board_set_boot_source(void)
+{
+	const char *source;
+
+	switch (board_get_bootid()) {
+	case BOOT_ID_EMMC:
+		source = "emmc";
+		break;
+
+	case BOOT_ID_NAND:
+		source = "nand";
+		break;
+
+	case BOOT_ID_SPI:
+		source = "spi";
+		break;
+
+	case BOOT_ID_SDCARD:
+		source = "sd";
+		break;
+
+	case BOOT_ID_USB:
+		source = "usb";
+		break;
+
+	default:
+		source = "unknown";
+	}
+
+	env_set("boot_source", source);
+	printf("%s, boot_source: %s\n", __func__, source);
+}
 
 #ifdef CONFIG_AML_DEFENV
 const char * const _aml_env_reserv_array[] = {
