@@ -59,6 +59,7 @@
 #define SYSTEM_PRI_ENV_SETTINGS \
 	"fdt_addr_r=0x01000000\0"\
 	"fdtaddr=0x01000000\0"\
+	"fdtoverlay_addr_r=0x00a00000\0"\
 	"kernel_addr_r=0x01080000\0"\
 	"pxefile_addr_r=0x00010000\0"\
 	"scriptaddr=0x00010000\0" \
@@ -124,4 +125,3 @@
 	"boot_targets=spi usb0 mmc0 mmc1 storeboot pxe dhcp\0"
 
 #endif // ENDIF __DEBIAN_BOARD_CFG_H__
-

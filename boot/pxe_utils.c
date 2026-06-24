@@ -9,6 +9,7 @@
 #include <command.h>
 #include <dm.h>
 #include <env.h>
+#include <env_internal.h>
 #include <image.h>
 #include <log.h>
 #include <malloc.h>
@@ -20,6 +21,7 @@
 #include <linux/string.h>
 #include <linux/ctype.h>
 #include <errno.h>
+#include <search.h>
 #include <linux/list.h>
 
 #include <rng.h>
@@ -245,8 +247,8 @@ static struct pxe_label *label_create(void)
  * label_destroy() - free the memory used by a pxe_label
  *
  * This frees @label itself as well as memory used by its name,
- * kernel, config, append, initrd, fdt, fdtdir and fdtoverlay members, if
- * they're non-NULL.
+ * kernel, config, append, initrd, fdt, fdtdir, fdtoverlay and fdtoverlaydir
+ * members, if they're non-NULL.
  *
  * So - be sure to only use dynamically allocated memory for the members of
  * the pxe_label struct, unless you want to clean it up first. These are
@@ -265,6 +267,7 @@ static void label_destroy(struct pxe_label *label)
 	free(label->fdt);
 	free(label->fdtdir);
 	free(label->fdtoverlays);
+	free(label->fdtoverlaydir);
 	free(label);
 }
 
@@ -357,11 +360,25 @@ static void label_boot_fdtoverlay(struct pxe_context *ctx,
 				  struct pxe_label *label)
 {
 	char *fdtoverlay = label->fdtoverlays;
+	char *fdtoverlay_dir;
 	struct fdt_header *working_fdt;
 	char *fdtoverlay_addr_env;
 	ulong fdtoverlay_addr;
 	ulong fdt_addr;
 	int err;
+	const char *overlayext = ".dtbo";
+	char path[MAX_TFTP_PATH_LEN + 1];
+
+	fdtoverlay_dir = env_get("fdt_overlays_dir");
+
+	if (!fdtoverlay)
+		fdtoverlay = env_get("fdt_overlays");
+
+	if (!fdtoverlay)
+		return;
+
+	if (!fdtoverlay_dir)
+		fdtoverlay_dir = label->fdtoverlaydir;
 
 	/* Get the main fdt and map it */
 	fdt_addr = hextoul(env_get("fdt_addr_r"), NULL);
@@ -395,6 +412,10 @@ static void label_boot_fdtoverlay(struct pxe_context *ctx,
 		if (end) {
 			len = (int)(end - fdtoverlay);
 			overlayfile = malloc(len + 1);
+			if (!overlayfile) {
+				printf("malloc fail (FDT overlay filename)\n");
+				return;
+			}
 			strncpy(overlayfile, fdtoverlay, len);
 			overlayfile[len] = '\0';
 		} else
@@ -403,8 +424,19 @@ static void label_boot_fdtoverlay(struct pxe_context *ctx,
 		if (!strlen(overlayfile))
 			goto skip_overlay;
 
+		len = snprintf(path, sizeof(path), "%s%s%s%s",
+			       fdtoverlay_dir ? fdtoverlay_dir : "",
+			       fdtoverlay_dir ? "/" : "",
+			       overlayfile,
+			       strstr(overlayfile, overlayext) ? "" :
+			       overlayext);
+		if (len >= sizeof(path)) {
+			printf("Overlay path too long (%s)\n", overlayfile);
+			goto skip_overlay;
+		}
+
 		/* Load overlay file */
-		err = get_relfile_envaddr(ctx, overlayfile, "fdtoverlay_addr_r",
+		err = get_relfile_envaddr(ctx, path, "fdtoverlay_addr_r",
 					  NULL);
 		if (err < 0) {
 			printf("Failed loading overlay %s\n", overlayfile);
@@ -429,10 +461,86 @@ static void label_boot_fdtoverlay(struct pxe_context *ctx,
 			goto skip_overlay;
 		}
 
+		printf("fdt overlay: %s - apply\n", overlayfile);
+
 skip_overlay:
 		if (end)
 			free(overlayfile);
 	} while ((fdtoverlay = strstr(fdtoverlay, " ")));
+}
+
+static void fdt_overlay_helper(struct pxe_context *ctx, struct pxe_label *label,
+			       char *fdtfile)
+{
+	const char *overlay_dir_ext = ".overlays";
+	const char *overlay_env_ext = ".overlay.env";
+	char * const overlay_vars[] = { "fdt_overlays", "fdt_overlays_dir" };
+	char *overlay_env = NULL;
+	char *overlay_dir = NULL;
+	char *fdtoverlay_addr_r;
+	char *fdt_overlays;
+	char *fdt_overlays_dir;
+	unsigned long addr;
+	ulong file_size = 0;
+	void *env_buf = NULL;
+	int len;
+
+	fdtoverlay_addr_r = env_get("fdtoverlay_addr_r");
+	if (!fdtoverlay_addr_r)
+		return;
+
+	len = strlen(fdtfile) + strlen(overlay_env_ext) + 1;
+	overlay_env = malloc(len);
+	if (!overlay_env)
+		goto cleanup;
+
+	snprintf(overlay_env, len, "%s%s", fdtfile, overlay_env_ext);
+	if (get_relfile_envaddr(ctx, overlay_env, "fdtoverlay_addr_r",
+				&file_size) < 0)
+		goto cleanup;
+
+	if (!file_size)
+		goto cleanup;
+
+	env_set("fdt_overlays_dir", label->fdtoverlaydir);
+	env_set("fdt_overlays", NULL);
+
+	if (strict_strtoul(fdtoverlay_addr_r, 16, &addr))
+		goto cleanup;
+
+	env_buf = map_sysmem(addr, file_size);
+	if (!himport_r(&env_htab, env_buf, file_size, '\n', H_NOCLEAR, 0, 2,
+		       overlay_vars))
+		goto cleanup;
+
+	fdt_overlays = env_get("fdt_overlays");
+	if (!fdt_overlays)
+		goto cleanup;
+
+	fdt_overlays_dir = env_get("fdt_overlays_dir");
+	if (!fdt_overlays_dir) {
+		len = strlen(fdtfile) + strlen(overlay_dir_ext) + 1;
+		overlay_dir = malloc(len);
+		if (!overlay_dir)
+			goto cleanup;
+
+		snprintf(overlay_dir, len, "%s%s", fdtfile, overlay_dir_ext);
+		env_set("fdt_overlays_dir", overlay_dir);
+		fdt_overlays_dir = overlay_dir;
+	}
+
+	printf("%s: %s\n %s: %s\n", __func__, overlay_env,
+	       fdt_overlays_dir ? fdt_overlays_dir : "", fdt_overlays);
+
+	label_boot_fdtoverlay(ctx, label);
+
+cleanup:
+	if (env_buf)
+		unmap_sysmem(env_buf);
+	free(overlay_env);
+	free(overlay_dir);
+	env_set("fdt_overlays_dir", NULL);
+	env_set("fdt_overlays", NULL);
 }
 #endif
 
@@ -663,13 +771,13 @@ static int label_boot(struct pxe_context *ctx, struct pxe_label *label)
 			int err = get_relfile_envaddr(ctx, fdtfile,
 						      "fdt_addr_r", NULL);
 
-			free(fdtfilefree);
 			if (err < 0) {
 				bootm_argv[3] = NULL;
 
 				if (label->fdt) {
 					printf("Skipping %s for failure retrieving FDT\n",
 					       label->name);
+					free(fdtfilefree);
 					goto cleanup;
 				}
 
@@ -685,7 +793,10 @@ static int label_boot(struct pxe_context *ctx, struct pxe_label *label)
 #ifdef CONFIG_OF_LIBFDT_OVERLAY
 			if (label->fdtoverlays)
 				label_boot_fdtoverlay(ctx, label);
+			else
+				fdt_overlay_helper(ctx, label, fdtfile);
 #endif
+			free(fdtfilefree);
 
 			char *lcd_exist_value = env_get("lcd_exist");
 			if (lcd_exist_value != NULL) {
@@ -793,6 +904,7 @@ enum token_type {
 	T_FDT,
 	T_FDTDIR,
 	T_FDTOVERLAYS,
+	T_FDTOVERLAYDIR,
 	T_ONTIMEOUT,
 	T_IPAPPEND,
 	T_BACKGROUND,
@@ -826,6 +938,7 @@ static const struct token keywords[] = {
 	{"devicetreedir", T_FDTDIR},
 	{"fdtdir", T_FDTDIR},
 	{"fdtoverlays", T_FDTOVERLAYS},
+	{"fdtoverlaydir", T_FDTOVERLAYDIR},
 	{"devicetree-overlay", T_FDTOVERLAYS},
 	{"ontimeout", T_ONTIMEOUT,},
 	{"ipappend", T_IPAPPEND,},
@@ -1278,6 +1391,11 @@ static int parse_label(char **c, struct pxe_menu *cfg)
 		case T_FDTOVERLAYS:
 			if (!label->fdtoverlays)
 				err = parse_sliteral(c, &label->fdtoverlays);
+			break;
+
+		case T_FDTOVERLAYDIR:
+			if (!label->fdtoverlaydir)
+				err = parse_sliteral(c, &label->fdtoverlaydir);
 			break;
 
 		case T_LOCALBOOT:
