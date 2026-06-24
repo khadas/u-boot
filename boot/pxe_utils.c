@@ -676,7 +676,9 @@ static int label_boot(struct pxe_context *ctx, struct pxe_label *label)
 		cli_simple_process_macros(bootargs, finalbootargs,
 					  sizeof(finalbootargs));
 		env_set("bootargs", finalbootargs);
-		printf("append: %s\n", finalbootargs);
+		printf("append: ");
+		puts(finalbootargs);
+		putc('\n');
 	}
 
 	/*
