@@ -370,13 +370,6 @@ static void lcd_set_vid_pll_div_t3x(struct aml_lcd_drv_s *pdrv)
 		_lcd_set_vid_pll_div_by_cconf(pdrv, 0);
 }
 
-static void lcd_clk_set_t3x(struct aml_lcd_drv_s *pdrv)
-{
-	lcd_set_pll_t3x(pdrv);
-	lcd_set_phy_dig_div_t3x(pdrv);
-	lcd_set_vid_pll_div_t3x(pdrv);
-}
-
 static void lcd_set_vclk_crt(struct aml_lcd_drv_s *pdrv)
 {
 	struct lcd_clk_config_s *cconf;
@@ -445,6 +438,15 @@ static void lcd_set_vclk_crt(struct aml_lcd_drv_s *pdrv)
 
 	/* enable CTS_ENCL clk gate */
 	lcd_clk_setb(reg_vid_clk_ctrl2, 1, ENCL_GATE_VCLK, 1);
+}
+
+static void lcd_clk_set_t3x(struct aml_lcd_drv_s *pdrv)
+{
+	lcd_set_pll_t3x(pdrv);
+	lcd_set_phy_dig_div_t3x(pdrv);
+	lcd_set_vid_pll_div_t3x(pdrv);
+
+	lcd_set_vclk_crt(pdrv);
 }
 
 #ifdef CONFIG_AML_LCD_TCON
@@ -623,7 +625,6 @@ static void lcd_prbs_config_clk(struct aml_lcd_drv_s *pdrv, unsigned int lcd_prb
 
 	cconf->prbs_mode = 1;
 	lcd_clk_set_t3x(pdrv);
-	lcd_set_vclk_crt(pdrv);
 	cconf->prbs_mode = 0;
 
 	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
@@ -890,7 +891,6 @@ static struct lcd_clk_data_s lcd_clk_data_t3x = {
 	.clk_ss_enable = lcd_pll_ss_enable,
 	.pll_frac_set = lcd_pll_frac_set,
 	.clk_set = lcd_clk_set_t3x,
-	.vclk_crt_set = lcd_set_vclk_crt,
 	.clk_disable = lcd_clk_disable,
 	.clktree_set = lcd_clktree_set,
 	.clk_config_init_print = lcd_clk_config_init_print_dft,
@@ -926,7 +926,6 @@ static struct lcd_clk_data_s lcd_clk_data_t3x_1 = {
 	.clk_ss_enable = lcd_pll_ss_enable,
 	.pll_frac_set = lcd_pll_frac_set,
 	.clk_set = lcd_clk_set_t3x,
-	.vclk_crt_set = lcd_set_vclk_crt,
 	.clk_disable = lcd_clk_disable,
 	.clktree_set = lcd_clktree_set,
 	.clk_config_init_print = lcd_clk_config_init_print_dft,

@@ -45,28 +45,6 @@ extern unsigned int lcd_debug_print_flag;
 #define LCD_MAX_DRV             3
 
 /* **********************************
- * clk parameter bit define
- * pll_ctrl, div_ctrl, clk_ctrl
- * ********************************** */
-/* ******** pll_ctrl ******** */
-#define PLL_CTRL_OD3                20 /* [21:20] */
-#define PLL_CTRL_OD2                18 /* [19:18] */
-#define PLL_CTRL_OD1                16 /* [17:16] */
-#define PLL_CTRL_N                  9  /* [13:9] */
-#define PLL_CTRL_M                  0  /* [8:0] */
-
-/* ******** div_ctrl ******** */
-#define DIV_CTRL_EDP_DIV1           24 /* [26:24] */
-#define DIV_CTRL_EDP_DIV0           20 /* [23:20] */
-#define DIV_CTRL_DIV_SEL            8 /* [15:8] */
-#define DIV_CTRL_XD                 0 /* [7:0] */
-
-/* ******** clk_ctrl ******** */
-#define CLK_CTRL_LEVEL              28 /* [30:28] */
-#define CLK_CTRL_FRAC_SHIFT         24 /* [24] */
-#define CLK_CTRL_FRAC               0  /* [23:0] */
-
-/* **********************************
  * VENC to TCON sync delay
  * ********************************** */
 #define RGB_DELAY                   13
@@ -151,13 +129,6 @@ struct lcd_timing_s {
 
 	unsigned int enc_clk;
 	unsigned long long bit_rate; /* Hz */
-
-	unsigned int pll_ctrl;  /* pll settings */
-	unsigned int div_ctrl;  /* divider settings */
-	unsigned int clk_ctrl;  /* clock settings */
-	unsigned int pll_ctrl2;  /* pll settings */
-	unsigned int div_ctrl2;  /* divider settings */
-	unsigned int clk_ctrl2;  /* clock settings */
 
 	unsigned int hstart;
 	unsigned int hend;

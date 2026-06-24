@@ -259,8 +259,11 @@ int lcd_pll_get_frac(struct lcd_clk_config_s *cconf, int pll_sel, unsigned long 
 		}
 	}
 	pll_config->pll_frac = frac | (offset << pll_data->pll_frac_sign_bit);
-	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-		LCDPR("%s: 0x%x\n", __func__, pll_config->pll_frac);
+	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL) {
+		LCDPR("pll[%d] get_frac: 0x%x%s\n",
+		      pll_sel, pll_config->pll_frac,
+		      pll_config->pll_frac_half_shift ? "(half_shift)" : "");
+	}
 
 	return 0;
 }
@@ -303,8 +306,10 @@ static int check_vco(struct lcd_clk_config_s *cconf, int pll_sel, unsigned long 
 		}
 	}
 	if (lcd_debug_print_flag & LCD_DBG_PR_CLK) {
-		LCDPR("m=%d, n=%d, frac=0x%x, pll_fvco=%lld\n",
-		      m, n, pll_frac, pll_fvco);
+		LCDPR("m=%d, n=%d, frac=0x%x%s, pll_fvco=%lld\n",
+		      m, n, pll_frac,
+		      pll_config->pll_frac_half_shift ? "(half_shift)" : "",
+		      pll_fvco);
 	}
 	done = 1;
 
@@ -1291,10 +1296,6 @@ static int lcd_pll_frac_generate_phy(struct aml_lcd_drv_s *pdrv)
 		cconf->pll_config[0].pll_div_fout = clk_div_out;
 		cconf->pll_config[0].pll_fout = pll_fout;
 		cconf->pll_config[0].pll_fvco = pll_fvco;
-		pconf->timing.clk_ctrl &= ~(0x1ffffff);
-		pconf->timing.clk_ctrl |=
-			(cconf->pll_config[0].pll_frac << CLK_CTRL_FRAC) |
-			(cconf->pll_config[0].pll_frac_half_shift << CLK_CTRL_FRAC_SHIFT);
 	}
 
 	return ret;
@@ -1399,10 +1400,6 @@ static int lcd_pll_frac_generate_pix(struct aml_lcd_drv_s *pdrv)
 		cconf->pll_config[1].pll_div_fout = clk_div_out;
 		cconf->pll_config[1].pll_fout = pll_fout;
 		cconf->pll_config[1].pll_fvco = pll_fvco;
-		pconf->timing.clk_ctrl &= ~(0x1ffffff);
-		pconf->timing.clk_ctrl |=
-			(cconf->pll_config[1].pll_frac << CLK_CTRL_FRAC) |
-			(cconf->pll_config[1].pll_frac_half_shift << CLK_CTRL_FRAC_SHIFT);
 	}
 	return ret;
 }
@@ -1751,48 +1748,23 @@ void lcd_clk_generate_dft(struct aml_lcd_drv_s *pdrv)
 	}
 generate_clk_dft_done:
 	if (done) {
-		pconf->timing.pll_ctrl =
-			(cconf->pll_config[0].pll_od1_sel << PLL_CTRL_OD1) |
-			(cconf->pll_config[0].pll_od2_sel << PLL_CTRL_OD2) |
-			(cconf->pll_config[0].pll_od3_sel << PLL_CTRL_OD3) |
-			(cconf->pll_config[0].pll_n << PLL_CTRL_N)         |
-			(cconf->pll_config[0].pll_m << PLL_CTRL_M);
-		pconf->timing.div_ctrl =
-			(cconf->pll_config[0].div_sel << DIV_CTRL_DIV_SEL) |
-			(cconf->xd << DIV_CTRL_XD);
-		pconf->timing.clk_ctrl =
-			(cconf->pll_config[0].pll_frac << CLK_CTRL_FRAC) |
-			(cconf->pll_config[0].pll_frac_half_shift << CLK_CTRL_FRAC_SHIFT);
 		cconf->pll_config[0].done = 1;
 	} else {
-		pconf->timing.pll_ctrl = 0;
-		pconf->timing.div_ctrl = 0;
-		pconf->timing.clk_ctrl = 0;
 		cconf->pll_config[0].done = 0;
-		LCDERR("[%d]: %s: Out of clock range\n", pdrv->index, __func__);
+		LCDERR("[%d]: clk_generate: Out of pll0 clock range\n", pdrv->index);
 	}
-	if (done_pix && cconf->pll_conf_num > 1) {
-		pconf->timing.pll_ctrl2 =
-			(cconf->pll_config[1].pll_od1_sel << PLL_CTRL_OD1) |
-			(cconf->pll_config[1].pll_od2_sel << PLL_CTRL_OD2) |
-			(cconf->pll_config[1].pll_od3_sel << PLL_CTRL_OD3) |
-			(cconf->pll_config[1].pll_n << PLL_CTRL_N)         |
-			(cconf->pll_config[1].pll_m << PLL_CTRL_M);
-		pconf->timing.div_ctrl2 =
-			(cconf->pll_config[1].div_sel << DIV_CTRL_DIV_SEL) |
-			(cconf->xd << DIV_CTRL_XD);
-		pconf->timing.clk_ctrl2 =
-			(cconf->pll_config[1].pll_frac << CLK_CTRL_FRAC) |
-			(cconf->pll_config[1].pll_frac_half_shift << CLK_CTRL_FRAC_SHIFT);
-		cconf->pll_config[1].done = 1;
-	} else {
-		pconf->timing.pll_ctrl = 0;
-		pconf->timing.div_ctrl = 0;
-		pconf->timing.clk_ctrl = 0;
-		if (cconf->pll_conf_num > 1)
-			cconf->pll_config[1].done = 0;
-		if (cconf->pll_mode & LCD_PLL_MODE_DUAL_PLL)
-			LCDERR("[%d]: %s: Out of clock range\n", pdrv->index, __func__);
+	if (cconf->pll_mode & LCD_PLL_MODE_DUAL_PLL) {
+		if (cconf->pll_conf_num > 1) {
+			if (done_pix) {
+				cconf->pll_config[1].done = 1;
+			} else {
+				cconf->pll_config[1].done = 0;
+				LCDERR("[%d]: clk_generate: Out of pll1 clock range\n",
+				       pdrv->index);
+			}
+		} else {
+			LCDERR("[%d]: clk_generate: no pll1 config\n", pdrv->index);
+		}
 	}
 }
 
@@ -1839,18 +1811,6 @@ void lcd_clk_generate_od_div_5_7(struct aml_lcd_drv_s *pdrv)
 	}
 generate_clk_dft_done:
 	if (done) {
-		pconf->timing.pll_ctrl =
-			(cconf->pll_config[0].pll_od1_sel << PLL_CTRL_OD1) |
-			(cconf->pll_config[0].pll_od2_sel << PLL_CTRL_OD2) |
-			(cconf->pll_config[0].pll_od3_sel << PLL_CTRL_OD3) |
-			(cconf->pll_config[0].pll_n << PLL_CTRL_N)         |
-			(cconf->pll_config[0].pll_m << PLL_CTRL_M);
-		pconf->timing.div_ctrl =
-			(cconf->pll_config[0].div_sel << DIV_CTRL_DIV_SEL) |
-			(cconf->xd << DIV_CTRL_XD);
-		pconf->timing.clk_ctrl =
-			(cconf->pll_config[0].pll_frac << CLK_CTRL_FRAC) |
-			(cconf->pll_config[0].pll_frac_half_shift << CLK_CTRL_FRAC_SHIFT);
 		cconf->pll_config[0].done = 1;
 		if (pconf->basic.lcd_type == LCD_MIPI) {
 			dconf->lane_byte_clk = div_around(cconf->phy_clk, 8);
@@ -1859,34 +1819,21 @@ generate_clk_dft_done:
 			dconf->factor_denominator = cconf->fout / port_cnt;
 		}
 	} else {
-		pconf->timing.pll_ctrl = 0;
-		pconf->timing.div_ctrl = 0;
-		pconf->timing.clk_ctrl = 0;
 		cconf->pll_config[0].done = 0;
-		LCDERR("[%d]: %s: Out of phy clock range\n", pdrv->index, __func__);
+		LCDERR("[%d]: clk_generate: Out of pll0 clock range\n", pdrv->index);
 	}
-	if (done_pix && cconf->pll_conf_num > 1) {
-		pconf->timing.pll_ctrl2 =
-			(cconf->pll_config[1].pll_od1_sel << PLL_CTRL_OD1) |
-			(cconf->pll_config[1].pll_od2_sel << PLL_CTRL_OD2) |
-			(cconf->pll_config[1].pll_od3_sel << PLL_CTRL_OD3) |
-			(cconf->pll_config[1].pll_n << PLL_CTRL_N)         |
-			(cconf->pll_config[1].pll_m << PLL_CTRL_M);
-		pconf->timing.div_ctrl2 =
-			(cconf->pll_config[1].div_sel << DIV_CTRL_DIV_SEL) |
-			(cconf->xd << DIV_CTRL_XD);
-		pconf->timing.clk_ctrl2 =
-			(cconf->pll_config[1].pll_frac << CLK_CTRL_FRAC) |
-			(cconf->pll_config[1].pll_frac_half_shift << CLK_CTRL_FRAC_SHIFT);
-		cconf->pll_config[1].done = 1;
-	} else {
-		pconf->timing.pll_ctrl = 0;
-		pconf->timing.div_ctrl = 0;
-		pconf->timing.clk_ctrl = 0;
-		if (cconf->pll_conf_num > 1)
-			cconf->pll_config[1].done = 0;
-		if (cconf->pll_mode & LCD_PLL_MODE_DUAL_PLL)
-			LCDERR("[%d]: %s: Out of pix clock range\n", pdrv->index, __func__);
+	if (cconf->pll_mode & LCD_PLL_MODE_DUAL_PLL) {
+		if (cconf->pll_conf_num > 1) {
+			if (done_pix) {
+				cconf->pll_config[1].done = 1;
+			} else {
+				cconf->pll_config[1].done = 0;
+				LCDERR("[%d]: clk_generate: Out of pll1 clock range\n",
+				       pdrv->index);
+			}
+		} else {
+			LCDERR("[%d]: clk_generate: no pll1 config\n", pdrv->index);
+		}
 	}
 }
 
@@ -2124,13 +2071,13 @@ void lcd_clk_config_init_print_dft(struct aml_lcd_drv_s *pdrv)
 
 	data = cconf->data;
 	LCDPR("[%d]: clk data init:\n"
-		"xd_out_fmax:         %d\n"
-		"ss_level_max:        %d\n"
-		"ss_dep_base:         %d\n"
-		"ss_dep_sel_max:      %d\n"
-		"ss_str_m_max:        %d\n"
-		"ss_freq_max:         %d\n"
-		"ss_mode_max:         %d\n\n",
+		"xd_out_fmax:     %d\n"
+		"ss_level_max:    %d\n"
+		"ss_dep_base:     %d\n"
+		"ss_dep_sel_max:  %d\n"
+		"ss_str_m_max:    %d\n"
+		"ss_freq_max:     %d\n"
+		"ss_mode_max:     %d\n\n",
 		pdrv->index,
 		data->xd_out_fmax, data->ss_level_max,
 		data->ss_dep_base, data->ss_dep_sel_max,
@@ -2144,23 +2091,23 @@ void lcd_clk_config_init_print_dft(struct aml_lcd_drv_s *pdrv)
 		pll_config = &cconf->pll_config[i];
 		pll_data = cconf->data->pll_data[i];
 		LCDPR("[%d]: pll[%d] data init:\n"
-			"pll_offset:          0x%x\n"
-			"pll_m_max:           %d\n"
-			"pll_m_min:           %d\n"
-			"pll_n_max:           %d\n"
-			"pll_n_min:           %d\n"
-			"pll_od_fb:           %d\n"
-			"pll_div_0p5_en:      %d\n"
-			"pll_frac_range:      %d\n"
-			"pll_od_sel_max:      %d\n"
-			"pll_ref_fmax:        %d\n"
-			"pll_ref_fmin:        %d\n"
-			"pll_vco_fmax:        %lld\n"
-			"pll_vco_fmin:        %lld\n"
-			"pll_out_fmax:        %lld\n"
-			"pll_out_fmin:        %lld\n"
-			"div_in_fmax:         %lld\n"
-			"div_out_fmax:        %d\n\n",
+			"pll_offset:      0x%x\n"
+			"pll_m_max:       %d\n"
+			"pll_m_min:       %d\n"
+			"pll_n_max:       %d\n"
+			"pll_n_min:       %d\n"
+			"pll_od_fb:       %d\n"
+			"pll_div_0p5_en:  %d\n"
+			"pll_frac_range:  %d\n"
+			"pll_od_sel_max:  %d\n"
+			"pll_ref_fmax:    %d\n"
+			"pll_ref_fmin:    %d\n"
+			"pll_vco_fmax:    %lld\n"
+			"pll_vco_fmin:    %lld\n"
+			"pll_out_fmax:    %lld\n"
+			"pll_out_fmin:    %lld\n"
+			"div_in_fmax:     %lld\n"
+			"div_out_fmax:    %d\n\n",
 			pdrv->index, pll_config->pll_id,
 			pll_data->pll_offset,
 			pll_data->pll_m_max, pll_data->pll_m_min,
@@ -2189,20 +2136,20 @@ void lcd_clk_config_print_dft(struct aml_lcd_drv_s *pdrv)
 	for (i = 0; i < pll_num; i++) {
 		pll_config = &cconf->pll_config[i];
 		LCDPR("[%d]: pll[%d] config:\n"
-			"  pll_m:      %d\n"
+			"  pll_m:      %d(0x%x)(od_fb:%d, div_0p5:%d)\n"
 			"  pll_n:      %d\n"
-			"  pll_frac:   0x%x\n"
-			"  pll_frac_half_shift: %d\n"
+			"  pll_frac:   0x%x%s\n"
 			"  pll_fvco:   %lluHz\n"
-			"  pll_od1:    %d\n"
-			"  pll_od2:    %d\n"
-			"  pll_od3:    %d\n"
+			"  pll_od:     %d %d %d\n"
 			"  pll_out:    %lldHz\n"
-			"  div_sel:    %s(index %d)\n"
+			"  pll_div_sel:  %s(index %d)\n"
 			"  pll_div_fout: %uHz\n\n",
 			pdrv->index, pll_config->pll_id,
-			pll_config->pll_m, pll_config->pll_n,
-			pll_config->pll_frac, pll_config->pll_frac_half_shift,
+			pll_config->pll_m, pll_config->pll_m,
+			cconf->data->pll_data[i]->pll_od_fb,
+			cconf->data->pll_data[i]->pll_div_0p5_en,
+			pll_config->pll_n, pll_config->pll_frac,
+			pll_config->pll_frac_half_shift ? "(half_shift)" : "",
 			pll_config->pll_fvco,
 			pll_config->pll_od1_sel, pll_config->pll_od2_sel,
 			pll_config->pll_od3_sel, pll_config->pll_fout,
@@ -2211,10 +2158,9 @@ void lcd_clk_config_print_dft(struct aml_lcd_drv_s *pdrv)
 	}
 	LCDPR("[%d]: clk config:\n"
 		"  pll_mode:   0x%x\n"
-		"  pll_tcon_div_sel: %d\n"
+		"  tcon_div_sel: %d\n"
 		"  phy_clk:    %lldHz\n"
-		"  edp_div0:   %d\n"
-		"  edp_div1:   %d\n"
+		"  edp_div0:   %d %d\n"
 		"  xd:         %d\n"
 		"  fout:       %uHz\n"
 		"  vclk_sel:   %d\n",
@@ -2224,14 +2170,12 @@ void lcd_clk_config_print_dft(struct aml_lcd_drv_s *pdrv)
 		cconf->xd, cconf->fout, cconf->data->vclk_sel);
 	if (cconf->data->ss_support) {
 		LCDPR("  ss_level:   %d\n"
-			"  ss_dep_sel: %d\n"
-			"  ss_str_m:   %d\n"
-			"  ss_ppm:     %d\n"
+			"  ss_ppm:     %d (dep_sel:%d, str_m:%d)\n"
 			"  ss_freq:    %d\n"
 			"  ss_mode:    %d\n"
 			"  ss_en:      %d\n\n",
-			cconf->ss_level, cconf->ss_dep_sel,
-			cconf->ss_str_m, cconf->ss_ppm,
+			cconf->ss_level, cconf->ss_ppm,
+			cconf->ss_dep_sel, cconf->ss_str_m,
 			cconf->ss_freq, cconf->ss_mode, cconf->ss_en);
 	}
 }
