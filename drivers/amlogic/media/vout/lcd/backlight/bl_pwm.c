@@ -31,10 +31,12 @@ struct bl_pwm_misc_s {
 struct bl_pwm_ctrl_config_s {
 	unsigned int pwm_div_flag; /*1:div in clktree*/
 	unsigned int pwm_vs_flag; /*1:8ch*/
+	unsigned int pwm_offset;
 	struct bl_pwm_clkctrl_s *pwm_clk;
 	struct bl_pwm_misc_s *pwm_misc;
 	unsigned int *pwm_reg;
 	unsigned int pwm_cnt;
+	unsigned int pwm_ao_offset;
 	struct bl_pwm_clkctrl_s *pwm_ao_clk;
 	struct bl_pwm_misc_s *pwm_ao_misc;
 	unsigned int *pwm_ao_reg;
@@ -57,6 +59,19 @@ __maybe_unused static unsigned int pwm_reg_dft[] = {
 	PWM_REG_MAX
 };
 
+#if (IS_ENABLED(CONFIG_MESON_A9))
+static unsigned int pwm_reg_a9[] = {
+	PWM_PWM_H,
+	PWM_PWM_I,
+	PWM_PWM_J,
+	PWM_PWM_K,
+	PWM_PWM_L,
+	PWM_PWM_M,
+	PWM_PWM_N,
+	PWM_REG_MAX
+};
+#endif
+
 __maybe_unused static struct bl_pwm_clkctrl_s pwm_clk_ctrl_dft[] = {
 	/* pwm_reg,                bit_div, bit_sel, bit_en*/
 	{CLKCTRL_PWM_CLK_AB_CTRL,   0,       9,       8},
@@ -71,6 +86,20 @@ __maybe_unused static struct bl_pwm_clkctrl_s pwm_clk_ctrl_dft[] = {
 	{CLKCTRL_PWM_CLK_IJ_CTRL,   16,      25,      24},
 	{PWM_REG_MAX,               0,       0,       0}
 };
+
+#if (IS_ENABLED(CONFIG_MESON_A9))
+static struct bl_pwm_clkctrl_s pwm_clk_ctrl_a9[] = {
+	/* pwm_reg,                bit_div, bit_sel, bit_en*/
+	{CLKCTRL_PWM_CLK_H_CTRL,   0,       9,       8},
+	{CLKCTRL_PWM_CLK_I_CTRL,   0,       9,       8},
+	{CLKCTRL_PWM_CLK_J_CTRL,   0,       9,       8},
+	{CLKCTRL_PWM_CLK_K_CTRL,   0,       9,       8},
+	{CLKCTRL_PWM_CLK_L_CTRL,   0,       9,       8},
+	{CLKCTRL_PWM_CLK_M_CTRL,   0,       9,       8},
+	{CLKCTRL_PWM_CLK_N_CTRL,   0,       9,       8},
+	{PWM_REG_MAX,              0,       0,       0}
+};
+#endif
 
 static struct bl_pwm_misc_s pwm_misc_t3[] = {
 	/* pwm_reg,      bit_pre_div, bit_clk_sel, bit_clk_en, bit_pwm_en, val_en*/
@@ -119,6 +148,20 @@ static struct bl_pwm_misc_s pwm_misc_t6d[] = {
 };
 #endif
 
+#if (IS_ENABLED(CONFIG_MESON_A9))
+static struct bl_pwm_misc_s pwm_misc_a9[] = {
+	/* pwm_reg,      bit_pre_div, bit_clk_sel, bit_clk_en, bit_pwm_en, val_en*/
+	{PWM_MISC_REG_H, 8,           4,           15,         0,          1,},
+	{PWM_MISC_REG_I, 8,           4,           15,         0,          1,},
+	{PWM_MISC_REG_J, 8,           4,           15,         0,          1,},
+	{PWM_MISC_REG_K, 8,           4,           15,         0,          1,},
+	{PWM_MISC_REG_L, 8,           4,           15,         0,          1,},
+	{PWM_MISC_REG_M, 8,           4,           15,         0,          1,},
+	{PWM_MISC_REG_N, 8,           4,           15,         0,          1,},
+	{PWM_REG_MAX,    0,           0,           0,          0,          0,}
+};
+#endif
+
 static unsigned int pwm_reg_t3[] = {
 	PWMAB_PWM_A,
 	PWMAB_PWM_B,
@@ -136,10 +179,12 @@ static unsigned int pwm_reg_t3[] = {
 static struct bl_pwm_ctrl_config_s bl_pwm_ctrl_conf_t3x = {
 	.pwm_div_flag = 1,
 	.pwm_vs_flag = 1,
+	.pwm_offset = BL_PWM_A,
 	.pwm_clk = pwm_clk_ctrl_dft,
 	.pwm_misc = pwm_misc_t3,
 	.pwm_reg = pwm_reg_t3,
 	.pwm_cnt = 10,
+	.pwm_ao_offset = 0,
 	.pwm_ao_clk = NULL,
 	.pwm_ao_misc = NULL,
 	.pwm_ao_reg = NULL,
@@ -150,10 +195,12 @@ static struct bl_pwm_ctrl_config_s bl_pwm_ctrl_conf_t3x = {
 static struct bl_pwm_ctrl_config_s bl_pwm_ctrl_conf_s6 = {
 	.pwm_div_flag = 1,
 	.pwm_vs_flag = 0,
+	.pwm_offset = BL_PWM_A,
 	.pwm_clk = pwm_clk_ctrl_dft,
 	.pwm_misc = pwm_misc_s6,
 	.pwm_reg = pwm_reg_dft,
 	.pwm_cnt = 10,
+	.pwm_ao_offset = 0,
 	.pwm_ao_clk = NULL,
 	.pwm_ao_misc = NULL,
 	.pwm_ao_reg = NULL,
@@ -165,10 +212,29 @@ static struct bl_pwm_ctrl_config_s bl_pwm_ctrl_conf_s6 = {
 static struct bl_pwm_ctrl_config_s bl_pwm_ctrl_conf_t6d = {
 	.pwm_div_flag = 1,
 	.pwm_vs_flag = 1,
+	.pwm_offset = BL_PWM_A,
 	.pwm_clk = pwm_clk_ctrl_dft,
 	.pwm_misc = pwm_misc_t6d,
 	.pwm_reg = pwm_reg_dft,
 	.pwm_cnt = 10,
+	.pwm_ao_offset = 0,
+	.pwm_ao_clk = NULL,
+	.pwm_ao_misc = NULL,
+	.pwm_ao_reg = NULL,
+	.pwm_ao_cnt = 0,
+};
+#endif
+
+#if (IS_ENABLED(CONFIG_MESON_A9))
+static struct bl_pwm_ctrl_config_s bl_pwm_ctrl_conf_a9 = {
+	.pwm_div_flag = 1,
+	.pwm_vs_flag = 1,
+	.pwm_offset = BL_PWM_H,
+	.pwm_clk = pwm_clk_ctrl_a9,
+	.pwm_misc = pwm_misc_a9,
+	.pwm_reg = pwm_reg_a9,
+	.pwm_cnt = 5,
+	.pwm_ao_offset = 0,
 	.pwm_ao_clk = NULL,
 	.pwm_ao_misc = NULL,
 	.pwm_ao_reg = NULL,
@@ -186,7 +252,11 @@ static char *bl_pwm_name[] = {
 	"PWM_G",
 	"PWM_H",
 	"PWM_I",
-	"PWM_J"
+	"PWM_J",
+	"PWM_K",
+	"PWM_L",
+	"PWM_M",
+	"PWM_N"
 };
 
 static char *bl_pwm_ao_name[] = {
@@ -206,15 +276,17 @@ static char bl_pwm_invalid_name[] = {"invalid"};
 enum bl_pwm_port_e bl_pwm_str_to_num(const char *str)
 {
 	enum bl_pwm_port_e pwm_port = BL_PWM_MAX;
-	int i, cnt;
+	int i, cnt, start, end;
 
 	if (!bl_pwm_ctrl_conf)
 		return BL_PWM_MAX;
 
 	cnt = bl_pwm_ctrl_conf->pwm_cnt;
-	if (cnt > ARRAY_SIZE(bl_pwm_name))
-		cnt = ARRAY_SIZE(bl_pwm_name);
-	for (i = 0; i < cnt; i++) {
+	start = bl_pwm_ctrl_conf->pwm_offset;
+	end = bl_pwm_ctrl_conf->pwm_offset + cnt;
+	if (end > ARRAY_SIZE(bl_pwm_name))
+		end = ARRAY_SIZE(bl_pwm_name);
+	for (i = start; i < end; i++) {
 		if (strcmp(str, bl_pwm_name[i]) == 0) {
 			pwm_port = i + BL_PWM_A;
 			return pwm_port;
@@ -222,9 +294,11 @@ enum bl_pwm_port_e bl_pwm_str_to_num(const char *str)
 	}
 
 	cnt = bl_pwm_ctrl_conf->pwm_ao_cnt;
-	if (cnt > ARRAY_SIZE(bl_pwm_ao_name))
-		cnt = ARRAY_SIZE(bl_pwm_ao_name);
-	for (i = 0; i < cnt; i++) {
+	start = bl_pwm_ctrl_conf->pwm_ao_offset;
+	end = bl_pwm_ctrl_conf->pwm_ao_offset + cnt;
+	if (end > ARRAY_SIZE(bl_pwm_ao_name))
+		end = ARRAY_SIZE(bl_pwm_ao_name);
+	for (i = start; i < end; i++) {
 		if (strcmp(str, bl_pwm_ao_name[i]) == 0) {
 			pwm_port = i + BL_PWM_AO_A;
 			return pwm_port;
@@ -337,7 +411,7 @@ static void bl_pwm_duty_to_pwm_value(struct bl_pwm_config_s *bl_pwm)
 static void bl_pwm_set_value(struct bl_pwm_config_s *bl_pwm)
 {
 	unsigned int *pwm_reg;
-	int port;
+	int port, port_offset;
 
 	switch (bl_pwm->pwm_method) {
 	case BL_PWM_NEGATIVE:
@@ -361,8 +435,13 @@ static void bl_pwm_set_value(struct bl_pwm_config_s *bl_pwm)
 	case BL_PWM_H:
 	case BL_PWM_I:
 	case BL_PWM_J:
+	case BL_PWM_K:
+	case BL_PWM_L:
+	case BL_PWM_M:
+	case BL_PWM_N:
 		port = bl_pwm->pwm_port - BL_PWM_A;
-		if (port >= bl_pwm_ctrl_conf->pwm_cnt) {
+		port_offset = port - bl_pwm_ctrl_conf->pwm_offset;
+		if (port_offset >= bl_pwm_ctrl_conf->pwm_cnt) {
 			BLERR("invalid pwm_port 0x%x\n", bl_pwm->pwm_port);
 			return;
 		}
@@ -377,7 +456,8 @@ static void bl_pwm_set_value(struct bl_pwm_config_s *bl_pwm)
 	case BL_PWM_AO_G:
 	case BL_PWM_AO_H:
 		port = bl_pwm->pwm_port - BL_PWM_AO_A;
-		if (port >= bl_pwm_ctrl_conf->pwm_ao_cnt) {
+		port_offset = port - bl_pwm_ctrl_conf->pwm_ao_offset;
+		if (port_offset >= bl_pwm_ctrl_conf->pwm_ao_cnt) {
 			BLERR("invalid pwm_port 0x%x\n", bl_pwm->pwm_port);
 			return;
 		}
@@ -387,9 +467,9 @@ static void bl_pwm_set_value(struct bl_pwm_config_s *bl_pwm)
 		return;
 	}
 
-	lcd_cbus_write(pwm_reg[port], (bl_pwm->pwm_hi << 16) | bl_pwm->pwm_lo);
+	lcd_cbus_write(pwm_reg[port_offset], (bl_pwm->pwm_hi << 16) | bl_pwm->pwm_lo);
 	if (lcd_debug_print_flag & LCD_DBG_PR_BL_NORMAL)
-		BLPR("pwm_reg=0x%08x\n", lcd_cbus_read(pwm_reg[port]));
+		BLPR("pwm_reg=0x%08x\n", lcd_cbus_read(pwm_reg[port_offset]));
 }
 
 static int bl_pwm_out_level_check(struct bl_pwm_config_s *bl_pwm)
@@ -555,7 +635,7 @@ void bl_pwm_en(struct bl_pwm_config_s *bl_pwm, int flag)
 {
 	struct bl_pwm_clkctrl_s *pwm_clk;
 	struct bl_pwm_misc_s *pwm_misc;
-	unsigned int port, pre_div;
+	unsigned int port, port_offset, pre_div;
 
 	if (!bl_pwm || !bl_pwm_ctrl_conf)
 		return;
@@ -575,8 +655,13 @@ void bl_pwm_en(struct bl_pwm_config_s *bl_pwm, int flag)
 	case BL_PWM_H:
 	case BL_PWM_I:
 	case BL_PWM_J:
+	case BL_PWM_K:
+	case BL_PWM_L:
+	case BL_PWM_M:
+	case BL_PWM_N:
 		port = bl_pwm->pwm_port - BL_PWM_A;
-		if (port >= bl_pwm_ctrl_conf->pwm_cnt) {
+		port_offset = port - bl_pwm_ctrl_conf->pwm_offset;
+		if (port_offset >= bl_pwm_ctrl_conf->pwm_cnt) {
 			BLERR("invalid pwm_port 0x%x\n", bl_pwm->pwm_port);
 			return;
 		}
@@ -592,7 +677,8 @@ void bl_pwm_en(struct bl_pwm_config_s *bl_pwm, int flag)
 	case BL_PWM_AO_G:
 	case BL_PWM_AO_H:
 		port = bl_pwm->pwm_port - BL_PWM_AO_A;
-		if (port >= bl_pwm_ctrl_conf->pwm_ao_cnt) {
+		port_offset = port - bl_pwm_ctrl_conf->pwm_ao_offset;
+		if (port_offset >= bl_pwm_ctrl_conf->pwm_ao_cnt) {
 			BLERR("invalid pwm_port 0x%x\n", bl_pwm->pwm_port);
 			return;
 		}
@@ -605,15 +691,15 @@ void bl_pwm_en(struct bl_pwm_config_s *bl_pwm, int flag)
 
 	if (flag) {
 		/* pwm clk_en */
-		lcd_cbus_setb(pwm_misc[port].reg, 1, pwm_misc[port].bit_clk_en, 1);
+		lcd_cbus_setb(pwm_misc[port_offset].reg, 1, pwm_misc[port_offset].bit_clk_en, 1);
 		/* pwm enable */
-		lcd_cbus_setb(pwm_misc[port].reg, pwm_misc[port].val_pwm_en,
-			      pwm_misc[port].bit_pwm_en, 1);
+		lcd_cbus_setb(pwm_misc[port_offset].reg, pwm_misc[port_offset].val_pwm_en,
+			      pwm_misc[port_offset].bit_pwm_en, 1);
 	} else {
 		/* pwm clk_disable */
-		lcd_cbus_setb(pwm_misc[port].reg, 0, pwm_misc[port].bit_clk_en, 1);
+		lcd_cbus_setb(pwm_misc[port_offset].reg, 0, pwm_misc[port_offset].bit_clk_en, 1);
 		if (pwm_clk)
-			lcd_cbus_setb(pwm_clk[port].reg, 0, pwm_clk[port].bit_en, 1);
+			lcd_cbus_setb(pwm_clk[port_offset].reg, 0, pwm_clk[port_offset].bit_en, 1);
 	}
 }
 
@@ -621,7 +707,7 @@ static void bl_pwm_channel_init(struct bl_pwm_config_s *bl_pwm)
 {
 	struct bl_pwm_clkctrl_s *pwm_clk;
 	struct bl_pwm_misc_s *pwm_misc;
-	unsigned int port, pre_div;
+	unsigned int port, port_offset, pre_div;
 
 	if (!bl_pwm || !bl_pwm_ctrl_conf)
 		return;
@@ -638,8 +724,13 @@ static void bl_pwm_channel_init(struct bl_pwm_config_s *bl_pwm)
 	case BL_PWM_H:
 	case BL_PWM_I:
 	case BL_PWM_J:
+	case BL_PWM_K:
+	case BL_PWM_L:
+	case BL_PWM_M:
+	case BL_PWM_N:
 		port = bl_pwm->pwm_port - BL_PWM_A;
-		if (port >= bl_pwm_ctrl_conf->pwm_cnt) {
+		port_offset = port - bl_pwm_ctrl_conf->pwm_offset;
+		if (port_offset >= bl_pwm_ctrl_conf->pwm_cnt) {
 			BLERR("invalid pwm_port 0x%x\n", bl_pwm->pwm_port);
 			return;
 		}
@@ -655,7 +746,8 @@ static void bl_pwm_channel_init(struct bl_pwm_config_s *bl_pwm)
 	case BL_PWM_AO_G:
 	case BL_PWM_AO_H:
 		port = bl_pwm->pwm_port - BL_PWM_AO_A;
-		if (port >= bl_pwm_ctrl_conf->pwm_ao_cnt) {
+		port_offset = port - bl_pwm_ctrl_conf->pwm_ao_offset;
+		if (port_offset >= bl_pwm_ctrl_conf->pwm_ao_cnt) {
 			BLERR("invalid pwm_port 0x%x\n", bl_pwm->pwm_port);
 			return;
 		}
@@ -668,17 +760,17 @@ static void bl_pwm_channel_init(struct bl_pwm_config_s *bl_pwm)
 
 	if (pwm_clk) {
 		if (bl_pwm_ctrl_conf->pwm_div_flag)
-			lcd_cbus_setb(pwm_clk[port].reg, pre_div, pwm_clk[port].bit_div, 2);
+			lcd_cbus_setb(pwm_clk[port_offset].reg, pre_div, pwm_clk[port_offset].bit_div, 2);
 		else
-			lcd_cbus_setb(pwm_clk[port].reg, 0, pwm_clk[port].bit_div, 2);
-		lcd_cbus_setb(pwm_clk[port].reg, 0, pwm_clk[port].bit_sel, 8);
-		lcd_cbus_setb(pwm_clk[port].reg, 1, pwm_clk[port].bit_en, 1);
+			lcd_cbus_setb(pwm_clk[port_offset].reg, 0, pwm_clk[port_offset].bit_div, 2);
+		lcd_cbus_setb(pwm_clk[port_offset].reg, 0, pwm_clk[port_offset].bit_sel, 8);
+		lcd_cbus_setb(pwm_clk[port_offset].reg, 1, pwm_clk[port_offset].bit_en, 1);
 	}
 	if (bl_pwm_ctrl_conf->pwm_div_flag == 0)
-		lcd_cbus_setb(pwm_misc[port].reg, pre_div, pwm_misc[port].bit_pre_div, 7);
-	lcd_cbus_setb(pwm_misc[port].reg, pre_div, pwm_misc[port].bit_pre_div, 7);
+		lcd_cbus_setb(pwm_misc[port_offset].reg, pre_div, pwm_misc[port_offset].bit_pre_div, 7);
+	lcd_cbus_setb(pwm_misc[port_offset].reg, pre_div, pwm_misc[port_offset].bit_pre_div, 7);
 	/* pwm clk_sel */
-	lcd_cbus_setb(pwm_misc[port].reg, 0, pwm_misc[port].bit_clk_sel, 2);
+	lcd_cbus_setb(pwm_misc[port_offset].reg, 0, pwm_misc[port_offset].bit_clk_sel, 2);
 
 	if (lcd_debug_print_flag & LCD_DBG_PR_BL_NORMAL)
 		BLPR("%s: pwm_port 0x%x\n", __func__, bl_pwm->pwm_port);
@@ -733,7 +825,7 @@ void bl_pwm_config_init(struct bl_pwm_config_s *bl_pwm)
 void bl_pwm_reg_print(struct bl_pwm_config_s *bl_pwm)
 {
 	unsigned int *pwm_reg;
-	int port;
+	int port, port_offset;
 
 	if (!bl_pwm_ctrl_conf)
 		return;
@@ -749,8 +841,13 @@ void bl_pwm_reg_print(struct bl_pwm_config_s *bl_pwm)
 	case BL_PWM_H:
 	case BL_PWM_I:
 	case BL_PWM_J:
+	case BL_PWM_K:
+	case BL_PWM_L:
+	case BL_PWM_M:
+	case BL_PWM_N:
 		port = bl_pwm->pwm_port - BL_PWM_A;
-		if (port >= bl_pwm_ctrl_conf->pwm_cnt) {
+		port_offset = port - bl_pwm_ctrl_conf->pwm_offset;
+		if (port_offset >= bl_pwm_ctrl_conf->pwm_cnt) {
 			BLERR("invalid pwm_port 0x%x\n", bl_pwm->pwm_port);
 			return;
 		}
@@ -765,7 +862,8 @@ void bl_pwm_reg_print(struct bl_pwm_config_s *bl_pwm)
 	case BL_PWM_AO_G:
 	case BL_PWM_AO_H:
 		port = bl_pwm->pwm_port - BL_PWM_AO_A;
-		if (port >= bl_pwm_ctrl_conf->pwm_ao_cnt) {
+		port_offset = port - bl_pwm_ctrl_conf->pwm_ao_offset;
+		if (port_offset >= bl_pwm_ctrl_conf->pwm_ao_cnt) {
 			BLERR("invalid pwm_port 0x%x\n", bl_pwm->pwm_port);
 			return;
 		}
@@ -775,7 +873,7 @@ void bl_pwm_reg_print(struct bl_pwm_config_s *bl_pwm)
 		return;
 	}
 
-	BLPR("pwm_reg    = 0x%08x\n", lcd_cbus_read(pwm_reg[port]));
+	BLPR("pwm_reg    = 0x%08x\n", lcd_cbus_read(pwm_reg[port_offset]));
 }
 
 void bl_pwm_vs_reg_dump(void)
@@ -808,6 +906,11 @@ int aml_bl_pwm_chip_init(struct aml_lcd_data_s *pdata)
 #if (IS_ENABLED(CONFIG_MESON_T6D))
 	case LCD_CHIP_T6D:
 		bl_pwm_ctrl_conf = &bl_pwm_ctrl_conf_t6d;
+		break;
+#endif
+#if (IS_ENABLED(CONFIG_MESON_A9))
+	case LCD_CHIP_A9:
+		bl_pwm_ctrl_conf = &bl_pwm_ctrl_conf_a9;
 		break;
 #endif
 	default:

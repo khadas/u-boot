@@ -121,6 +121,8 @@ void bl_config_print(struct aml_bl_drv_s *bdrv)
 
 	BLPR("level_in_scale = %d\n", bconf->level_in_scale);
 	BLPR("level_range = %d~%d\n", bconf->level_min, bconf->level_max);
+	BLPR("level_default = %d\n", bconf->level_default);
+	BLPR("level = %d\n", bdrv->level);
 
 	switch (bconf->method) {
 	case BL_CTRL_PWM:
