@@ -32,4 +32,8 @@ config ENABLE_AML_GPIO_UPGRADE
 config AML_GPIO_UPGRADE_KEY
     string "gpio key"
     default ""
+
+config UNIFY_GET_DTB
+    bool "unifykey get dtb addr from gd"
+    default y
 endif

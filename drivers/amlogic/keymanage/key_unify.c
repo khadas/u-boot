@@ -10,6 +10,7 @@
 #include <command.h>
 #include <stdio.h>
 #include <vsprintf.h>
+#include <asm/global_data.h>
 
 #define KEY_NO_EXIST	0
 #define KEY_BURNED		1
@@ -197,6 +198,10 @@ int key_unify_init(const char* seedStr, const char* dtbLoadaddr)
     }
     dtbLoadaddr = (char*)simple_strtoul(dtbLoadaddr, NULL, 0) ;
 
+#ifdef CONFIG_UNIFY_GET_DTB
+    DECLARE_GLOBAL_DATA_PTR;
+    dtbLoadaddr = (char*)gd->fdt_blob;
+#endif
     if (keymanage_dts_parse(dtbLoadaddr)) {
         KM_DBG("Fail parse /unifykey at addr[0x%p]\n", dtbLoadaddr);
         return err;
