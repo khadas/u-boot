@@ -133,6 +133,7 @@
 		"outputmode2=2160p60hz\0"\
 		"hdmimode=none\0"\
 		"colorattribute=444,8bit\0"\
+		"qms_en=0\0"\
 		"cvbsmode=576cvbs\0"\
 		"cvbs_drv=0\0"\
 		"display_width=1920\0"\
