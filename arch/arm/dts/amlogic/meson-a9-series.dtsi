@@ -230,7 +230,7 @@
 				status = "disabled";
 			};
 
-			jtag {
+			jtag: jtag {
 				compatible = "amlogic, jtag";
 				status = "okay";
 				select = "disable"; /* disable/jtag-a/jtag-b */

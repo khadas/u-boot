@@ -131,3 +131,7 @@
 		realtek,aldps-enable;
 	};
 };
+
+&jtag {
+	status = "disabled";
+};
