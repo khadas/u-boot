@@ -1273,7 +1273,8 @@ void hdr_func(enum hdr_module_sel module_sel,
 	enum mtx_csc_e mtx_csc = MATRIX_NULL;
 	int mtx_on = 1;
 	int osd1_hdr_path_sel = 0;/*0:after osdblend, 1:before osdblend*/
-	int osd2_hdr_path_sel = 1;
+	int osd2_hdr_path_sel = 0;
+	int tmp_val;
 
 	/* t3 have osd1/2/3 and vd1/2, no vd3 */
 	/* t7 have osd1/3 and vd1/2/3, no osd2 */
@@ -1517,6 +1518,12 @@ void hdr_func(enum hdr_module_sel module_sel,
 
 //	if (get_cpu_id().family_id == MESON_CPU_MAJOR_ID_A9)
 //		osd1_hdr_path_sel = (vpp_reg_read(VIU_OSD1_PATH_CTRL) >> 12) & 0x1;
+
+	if (get_cpu_id().family_id == MESON_CPU_MAJOR_ID_A9) {
+		tmp_val = vpp_reg_getb(VIU_OSD3_PATH_CTRL, 15, 1);
+		if (tmp_val)
+			osd2_hdr_path_sel = 1;
+	}
 
 	/*mtx parameters*/
 	printf("hdr_process_select1\n");
