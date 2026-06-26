@@ -52,6 +52,21 @@
 
 DECLARE_GLOBAL_DATA_PTR;
 
+#define VIM5_AO_GPIOD_PINMUX_REG	0xffa0400c
+
+static void vim5_clear_gpiod8_11_pinmux(void)
+{
+	unsigned int val = readl(VIM5_AO_GPIOD_PINMUX_REG);
+	unsigned int new_val = val & ~0xffff;
+
+	if (new_val == val)
+		return;
+
+	writel(new_val, VIM5_AO_GPIOD_PINMUX_REG);
+	printf("vim5: clear GPIOD8-D11 pinmux residue: 0x%08x -> 0x%08x\n",
+	       val, new_val);
+}
+
 void sys_led_init(void)
 {
 }
@@ -123,6 +138,7 @@ void board_init_mem(void)
 extern void usb_power_init(void);
 int board_init(void)
 {
+	vim5_clear_gpiod8_11_pinmux();
 	printf("board init\n");
 
 	// apb2 2000M
