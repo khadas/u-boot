@@ -23,7 +23,7 @@
 #define REG_PASSWD_VENDOR       0x00
 #define REG_MAC                 0x06
 #define REG_USID                0x0c
-#define REG_VERSION             0x12
+#define REG_VERSION             0x13
 #define REG_FACTORY_TEST        0x16
 
 #define REG_BOOT_MODE           0x20
