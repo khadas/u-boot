@@ -2046,6 +2046,8 @@ unsigned int hdmi_outputmode_check(char *mode, unsigned int frac)
 	int i, ret = 0xff;
 	struct hdmitx_dev *hdev = get_hdmitx21_device();
 
+	get_kernel_enc_idx_clk_source(hdev);
+
 	if (hdev->chip_type >= MESON_CPU_ID_S5) {
 		const struct hdmi_timing *timing = NULL;
 
@@ -2077,8 +2079,9 @@ unsigned int hdmi_outputmode_check(char *mode, unsigned int frac)
 		ret = VIU_MUX_ENCI;
 	else
 		ret = VIU_MUX_ENCP;
-	if (hdev->enc_idx == 2)
-		ret |= 2 << 4;
+
+	ret |= hdev->enc_idx << 4;
+
 	return ret;
 }
 
