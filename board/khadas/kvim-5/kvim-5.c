@@ -186,6 +186,10 @@ int board_init(void)
 	run_command("gpio clear GPIOA_18", 0);// 5G reset
 	mdelay(500);
 
+	// FAN testing
+	run_command("i2c dev 0", 0);
+	run_command("i2c mw 0x18 0x96 1", 0);
+
 	return 0;
 }
 
