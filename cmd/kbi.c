@@ -38,6 +38,9 @@ DECLARE_GLOBAL_DATA_PTR;
 #define REG_POWER_OFF		0x80
 #define REG_POWER_STATE		0x86
 #define REG_WOL_RESETFLAG	0x87
+#define REG_DEV_ID1			0xe0
+#define REG_DEV_ID2			0xe1
+#define REG_DEV_ID3			0xe2
 
 #define BOOT_EN_WOL		0
 #define BOOT_EN_RTC		1
@@ -729,6 +732,20 @@ static int do_kbi_hwver(struct cmd_tbl *cmdtp, int flag, int argc,
 	return get_hw_version();
 }
 
+static int do_kbi_devid(struct cmd_tbl *cmdtp, int flag, int argc,
+		char *const argv[])
+{
+	char id1, id2, id3;
+
+	id1  = kbi_i2c_read(REG_DEV_ID1);
+	id2  = kbi_i2c_read(REG_DEV_ID2);
+	id3  = kbi_i2c_read(REG_DEV_ID3);
+
+	printf("DEV ID: 0x%02x 0x%02x 0x%02x\n", id1, id2, id3);
+
+	return 0;
+}
+
 static int do_kbi_switchmac(struct cmd_tbl *cmdtp, int flag, int argc,
 			    char *const argv[])
 {
@@ -903,6 +920,7 @@ static struct cmd_tbl cmd_kbi_sub[] = {
 	U_BOOT_CMD_MKENT(powerstate, 1, 1, do_kbi_powerstate, "", ""),
 	U_BOOT_CMD_MKENT(ethmac, 1, 1, do_kbi_ethmac, "", ""),
 	U_BOOT_CMD_MKENT(hwver, 1, 1, do_kbi_hwver, "", ""),
+	U_BOOT_CMD_MKENT(devid, 1, 1, do_kbi_devid, "", ""),
 	U_BOOT_CMD_MKENT(poweroff, 1, 1, do_kbi_poweroff, "", ""),
 	U_BOOT_CMD_MKENT(switchmac, 3, 1, do_kbi_switchmac, "", ""),
 	U_BOOT_CMD_MKENT(led, 4, 1, do_kbi_led, "", ""),
@@ -945,6 +963,7 @@ static char kbi_help_text[] =
 	"kbi poweroff - power off device\n"
 	"kbi ethmac - read ethernet mac address\n"
 	"kbi hwver - read board hardware version\n"
+	"kbi devid - read device id\n"
 	"\n"
 	"kbi led [systemoff|systemon] w <off|on|breathe|heartbeat> - set led mode\n"
 	"kbi led [systemoff|systemon] r - read led mode\n"
