@@ -52,6 +52,10 @@ static int phy_aml_usb3_power_info(struct phy *phy){
 		pr_err("%s: failed to set direction\n", usb_vbus_gpioname);
 		return ret;
 	}
+
+	dm_gpio_set_value(&priv->desc, 0);
+	mdelay(50);
+
 #endif
 		return 0;
 }

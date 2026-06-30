@@ -284,6 +284,8 @@
 &usb31_phy_v2 {
 	status = "okay";
 	portnum = <0>;
+	gpio-vbus-power = "GPIOB_13";
+	gpios = <&gpio GPIOB_13 GPIO_ACTIVE_HIGH>;
 };
 
 &dwc32 {
