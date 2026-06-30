@@ -164,6 +164,13 @@ int do_get_rebootmode (cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[]
 			break;
 		}
 #endif
+#ifdef AMLOGIC_FASTBOOT_UPDATE_REBOOT
+		case AMLOGIC_FASTBOOT_UPDATE_REBOOT:
+		{
+			env_set("reboot_mode", "fastboot_update");
+			break;
+		}
+#endif
 		default:
 		{
 			env_set("reboot_mode","charging");
@@ -272,6 +279,10 @@ int do_reboot (cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 #ifdef AMLOGIC_FFV_REBOOT
 		else if (strcmp(mode, "ffv_reboot") == 0)
 			reboot_mode_val = AMLOGIC_FFV_REBOOT;
+#endif
+#ifdef AMLOGIC_FASTBOOT_UPDATE_REBOOT
+		else if (strcmp(mode, "fastboot_update") == 0)
+			reboot_mode_val = AMLOGIC_FASTBOOT_UPDATE_REBOOT;
 #endif
 		else {
 			printf("Can not find match reboot mode, use normal by default\n");

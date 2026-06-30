@@ -49,6 +49,7 @@ Reboot reason AND corresponding env setting:
 #define AMLOIGC_THERMAL_TJ_REBOOT		18
 #define AMLOIGC_AOCPU_WATCHDOG_REBOOT	        19
 #define AMLOIGC_RTC_QUIESCENT_REBOOT	        20
+#define AMLOGIC_FASTBOOT_UPDATE_REBOOT          21
 
 /*
 old version env
