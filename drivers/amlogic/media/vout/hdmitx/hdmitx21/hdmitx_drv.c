@@ -3124,8 +3124,6 @@ void get_hdmi_efuse(struct hdmitx_dev *hdev)
 					break;
 				}
 			}
-		} else {
-			pr_err("Error getting %s: %d\n", efuse_field_name, rc);
 		}
 	}
 }
