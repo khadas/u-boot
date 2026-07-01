@@ -79,5 +79,18 @@
 #define CLKID_I3C_SEL				66
 #define CLKID_I3C_DIV				67
 #define CLKID_I3C				68
+#define CLKID_SYS_PCIE_MAC_A			69
+#define CLKID_SYS_PCIE_PHY			70
+#define CLKID_SYS_PCIE_MAC_B			71
+#define CLKID_SYS_PERIPH			72
+#define CLKID_PCIE0_TL_SEL			73
+#define CLKID_PCIE0_TL_DIV			74
+#define CLKID_PCIE0_TL				75
+#define CLKID_PCIE1_TL_SEL			76
+#define CLKID_PCIE1_TL_DIV			77
+#define CLKID_PCIE1_TL				78
+#define CLKID_PP_SEL				79
+#define CLKID_PP_DIV				80
+#define CLKID_PP				81
 
 #endif /* __A9_CLKC_H */

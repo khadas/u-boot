@@ -108,6 +108,28 @@ static const char * const a9_i3c_parents[] = {
 	"fclk_div5"
 };
 
+static const char * const a9_pcie_tl_parents[] = {
+	"fclk_div4",
+	"fclk_div3",
+	"fclk_div5",
+	"fclk_div2",
+	"fclk_div2p5",
+	"gp0_pll",
+	"sys_clk",
+	"xtal"
+};
+
+static const char * const a9_pp_parents[] = {
+	"fclk_div4",
+	"fclk_div3",
+	"fclk_div5",
+	"fclk_div2",
+	"fclk_div2p5",
+	"gp0_pll",
+	"sys_clk",
+	"xtal"
+};
+
 struct aml_clk_data a9_clks[] = {
 	CLK_PLL(CLKID_FIX_PLL, "fix_pll", /* clkid, name */
 		NULL, 0, /* initregs, num_initregs */
@@ -426,6 +448,64 @@ struct aml_clk_data a9_clks[] = {
 	CLK_GATE(CLKID_I3C, "i3c", /* clkid, name */
 		 CLKCTRL_I3C_CLK_CTRL, 8, /* reg, mask, shift */
 		 "i3c_div", /* pname */
+		 0 /* flags */),
+	CLK_GATE(CLKID_SYS_PCIE_MAC_A, "sys_pcie_mac_a", /* clkid, name */
+		 CLKCTRL_SYS_CLK_EN0_REG1, 24, /* reg, mask, shift */
+		 "sys_clk", /* pname */
+		 0 /* flags */),
+	CLK_GATE(CLKID_SYS_PCIE_PHY, "sys_pcie_phy", /* clkid, name */
+		 CLKCTRL_SYS_CLK_EN0_REG1, 27, /* reg, mask, shift */
+		 "sys_clk", /* pname */
+		 0 /* flags */),
+	CLK_GATE(CLKID_SYS_PCIE_MAC_B, "sys_pcie_mac_b", /* clkid, name */
+		 CLKCTRL_SYS_CLK_EN0_REG1, 28, /* reg, mask, shift */
+		 "sys_clk", /* pname */
+		 0 /* flags */),
+	CLK_GATE(CLKID_SYS_PERIPH, "sys_periph", /* clkid, name */
+		 CLKCTRL_SYS_CLK_EN0_REG1, 29, /* reg, mask, shift */
+		 "sys_clk", /* pname */
+		 0 /* flags */),
+	CLK_MUX(CLKID_PCIE0_TL_SEL, "pcie0_tl_sel", /* clkid, name */
+		CLKCTRL_PCIE_CLK_CTRL, 0x7, 9, /* reg, mask, shift */
+		a9_pcie_tl_parents, ARRAY_SIZE(a9_pcie_tl_parents), /* pnames, num_pnames */
+		NULL, 0 /* table, flag */),
+	CLK_DIVIDER(CLKID_PCIE0_TL_DIV, "pcie0_tl_div", /* clkid, name */
+		    CLKCTRL_PCIE_CLK_CTRL, 0, 7, /* reg, mask, shift */
+		    0, /* dflags */
+		    NULL, /* table */
+		    "pcie0_tl_sel", /* pname */
+		    0 /* _flags */),
+	CLK_GATE(CLKID_PCIE0_TL, "pcie0_tl", /* clkid, name */
+		 CLKCTRL_PCIE_CLK_CTRL, 8, /* reg, mask, shift */
+		 "pcie0_tl_div", /* pname */
+		 0 /* flags */),
+	CLK_MUX(CLKID_PCIE1_TL_SEL, "pcie1_tl_sel", /* clkid, name */
+		CLKCTRL_PCIE_CLK_CTRL, 0x7, 25, /* reg, mask, shift */
+		a9_pcie_tl_parents, ARRAY_SIZE(a9_pcie_tl_parents), /* pnames, num_pnames */
+		NULL, 0 /* table, flag */),
+	CLK_DIVIDER(CLKID_PCIE1_TL_DIV, "pcie1_tl_div", /* clkid, name */
+		    CLKCTRL_PCIE_CLK_CTRL, 16, 7, /* reg, mask, shift */
+		    0, /* dflags */
+		    NULL, /* table */
+		    "pcie1_tl_sel", /* pname */
+		    0 /* _flags */),
+	CLK_GATE(CLKID_PCIE1_TL, "pcie1_tl", /* clkid, name */
+		 CLKCTRL_PCIE_CLK_CTRL, 24, /* reg, mask, shift */
+		 "pcie1_tl_div", /* pname */
+		 0 /* flags */),
+	CLK_MUX(CLKID_PP_SEL, "pp_sel", /* clkid, name */
+		CLKCTRL_PP_CLK_CTRL, 0x7, 9, /* reg, mask, shift */
+		a9_pp_parents, ARRAY_SIZE(a9_pp_parents), /* pnames, num_pnames */
+		NULL, 0 /* table, flag */),
+	CLK_DIVIDER(CLKID_PP_DIV, "pp_div", /* clkid, name */
+		    CLKCTRL_PP_CLK_CTRL, 0, 6, /* reg, mask, shift */
+		    0, /* dflags */
+		    NULL, /* table */
+		    "pp_sel", /* pname */
+		    0 /* _flags */),
+	CLK_GATE(CLKID_PP, "pp", /* clkid, name */
+		 CLKCTRL_PP_CLK_CTRL, 8, /* reg, mask, shift */
+		 "pp_div", /* pname */
 		 0 /* flags */),
 };
 
