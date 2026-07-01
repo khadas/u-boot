@@ -110,6 +110,7 @@ unsigned device_boot_flag = 0xff;
 struct partitions emmc_partition_table[] = {
 	PARTITION_ELEMENT(MMC_BOOT_NAME, MMC_BOOT_DEVICE_SIZE, 0),
 	PARTITION_ELEMENT(MMC_RESERVED_NAME, MMC_RESERVED_SIZE, 0),
+	PARTITION_ELEMENT(MMC_ENV_NAME, MMC_ENV_SIZE, 0),
 };
 
 struct virtual_partition virtual_partition_table[] = {

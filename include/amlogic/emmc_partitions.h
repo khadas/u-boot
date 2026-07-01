@@ -57,6 +57,9 @@
 #endif	/* CONFIG_AMLOGIC_MIN_RESERVED_PARTITION */
 #define	MMC_BOTTOM_RSV_SIZE			(0)
 
+#define     MMC_ENV_NAME                    "env"
+#define     MMC_ENV_SIZE                    (8*SZ_1M)
+
 #define MMC_BOOT_NAME				"bootloader"
 #define MMC_BOOT_NAME0				"bootloader-boot0"
 #define MMC_BOOT_NAME1				"bootloader-boot1"
