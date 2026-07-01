@@ -60,9 +60,6 @@
 #define CONFIG_BOOTLOADER_CONTROL_BLOCK
 #endif// #ifndef CONFIG_PXP_DDR
 
-/* args/envs */
-#define CONFIG_SYS_MAXARGS  64
-
 // "connector0_type=VBYONE-A\0"
 // "connector1_type=HDMI-A-A\0"
 
