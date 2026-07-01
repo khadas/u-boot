@@ -198,10 +198,91 @@ static int do_bmp_scale(cmd_tbl_t *cmdtp, int flag, int argc,
 #endif
 }
 
+/*
+ * Subroutine:  bmp_info_pixel
+ *
+ * Description: Show information about bmp file in memory
+ *
+ * Inputs:	addr		address of the bmp file
+ *
+ * Return:      None
+ *
+ */
+static int bmp_info_pixel(ulong addr)
+{
+	bmp_image_t *bmp = (bmp_image_t *)addr;
+	unsigned long len;
+
+	void *bmp_alloc_addr = NULL;
+	char env_name[20] = {0};
+	char env_name1[20] = {0};
+	char env_data[20] = {0};
+	unsigned int width, height;
+
+	if (!((bmp->header.signature[0] == 'B') &&
+		(bmp->header.signature[1] == 'M')))
+		bmp = gunzip_bmp(addr, &len, &bmp_alloc_addr);
+
+	if (!bmp) {
+		printf("There is no valid bmp file at the given address\n");
+		return 1;
+	}
+
+	unsigned int bmp_pixel = le16_to_cpu(bmp->header.bit_count);
+
+	sprintf(env_name, "%s", "display_color_index");
+	sprintf(env_name1, "%s", "display_bpp");
+	sprintf(env_data, "%d", bmp_pixel);
+	printf("bmp pixel: %d\n", bmp_pixel);
+	env_set(env_name, env_data);
+	env_set(env_name1, env_data);
+	width = le16_to_cpu(bmp->header.width);
+	height = le16_to_cpu(bmp->header.height);
+	printf("image width:%d height:%d\n", width, height);
+	/*
+	 * when image size > 500x500 use image size to define fb_height/width
+	 * else use default fb_height/width which defined in config.h
+	 */
+	if (width > 500 && height > 500) {
+		env_set_ulong("fb_height", bmp->header.height);
+		env_set_ulong("fb_width", bmp->header.width);
+	} else {
+		env_set_ulong("fb_height", 1080);
+		env_set_ulong("fb_width", 1920);
+	}
+
+	if ((unsigned long)bmp != addr)
+		free(bmp);
+
+	if (bmp_alloc_addr)
+		free(bmp_alloc_addr);
+
+	return 0;
+}
+
+static int do_bmp_pixel(cmd_tbl_t *cmdtp, int flag, int argc, char *const argv[])
+{
+	ulong addr = 0;
+
+	switch (argc) {
+	case 1:		/* use load_addr as default address */
+		addr = image_load_addr;
+		break;
+	case 2:		/* use argument */
+		addr = simple_strtoul(argv[1], NULL, 16);
+		break;
+	default:
+		return cmd_usage(cmdtp);
+	}
+
+	return (bmp_info_pixel(addr));
+}
+
 static cmd_tbl_t cmd_bmp_sub[] = {
 	U_BOOT_CMD_MKENT(info, 3, 0, do_bmp_info, "", ""),
 	U_BOOT_CMD_MKENT(display, 5, 0, do_bmp_display, "", ""),
 	U_BOOT_CMD_MKENT(scale, 4, 0, do_bmp_scale, "", ""),
+	U_BOOT_CMD_MKENT(pixel, 3, 0, do_bmp_pixel, "", ""),
 };
 
 #ifdef CONFIG_NEEDS_MANUAL_RELOC
