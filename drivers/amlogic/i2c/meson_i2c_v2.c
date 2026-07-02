@@ -8,6 +8,8 @@
 #include <dm.h>
 #include <i2c.h>
 #include <dm/device_compat.h>
+#include <dm/pinctrl.h>
+#include <linux/delay.h>
 
 #define I2C_TIMEOUT_MS		500
 
@@ -34,6 +36,7 @@
 /* CFG START fields */
 #define START_STRAT		BIT(31)
 #define START_LEN		GENMASK(23, 12)
+#define START_LEN_SHIFT		12
 #define START_10_BITS		BIT(11) /*only 7bit now*/
 #define START_SLAVE_ADDR	GENMASK(10, 1)
 #define START_READ		BIT(0)
@@ -114,7 +117,11 @@ struct meson_i2c {
 	uint fifo_depth;
 	struct meson_i2c_data *data;
 	uint speed;
+	struct udevice *dev;
+	u32 quirks;
 };
+
+#define I2C_QUIRK_NEED_NOSTOP	BIT(0)
 
 #ifdef M_DEBUG
 static void meson_i2c_dump_reg(struct meson_i2c *i2c, const char func[23], int line)
@@ -135,6 +142,18 @@ static void meson_i2c_dump_reg(struct meson_i2c *i2c, const char func[23], int l
 
 }
 #endif
+
+static inline bool meson_i2c_has_quirk(struct meson_i2c *i2c, u32 quirk)
+{
+	return (i2c->quirks & quirk);
+}
+
+static bool meson_i2c_qurik_generate_nostop(struct meson_i2c *i2c)
+{
+	return (meson_i2c_has_quirk(i2c, I2C_QUIRK_NEED_NOSTOP) &&
+				!i2c->last &&
+				i2c->msg->len);
+}
 
 static int controller_is_error(struct meson_i2c *i2c)
 {
@@ -247,6 +266,9 @@ static void meson_i2c_do_start(struct meson_i2c *i2c, struct i2c_msg *msg)
 {
 	unsigned int reg_val, len = msg->len;
 
+	//if TX and not last xfer, need add no stop
+	if (meson_i2c_qurik_generate_nostop(i2c))
+		len = msg->len + 1;
 	reg_val = (msg->addr << 1) +
 				((msg->flags & I2C_M_RD) ? START_READ : 0) +
 				(len << 12);
@@ -269,6 +291,39 @@ static void meson_i2c_reset_fifo(struct meson_i2c *i2c)
 static void meson_i2c_add_stop(struct meson_i2c *i2c)
 {
 	clrbits_le32(&i2c->regs->cfg_bus, BUS_NO_STOP);
+}
+
+static int meson_i2c_no_stop(struct meson_i2c *i2c)
+{
+	int ret = 0;
+	int trans_cnt;
+	u32 time_cnt = 0;
+
+	//check data trans done
+	while (true) {
+		trans_cnt = (readl(&i2c->regs->cfg_shake) & BLK_CNT_MASK) >> BLK_CNT_SHIFTS;
+		if (trans_cnt >= i2c->msg->len)
+			break;
+		/*time out*/
+		if (time_cnt > I2C_TIMEOUT_MS * 1000) {
+			ret =  -ETIMEDOUT;
+			goto no_stop_out;
+		}
+		udelay(1);
+		time_cnt++;
+	}
+	udelay(20);//must delay controller idle
+	pinctrl_select_state(i2c->dev, "sleep");//release SDA/SCL line
+	writel(i2c->msg->len << START_LEN_SHIFT, &i2c->regs->cfg_start);//stop controller
+	writel(0xaf, &i2c->regs->cfg_tx);//write visual xfer
+	//wait trans done
+	ret = wait_controller_done(i2c);
+
+no_stop_out:
+	meson_i2c_reset_fifo(i2c);
+	pinctrl_select_state(i2c->dev, "default");
+
+	return ret;
 }
 
 static int meson_i2c_xfer_msg(struct meson_i2c *i2c, struct i2c_msg *msg,
@@ -315,9 +370,15 @@ static int meson_i2c_xfer_msg(struct meson_i2c *i2c, struct i2c_msg *msg,
 		}
 		i2c->pos += i2c->count;
 	} while (i2c->pos < msg->len);
-	//wait trans done
-	ret = wait_controller_done(i2c);
-
+	//if TX and not last xfer, need add no stop
+	if (meson_i2c_qurik_generate_nostop(i2c)) {
+		ret = meson_i2c_no_stop(i2c);
+		if (ret)
+			goto xfer_out;
+	} else {
+		//wait trans done
+		ret = wait_controller_done(i2c);
+	}
 xfer_out:
 	clear_irq_status(i2c, 0xffff);//clear all irq
 	meson_i2c_reset_fifo(i2c);
@@ -417,6 +478,9 @@ static int meson_i2c_probe(struct udevice *bus)
 		dev_err(bus, "failed to get clk rate\n");
 		return -EINVAL;
 	}
+	i2c->dev = bus;
+	if (dev_read_bool(i2c->dev, "add-nostop"))
+		i2c->quirks |= I2C_QUIRK_NEED_NOSTOP;
 
 	return 0;
 }
