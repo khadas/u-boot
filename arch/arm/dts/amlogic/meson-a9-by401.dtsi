@@ -40,6 +40,7 @@
 		pwm11 = &pwm_l;
 		pwm12 = &pwm_m;
 		pwm13 = &pwm_n;
+		pci0 = &pcie_a;
 	};
 
 	chosen {
@@ -238,6 +239,21 @@
 	pinctrl-names = "default", "nand_cs_only";
 	pinctrl-0 = <&all_nand_pins>;
 	pinctrl-1 = <&nand_cs_pins>;
+};
+
+&pcie_phy0 {
+	status = "okay";
+	num-lanes = <2>;
+};
+
+&pcie_a {
+	status = "okay";
+	phys = <&pcie_phy0>;
+	phy-names = "pcie-phy";
+	max-link-speed=<3>;
+	num-lanes = <2>;
+	// iommu-map = <0x100 &smmu 0x5 0x10>;
+	reset-gpios = <&gpio GPIOA_8 GPIO_ACTIVE_LOW>;
 };
 
 &dwc30 {
