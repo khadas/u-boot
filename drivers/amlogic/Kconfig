@@ -62,4 +62,6 @@ source "drivers/amlogic/pwm/Kconfig"
 source "drivers/amlogic/v2_burning/Kconfig"
 source "drivers/amlogic/v3_burning/Kconfig"
 
+source "drivers/amlogic/pci/Kconfig"
+
 endmenu
