@@ -596,6 +596,102 @@
 			spi_cfg = <0 0xfe08d040>;
 		};
 
+		pcie_phy0: phy@fe4d4000 {
+			compatible = "amlogic,a9-pcie-phy";
+			reg = <0x0 0xfe4d4000 0x0 0x800>;
+			reg-names = "phy";
+
+			clocks = <&clkc CLKID_SYS_PCIE_PHY>,
+				<&clkc CLKID_SYS_PERIPH>;
+			clock-names = "pcie_phy", "pcie_apb_bus";
+			trim-reg = <0xfe01034c>;
+			num-lanes = <1>;
+			port-num = <0>;
+
+			pll_setting_number = <7>;
+			/* <reg_offset vlaue> */
+			phy_pll_setting_1 = <0x0018 0x1f455ed>;
+			phy_pll_setting_2 = <0x001c 0x909e7e5>;
+			phy_pll_setting_3 = <0x0018 0xdf455ed>;
+			phy_pll_setting_4 = <0x0020 0xa03b9788>;
+			phy_pll_setting_5 = <0x000c 0x40000071>;
+			phy_pll_setting_6 = <0x000c 0x4000007d>;
+			/* open ssc 5000 ppm
+			 * phy_pll_setting_7 = <0x0014 0x2328e050>;
+			 */
+			phy_pll_setting_7 = <0x017c 0x3000000>;
+
+			// resets = <&reset RESET_PCIEA_PIPE>,
+			//	<&reset RESET_PCIE_A_POR>,
+			//	<&reset RESET_PCIEA_PHY>,
+			//	<&reset RESET_PCIEA_MAC_APB>,
+			//	<&reset RESET_PCIEA_PHY_APB>,
+			//	<&reset RESET_PCIEA_0>,
+			//	<&reset RESET_PCIEA_1>,
+			//	<&reset RESET_PCIEA_2>,
+			//	<&reset RESET_PCIEA_3>,
+			//	<&reset RESET_PCIEA_4>,
+			//	<&reset RESET_PCIEA_5>,
+			//	<&reset RESET_PCIEA_6>,
+			//	<&reset RESET_PCIEA_7>;
+			// reset-names = "pipe", "por", "phy", "mac_apb", "phy_apb", "rst0",
+			//		"rst1", "rst2", "rst3", "rst4", "rst5", "rst6", "rst7";
+			#phy-cells = <0>;
+			status = "disabled";
+		};
+
+		pcie_a: pcie@f4000000 {
+			compatible = "amlogic,dw-pcie", "snps,dw-pcie";
+			reg = <0x0 0xf4000000 0x0 0x400000
+			       0x0 0xfe4d0000 0x0 0x1000
+			       0x0 0xf4400000 0x0 0x200000>;
+			reg-names = "dbi", "cfg", "config";
+			interrupts = <GIC_SPI 293 IRQ_TYPE_LEVEL_HIGH>;
+			#interrupt-cells = <1>;
+			interrupt-map-mask = <0 0 0 0>;
+			interrupt-map = <0 0 0 0 &gic GIC_SPI 303 IRQ_TYPE_EDGE_RISING>;
+			bus-range = <0x0 0xff>;
+			#address-cells = <3>;
+			#size-cells = <2>;
+			device_type = "pci";
+			ranges =
+				/* downstream I/O */
+				<0x01000000 0 0x0 0 0xf4600000 0x0 0x200000>,
+				/* non-prefetchable memory */
+				<0x02000000 0 0xf4800000 0x0 0xf4800000 0 0x1800000>,
+				/* prefetchable memory */
+				<0x42000000 0 0xf6000000 0x0 0xf6000000 0 0x2000000>;
+
+			#clock-cells = <2>;
+			clocks = <&clkc CLKID_SYS_PCIE_MAC_A>,
+				 <&clkc CLKID_SYS_PCIE_PHY>,
+				 <&clkc CLKID_PCIE0_TL>,
+				 <&clkc CLKID_PP>;
+			clock-names = "pcie_mac", "pcie_phy", "pcie_tl", "pp_clk";
+			assigned-clocks = <&clkc CLKID_PCIE0_TL_SEL>,
+					  <&clkc CLKID_PCIE0_TL_DIV>,
+					  <&clkc CLKID_PP_SEL>,
+					  <&clkc CLKID_PP_DIV>;
+			assigned-clock-parents = <&clkc CLKID_FCLK_DIV5>,
+						 <0>,
+						 <&clkc CLKID_FCLK_DIV5>,
+						 <0>;
+			assigned-clock-rates= <0>,
+					      <20000000>, /* 20M */
+					      <0>,
+					      <400000000>; /* 400M */
+			// resets = <&reset RESET_PCIE_CTRL_A>,
+			//	    <&reset RESET_PCIE_APB>;
+			// reset-names = "port",
+			//		 "apb";
+			num-lanes = <2>;
+			port-num = <0>;
+			phys = <&pcie_phy0>;
+			phy-names = "pcie-phy";
+			// dma-ranges = <0x0 0x0 0x0 0x0 0x0 0x0 0xe0000000>;
+			status = "disabled";
+		};
+
 		apb: apb@fe000000 {
 			compatible = "simple-bus";
 			reg = <0x0 0xfe000000 0x0 0x1000000>;
