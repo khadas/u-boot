@@ -62,3 +62,6 @@ obj-$(CONFIG_AMLOGIC_BT_USB) += wireless/
 
 obj-$(CONFIG_AMLOGIC_WIFI_USB2T) += wireless/
 
+obj-$(CONFIG_AMLOGIC_PCIE) += pci/controller/
+
+obj-$(CONFIG_AMLOGIC_PCIE) += pci/phy/

@@ -1,0 +1,27 @@
+menu "AMLOGIC PCIe Drivers"
+
+config AMLOGIC_PCIE
+	bool "PCIe support for Amlogic"
+	depends on ARCH_MESON
+	depends on PCI
+	---help---
+	  Say Y here if you want to use Amlogic PCIe.
+
+if AMLOGIC_PCIE
+
+config PCIE_DW_AMLOGIC
+	bool "Amlogic DesignWare based PCIe controller"
+	select PCIE_DW_COMMON
+	help
+	  Say Y here if you want to enable DW PCIe controller support on
+	  Amlogic SoCs.
+
+config AMLOGIC_PCIE_PHY
+	bool "Amlogic PCIe PHY Driver"
+	depends on PHY
+	help
+	  Support the PCIe PHY in Amlogic SoCs.
+
+endif
+
+endmenu
