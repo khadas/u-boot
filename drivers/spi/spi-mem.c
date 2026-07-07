@@ -22,6 +22,9 @@
 #include <dm/device_compat.h>
 #include <dm/devres.h>
 #include <linux/bug.h>
+#ifdef CONFIG_AMLOGIC_MODIFY
+#include <linux/mtd/spi-nor.h>
+#endif
 #endif
 
 #ifndef __UBOOT__
@@ -248,6 +251,10 @@ EXPORT_SYMBOL_GPL(spi_mem_supports_op);
 int spi_mem_exec_op(struct spi_slave *slave, const struct spi_mem_op *op)
 {
 	struct udevice *bus = slave->dev->parent;
+#ifdef CONFIG_AMLOGIC_MODIFY
+	struct udevice *dev = slave->dev;
+	struct mtd_info *mtd = dev_get_uclass_priv(dev);
+#endif
 	struct dm_spi_ops *ops = spi_get_ops(bus);
 	unsigned int pos = 0;
 	const u8 *tx_buf = NULL;
@@ -424,8 +431,25 @@ int spi_mem_exec_op(struct spi_slave *slave, const struct spi_mem_op *op)
 
 	/* 2nd transfer: rx or tx data path */
 	if (tx_buf || rx_buf) {
+		flag = SPI_XFER_END;
+#ifdef CONFIG_AMLOGIC_MODIFY
+		if (op->data.buswidth > 1) {
+			flag |= SPI_XFER_DATE;
+		} else if (op->cmd.opcode == SPINOR_OP_READ ||
+				op->cmd.opcode == SPINOR_OP_READ_FAST ||
+				op->cmd.opcode == SPINOR_OP_PP) {
+			flag |= SPI_XFER_DATE;
+		} else if (mtd->type != MTD_NORFLASH && op->cmd.opcode == 0x84) {
+			flag |= SPI_XFER_DATE;
+		} else if ((mtd->type == MTD_NORFLASH) &&
+				(op->cmd.opcode == SPINOR_OP_READ_4B ||
+				 op->cmd.opcode == SPINOR_OP_READ_FAST_4B ||
+				 op->cmd.opcode == SPINOR_OP_PP_4B)) {
+			flag |= SPI_XFER_DATE;
+		}
+#endif
 		ret = spi_xfer(slave, op->data.nbytes * 8, tx_buf,
-			       rx_buf, SPI_XFER_END);
+			       rx_buf, flag);
 		if (ret)
 			return ret;
 	}

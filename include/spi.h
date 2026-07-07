@@ -170,6 +170,7 @@ struct spi_slave {
 #define SPI_XFER_RAW		BIT(8)
 #define SPI_XFER_AUTO_OOB	BIT(9)
 #define SPI_XFER_OOB_ONLY       BIT(10)
+#define SPI_XFER_DATE           BIT(11)
 #define SPI_XFER_NFC_MASK_FLAG			\
 	(SPI_XFER_OOB | SPI_XFER_RAW |		\
 	 SPI_XFER_AUTO_OOB | SPI_XFER_OOB_ONLY)

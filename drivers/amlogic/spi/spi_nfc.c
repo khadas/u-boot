@@ -377,7 +377,7 @@ static int spi_nfc_xfer(struct udevice *dev,
 	if (din)
 		buf = (u8 *)din;
 
-	if (len <= SPINAND_MAX_ID_LEN + 2) {
+	if (!(flags & SPI_XFER_DATE)) {
 		nfc_set_data_bus_width(0);
 		if (din) {
 			ret = NFC_SEND_CMD_ADDR_DATA_RD(priv->save_cmd,
