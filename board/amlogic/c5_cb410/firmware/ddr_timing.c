@@ -286,8 +286,8 @@ ddr_set_ps0_only_t __ddr_setting[] __attribute__ ((section(".ddr_param"))) = {
 		.cfg_board_SI_setting_ps.soc_data_odt_ohm_p = 0,
 		.cfg_board_SI_setting_ps.soc_data_odt_ohm_n = 40, //60,
 		.cfg_board_SI_setting_ps.dram_data_drv_ohm = 40,
-		.cfg_board_SI_setting_ps.dram_data_odt_ohm = 0,
-		.cfg_board_SI_setting_ps.dram_data_wr_odt_ohm = 60,
+		.cfg_board_SI_setting_ps.dram_data_odt_ohm = 60,
+		.cfg_board_SI_setting_ps.dram_data_wr_odt_ohm = 0,
 		.cfg_board_SI_setting_ps.dram_ac_odt_ohm = 240,//must 240 ohm for 8die 16GB LP5
 		.cfg_board_SI_setting_ps.dram_drv_pull_up_cal_ohm =
 			DDR_DRAM_LPDDR4_ODT_40_OHM,
@@ -306,7 +306,6 @@ ddr_set_ps0_only_t __ddr_setting[] __attribute__ ((section(".ddr_param"))) = {
 			0,	5,	2,	3,	1,	0,	4,	6,	0,
 			0,	0,	0,
 		},
-
 #ifdef BOARD_USE_S905D5
 		.cfg_board_common_setting.ac_pinmux = { //0-11 cha,12-23 chb
 			1,	0,	2,	6,	4,	3,	5,	0,	0,
@@ -332,22 +331,22 @@ ddr_set_ps0_only_t __ddr_setting[] __attribute__ ((section(".ddr_param"))) = {
 		.cfg_ddr_training_delay_ps.dac_offset[3] = (0 << 7) | 0x1,//1step 2mv
 		//.cfg_ddr_training_delay_ps.dac_offset[0] = (1 << 7) | 0x3,
 		//.cfg_ddr_training_delay_ps.dac_offset[1] = (0 << 7) | 0x3,
-		.cfg_ddr_training_delay_ps.reserve_para[0] = (0 << 7) | 0x5,     //write dqs
-		.cfg_ddr_training_delay_ps.reserve_para[1] = (0 << 7) | 0x5,     //write dqs
-		.cfg_ddr_training_delay_ps.reserve_para[2] = (0 << 7) | 0x5,     //write dqs
-		.cfg_ddr_training_delay_ps.reserve_para[3] = (0 << 7) | 0x5,     //write dqs
-		.cfg_ddr_training_delay_ps.reserve_para[4] = (0 << 7) | 0x5,     //write dqs
-		.cfg_ddr_training_delay_ps.reserve_para[5] = (0 << 7) | 0x5,     //write dqs
-		.cfg_ddr_training_delay_ps.reserve_para[6] = (0 << 7) | 0x5,     //write dqs
-		.cfg_ddr_training_delay_ps.reserve_para[7] = (0 << 7) | 0x5,     //write dqs
-		.cfg_ddr_training_delay_ps.reserve_para[8 + 0] = (1 << 7) | 0x2,//read dqs
-		.cfg_ddr_training_delay_ps.reserve_para[8 + 1] = (1 << 7) | 0x2,//read dqs
-		.cfg_ddr_training_delay_ps.reserve_para[8 + 2] = (1 << 7) | 0x2,//read dqs
-		.cfg_ddr_training_delay_ps.reserve_para[8 + 3] = (1 << 7) | 0x2,//read dqs
-		.cfg_ddr_training_delay_ps.reserve_para[8 + 4] = (1 << 7) | 0x2,//read dqs
-		.cfg_ddr_training_delay_ps.reserve_para[8 + 5] = (1 << 7) | 0x2,//read dqs
-		.cfg_ddr_training_delay_ps.reserve_para[8 + 6] = (1 << 7) | 0x2,//read dqs
-		.cfg_ddr_training_delay_ps.reserve_para[8 + 7] = (1 << 7) | 0x2,//read dqs
+		.cfg_ddr_training_delay_ps.reserve_para[0] = (0 << 7) | 0x3,     //write dqs
+		.cfg_ddr_training_delay_ps.reserve_para[1] = (0 << 7) | 0x3,     //write dqs
+		.cfg_ddr_training_delay_ps.reserve_para[2] = (0 << 7) | 0x3,     //write dqs
+		.cfg_ddr_training_delay_ps.reserve_para[3] = (0 << 7) | 0x3,     //write dqs
+		.cfg_ddr_training_delay_ps.reserve_para[4] = (0 << 7) | 0x3,     //write dqs
+		.cfg_ddr_training_delay_ps.reserve_para[5] = (0 << 7) | 0x3,     //write dqs
+		.cfg_ddr_training_delay_ps.reserve_para[6] = (0 << 7) | 0x3,     //write dqs
+		.cfg_ddr_training_delay_ps.reserve_para[7] = (0 << 7) | 0x3,     //write dqs
+		.cfg_ddr_training_delay_ps.reserve_para[8 + 0] = (1 << 7) | 0x1,//read dqs
+		.cfg_ddr_training_delay_ps.reserve_para[8 + 1] = (1 << 7) | 0x1,//read dqs
+		.cfg_ddr_training_delay_ps.reserve_para[8 + 2] = (1 << 7) | 0x1,//read dqs
+		.cfg_ddr_training_delay_ps.reserve_para[8 + 3] = (1 << 7) | 0x1,//read dqs
+		.cfg_ddr_training_delay_ps.reserve_para[8 + 4] = (1 << 7) | 0x1,//read dqs
+		.cfg_ddr_training_delay_ps.reserve_para[8 + 5] = (1 << 7) | 0x1,//read dqs
+		.cfg_ddr_training_delay_ps.reserve_para[8 + 6] = (1 << 7) | 0x1,//read dqs
+		.cfg_ddr_training_delay_ps.reserve_para[8 + 7] = (1 << 7) | 0x1,//read dqs
 		.cfg_ddr_training_delay_ps.ac_trace_delay[0] = 128 - 0, //0-11 cha,12-23 chb
 		.cfg_ddr_training_delay_ps.ac_trace_delay[1] = 128 - 0,//max511 1trip=2wckUI =1Twck
 		.cfg_ddr_training_delay_ps.ac_trace_delay[2] = 128 - 0,
@@ -444,7 +443,7 @@ ddr_set_ps0_only_t __ddr_setting[] __attribute__ ((section(".ddr_param"))) = {
 		},
 		//.cfg_board_common_setting.ddr_dmc_remap = DDR_DMC_REMAP_LPDDR4_16BIT_T3X,
 		.cfg_board_SI_setting_ps.DRAMFreq = CACLU_CLK_LP4,
-		.cfg_board_SI_setting_ps.training_SequenceCtrl = 0,
+		.cfg_board_SI_setting_ps.training_SequenceCtrl = 0xfd,//0xfd 0
 		.cfg_board_SI_setting_ps.dfi_odt_config = DDR_DRAM_ODT_W_CS0_ODT0,
 		.cfg_board_SI_setting_ps.clk_drv_ohm = 40,
 		.cfg_board_SI_setting_ps.cs_drv_ohm = 40,
@@ -456,7 +455,7 @@ ddr_set_ps0_only_t __ddr_setting[] __attribute__ ((section(".ddr_param"))) = {
 		.cfg_board_SI_setting_ps.dram_data_drv_ohm = 40,
 		.cfg_board_SI_setting_ps.dram_data_odt_ohm = 60,
 		.cfg_board_SI_setting_ps.dram_data_wr_odt_ohm = 0,
-		.cfg_board_SI_setting_ps.dram_ac_odt_ohm = 0,//240,//use 0 for cxmt 8die DRAM
+		.cfg_board_SI_setting_ps.dram_ac_odt_ohm = 240,//240,//use 0 for cxmt 8die DRAM
 		.cfg_board_SI_setting_ps.dram_drv_pull_up_cal_ohm =
 			DDR_DRAM_LPDDR4_ODT_40_OHM,
 		.cfg_board_SI_setting_ps.lpddr4_dram_vout_range =
@@ -475,7 +474,6 @@ ddr_set_ps0_only_t __ddr_setting[] __attribute__ ((section(".ddr_param"))) = {
 			5,	0,	6,	4,	1,	7,	2,	3,	0,
 			0,	0,	0,
 		},
-
 #ifdef BOARD_USE_S905D5
 		.cfg_board_common_setting.ac_pinmux = {
 			1,
@@ -564,8 +562,14 @@ ddr_set_ps0_only_t __ddr_setting[] __attribute__ ((section(".ddr_param"))) = {
 		.cfg_ddr_training_delay_ps.ac_trace_delay[1] = 128 + ac_offset, // cs
 		.cfg_ddr_training_delay_ps.ac_trace_delay[7] = 128 + ac_offset,
 		.cfg_ddr_training_delay_ps.ac_trace_delay[9] = 128 + ac_offset,
-
+		.cfg_ddr_training_delay_ps.write_dqs_delay[0] = 0x3f,//64,0x248
+		.cfg_ddr_training_delay_ps.write_dqs_delay[1] = 0x3f,//64,0x24a
+		.cfg_ddr_training_delay_ps.write_dqs_delay[2] = 0x3f,//64,0x24c
+		.cfg_ddr_training_delay_ps.write_dqs_delay[3] = 0x3f,//64,0x24e
+		.cfg_ddr_training_delay_ps.write_dqs_delay[4] = 0x3f,//64,0x250
+		.cfg_ddr_training_delay_ps.write_dqs_delay[5] = 0x3f,//64,0x252
+		.cfg_ddr_training_delay_ps.write_dqs_delay[6] = 0x3f,//64,0x254
+		.cfg_ddr_training_delay_ps.write_dqs_delay[7] = 0x3f,//64,0x256
 	},
 #endif
 };
-
