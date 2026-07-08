@@ -77,13 +77,24 @@
 #define VOUT_HDMITX_HPD_CHECK_CMD "hdmitx hpd;hdmitx get_parse_edid;"
 
 //this will be called before connector0 output be called
-#define VOUT_OSD_LOGO_0_CMD       "osd open;osd clear;run load_bmp_logo;bmp scale;"
+#define VOUT_OSD_LOGO_0_CMD       "run load_bmp_logo;bmp scale;"
 
 //this will be called before connector1 output be called
-#define VOUT_OSD_LOGO_1_CMD       "osd open;osd clear;run load_bmp_logo;bmp scale;"
+#define VOUT_OSD_LOGO_1_CMD       "run load_bmp_logo2;bmp scale;"
 
 //this will be called after hdmi output be called
 #define VOUT_HDMITX_HDMI_CMD2     "vpp hdrpkt;"
+
+#define INIT_DISPLAY_ENV_SETTINGS \
+	"loadaddr2=0x1880000\0"\
+	"load_bmp_logo="\
+		"if rdext4pic ${board_logo_part} $loadaddr; then echo $logoLoadAddr; bmp pixel $logoLoadAddr; osd open; osd clear; bmp display $logoLoadAddr;"\
+		"else if imgread pic logo bootup $loadaddr; then echo $logoLoadAddr; bmp pixel $bootup_offset; osd open; osd clear; bmp display $bootup_offset;fi; fi;"\
+		"\0"\
+	"load_bmp_logo2="\
+		"if rdext4pic ${board_logo_part} $loadaddr2 /logo_files/bootup1.bmp; then echo $logoLoadAddr; bmp pixel $logoLoadAddr; osd open; osd clear; bmp display $logoLoadAddr;"\
+		"else if imgread pic logo bootup1 $loadaddr; then echo $logoLoadAddr; bmp pixel $bootup1_offset; osd open; osd clear; bmp display $bootup1_offset; fi; fi;"\
+		"\0"\
 
 #ifdef CONFIG_HDMITX_ONLY
 	#define CFG_EXTRA_ENV_SETTINGS \
@@ -124,7 +135,8 @@
 		"hdr_policy=0\0"\
 		"frac_rate_policy=1\0"\
 		"board=Akee\0"\
-		"kvm_arm_mode=none\0"
+		"kvm_arm_mode=none\0"\
+		INIT_DISPLAY_ENV_SETTINGS "\0"
 #else
 //for common env list, please maintain it in board/amlogic/env/linux.env
 	#define CFG_EXTRA_ENV_SETTINGS \
@@ -168,7 +180,8 @@
 		"hdr_preferred_policy=1\0"\
 		"frac_rate_policy=1\0"\
 		"board=Akee\0"\
-		"kvm_arm_mode=protected\0"
+		"kvm_arm_mode=protected\0"\
+		INIT_DISPLAY_ENV_SETTINGS "\0"
 #endif
 
 #ifndef CONFIG_PXP_DDR
