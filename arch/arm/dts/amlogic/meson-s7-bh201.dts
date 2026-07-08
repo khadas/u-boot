@@ -6,7 +6,6 @@
 /dts-v1/;
 
 #include "amlogic/meson-s7-bh201.dtsi"
-#include "amlogic/meson-s7_bh201-panel.dtsi"
 
 / {
 	compatible =  "amlogic,s7-txxx", "amlogic,meson-s7";

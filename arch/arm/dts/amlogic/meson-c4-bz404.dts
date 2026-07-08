@@ -6,7 +6,6 @@
 /dts-v1/;
 
 #include "amlogic/meson-c4-bz404.dtsi"
-#include "amlogic/meson-c4_bz404-panel.dtsi"
 
 / {
 	compatible = "amlogic,c4-bz404", "amlogic,c4-txxx", "amlogic,meson-c4";

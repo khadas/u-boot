@@ -87,12 +87,12 @@ cvbsout {
 	cali_val = <0x290000>;
 };
 
-&pinctrl_periphs {
-	bl_pwm_off_pins:bl_pwm_off_pin {
-		mux {
-			groups = "GPIOH_5";
-			function = "gpio_periphs";
-			output-high;
-		};
-	};
-}; /* end of pinctrl_periphs */
+&pwm_i {
+	status= "okay";
+	pinctrl-names = "bl0_pwm";
+};
+
+&pwm_j {
+	status= "okay";
+	pinctrl-names = "bl1_pwm";
+};

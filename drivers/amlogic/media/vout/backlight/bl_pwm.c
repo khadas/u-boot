@@ -223,6 +223,9 @@ void bl_pwm_common_en(struct aml_bl_drv_s *bdrv, struct bl_pwm_config_s *bl_pwm,
 {
 	int ret;
 
+	if (!bl_pwm->pwm_dev)
+		return;
+
 	if (flag) {
 		ret = pwm_set_invert(bl_pwm->pwm_dev, 0,
 			(bl_pwm->pwm_method == BL_PWM_NEGATIVE) ? 1 : 0);
@@ -258,8 +261,11 @@ void bl_pwm_common_init(struct aml_bl_drv_s *bdrv, struct bl_pwm_config_s *bl_pw
 		BL_PR(bdrv, "dt pwms failed: %d", ret);
 
 	ret = uclass_get_device_by_ofnode(UCLASS_PWM, args.node, &pwm_dev);
-	if (ret)
+	if (ret) {
 		BL_PR(bdrv, "no pwm dev from ofnode %d", ret);
+		bl_pwm->pwm_dev = NULL;
+		return;
+	}
 
 	bl_pwm->pwm_dev = pwm_dev;
 }
