@@ -98,11 +98,9 @@ cvbsout {
 &pwm_i {
 	status= "okay";
 	pinctrl-names = "bl0_pwm";
-	pinctrl-0 = <&bl0_pwm_i_y1_pins>;
 };
 
 &pwm_j {
 	status= "okay";
 	pinctrl-names = "bl1_pwm";
-	pinctrl-0 = <&bl1_pwm_j_y5_pins>;
 };

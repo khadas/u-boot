@@ -41,6 +41,9 @@
 #ifdef CONFIG_AMLOGIC_AMFC
 #include <amlogic/amfc.h>
 #endif
+#ifdef CONFIG_AML_eDPTX
+#include <amlogic/media/vout/eDPTX/eDPTX_export.h>
+#endif
 #ifdef CONFIG_AMLOGIC_DPTX_DRIVER
 #include <amlogic/media/vout/meson_tx_connector/dptx_common/dptx_module.h>
 #endif
@@ -182,15 +185,6 @@ extern void usb_typec_chip_scan(void);
 
 int board_late_init(void)
 {
-#ifdef CONFIG_AML_LCD
-	int ret;
-	struct udevice *lcd0_dev;
-	struct udevice *lcd1_dev;
-#ifdef CONFIG_AML_LCD_BACKLIGHT
-	struct udevice *backlight_dev;
-	struct udevice *backlight1_dev;
-#endif
-#endif
 	printf("board late init\n");
 	env_set("defenv_para", "-c");
 	if (env_get_ulong("default_env", 10, 0))
@@ -209,22 +203,31 @@ int board_late_init(void)
 #ifdef CONFIG_AML_VPP
 	vpp_init();
 #endif
+
+	aml_board_display_env_handler();
+
+	int ret;
+	uint8_t i;
+	const char * const disp_drv[] = {
+#ifdef CONFIG_AML_eDPTX
+		"/eDPTX0", "/eDPTX1",
+#endif
 #ifdef CONFIG_AML_LCD
-	ret = uclass_get_device_by_name(UCLASS_MISC, "lcd", &lcd0_dev);
-	if (ret)
-		printf("device lcd not found\n");
-	ret = uclass_get_device_by_name(UCLASS_MISC, "lcd1", &lcd1_dev);
-	if (ret)
-		printf("device lcd1 not found\n");
+		"/lcd", "/lcd1",
 #endif
-#ifdef CONFIG_AML_LCD_BACKLIGHT
-	ret = uclass_get_device_by_name(UCLASS_MISC, "backlight", &backlight_dev);
-	if (ret)
-		printf("device backlight not found\n");
-	ret = uclass_get_device_by_name(UCLASS_MISC, "backlight1", &backlight1_dev);
-	if (ret)
-		printf("device backlight1 not found\n");
+#ifdef CONFIG_AML_BACKLIGHT
+		"/backlight", "/backlight1",
 #endif
+	};
+	struct udevice *_dev[ARRAY_SIZE(disp_drv)];
+
+	run_command("mw 0xfe000378 0x701", 0);
+	for (i = 0; i < ARRAY_SIZE(disp_drv); i++) {
+		ret = uclass_get_device_by_of_path(UCLASS_MISC, disp_drv[i], &_dev[i]);
+		if (ret)
+			printf("device %s [%d]\n", disp_drv[i], ret);
+	}
+
 #ifdef CONFIG_AML_CVBS
 	cvbs_init();
 #endif
