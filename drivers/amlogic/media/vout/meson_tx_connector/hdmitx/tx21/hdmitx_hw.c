@@ -40,8 +40,8 @@
 #include "hdmitx_hdcp.h"
 #include "meson_tx_event_mgr.h"
 
-#define yuv2rgb  1
-#define rgb2yuv  2
+#define YUV2RGB  1
+#define RGB2YUV  2
 
 static struct hdmitx21_hw *global_tx_hw;
 static struct hdmitx21_dev *tx21_dev;
@@ -1273,56 +1273,94 @@ static void set_hdmitx_enc_idx(unsigned int val)
 	arm_smccc_smc(HDCPTX_IOOPR, CONF_ENC_IDX, 1, !!val, 0, 0, 0, 0, &res);
 }
 
-//new future for s1a,s7 and s7d
-static void vpu_hdmi_set_matrix_ycbcr2rgb(void)
+//new future for s1a and later chips
+static void vpu_hdmi_set_matrix(struct hdmitx21_dev *hdev, int mode)
 {
-	//regVPP_MATRIX_COEF00_01 =VPU_HDMI_MATRIX_COEF00_01;
-	//regVPP_MATRIX_COEF02_10 =VPU_HDMI_MATRIX_COEF02_10;
-	//regVPP_MATRIX_COEF11_12 =VPU_HDMI_MATRIX_COEF11_12;
-	//regVPP_MATRIX_COEF20_21 =VPU_HDMI_MATRIX_COEF20_21;
-	//regVPP_MATRIX_COEF22 =VPU_HDMI_MATRIX_COEF22;
-	//regVPP_MATRIX_PRE_OFFSET0_1 = VPU_HDMI_MATRIX_PRE_OFFSET0_1;
-	//regVPP_MATRIX_PRE_OFFSET2 = VPU_HDMI_MATRIX_PRE_OFFSET2;
-	//regVPP_MATRIX_OFFSET0_1 =VPU_HDMI_MATRIX_OFFSET0_1;
-	//regVPP_MATRIX_OFFSET2 =VPU_HDMI_MATRIX_OFFSET2;
-	//regVPP_MATRIX_EN_CTRL = VPU_HDMI_MATRIX_EN_CTRL;
+	u32 MATRIX_COEF00_01;
+	u32 MATRIX_COEF02_10;
+	u32 MATRIX_COEF11_12;
+	u32 MATRIX_COEF20_21;
+	u32 MATRIX_COEF22;
+	u32 MATRIX_PRE_OFFSET0_1;
+	u32 MATRIX_PRE_OFFSET2;
+	u32 MATRIX_OFFSET0_1;
+	u32 MATRIX_OFFSET2;
+	u32 MATRIX_EN_CTRL;
+	u32 vpu_hdmi_fmt_ctrl;
 
-	HDMITX_INFO("ycbcr2rgb matrix\n");
-	//ycbcr not full range, 601 conversion
-	if (0) {
-		hd21_write_reg(VPU_HDMI_MATRIX_PRE_OFFSET0_1,
-			((0x0) << 16) | (0xe00)); //0xfc00e00);
-		hd21_write_reg(VPU_HDMI_MATRIX_PRE_OFFSET2, (0xe00)); //0x0e00);
-
-		//1     0       1.402
-		//1   -0.34414  -0.71414
-		//1   1.772     0
-		hd21_write_reg(VPU_HDMI_MATRIX_COEF00_01, (0x400 << 16) | 0);
-		hd21_write_reg(VPU_HDMI_MATRIX_COEF02_10, (0x59c << 16) | 0x400);
-		hd21_write_reg(VPU_HDMI_MATRIX_COEF11_12, (0x1ea0 << 16) | 0x1d25);
-		hd21_write_reg(VPU_HDMI_MATRIX_COEF20_21, (0x400 << 16) | 0x717);
-		hd21_write_reg(VPU_HDMI_MATRIX_COEF22, 0x0);
-		hd21_write_reg(VPU_HDMI_MATRIX_OFFSET0_1, 0x0);
-		hd21_write_reg(VPU_HDMI_MATRIX_OFFSET2, 0x0);
+	if (hdev->tx_comm.tx_hw->chip_data->chip_type == MESON_CPU_ID_A9) {
+		MATRIX_COEF00_01 = VPU_HDMI_MATRIX_COEF00_01_A9;
+		MATRIX_COEF02_10 = VPU_HDMI_MATRIX_COEF02_10_A9;
+		MATRIX_COEF11_12 = VPU_HDMI_MATRIX_COEF11_12_A9;
+		MATRIX_COEF20_21 = VPU_HDMI_MATRIX_COEF20_21_A9;
+		MATRIX_COEF22 = VPU_HDMI_MATRIX_COEF22_A9;
+		MATRIX_PRE_OFFSET0_1 = VPU_HDMI_MATRIX_PRE_OFFSET0_1_A9;
+		MATRIX_PRE_OFFSET2 = VPU_HDMI_MATRIX_PRE_OFFSET2_A9;
+		MATRIX_OFFSET0_1 = VPU_HDMI_MATRIX_OFFSET0_1_A9;
+		MATRIX_OFFSET2 = VPU_HDMI_MATRIX_OFFSET2_A9;
+		MATRIX_EN_CTRL = VPU_HDMI_MATRIX_EN_CTRL_A9;
+		vpu_hdmi_fmt_ctrl = VPU_HDMI_FMT_CTRL_A9;
+	} else {
+		MATRIX_COEF00_01 = VPU_HDMI_MATRIX_COEF00_01;
+		MATRIX_COEF02_10 = VPU_HDMI_MATRIX_COEF02_10;
+		MATRIX_COEF11_12 = VPU_HDMI_MATRIX_COEF11_12;
+		MATRIX_COEF20_21 = VPU_HDMI_MATRIX_COEF20_21;
+		MATRIX_COEF22 = VPU_HDMI_MATRIX_COEF22;
+		MATRIX_PRE_OFFSET0_1 = VPU_HDMI_MATRIX_PRE_OFFSET0_1;
+		MATRIX_PRE_OFFSET2 = VPU_HDMI_MATRIX_PRE_OFFSET2;
+		MATRIX_OFFSET0_1 = VPU_HDMI_MATRIX_OFFSET0_1;
+		MATRIX_OFFSET2 = VPU_HDMI_MATRIX_OFFSET2;
+		MATRIX_EN_CTRL = VPU_HDMI_MATRIX_EN_CTRL;
+		vpu_hdmi_fmt_ctrl = VPU_HDMI_FMT_CTRL;
 	}
-	//ycbcr full range, 601 conversion
-	hd21_write_reg(VPU_HDMI_MATRIX_PRE_OFFSET0_1,
-		((0xfc0) << 16) | (0xe00)); //0xfc00e00
-	hd21_write_reg(VPU_HDMI_MATRIX_PRE_OFFSET2, (0xe00)); //0x0e00);
 
-	//1.164     0       1.596
-	//1.164   -0.392    -0.813
-	//1.164   2.017     0
-	hd21_write_reg(VPU_HDMI_MATRIX_COEF00_01, (0x4a8 << 16) | 0);
-	hd21_write_reg(VPU_HDMI_MATRIX_COEF02_10, (0x662 << 16) | 0x4a8);
-	hd21_write_reg(VPU_HDMI_MATRIX_COEF11_12, (0x1e6f << 16) | 0x1cbf);
-	hd21_write_reg(VPU_HDMI_MATRIX_COEF20_21, (0x4a8 << 16) | 0x811);
-	hd21_write_reg(VPU_HDMI_MATRIX_COEF22, 0x0);
-	hd21_write_reg(VPU_HDMI_MATRIX_OFFSET0_1, 0x0);
-	hd21_write_reg(VPU_HDMI_MATRIX_OFFSET2, 0x0);
+	switch (mode) {
+	case YUV2RGB:
+		HDMITX_INFO("ycbcr2rgb matrix\n");
+		//ycbcr not full range, 601 conversion		/* vd1/post */
+		hd21_write_reg(MATRIX_PRE_OFFSET0_1,
+			(0x1e00 << 16) | 0x1fc0);
+		hd21_write_reg(MATRIX_PRE_OFFSET2, 0x1e00);
 
-	//enable matrix_ycbcr2rgb
-	hd21_set_reg_bits(VPU_HDMI_FMT_CTRL, 3, 0, 2);
+		/*
+		 * -512  [1577	  1024	  0   ]   [Cr] [64]   [R]
+		 * -64	 [-469	  1024	  -188] * [Y ] [64] = [G]
+		 * -512  [0		  1024	  1858]   [Cb] [64]   [B]
+		 */
+		hd21_write_reg(MATRIX_COEF00_01, (0x0615 << 16) | 0x0400);
+		hd21_write_reg(MATRIX_COEF02_10, (0x0000 << 16) | 0x1e2b);
+		hd21_write_reg(MATRIX_COEF11_12, (0x0400 << 16) | 0x1f44);
+		hd21_write_reg(MATRIX_COEF20_21, (0x0000 << 16) | 0x0400);
+		hd21_write_reg(MATRIX_COEF22, 0x0742);
+		hd21_write_reg(MATRIX_OFFSET0_1, (0x0040 << 16) | 0x0040);
+		hd21_write_reg(MATRIX_OFFSET2, 0x0040);
+
+		//enable matrix_ycbcr2rgb
+		hd21_set_reg_bits(vpu_hdmi_fmt_ctrl, 3, 0, 2);
+		break;
+	case RGB2YUV:
+		HDMITX_INFO("rgb2ycbcr matrix\n");
+		/*
+		 * ycbcr not full range, 601 conversion
+		 * [0.439	 -0.368 -0.071]   [R]	[Cr]
+		 * [0.257	 0.504	 0.098] * [G]	[Y ]
+		 * [-0.148	 -0.291  0.439]   [B] = [Cb]
+		 */
+		hd21_write_reg(MATRIX_PRE_OFFSET0_1, 0x0);
+		hd21_write_reg(MATRIX_PRE_OFFSET2, 0x0);
+		hd21_write_reg(MATRIX_COEF00_01, (0x1c2 << 16) | 0x1e87);
+		hd21_write_reg(MATRIX_COEF02_10, (0x1fb7 << 16) | 0x107);
+		hd21_write_reg(MATRIX_COEF11_12, (0x204 << 16) | 0x64);
+		hd21_write_reg(MATRIX_COEF20_21, (0x1f68 << 16) | 0x1ed6);
+		hd21_write_reg(MATRIX_COEF22, 0x1c2);
+		hd21_write_reg(MATRIX_OFFSET0_1, ((0x0200)  << 16) | (0x40));
+		hd21_write_reg(MATRIX_OFFSET2, (0x0200));
+		/* enable matrix_rgb2ycbcr */
+		hd21_set_reg_bits(vpu_hdmi_fmt_ctrl, 0, 0, 2);
+		break;
+	default:
+		HDMITX_ERROR("unsupported matrix mode\n");
+	}
 }
 
 /* set to 1 only for cvtem packet test */
@@ -1355,32 +1393,6 @@ void hdmitx_soft_reset(u32 bits_nr)
 		/* PCLK to TCLK Video FIFO Software reset */
 		hdmitx21_reset_reg_bit(PWD_SRST_IVCTX, 1);
 	}
-}
-
-//new future s7d & s6
-static void vpu_hdmi_set_matrix_rgb2ycbcr(void)
-{
-	HDMITX_INFO("rgb2ycbcr matrix\n");
-
-	//ycbcr not full range, 601 conversion
-	if (1) {
-		//[0.439	 -0.368 -0.071]   [R]	[Cr]
-		//[0.257	 0.504	 0.098] * [G]	[Y ]
-		//[-0.148	 -0.291  0.439]   [B] = [Cb]
-		hd21_write_reg(VPU_HDMI_MATRIX_PRE_OFFSET0_1, 0x0);
-		hd21_write_reg(VPU_HDMI_MATRIX_PRE_OFFSET2, 0x0);
-		hd21_write_reg(VPU_HDMI_MATRIX_COEF00_01, (0x1c2 << 16) | 0x1e87);
-		hd21_write_reg(VPU_HDMI_MATRIX_COEF02_10, (0x1fb7 << 16) | 0x107);
-		hd21_write_reg(VPU_HDMI_MATRIX_COEF11_12, (0x204 << 16) | 0x64);
-		hd21_write_reg(VPU_HDMI_MATRIX_COEF20_21, (0x1f68 << 16) | 0x1ed6);
-		hd21_write_reg(VPU_HDMI_MATRIX_COEF22, 0x1c2);
-		hd21_write_reg(VPU_HDMI_MATRIX_OFFSET0_1, ((0x0200)  << 16) | (0x40)); //vd1/post
-		hd21_write_reg(VPU_HDMI_MATRIX_OFFSET2, (0x0200));
-	} else {
-		//ycbcr full range, 601 conversion
-	}
-	//enable matrix_rgb2ycbcr
-	hd21_set_reg_bits(VPU_HDMI_FMT_CTRL, 0, 0, 2);
 }
 
 static int CSC_type = 1;
@@ -1567,14 +1579,14 @@ static int hdmitx_set_dispmode(struct hdmitx_hw_common *tx_hw, struct meson_tx_f
 		switch (hdev->tx_comm.tx_hw->chip_data->chip_type) {
 		case MESON_CPU_ID_S1A:
 		case MESON_CPU_ID_S7:
-			vpu_hdmi_set_matrix_ycbcr2rgb();
+			vpu_hdmi_set_matrix(hdev, YUV2RGB);
 			break;
 		case MESON_CPU_ID_S7D:
 		case MESON_CPU_ID_S6:
-			if (hdev->csc_type == yuv2rgb)
-				vpu_hdmi_set_matrix_ycbcr2rgb();
-			else if (hdev->csc_type == rgb2yuv)
-				vpu_hdmi_set_matrix_rgb2ycbcr();
+			if (hdev->csc_type == YUV2RGB)
+				vpu_hdmi_set_matrix(hdev, YUV2RGB);
+			else if (hdev->csc_type == RGB2YUV)
+				vpu_hdmi_set_matrix(hdev, RGB2YUV);
 			break;
 		default:
 			break;
@@ -5581,8 +5593,7 @@ static void vpu_hdmi_setting_config(struct hdmitx21_dev *hdev)
 			data32 |= 2;
 		data32 |= (para->timing.h_pol << 2);
 		data32 |= (para->timing.v_pol << 3);
-		data32 |= (((para->cs == HDMI_COLORSPACE_YUV420) ? 4 :
-					(para->cs == HDMI_COLORSPACE_RGB) ? 1 : 0) << 5);
+		data32 |= (((para->cs == HDMI_COLORSPACE_YUV420) ? 4 : 0) << 5);
 		data32 |= (((para->cs == HDMI_COLORSPACE_YUV420) ? 1 : 0) << 20);
 		break;
 	case MESON_CPU_ID_S7D:
@@ -5597,7 +5608,6 @@ static void vpu_hdmi_setting_config(struct hdmitx21_dev *hdev)
 		//bit[5]  = 0 output CrYCb(BRG)
 		//bit[16] = 1 comp_map_pre
 		data32 |= (((para->cs == HDMI_COLORSPACE_YUV420) ? 4 : 0) << 5);
-		data32 |= (((para->cs == HDMI_COLORSPACE_RGB) ? 1 : 0) << 16);
 		data32 |= (((para->cs == HDMI_COLORSPACE_YUV420) ? 1 : 0) << 20);
 		break;
 	case MESON_CPU_ID_S5:
@@ -5724,24 +5734,11 @@ static void hdmitx21_color_convert(struct hdmitx21_dev *hdev, u32 output_color_f
 		case MESON_CPU_ID_S7D:
 		case MESON_CPU_ID_S6:
 			hdmitx21_vp_conf(COLORDEPTH_24B, HDMI_COLORSPACE_RGB);
-			vpu_hdmi_set_matrix_ycbcr2rgb();
+			vpu_hdmi_set_matrix(hdev, YUV2RGB);
 			break;
 		case MESON_CPU_ID_T7:
 		case MESON_CPU_ID_S5:
 			hdmitx21_vp_conf(COLORDEPTH_24B, HDMI_COLORSPACE_RGB);
-			break;
-		default:
-			break;
-		}
-		/* 4. VPU_HDMI_SETTING */
-		switch (hdev->tx_comm.tx_hw->chip_data->chip_type) {
-		case MESON_CPU_ID_S1A:
-		case MESON_CPU_ID_S7:
-			hd21_set_reg_bits(VPU_HDMI_SETTING, 1, 5, 1);
-			break;
-		case MESON_CPU_ID_S7D:
-		case MESON_CPU_ID_S6:
-			hd21_set_reg_bits(VPU_HDMI_SETTING, 1, 16, 1);
 			break;
 		default:
 			break;
