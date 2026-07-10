@@ -21,6 +21,15 @@
 #define VDDEE_TT_VALUE                          0x1000c
 #define VDDEE_SS_VALUE                          0x1000c
 
+/* for new HW SS/TT/FF = 0.77V/0.74V/0.71V */
+#define VDDEE_FF_HW1_VALUE                          0x4000E
+#define VDDEE_TT_HW1_VALUE                          0x4000E
+#define VDDEE_SS_HW1_VALUE                          0x4000E
+
+#define NEW_HW1_EE_FLAG                       20
+#define NEW_HW1_DDR_FLAG                      15
+#define NEW_HW1_FLAG                          0xED
+
 board_clk_set_t __board_clk_setting
 __attribute__ ((section(".clk_param"))) = {
 	/* clock settings for bl2 */
@@ -38,6 +47,7 @@ __attribute__ ((section(".clk_param"))) = {
 #define VCCK_A_SRAM_VAL                          AML_VDD_CPUA_SRAM__INIT_VOLTAGE
 #define VCCK_B_SRAM_VAL                          AML_VDD_CPUB_SRAM__INIT_VOLTAGE
 #define VDDEE_VAL                               AML_VDDEE_INIT_VOLTAGE
+#define VDDDDR_HW1_VAL                               VDDEE_VAL
 
 /* VCCK_A PWM table */
 #if (VCCK_A_VAL == 969)
@@ -324,6 +334,82 @@ __attribute__ ((section(".clk_param"))) = {
 #error "VDDEE val out of range\n"
 #endif
 
+/* VDDEE_VAL_HW1_REG new hw EE & NNA Power*/
+#if    (VDDEE_VAL == 670)
+#define VDDEE_VAL_HW1_REG   0x120000
+#elif (VDDEE_VAL == 680)
+#define VDDEE_VAL_HW1_REG   0x110001
+#elif (VDDEE_VAL == 690)
+#define VDDEE_VAL_HW1_REG   0x100002
+#elif (VDDEE_VAL == 700)
+#define VDDEE_VAL_HW1_REG   0xF0003
+#elif (VDDEE_VAL == 710)
+#define VDDEE_VAL_HW1_REG   0xE0004
+#elif (VDDEE_VAL == 720)
+#define VDDEE_VAL_HW1_REG   0xD0005
+#elif (VDDEE_VAL == 730)
+#define VDDEE_VAL_HW1_REG   0xC0006
+#elif (VDDEE_VAL == 740)
+#define VDDEE_VAL_HW1_REG   0xB0007
+#elif (VDDEE_VAL == 750)
+#define VDDEE_VAL_HW1_REG   0xA0008
+#elif (VDDEE_VAL == 760)
+#define VDDEE_VAL_HW1_REG   0x90009
+#elif (VDDEE_VAL == 770)
+#define VDDEE_VAL_HW1_REG   0x8000A
+#elif (VDDEE_VAL == 780)
+#define VDDEE_VAL_HW1_REG   0x7000B
+#elif (VDDEE_VAL == 790)
+#define VDDEE_VAL_HW1_REG   0x6000C
+#elif (VDDEE_VAL == 800)
+#define VDDEE_VAL_HW1_REG   0x5000D
+#elif (VDDEE_VAL == 810)
+#define VDDEE_VAL_HW1_REG   0x4000E
+#elif (VDDEE_VAL == 820)
+#define VDDEE_VAL_HW1_REG   0x3000F
+#elif (VDDEE_VAL == 830)
+#define VDDEE_VAL_HW1_REG   0x20010
+#elif (VDDEE_VAL == 840)
+#define VDDEE_VAL_HW1_REG   0x10011
+#elif (VDDEE_VAL == 850)
+#define VDDEE_VAL_HW1_REG   0x00012
+#else
+#error "VDDEE val out of range\n"
+#endif
+
+/* VDDDDR_VAL_REG DDR One-Way Power*/
+#if    (VDDDDR_HW1_VAL == 690)
+#define VDDDDR_VAL_REG   0xd0000
+#elif (VDDDDR_HW1_VAL == 700)
+#define VDDDDR_VAL_REG   0xc0001
+#elif (VDDDDR_HW1_VAL == 710)
+#define VDDDDR_VAL_REG   0xb0002
+#elif (VDDDDR_HW1_VAL == 720)
+#define VDDDDR_VAL_REG   0xa0003
+#elif (VDDDDR_HW1_VAL == 730)
+#define VDDDDR_VAL_REG   0x90004
+#elif (VDDDDR_HW1_VAL == 740)
+#define VDDDDR_VAL_REG   0x80005
+#elif (VDDDDR_HW1_VAL == 750)
+#define VDDDDR_VAL_REG   0x70006
+#elif (VDDDDR_HW1_VAL == 760)
+#define VDDDDR_VAL_REG   0x60007
+#elif (VDDDDR_HW1_VAL == 770)
+#define VDDDDR_VAL_REG   0x50008
+#elif (VDDDDR_HW1_VAL == 780)
+#define VDDDDR_VAL_REG   0x40009
+#elif (VDDDDR_HW1_VAL == 790)
+#define VDDDDR_VAL_REG   0x3000a
+#elif (VDDDDR_HW1_VAL == 800)
+#define VDDDDR_VAL_REG   0x2000b
+#elif (VDDDDR_HW1_VAL == 810)
+#define VDDDDR_VAL_REG   0x1000c
+#elif (VDDDDR_HW1_VAL == 820)
+#define VDDDDR_VAL_REG   0x0000d
+#else
+#error "VDDDDR val out of range\n"
+#endif
+
 bl2_reg_t __bl2_reg[] __attribute__ ((section(".generic_param"))) = {
 	//need fine tune
 	{ 0, 0, 0xffffffff, 0, 0, 0 },
@@ -338,30 +424,32 @@ __attribute__ ((section(".misc_param"))) = {
 	{ 0, VMIN_FF_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VMIN_FLAG_3, 0 },
 	/* config vcck pwm_a - pwm_e*/
 #ifdef CONFIG_PDVFS_ENABLE
-	{ AO_PWM_PWM_E, VDDEE_SS_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VDDCORE_CONFIG_1, 0 },
-	{ AO_PWM_PWM_E, VDDEE_TT_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VDDCORE_CONFIG_2, 0 },
-	{ AO_PWM_PWM_E, VDDEE_FF_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VDDCORE_CONFIG_3, 0 },
+	{ AO_PWM_PWM_E, VDDEE_SS_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VDDCORE_CONFIG_1, (uint8_t)(VDDEE_SS_HW1_VALUE &0xff) },
+	{ AO_PWM_PWM_E, VDDEE_TT_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VDDCORE_CONFIG_2, (uint8_t)(VDDEE_TT_HW1_VALUE &0xff) },
+	{ AO_PWM_PWM_E, VDDEE_FF_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VDDCORE_CONFIG_3, (uint8_t)(VDDEE_FF_HW1_VALUE &0xff) },
 #else
-	{ AO_PWM_PWM_E,		   VDDEE_VAL_REG, 0xffffffff, 0, 0, 0},
+	{ AO_PWM_PWM_E,		   VDDEE_VAL_REG, 0xffffffff, 0, NEW_HW1_EE_FLAG, (uint8_t)(VDDEE_FF_HW1_VALUE &0xff)},
 #endif
 	{ AO_PWM_PWM_D,		   VCCK_A_VAL_REG,  0xffffffff, 0, 0, 0 },
 	{ AO_PWM_PWM_A,		   VCCK_B_VAL_REG,  0xffffffff, 0, 0, 0 },
 	{ AO_PWM_PWM_C,		   VCCK_A_SRAM_VAL_REG,  0xffffffff, 0, 0, 0 },
-	{ AO_PWM_PWM_B,		   VCCK_B_SRAM_VAL_REG,  0xffffffff, 0, 0, 0 },
-	/* config vcck pwm_a - pwm_d*/
+	{ AO_PWM_PWM_B,		   VCCK_B_SRAM_VAL_REG,  0xffffffff, 0, NEW_HW1_DDR_FLAG, (uint8_t)(VDDDDR_VAL_REG & 0xff) },
+	/* config vcck pwm_a - pwm_f,pwm_c & pwm_e is off for new HW1*/
 	{ AO_PWM_MISC_REG_A,	   (0x1 << 0),	  (0x1 << 0), 0, 0, 0 },
 	{ AO_PWM_MISC_REG_B,	   (0x1 << 0),	  (0x1 << 0), 0, 0, 0 },
-	{ AO_PWM_MISC_REG_C,	   (0x1 << 0),	  (0x1 << 0), 0, 0, 0 },
+	{ AO_PWM_MISC_REG_C,	   (0x1 << 0),	  (0x1 << 0), 0, NEW_HW1_FLAG, 0 },
 	{ AO_PWM_MISC_REG_D,	   (0x1 << 0),	  (0x1 << 0), 0, 0, 0 },
-	{ AO_PWM_MISC_REG_E,	   (0x1 << 0),	  (0x1 << 0), 0, 0, 0 },
-	/* set pwm a -pwm e clock rate to 24M, enable them */
+	{ AO_PWM_MISC_REG_E,	   (0x1 << 0),	  (0x1 << 0), 0, NEW_HW1_FLAG, 0 },
+	{ AO_PWM_MISC_REG_F,	   (0x1 << 0),	  (0x1 << 0), 0, 0, 0 },
+	/* set pwm a -pwm f clock rate to 24M, enable them ,pwm_c & pwm_e is off for new HW1*/
 	{ AO_CLKCTRL_PWM_CLK_A_CTRL, (0x1 << 8), 0xffffffff, 0, 0, 0 },
 	{ AO_CLKCTRL_PWM_CLK_B_CTRL, (0x1 << 8), 0xffffffff, 0, 0, 0 },
-	{ AO_CLKCTRL_PWM_CLK_C_CTRL, (0x1 << 8), 0xffffffff, 0, 0, 0 },
+	{ AO_CLKCTRL_PWM_CLK_C_CTRL, (0x1 << 8), 0xffffffff, 0, NEW_HW1_FLAG, 0 },
 	{ AO_CLKCTRL_PWM_CLK_D_CTRL, (0x1 << 8), 0xffffffff, 0, 0, 0 },
-	{ AO_CLKCTRL_PWM_CLK_E_CTRL, (0x1 << 8), 0xffffffff, 0, 0, 0 },
-	/* set GPIOAO_0 GPIOAO_3 mux to pwm_a - pwm_e */
-	{ PADCTRL_PIN_MUX_REGAO_0,	   (0x11111 << 0),	  (0xfffff << 0), 0, 0, 0 },
+	{ AO_CLKCTRL_PWM_CLK_E_CTRL, (0x1 << 8), 0xffffffff, 0, NEW_HW1_FLAG, 0 },
+	{ AO_CLKCTRL_PWM_CLK_F_CTRL, (0x1 << 8), 0xffffffff, 0, 0, 0 },
+	/* set GPIOAO_0 GPIOAO_4 mux to pwm_a - pwm_f,pwm_c & pwm_e is off for new HW1 */
+	{ PADCTRL_PIN_MUX_REGAO_0,	   (0x111111 << 0),	  (0xffffff << 0), 0, NEW_HW1_FLAG, 0x42 },
 #ifdef CONFIG_NOVERBOSE_BUILD
 	 { UART_B_WFIFO, 0, 0xffffffff, 0, 1, 0 },
 #endif
