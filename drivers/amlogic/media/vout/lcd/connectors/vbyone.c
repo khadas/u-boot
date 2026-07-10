@@ -10,10 +10,143 @@
 #include "../lcd_common.h"
 #include "lcd_connector.h"
 
-static void lcd_vbyone_sw_reset(struct aml_lcd_drv_s *pdrv);
-static void lcd_vbyone_wait_timing_stable(struct aml_lcd_drv_s *pdrv);
-static void lcd_vbyone_cdr_training_hold(struct aml_lcd_drv_s *pdrv, int flag);
-static void lcd_vbyone_hw_filter(struct aml_lcd_drv_s *pdrv, int flag);
+static void lcd_vbyone_sw_reset(struct aml_lcd_drv_s *pdrv)
+{
+	unsigned int reg, rst_val, offset;
+
+	LCD_DBG(pdrv, "vbyone_sw_reset");
+
+	offset = pdrv->data->offset_venc_if[pdrv->index];
+	reg = VBO_SOFT_RST + offset;
+	switch (pdrv->data->chip_type) {
+	case LCD_CHIP_T3X:
+		rst_val = 0x3;
+		break;
+	default:
+		rst_val = 0x1ff;
+		break;
+	}
+
+	/* force PHY to 0 */
+	lcd_dphy_set_data(pdrv, 0);
+	lcd_vcbus_write(reg, rst_val);
+	udelay(5);
+	/* release PHY */
+	lcd_dphy_set_data(pdrv, 0xff);
+	lcd_vcbus_write(reg, 0);
+}
+
+static void lcd_vbyone_hw_filter(struct aml_lcd_drv_s *pdrv, int flag)
+{
+	struct vbyone_config_s *vx1_conf;
+	unsigned int reg_infilter_l, reg_infilter_h, reg_insig_ctrl;
+	unsigned int temp, period;
+	unsigned int tick_period[] = {
+		0xfff,
+		0xff,    /* 1: 0.8us */
+		0x1ff,   /* 2: 1.7us */
+		0x3ff,   /* 3: 3.4us */
+		0x7ff,   /* 4: 6.9us */
+		0xfff,   /* 5: 13.8us */
+		0x1fff,  /* 6: 27us */
+		0x3fff,  /* 7: 55us */
+		0x7fff,  /* 8: 110us */
+		0xffff,  /* 9: 221us */
+		0x1ffff, /* 10: 441us */
+		0x3ffff, /* 11: 883us */
+		0x7ffff, /* 12: 1.76ms */
+		0xfffff, /* 13: 3.53ms */
+	};
+
+	reg_infilter_l = VBO_INFILTER_TICK_PERIOD_L;
+	reg_infilter_h = VBO_INFILTER_TICK_PERIOD_H;
+	reg_insig_ctrl = VBO_INSGN_CTRL;
+
+	vx1_conf = &pdrv->config.control.vbyone_cfg;
+	if (flag) {
+		period = vx1_conf->hw_filter_time & 0xff;
+		if (period >= (sizeof(tick_period) / sizeof(unsigned int)))
+			period = tick_period[0];
+		else
+			period = tick_period[period];
+		temp = period & 0xffff;
+		lcd_vcbus_write(reg_infilter_l, temp);
+		temp = (period >> 16) & 0xf;
+		lcd_vcbus_write(reg_infilter_h, temp);
+		/* hpd */
+		temp = vx1_conf->hw_filter_cnt & 0xff;
+		if (temp == 0xff) {
+			lcd_vcbus_setb(reg_insig_ctrl, 0, 8, 4);
+		} else {
+			temp = (temp == 0) ? 0x7 : temp;
+			lcd_vcbus_setb(reg_insig_ctrl, temp, 8, 4);
+		}
+		/* lockn */
+		temp = (vx1_conf->hw_filter_cnt >> 8) & 0xff;
+		if (temp == 0xff) {
+			lcd_vcbus_setb(reg_insig_ctrl, 0, 12, 4);
+		} else {
+			temp = (temp == 0) ? 0x7 : temp;
+			lcd_vcbus_setb(reg_insig_ctrl, temp, 12, 4);
+		}
+	} else {
+		temp = (vx1_conf->hw_filter_time >> 8) & 0x1;
+		if (temp) {
+			lcd_vcbus_write(reg_infilter_l, 0xff);
+			lcd_vcbus_write(reg_infilter_h, 0x0);
+			lcd_vcbus_setb(reg_insig_ctrl, 0, 8, 4);
+			lcd_vcbus_setb(reg_insig_ctrl, 0, 12, 4);
+			LCD_PR(pdrv, "%s: %d disable for debug", __func__, flag);
+		}
+	}
+}
+
+static void lcd_vbyone_wait_timing_stable(struct aml_lcd_drv_s *pdrv)
+{
+	unsigned int offset, reg_state, reg_ctrl, timing_state;
+	int i = 200;
+
+	offset = pdrv->data->offset_venc[pdrv->index];
+	reg_state = VBO_INTR_STATE + offset;
+	reg_ctrl = VBO_INTR_STATE_CTRL + offset;
+
+	timing_state = lcd_vcbus_read(reg_state) & 0x1ff;
+	while ((timing_state) && (i > 0)) {
+		/* clear video timing error intr */
+		lcd_vcbus_setb(reg_ctrl, 0x7, 0, 3);
+		lcd_vcbus_setb(reg_ctrl, 0, 0, 3);
+		mdelay(2);
+		timing_state = lcd_vcbus_read(reg_state) & 0x1ff;
+		i--;
+	};
+	LCD_DBG(pdrv, "vbyone timing state: 0x%03x, i=%d", timing_state, (200 - i));
+	mdelay(2);
+}
+
+static void lcd_vbyone_cdr_training_hold(struct aml_lcd_drv_s *pdrv, int flag)
+{
+	unsigned int offset, reg, holder_cdr_bit;
+
+	offset = pdrv->data->offset_venc[pdrv->index];
+	switch (pdrv->data->chip_type) {
+	case LCD_CHIP_T3X:
+		reg = VBO_FSM_HOLDER + offset;
+		holder_cdr_bit = 16;
+		break;
+	default:
+		reg = VBO_FSM_HOLDER_H + offset;
+		holder_cdr_bit = 0;
+		break;
+	}
+
+	if (flag) {
+		LCD_PR(pdrv, "ctrl_flag for cdr_training_hold");
+		lcd_vcbus_setb(reg, 0xffff, holder_cdr_bit, 16);
+	} else {
+		mdelay(pdrv->config.control.vbyone_cfg.cdr_training_hold);
+		lcd_vcbus_setb(reg, 0, holder_cdr_bit, 16);
+	}
+}
 
 static void lcd_vbyone_sync_pol(unsigned int offset, int hsync_pol, int vsync_pol)
 {
@@ -22,7 +155,6 @@ static void lcd_vbyone_sync_pol(unsigned int offset, int hsync_pol, int vsync_po
 
 	lcd_vcbus_setb(VBO_VIN_CTRL + offset, hsync_pol, 6, 1);
 	lcd_vcbus_setb(VBO_VIN_CTRL + offset, vsync_pol, 7, 1);
-
 }
 
 static int lcd_vbyone_check(int lane_num, int region, int slice, int byte_mode)
@@ -233,112 +365,35 @@ void lcd_vbyone_disable(struct aml_lcd_drv_s *pdrv)
 	lcd_vcbus_setb(VBO_INSGN_CTRL + offset, 0, 0, 1);
 }
 
-static void lcd_vbyone_sw_reset(struct aml_lcd_drv_s *pdrv)
-{
-	unsigned int reg_phy_tx_ctrl0, offset;
-
-	if (lcd_debug_print_flag & LCD_DBG_PR_NORMAL)
-		LCD_PR(pdrv, "%s", __func__);
-
-	if (pdrv->data->chip_type == LCD_CHIP_T3X) {
-		offset = pdrv->data->offset_venc_if[pdrv->index];
-		switch (pdrv->index) {
-		case 0:
-			reg_phy_tx_ctrl0 = COMBO_DPHY_EDP_LVDS_TX_PHY0_CNTL0;
-			break;
-		case 1:
-			reg_phy_tx_ctrl0 = COMBO_DPHY_EDP_LVDS_TX_PHY1_CNTL0;
-			break;
-		default:
-			LCD_ERR(pdrv, "%s: invalid drv_index", __func__);
-			return;
-		}
-
-		/* force PHY to 0 */
-		lcd_combo_dphy_setb(reg_phy_tx_ctrl0, 3, 8, 2);
-		lcd_vcbus_write(VBO_SOFT_RST + offset, 0x1ff);
-		udelay(5);
-		/* release PHY */
-		lcd_combo_dphy_setb(reg_phy_tx_ctrl0, 0, 8, 2);
-		lcd_vcbus_write(VBO_SOFT_RST + offset, 0);
-	} else {
-		/* force PHY to 0 */
-		lcd_ana_setb(HHI_LVDS_TX_PHY_CNTL0, 3, 8, 2);
-		lcd_vcbus_write(VBO_SOFT_RST, 0x1ff);
-		udelay(5);
-		/* release PHY */
-		lcd_ana_setb(HHI_LVDS_TX_PHY_CNTL0, 0, 8, 2);
-		lcd_vcbus_write(VBO_SOFT_RST, 0);
-	}
-}
-
-static void lcd_vbyone_wait_timing_stable(struct aml_lcd_drv_s *pdrv)
-{
-	unsigned int offset, timing_state;
-	int i = 200;
-
-	offset = pdrv->data->offset_venc[pdrv->index];
-
-	timing_state = lcd_vcbus_read(VBO_INTR_STATE + offset) & 0x1ff;
-	while ((timing_state) && (i > 0)) {
-		/* clear video timing error intr */
-		lcd_vcbus_setb(VBO_INTR_STATE_CTRL + offset, 0x7, 0, 3);
-		lcd_vcbus_setb(VBO_INTR_STATE_CTRL + offset, 0, 0, 3);
-		mdelay(2);
-		timing_state = lcd_vcbus_read(VBO_INTR_STATE + offset) & 0x1ff;
-		i--;
-	};
-	LCD_DBG(pdrv, "vbyone timing state: 0x%03x, i=%d", timing_state, (200 - i));
-	mdelay(2);
-}
-
-static void lcd_vbyone_cdr_training_hold(struct aml_lcd_drv_s *pdrv, int flag)
-{
-	unsigned int offset, reg;
-
-	offset = pdrv->data->offset_venc[pdrv->index];
-	if (pdrv->data->chip_type == LCD_CHIP_T3X)
-		reg = VBO_FSM_HOLDER + offset;
-	else
-		reg = VBO_FSM_HOLDER_H + offset;
-
-	if (flag) {
-		LCD_PR(pdrv, "ctrl_flag for cdr_training_hold");
-		if (pdrv->data->chip_type == LCD_CHIP_T3X)
-			lcd_vcbus_setb(reg + offset, 0xffff, 16, 16);//cdr hold timer
-		else
-			lcd_vcbus_setb(reg + offset, 0xffff, 0, 16);
-
-	} else {
-		mdelay(pdrv->config.control.vbyone_cfg.cdr_training_hold);
-		if (pdrv->data->chip_type == LCD_CHIP_T3X)
-			lcd_vcbus_setb(reg + offset, 0, 16, 16);//cdr_hold timer
-		else
-			lcd_vcbus_setb(reg + offset, 0, 0, 16);
-	}
-}
-
 #define VX1_HPD_WAIT_TIMEOUT    10000 /* 500ms */
 void lcd_vbyone_wait_hpd(struct aml_lcd_drv_s *pdrv)
 {
-	unsigned int reg, offset, val;
+	unsigned int reg, offset, hpd_bit, val;
 	int i = 0;
 
 	offset = pdrv->data->offset_venc_if[pdrv->index];
 	reg = VBO_STATUS_L + offset;
+	switch (pdrv->data->chip_type) {
+	case LCD_CHIP_T3X:
+		hpd_bit = 16;
+		break;
+	default:
+		hpd_bit = 6;
+		break;
+	}
 
-	LCD_PR(pdrv, "%s ...", __func__);
+	LCD_PR(pdrv, "vbyone_wait_hpd: ...");
 	while (i++ < VX1_HPD_WAIT_TIMEOUT) {
-		if (lcd_vcbus_getb(reg, 6, 1) == 0)
+		if (lcd_vcbus_getb(reg, hpd_bit, 1) == 0)
 			break;
 		udelay(100);
 	}
 
-	val = lcd_vcbus_getb(reg, 6, 1);
+	val = lcd_vcbus_getb(reg, hpd_bit, 1);
 	if (val) {
-		printf("hpd=%d\n", val);
+		LCD_PR(pdrv, "hpd=%d timeout", val);
 	} else {
-		printf("hpd=%d, i=%d\n", val, i);
+		LCD_PR(pdrv, "hpd=%d, i=%d", val, i);
 		/* force low only activated for actual hpd is low */
 		lcd_vcbus_setb(VBO_INSGN_CTRL + offset, 1, 2, 2);
 	}
@@ -403,71 +458,6 @@ void lcd_vbyone_wait_stable(struct aml_lcd_drv_s *pdrv)
 		LCD_PR(pdrv, "ctrl_flag for power on reset");
 		mdelay(pdrv->config.control.vbyone_cfg.power_on_reset_delay);
 		lcd_vbyone_sw_reset(pdrv);
-	}
-}
-
-static void lcd_vbyone_hw_filter(struct aml_lcd_drv_s *pdrv, int flag)
-{
-	struct vbyone_config_s *vx1_conf;
-	unsigned int reg_infilter_l, reg_infilter_h, reg_insig_ctrl;
-	unsigned int temp, period;
-	unsigned int tick_period[] = {
-		0xfff,
-		0xff,    /* 1: 0.8us */
-		0x1ff,   /* 2: 1.7us */
-		0x3ff,   /* 3: 3.4us */
-		0x7ff,   /* 4: 6.9us */
-		0xfff,   /* 5: 13.8us */
-		0x1fff,  /* 6: 27us */
-		0x3fff,  /* 7: 55us */
-		0x7fff,  /* 8: 110us */
-		0xffff,  /* 9: 221us */
-		0x1ffff, /* 10: 441us */
-		0x3ffff, /* 11: 883us */
-		0x7ffff, /* 12: 1.76ms */
-		0xfffff, /* 13: 3.53ms */
-	};
-
-	reg_infilter_l = VBO_INFILTER_TICK_PERIOD_L;
-	reg_infilter_h = VBO_INFILTER_TICK_PERIOD_H;
-	reg_insig_ctrl = VBO_INSGN_CTRL;
-
-	vx1_conf = &pdrv->config.control.vbyone_cfg;
-	if (flag) {
-		period = vx1_conf->hw_filter_time & 0xff;
-		if (period >= (sizeof(tick_period) / sizeof(unsigned int)))
-			period = tick_period[0];
-		else
-			period = tick_period[period];
-		temp = period & 0xffff;
-		lcd_vcbus_write(reg_infilter_l, temp);
-		temp = (period >> 16) & 0xf;
-		lcd_vcbus_write(reg_infilter_h, temp);
-		/* hpd */
-		temp = vx1_conf->hw_filter_cnt & 0xff;
-		if (temp == 0xff) {
-			lcd_vcbus_setb(reg_insig_ctrl, 0, 8, 4);
-		} else {
-			temp = (temp == 0) ? 0x7 : temp;
-			lcd_vcbus_setb(reg_insig_ctrl, temp, 8, 4);
-		}
-		/* lockn */
-		temp = (vx1_conf->hw_filter_cnt >> 8) & 0xff;
-		if (temp == 0xff) {
-			lcd_vcbus_setb(reg_insig_ctrl, 0, 12, 4);
-		} else {
-			temp = (temp == 0) ? 0x7 : temp;
-			lcd_vcbus_setb(reg_insig_ctrl, temp, 12, 4);
-		}
-	} else {
-		temp = (vx1_conf->hw_filter_time >> 8) & 0x1;
-		if (temp) {
-			lcd_vcbus_write(reg_infilter_l, 0xff);
-			lcd_vcbus_write(reg_infilter_h, 0x0);
-			lcd_vcbus_setb(reg_insig_ctrl, 0, 8, 4);
-			lcd_vcbus_setb(reg_insig_ctrl, 0, 12, 4);
-			LCD_PR(pdrv, "%s: %d disable for debug", __func__, flag);
-		}
 	}
 }
 
