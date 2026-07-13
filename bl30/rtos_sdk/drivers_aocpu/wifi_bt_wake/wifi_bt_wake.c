@@ -24,7 +24,7 @@
 #include "wifi_bt_cfg.h"
 #include "wifi_bt_wake.h"
 
-#define WIFI_WAKEUP_PIN_INIT_LEVEL 1
+#define WIFI_WAKEUP_PIN_INIT_LEVEL 0
 
 #define MSLEEP(ms) vTaskDelay(pdMS_TO_TICKS(ms))
 #define UDELAY(us) udelay(us)
@@ -230,16 +230,21 @@ static void wifi_wakeup_init(void)
 	uint32_t reason = WIFI_WAKEUP;
 	uint32_t detectCount = 100;
 	int level = 0;
+	int pwren;
 
 /* Add logic for reversing WiFi chipen compatibility,
  * Support certain board types
  * Low power level is considered as WiFi power on
  */
 #ifndef WIFI_PWREN_ACTIVE_LOW
-	if (!xGpioGetValue(WIFI_PWREN)) {
+	pwren = xGpioGetValue(WIFI_PWREN);
 #else
-	if (xGpioGetValue(WIFI_PWREN)) {
+	pwren = !xGpioGetValue(WIFI_PWREN);
 #endif
+	INFO("wifi: pwren=%d wake=%d",
+		pwren, xGpioGetValue(WIFI_WAKE_HOST));
+
+	if (!pwren) {
 		INFO("wifi: power off detected");
 		return;
 	}
