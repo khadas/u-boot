@@ -437,38 +437,73 @@ int checkhw(char *name)
 {
 	char dtb_name[64] = { 0 };
 	ulong ddr_size = (readl(SYSCTRL_SEC_STATUS_REG4) & ~0xfffffUL) << 4;
+	unsigned int hw_id = ((readl(SYSCTRL_SEC_STATUS_REG4) >> 8) & 0xff);
 
+	if (hw_id == 1) {
 #ifdef CONFIG_HDMITX_ONLY
-	switch (ddr_size) {
-	case 0x100000000UL:
-		strcpy(dtb_name, "a9_a311y3_by401-4g-hdmi\0");
-		break;
-	case 0x200000000UL:
-		strcpy(dtb_name, "a9_a311y3_by401-8g-hdmi\0");
-		break;
-	case 0x400000000UL:
-		strcpy(dtb_name, "a9_a311y3_by401-16g-hdmi\0");
-		break;
-	default:
-		strcpy(dtb_name, "a9_a311y3_by401-8g-hdmi\0");
-		break;
-	}
+		switch (ddr_size) {
+		case 0x100000000UL:
+			strcpy(dtb_name, "a9_a311y3_by401-4g-h-v1\0");
+			break;
+		case 0x200000000UL:
+			strcpy(dtb_name, "a9_a311y3_by401-8g-h-v1\0");
+			break;
+		case 0x400000000UL:
+			strcpy(dtb_name, "a9_a311y3_by401-16g-h-v1\0");
+			break;
+		default:
+			strcpy(dtb_name, "a9_a311y3_by401-8g-h-v1\0");
+			break;
+		}
 #else
-	switch (ddr_size) {
-	case 0x100000000UL:
-		strcpy(dtb_name, "a9_a311y3_by401-4g\0");
-		break;
-	case 0x200000000UL:
-		strcpy(dtb_name, "a9_a311y3_by401-8g\0");
-		break;
-	case 0x400000000UL:
-		strcpy(dtb_name, "a9_a311y3_by401-16g\0");
-		break;
-	default:
-		strcpy(dtb_name, "a9_a311y3_by401-8g\0");
-		break;
-	}
+		switch (ddr_size) {
+		case 0x100000000UL:
+			strcpy(dtb_name, "a9_a311y3_by401-4g-v1\0");
+			break;
+		case 0x200000000UL:
+			strcpy(dtb_name, "a9_a311y3_by401-8g-v1\0");
+			break;
+		case 0x400000000UL:
+			strcpy(dtb_name, "a9_a311y3_by401-16g-v1\0");
+			break;
+		default:
+			strcpy(dtb_name, "a9_a311y3_by401-8g-v1\0");
+			break;
+		}
 #endif
+	} else {
+#ifdef CONFIG_HDMITX_ONLY
+		switch (ddr_size) {
+		case 0x100000000UL:
+			strcpy(dtb_name, "a9_a311y3_by401-4g-hdmi\0");
+			break;
+		case 0x200000000UL:
+			strcpy(dtb_name, "a9_a311y3_by401-8g-hdmi\0");
+			break;
+		case 0x400000000UL:
+			strcpy(dtb_name, "a9_a311y3_by401-16g-hdmi\0");
+			break;
+		default:
+			strcpy(dtb_name, "a9_a311y3_by401-8g-hdmi\0");
+			break;
+		}
+#else
+		switch (ddr_size) {
+		case 0x100000000UL:
+			strcpy(dtb_name, "a9_a311y3_by401-4g\0");
+			break;
+		case 0x200000000UL:
+			strcpy(dtb_name, "a9_a311y3_by401-8g\0");
+			break;
+		case 0x400000000UL:
+			strcpy(dtb_name, "a9_a311y3_by401-16g\0");
+			break;
+		default:
+			strcpy(dtb_name, "a9_a311y3_by401-8g\0");
+			break;
+		}
+#endif
+	}
 	strcpy(name, dtb_name);
 	env_set("aml_dt", dtb_name);
 	return 0;
