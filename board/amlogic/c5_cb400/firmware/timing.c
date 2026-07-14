@@ -212,7 +212,7 @@ __attribute__ ((section(".misc_param"))) = {
 partition_info_t __partition_info_t[MAX_PART_COUNT]
 __attribute__ ((section(".store_partition"))) = {
 	/* partname & partsize unit 4kB */
-	{"env", 2},
+	{"env", 4},
 	{"vendor", 1000},
 	{"data", 16},
 };
