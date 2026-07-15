@@ -17,15 +17,24 @@
  */
 #define CPU_CLK                                 1200
 
-/* board vmin_value defines */
-#define VMIN_FF_VALUE                           740
-#define VMIN_TT_VALUE                           780
-#define VMIN_SS_VALUE                           820
-/* board vddee_value defines */
+/* board npu_666mhz vmin_ft defines */
+#define VMIN_666_FF_VALUE                           770
+#define VMIN_666_TT_VALUE                           780
+#define VMIN_666_SS_VALUE                           820
+/* board npu_800mhz vmin_ft defines */
+#define VMIN_800_FF_VALUE                           770
+#define VMIN_800_TT_VALUE                           810
+#define VMIN_800_SS_VALUE                           840
+/* board npu_666mhz vddee_value defines */
+/* FF/TT/SS=0.80/0.82/0.86 */
+#define VDDEE_666_FF_VALUE                          0x90009
+#define VDDEE_666_TT_VALUE                          0x7000b
+#define VDDEE_666_SS_VALUE                          0x3000f
+/* board npu_666mhz vddee_value defines */
 /* FF/TT/SS=0.78/0.82/0.86 */
-#define VDDEE_FF_VALUE                          0x4000e
-#define VDDEE_TT_VALUE                          0x4000e
-#define VDDEE_SS_VALUE                          0x4000e
+#define VDDEE_800_FF_VALUE                          0x7000b
+#define VDDEE_800_TT_VALUE                          0x20010
+#define VDDEE_800_SS_VALUE                          0x20010
 
 board_clk_set_t __board_clk_setting
 __attribute__ ((section(".clk_param"))) = {
@@ -173,15 +182,24 @@ bl2_reg_t __bl2_reg[] __attribute__ ((section(".generic_param"))) = {
 /* gpio/pinmux/pwm init */
 register_ops_t __bl2_ops_reg[MAX_REG_OPS_ENTRIES]
 __attribute__ ((section(".misc_param"))) = {
-	/* config vmin value */
-	{ 0, VMIN_SS_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VMIN_FLAG_1, 0 },
-	{ 0, VMIN_TT_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VMIN_FLAG_2, 0 },
-	{ 0, VMIN_FF_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VMIN_FLAG_3, 0 },
+	/* config npu_666mhz_vmin_ft value */
+	{ 0, VMIN_666_SS_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VMIN_FLAG_1, 0 },
+	{ 0, VMIN_666_TT_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VMIN_FLAG_2, 0 },
+	{ 0, VMIN_666_FF_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VMIN_FLAG_3, 0 },
+	/* config npu_800mhz_vmin_ft value */
+	{ 0, VMIN_800_SS_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VMIN_FLAG_4, 0 },
+	{ 0, VMIN_800_TT_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VMIN_FLAG_5, 0 },
+	{ 0, VMIN_800_FF_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VMIN_FLAG_6, 0 },
 	/* config vddee and vcck pwm - pwm_a and pwm_b*/
 #ifdef CONFIG_PDVFS_ENABLE
-	{ PWM_PWM_A, VDDEE_SS_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VDDCORE_CONFIG_1, 0 },
-	{ PWM_PWM_A, VDDEE_TT_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VDDCORE_CONFIG_2, 0 },
-	{ PWM_PWM_A, VDDEE_FF_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VDDCORE_CONFIG_3, 0 },
+	/* config npu_666mhz_vddee value */
+	{ PWM_PWM_A, VDDEE_666_SS_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VDDCORE_CONFIG_1, 0 },
+	{ PWM_PWM_A, VDDEE_666_TT_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VDDCORE_CONFIG_2, 0 },
+	{ PWM_PWM_A, VDDEE_666_FF_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VDDCORE_CONFIG_3, 0 },
+	/* config npu_800mhz_vddee value */
+	{ PWM_PWM_A, VDDEE_800_SS_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VDDCORE_CONFIG_4, 0 },
+	{ PWM_PWM_A, VDDEE_800_TT_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VDDCORE_CONFIG_5, 0 },
+	{ PWM_PWM_A, VDDEE_800_FF_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VDDCORE_CONFIG_6, 0 },
 #else
 	{ PWM_PWM_A,		   VDDEE_VAL_REG, 0xffffffff, 0, 0, 0},
 #endif
