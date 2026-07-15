@@ -2068,7 +2068,6 @@ static int do_efuse_show(cmd_tbl_t *cmdtp, int flag, int argc, char *const argv[
 static void vout_hdmi_hpd(struct hdmitx_dev *hdev, int hpd_st)
 {
 	char *hdmimode;
-	char *cvbsmode;
 	char *colorattribute;
 
 	/* get hdmi mode and colorattribute from env */
@@ -2088,11 +2087,10 @@ static void vout_hdmi_hpd(struct hdmitx_dev *hdev, int hpd_st)
 	 * if hpd_st low, outputmode and connector0_type will be saved on cvbs side
 	 */
 	if (!hpd_st) {
-		cvbsmode = env_get("cvbsmode");
-		if (cvbsmode)
-			env_set("outputmode", cvbsmode);
+		env_set("hdmimode", "none");
+		env_set("outputmode", "none");
 		env_set("hdmichecksum", "0x00000000");
-		env_set("connector0_type", "TV-1");
+		env_set("connector0_type", "HDMI-A-A");
 	} else {
 		if (env_get("outputmode")) {
 			if (!strstr(env_get("outputmode"), "hz"))
@@ -2118,7 +2116,6 @@ static void vout_hdmi_hpd(struct hdmitx_dev *hdev, int hpd_st)
 static void vout2_hdmi_hpd(struct hdmitx_dev *hdev, int hpd_st)
 {
 	char *hdmimode;
-	char *cvbsmode;
 	char *colorattribute;
 
 	/* get hdmi mode and colorattribute from env */
@@ -2136,9 +2133,8 @@ static void vout2_hdmi_hpd(struct hdmitx_dev *hdev, int hpd_st)
 	 * if hpd_st low, outputmode2 will be saved on cvbs side
 	 */
 	if (!hpd_st) {
-		cvbsmode = env_get("cvbsmode");
-		if (cvbsmode)
-			env_set("outputmode2", cvbsmode);
+		env_set("hdmimode", "none");
+		env_set("outputmode2", "none");
 		env_set("hdmichecksum", "0x00000000");
 	} else {
 		if (env_get("outputmode2")) {
