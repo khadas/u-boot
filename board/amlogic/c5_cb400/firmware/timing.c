@@ -207,6 +207,9 @@ __attribute__ ((section(".misc_param"))) = {
 #ifdef CONFIG_NOVERBOSE_BUILD
 	{ UART_B_WFIFO, 0, 0xffffffff, 0, 1, 0 },
 #endif
+	/* set GPIOE_6 high */
+	{ PADCTRL_GPIOE_O,         (0x1 << 6),    (0x1 << 6), 0, 0, 0 },
+	{ PADCTRL_GPIOE_OEN,       (0x0 << 6),    (0x1 << 6), 0, 0, 0 },
 };
 
 partition_info_t __partition_info_t[MAX_PART_COUNT]
