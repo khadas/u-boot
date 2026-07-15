@@ -422,7 +422,7 @@ static int do_vout_prepare_job(unsigned char vout_idx, char *mode_str)
 		} else if (vout_idx == 1) {
 			vout_viu_mux(VOUT_VIU2_SEL, VIU_MUX_ENCL | venc_index << 4);
 			// don`t know why, hang if both panel, for lcd1
-			// vpp_viu2_matrix_update(VPP_CM_RGB);
+			vpp_viu2_matrix_update(VPP_CM_RGB);
 		} else if (vout_idx == 2) {
 			vout_viu_mux(VOUT_VIU3_SEL, VIU_MUX_ENCL | venc_index << 4);
 			vpp_viu3_matrix_update(VPP_CM_RGB);
