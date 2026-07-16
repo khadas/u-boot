@@ -298,27 +298,42 @@ static void hdmitx21_test_bist(unsigned int mode)
 		hd21_set_reg_bits(VENC_VIDEO_TST_CLRBAR_STRT, ofst_x, 0, 13);//gray ofst x
 		break;
 	case 'w':
-	case 'W':
-		hd21_write_reg(VENC_VIDEO_TST_EN, 1);
+	case 'W': {
+		u32 startx, starty, endx, endy;
+		u32 hactive = hdev->para->timing.h_active;
+		u32 vactive = hdev->para->timing.v_active;
+
+		if (hdev->para->timing.pi_mode == 0)
+			vactive /= 2;
+
+		starty = vactive * 2 / 10; // 2/10 border
+		startx = hactive * 3 / 10; // 3/10 border
+		endy   = vactive * 6 / 10; // 4/10 border
+		endx   = hactive * 5 / 10; // 5/10 border
+
+		hd21_write_reg(VENC_VIDEO_TST_EN, 0x87);
 		hd21_write_reg(VENC_VIDEO_TST_MDSEL, 6);
 		hd21_set_reg_bits(ENCP_VIDEO_MODE_ADV, 0, 3, 1);
 		hd21_set_reg_bits(ENCP_VIDEO_RGBIN_CTRL, 1, 1, 1);
 		hd21_write_reg(VENC_VIDEO_TST_VDCNT_STSET, 2);
-		hd21_write_reg(VENC_VIDEO_TST_CLRBAR_STRT, 960);
-		hd21_write_reg(VENC_VIDEO_TST_CLRBAR_WIDTH, 120);
+		hd21_write_reg(VENC_VIDEO_TST_CLRBAR_STRT, startx);
+		hd21_write_reg(VENC_VIDEO_TST_CLRBAR_WIDTH, starty);
 		hd21_write_reg(VENC_VIDEO_TST_Y, 0x3ff);
 		hd21_write_reg(VENC_VIDEO_TST_CB, 0x3ff);
 		hd21_write_reg(VENC_VIDEO_TST_CR, 0);
+		hd21_write_reg(VENC_VIDEO_TST_VDCNT_STSET, 2);
 		hd21_write_reg(VENC_VIDEO_TST_VDCNT_STSET, 3);
-		hd21_write_reg(VENC_VIDEO_TST_CLRBAR_STRT, 128);
-		hd21_write_reg(VENC_VIDEO_TST_CLRBAR_WIDTH, 600);
+		hd21_write_reg(VENC_VIDEO_TST_CLRBAR_STRT, endx);
+		hd21_write_reg(VENC_VIDEO_TST_CLRBAR_WIDTH, endy);
 		hd21_write_reg(VENC_VIDEO_TST_Y, 0);
 		hd21_write_reg(VENC_VIDEO_TST_CB, 0x3ff);
 		hd21_write_reg(VENC_VIDEO_TST_CR, 0x3ff);
+		hd21_write_reg(VENC_VIDEO_TST_VDCNT_STSET, 3);
 		hd21_write_reg(VENC_VIDEO_TST_VDCNT_STSET, 0);
-		hd21_write_reg(VENC_VIDEO_TST_CLRBAR_STRT, hdev->para->timing.h_active);
-		hd21_write_reg(VENC_VIDEO_TST_CLRBAR_WIDTH, hdev->para->timing.v_active);
+		hd21_write_reg(VENC_VIDEO_TST_CLRBAR_STRT, vactive);
+		hd21_write_reg(VENC_VIDEO_TST_CLRBAR_WIDTH, hactive);
 		break;
+	}
 	case 0:
 	default:
 		if (enci_en) {
