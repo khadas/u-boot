@@ -61,7 +61,7 @@ void vrr_init_qms_para(struct hdmitx_dev *hdev)
 
 	if (!hdev->qms_en)
 		return;
-	timing = hdmitx21_gettiming_from_vic(hdev->brr_vic);
+	timing = hdmitx_mode_vic_to_hdmi_timing(hdev->brr_vic);
 	if (!timing) {
 		pr_info("hdmitx: qms: can't find timing for BRR VIC %d\n", hdev->brr_vic);
 		return;
@@ -282,14 +282,14 @@ enum hdmi_vic hdmitx_find_brr_vic(enum hdmi_vic vic)
 	struct hdmitx_dev *hdev = get_hdmitx21_device();
 	struct rx_cap *prxcap = &hdev->RXCap;
 
-	vic_timing = hdmitx21_gettiming_from_vic(vic);
+	vic_timing = hdmitx_mode_vic_to_hdmi_timing(vic);
 	if (!vic_timing) {
 		pr_info("hdmitx: qms: can't find brr timing for VIC %d\n", vic);
 		return HDMI_UNKNOWN;
 	}
 
 	for (i = 0; i < ARRAY_SIZE(brr_list); i++) {
-		brr_timing = hdmitx21_gettiming_from_vic(brr_list[i]);
+		brr_timing = hdmitx_mode_vic_to_hdmi_timing(brr_list[i]);
 		if (!brr_timing)
 			continue;
 		/* if RX not support QMS tfr_max, then skip 120 */
@@ -370,7 +370,7 @@ static void add_brr_vic_lists(struct hdmitx_vrr_mode_group *group)
 		if (vic == 128)
 			vic = HDMI_193_5120x2160p120_64x27;
 
-		vic_timing = hdmitx21_gettiming_from_vic(vic);
+		vic_timing = hdmitx_mode_vic_to_hdmi_timing(vic);
 		if (!vic_timing)
 			continue;
 		if (!vic_timing->pi_mode) /* skip interlaced mode */
@@ -407,7 +407,7 @@ static void add_vic_to_group(enum hdmi_vic vic, struct hdmitx_vrr_mode_group *gr
 	int i;
 	int len = 0;
 
-	timing = hdmitx21_gettiming_from_vic(vic);
+	timing = hdmitx_mode_vic_to_hdmi_timing(vic);
 	if (!timing)
 		return;
 	group->brr_vic = vic;
@@ -446,7 +446,7 @@ static int drm_hdmitx_get_vrr_mode_group(struct hdmitx_vrr_mode_group *group, in
 		return 0;
 
 	for (i = 0, j = 0; i < ARRAY_SIZE(brr_list) && j < max_group; i++) {
-		timing = hdmitx21_gettiming_from_vic(brr_list[i]);
+		timing = hdmitx_mode_vic_to_hdmi_timing(brr_list[i]);
 		if (!timing)
 			continue;
 		/* if RX not support QMS tfr_max, then skip 120 */

@@ -33,7 +33,7 @@ static void config_tv_enc_calc(struct hdmitx_dev *hdev, enum hdmi_vic vic)
 		return;
 	if (hdev->para && hdev->para->cs == HDMI_COLORSPACE_YUV420)
 		y420_mode = 1;
-	tp = hdmitx21_gettiming_from_vic(vic);
+	tp = hdmitx_mode_vic_to_hdmi_timing(vic);
 	if (!tp) {
 		pr_info("not find hdmitx vic %d timing\n", vic);
 		return;
@@ -83,7 +83,14 @@ static void config_tv_enc_calc(struct hdmitx_dev *hdev, enum hdmi_vic vic)
 	hd21_write_reg(ENCP_DE_H_BEGIN, de_h_begin);
 	hd21_write_reg(ENCP_DE_H_END, de_h_end);
 	hd21_write_reg(ENCP_DE_V_BEGIN_EVEN, de_v_begin);
-	hd21_write_reg(ENCP_DE_V_END_EVEN, de_v_end);
+	/*
+	 * The counting range is 0 ~ vtotal-1. When v_front_porch <= vsync start,
+	 * the vactive_end needs to be processed according to vactive_end % vtotal.
+	 */
+	if (tp->v_front <= vsync_st)
+		hd21_write_reg(ENCP_DE_V_END_EVEN, de_v_end % tp->v_total);
+	else
+		hd21_write_reg(ENCP_DE_V_END_EVEN, de_v_end);
 
 	// set mode
 	// Enable Hsync and equalization pulse switch in center; bit[14] cfg_de_v = 1
@@ -280,7 +287,7 @@ static void hdmi_tvenc_interlaced_set(enum hdmi_vic vic)
 	const struct hdmi_timing *tp = NULL;
 	unsigned long offset = 0xf;
 
-	tp = hdmitx21_gettiming_from_vic(vic);
+	tp = hdmitx_mode_vic_to_hdmi_timing(vic);
 	if (!tp) {
 		pr_info("not find hdmitx vic %d timing\n", vic);
 		return;
@@ -821,7 +828,7 @@ void hdmitx21_pbist_config(struct hdmitx_dev *hdev, enum hdmi_vic vic, int reg_p
 
 	//if (hdev->para && hdev->para->cs == HDMI_COLORSPACE_YUV420)
 	//	y420_mode = 1;
-	tp = hdmitx21_gettiming_from_vic(vic);
+	tp = hdmitx_mode_vic_to_hdmi_timing(vic);
 	if (!tp) {
 		pr_info("not find hdmitx vic %d timing\n", vic);
 		return;
