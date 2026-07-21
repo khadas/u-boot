@@ -440,7 +440,7 @@ bool find_brr_mode(const char *mode, struct meson_policy_in *input, char* output
 		return false;
 	}
 	qms_brr_vic = hdmitx_find_brr_vic(tfr_timing->vic);
-	brr_timing = hdmitx21_gettiming_from_vic(qms_brr_vic);
+	brr_timing = hdmitx_mode_vic_to_hdmi_timing(qms_brr_vic);
 	brr_mode = brr_timing->sname ? brr_timing->sname : brr_timing->name;
 	if (brr_timing->v_freq < tfr_timing->v_freq) {
 		strncpy(outputmode, mode, outputmode_size - 1);

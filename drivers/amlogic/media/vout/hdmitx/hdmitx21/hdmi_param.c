@@ -15,6 +15,11 @@ const struct hdmi_timing *hdmitx21_get_timing_para0(void)
 	return &hdmi_timing_all[0];
 }
 
+const struct hdmi_timing *hdmitx21_get_timing_vesa_para(void)
+{
+	return &vesa_modes[0];
+}
+
 int hdmitx21_timing_size(void)
 {
 	return ARRAY_SIZE(hdmi_timing_all);
@@ -305,38 +310,15 @@ static void _parse_hdmi_attr(char const *name,
 static bool _tst_fmt_name(struct hdmi_format_para *para,
 	char const *name, char const *attr)
 {
-	int i;
-	struct hdmitx_dev *hdev = get_hdmitx21_device();
-	const struct hdmi_timing *timing = hdmitx21_get_timing_para0();
-	enum hdmi_vic prefer_vic = HDMI_0_UNKNOWN;
+	const struct hdmi_timing *timing = NULL;
 
 	if (!para || !name || !attr)
 		return 0;
-	/* check sname first */
-	for (i = 0; i < hdmitx21_timing_size(); i++) {
-		if (timing->sname && (strncmp(name, timing->sname, strlen(timing->sname)) == 0)) {
-			para->timing = *timing;
-			goto next;
-		}
-		timing++;
-	}
 
-	/* check name */
-	timing = hdmitx21_get_timing_para0();
-	for (i = 0; i < hdmitx21_timing_size(); i++) {
-		if (strncmp(name, timing->name, strlen(timing->name)) == 0) {
-			para->timing = *timing;
-			break;
-		}
-		timing++;
-	}
-	if (i == hdmitx21_timing_size())
-		return 0;
-next:
-	prefer_vic = hdmitx_get_prefer_vic(hdev, timing->vic);
-	timing = hdmitx21_gettiming_from_vic(prefer_vic);
+	timing = hdmitx21_gettiming_from_name(name);
 	if (!timing)
 		return 0;
+
 	para->timing = *timing;
 	//there need copy vic to para
 	para->vic = timing->vic;
@@ -405,17 +387,30 @@ struct hdmi_format_para *hdmitx21_tst_fmt_name(const char *name,
 
 const struct hdmi_timing *hdmitx_mode_vic_to_hdmi_timing(enum hdmi_vic vic)
 {
-	const struct hdmi_timing *timing = hdmitx21_get_timing_para0();
-	int i;
+	int i, offset;
+	const struct hdmi_timing *timing = NULL;
+	struct {
+		enum hdmi_vic start;
+		enum hdmi_vic end;
+		const struct hdmi_timing *timing_start;
+	} all_timing_list[] = {
+		{HDMI_0_UNKNOWN, HDMI_219_4096x2160p120_256x135, hdmitx21_get_timing_para0()},
+		{HDMITX_VESA_OFFSET, VESA_TIMING_END, hdmitx21_get_timing_vesa_para()},
+	};
 
-	for (i = 0; i < hdmitx21_timing_size(); i++) {
-		if (timing->vic == vic)
-			break;
-		timing++;
+	for (i = 0; i < ARRAY_SIZE(all_timing_list); i++) {
+		if (vic >= all_timing_list[i].start && vic <= all_timing_list[i].end) {
+			/*double confirm*/
+			offset = vic - all_timing_list[i].start;
+			timing = &all_timing_list[i].timing_start[offset];
+			if (timing->vic != vic)
+				HDMITX_ERROR("vic %d, in table %d not Match!\n", vic, i);
+
+			return timing;
+		}
 	}
-	if (i == hdmitx21_timing_size())
-		return NULL;
 
+	HDMITX_DEBUG_EDID("unknown vic [%d] in timing table\n", vic);
 	return timing;
 }
 
@@ -451,50 +446,58 @@ const struct hdmi_timing *hdmitx_mode_match_vesa_timing(struct vesa_standard_tim
 	return INVALID_HDMI_TIMING;
 }
 
-const struct hdmi_timing *hdmitx21_gettiming_from_vic(enum hdmi_vic vic)
+/* return NULL for invalid hdmi_timing */
+const struct hdmi_timing *hdmitx_mode_index_to_hdmi_timing(u32 idx)
 {
-	const struct hdmi_timing *timing = hdmitx21_get_timing_para0();
-	int i;
+	u32 i = 0;
+	struct {
+		int size;
+		const struct hdmi_timing *start;
+	} all_timing_list[] = {
+		{ARRAY_SIZE(hdmi_timing_all), hdmitx21_get_timing_para0()},
+		{ARRAY_SIZE(vesa_modes), hdmitx21_get_timing_vesa_para()},
+	};
 
-	for (i = 0; i < hdmitx21_timing_size(); i++) {
-		if (timing->vic == vic)
-			break;
-		timing++;
+	for (i = 0; i < ARRAY_SIZE(all_timing_list); i++) {
+		if (idx >= all_timing_list[i].size)
+			idx -= all_timing_list[i].size;
+		else
+			return &all_timing_list[i].start[idx];
 	}
-	if (i == hdmitx21_timing_size())
-		return NULL;
-
-	return timing;
+	return NULL;
 }
 
 const struct hdmi_timing *hdmitx21_gettiming_from_name(const char *name)
 {
 	struct hdmitx_dev *hdev = get_hdmitx21_device();
-	const struct hdmi_timing *timing = hdmitx21_get_timing_para0();
-	int i;
+	const struct hdmi_timing *timing;
+	int i = 0;
 	enum hdmi_vic prefer_vic = HDMI_UNKNOWN;
 
-	/* check sname first */
-	for (i = 0; i < hdmitx21_timing_size(); i++) {
+	if (!name)
+		return NULL;
+
+	while (1) {
+		timing = hdmitx_mode_index_to_hdmi_timing(i);
+		if (!timing)
+			return NULL;
+
+		/* check sname first */
 		if (timing->sname && strstr(timing->sname, name))
 			goto next;
-		timing++;
-	}
 
-	timing = hdmitx21_get_timing_para0();
-	for (i = 0; i < hdmitx21_timing_size(); i++) {
+		/* check name second */
 		if (strncmp(timing->name, name, strlen(timing->name)) == 0)
-			break;
-		timing++;
+			goto next;
+
+		i++;
 	}
-	if (i == hdmitx21_timing_size())
-		return NULL;
 next:
 	if (hdev->pxp_mode)
 		prefer_vic = timing->vic;
 	else
 		prefer_vic = hdmitx_get_prefer_vic(hdev, timing->vic);
-	timing = hdmitx21_gettiming_from_vic(prefer_vic);
+	timing = hdmitx_mode_vic_to_hdmi_timing(prefer_vic);
 	return timing;
 }
 

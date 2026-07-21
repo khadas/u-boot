@@ -1053,7 +1053,8 @@ static void construct_avi_packet(struct hdmitx_dev *hdev)
 	if (para->timing.vic == HDMI_95_3840x2160p30_16x9 ||
 		para->timing.vic == HDMI_94_3840x2160p25_16x9 ||
 		para->timing.vic == HDMI_93_3840x2160p24_16x9 ||
-		para->timing.vic == HDMI_98_4096x2160p24_256x135)
+		para->timing.vic == HDMI_98_4096x2160p24_256x135 ||
+		para->timing.vic >= HDMITX_VESA_OFFSET)
 		/* HDMI Spec V1.4b P151 */
 		info->video_code = 0;
 	/* refer to CTA-861-H Page 69 */
@@ -2385,7 +2386,7 @@ static int hdmi_move_hdr_pkt(bool flag)
 	if (hdev->chip_type == MESON_CPU_ID_S7 || hdev->chip_type == MESON_CPU_ID_S7D ||
 	    hdev->chip_type == MESON_CPU_ID_S6 || hdev->chip_type == MESON_CPU_ID_A9) {
 		if (flag) {
-			timing = hdmitx21_gettiming_from_vic(vic);
+			timing = hdmitx_mode_vic_to_hdmi_timing(vic);
 			if (timing) {
 				move_val = timing->v_front + timing->v_sync + 1;
 				pr_info("vic = %d, move_val = %d\n", vic, move_val);

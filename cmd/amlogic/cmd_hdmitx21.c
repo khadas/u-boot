@@ -344,7 +344,7 @@ static void qms_scene_pre_process(struct hdmitx_dev *hdev)
 		return;
 	/* check tfr is less than brr */
 	mode = env_get("outputmode");
-	brr_timing = hdmitx21_gettiming_from_vic(qms_brr_vic);
+	brr_timing = hdmitx_mode_vic_to_hdmi_timing(qms_brr_vic);
 	if (brr_timing->v_freq < tfr_timing->v_freq) {
 		hdev->qms_en = 0;
 		color = env_get("colorattribute");
@@ -360,7 +360,7 @@ static void qms_scene_pre_process(struct hdmitx_dev *hdev)
 
 	hdev->brr_vic = qms_brr_vic;
 	/* reconfig the hdmi para */
-	brr_timing = hdmitx21_gettiming_from_vic(hdev->brr_vic);
+	brr_timing = hdmitx_mode_vic_to_hdmi_timing(hdev->brr_vic);
 	color = env_get("colorattribute");
 	/* save brr_vic to vic without the environment */
 	hdev->vic = hdev->brr_vic;
@@ -499,7 +499,7 @@ static int _do_output(cmd_tbl_t *cmdtp, int flag, int argc, char *const argv[])
 			 * Only the S5 will run this case, because 4k 50/60hz has already been
 			 * filtered and only S5 support over 6G (4k 100/120hz)
 			 */
-			timing = hdmitx21_gettiming_from_vic(hdev->vic);
+			timing = hdmitx_mode_vic_to_hdmi_timing(hdev->vic);
 			if (!timing)
 				break;
 			if (timing->v_active >= 2160 && timing->v_freq > 30000)
