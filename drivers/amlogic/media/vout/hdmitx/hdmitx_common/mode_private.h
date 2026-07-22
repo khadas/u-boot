@@ -95,6 +95,7 @@ extern "C" {
 #define MODE_4K2K120HZ                  "3840x2160p120hz"
 #define MODE_4K2KSMPTE23HZ              "smpte23hz"
 #define MODE_4K2KSMPTE24HZ              "smpte24hz"
+#define MODE_4K2KSMPTE25HZ              "smpte25hz"
 #define MODE_4K2KSMPTE29HZ              "smpte29hz"
 #define MODE_4K2KSMPTE30HZ              "smpte30hz"
 #define MODE_4K2KSMPTE50HZ              "smpte50hz"
@@ -169,6 +170,7 @@ static const char* DISPLAY_MODE_LIST[] = {
     MODE_4K2KSMPTE50HZ,
     MODE_4K2KSMPTE30HZ,
     MODE_4K2KSMPTE29HZ,
+    MODE_4K2KSMPTE25HZ,
     MODE_4K2KSMPTE24HZ,
     MODE_4K2KSMPTE23HZ,
     MODE_4K2K120HZ,
