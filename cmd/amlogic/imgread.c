@@ -240,7 +240,7 @@ static int do_image_read_dtb_from_knl(const char *partname,
 			cache_flag = false;
 		} else {
 			fs_read("/recovery/recovery.img", (unsigned long)pbuffpreload,
-					lflashreadoff, lflashreadoff, &len_read);
+					lflashreadoff, nflashloadlen, &len_read);
 			if (lflashreadoff != len_read) {
 				errorP("Fail to read recovery.img from cache\n");
 				cache_flag = false;
@@ -406,6 +406,11 @@ static int do_image_read_dtb_from_knl(const char *partname,
 						cache_flag = false;
 					} else {
 						cache_flag = true;
+						pvendorimghdr = (p_vendor_boot_img_hdr_t)pbuffpreload;
+						ramdisk_size_v3 = ALIGN(pvendorimghdr->vendor_ramdisk_size, pagesz);
+						dtb_size_v3 = ALIGN(pvendorimghdr->dtb_size, pagesz);
+						nflashloadlen = dtb_size_v3;
+						lflashreadoff = ramdisk_size_v3 + VENDOR_BOOT_IMG_HDR_SIZE;
 					}
 				}
 			}
