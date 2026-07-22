@@ -2218,11 +2218,16 @@ void hdr_tx_pkt_cb(void)
 		(hdr_policy == 0 || hdr_policy == 3)) {
 		if ((vout_connector_check(0) & CONNECTOR_DEV_MASK) == CONNECTOR_DEV_HDMI) {
 			hdr_func(OSD1_HDR, SDR_HDR);
-			hdr_func(OSD2_HDR, SDR_HDR);
+			if (get_cpu_id().family_id != MESON_CPU_MAJOR_ID_A9)
+				hdr_func(OSD2_HDR, SDR_HDR);
 			hdr_func(VD1_HDR, SDR_HDR);
 		}
-		if ((vout_connector_check(1) & CONNECTOR_DEV_MASK) == CONNECTOR_DEV_HDMI)
-			hdr_func(OSD3_HDR, SDR_HDR);
+		if ((vout_connector_check(1) & CONNECTOR_DEV_MASK) == CONNECTOR_DEV_HDMI) {
+			if (get_cpu_id().family_id != MESON_CPU_MAJOR_ID_A9)
+				hdr_func(OSD3_HDR, SDR_HDR);
+			else
+				hdr_func(OSD2_HDR, SDR_HDR);
+		}
 		if ((vout_connector_check(2) & CONNECTOR_DEV_MASK) == CONNECTOR_DEV_HDMI)
 			hdr_func(OSD4_HDR, SDR_HDR);
 		amvecm_cp_hdr_info(&hdr_data, BT2020_PQ);
@@ -2231,11 +2236,16 @@ void hdr_tx_pkt_cb(void)
 		(hdr_policy == 0 || hdr_policy == 3)) {
 		if ((vout_connector_check(0) & CONNECTOR_DEV_MASK) == CONNECTOR_DEV_HDMI) {
 			hdr_func(OSD1_HDR, SDR_HLG);
-			hdr_func(OSD2_HDR, SDR_HLG);
+			if (get_cpu_id().family_id != MESON_CPU_MAJOR_ID_A9)
+				hdr_func(OSD2_HDR, SDR_HLG);
 			hdr_func(VD1_HDR, SDR_HLG);
 		}
-		if ((vout_connector_check(1) & CONNECTOR_DEV_MASK) == CONNECTOR_DEV_HDMI)
-			hdr_func(OSD3_HDR, SDR_HLG);
+		if ((vout_connector_check(1) & CONNECTOR_DEV_MASK) == CONNECTOR_DEV_HDMI) {
+			if (get_cpu_id().family_id != MESON_CPU_MAJOR_ID_A9)
+				hdr_func(OSD3_HDR, SDR_HLG);
+			else
+				hdr_func(OSD2_HDR, SDR_HLG);
+		}
 		if ((vout_connector_check(2) & CONNECTOR_DEV_MASK) == CONNECTOR_DEV_HDMI)
 			hdr_func(OSD4_HDR, SDR_HLG);
 		amvecm_cp_hdr_info(&hdr_data, BT2020_HLG);
@@ -2246,11 +2256,16 @@ void hdr_tx_pkt_cb(void)
 		hdr_policy == 4 && hdr_force_mode == 3) {
 		if ((vout_connector_check(0) & CONNECTOR_DEV_MASK) == CONNECTOR_DEV_HDMI) {
 			hdr_func(OSD1_HDR, SDR_HDR);
-			hdr_func(OSD2_HDR, SDR_HDR);
+			if (get_cpu_id().family_id != MESON_CPU_MAJOR_ID_A9)
+				hdr_func(OSD2_HDR, SDR_HDR);
 			hdr_func(VD1_HDR, SDR_HDR);
 		}
-		if ((vout_connector_check(1) & CONNECTOR_DEV_MASK) == CONNECTOR_DEV_HDMI)
-			hdr_func(OSD3_HDR, SDR_HDR);
+		if ((vout_connector_check(1) & CONNECTOR_DEV_MASK) == CONNECTOR_DEV_HDMI) {
+			if (get_cpu_id().family_id != MESON_CPU_MAJOR_ID_A9)
+				hdr_func(OSD3_HDR, SDR_HDR);
+			else
+				hdr_func(OSD2_HDR, SDR_HDR);
+		}
 		if ((vout_connector_check(2) & CONNECTOR_DEV_MASK) == CONNECTOR_DEV_HDMI)
 			hdr_func(OSD4_HDR, SDR_HDR);
 		amvecm_cp_hdr_info(&hdr_data, BT2020_PQ);
@@ -2261,11 +2276,16 @@ void hdr_tx_pkt_cb(void)
 		hdr_policy == 4 && hdr_force_mode == 5) {
 		if ((vout_connector_check(0) & CONNECTOR_DEV_MASK) == CONNECTOR_DEV_HDMI) {
 			hdr_func(OSD1_HDR, SDR_HLG);
-			hdr_func(OSD2_HDR, SDR_HLG);
+			if (get_cpu_id().family_id != MESON_CPU_MAJOR_ID_A9)
+				hdr_func(OSD2_HDR, SDR_HLG);
 			hdr_func(VD1_HDR, SDR_HLG);
 		}
-		if ((vout_connector_check(1) & CONNECTOR_DEV_MASK) == CONNECTOR_DEV_HDMI)
-			hdr_func(OSD3_HDR, SDR_HLG);
+		if ((vout_connector_check(1) & CONNECTOR_DEV_MASK) == CONNECTOR_DEV_HDMI) {
+			if (get_cpu_id().family_id != MESON_CPU_MAJOR_ID_A9)
+				hdr_func(OSD3_HDR, SDR_HLG);
+			else
+				hdr_func(OSD2_HDR, SDR_HLG);
+		}
 		if ((vout_connector_check(2) & CONNECTOR_DEV_MASK) == CONNECTOR_DEV_HDMI)
 			hdr_func(OSD4_HDR, SDR_HLG);
 		amvecm_cp_hdr_info(&hdr_data, BT2020_HLG);
