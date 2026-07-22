@@ -733,7 +733,7 @@ static void set_ddr_size(void)
 	memset(ddr_size_str, 0, 32);
 	ddr_size = ddr_size / SZ_1M;
 
-	sprintf(ddr_size_str, "%lu%s", ddr_size, "MB");
+	sprintf(ddr_size_str, "%lu%s", ddr_size, "MiB");
 	printf("ddr_size_str = %s\n", ddr_size_str);
 	env_set("ddr_size", ddr_size_str);
 }
