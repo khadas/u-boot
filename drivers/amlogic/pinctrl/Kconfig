@@ -28,4 +28,7 @@ config PINCTRL_MESON_C5
 	bool "Amlogic Meson C5 SoC pinctrl driver"
 	select PINCTRL_MESON_AXG_PMX
 
+config PINCTRL_AMLOGIC_A4
+	bool "Amlogic A4 and A4 like SoC pinctrl driver"
+
 endif
