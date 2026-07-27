@@ -28,18 +28,13 @@ int tsensor_tz_calibration(unsigned int type, unsigned int data)
 		return 0;
 }
 
-int thermal_cali_data_read(uint32_t type, uint32_t *outbuf, int32_t size)
+uint32_t thermal_cali_data_read(uint32_t type)
 {
-	long sharemem_output_base = 0;
 	struct arm_smccc_res res;
 
-	sharemem_output_base = get_sharemem_info(GET_SHARE_MEM_OUTPUT_BASE);
-
 	arm_smccc_smc(TSENSOR_CALI_READ, type, 0, 0, 0, 0, 0, 0, &res);
-	flush_cache(sharemem_output_base, size);
-	memcpy((void *)outbuf, (void *)sharemem_output_base, size);
 
-	return 0;
+	return res.a0;
 }
 
 int r1p1_codetotemp(unsigned long value, unsigned int u_efuse)
@@ -67,7 +62,7 @@ int r1p1_temp_read(int index)
 	/*enable thermal1 */
 	writel(T_CONTROL_DATA, ts_cfg_reg1[index]);
 	writel(T_TSCLK_DATA, CLKCTRL_TS_CLK_CTRL);
-	thermal_cali_data_read(index + 1, &ret, 4);
+	ret = thermal_cali_data_read(index + 1);
 	printf("type: ret = %x\n", ret);
 	mdelay(5);
 	buf[0] = (ret) & 0xff;
@@ -219,7 +214,7 @@ int temp_read_entry(void)
 	unsigned int ret, ver;
 	uint32_t data = 0;
 
-	thermal_cali_data_read(1, &data, 4);
+	data = thermal_cali_data_read(1);
 	ver = (data >> 24) & 0xff;
 	if (0 == (ver & T_VER_MASK)) {
 		printf("tsensor no trimmed: calidata:0x%x\n", data);
@@ -246,7 +241,7 @@ int temp_trim_entry(int tempbase, int tempver)
 	unsigned int ver;
 	uint32_t data;
 
-	thermal_cali_data_read(1, &data, 4);
+	data = thermal_cali_data_read(1);
 	ver = (data >> 24) & 0xff;
 	if (ver & T_VER_MASK) {
 		printf("tsensor trimmed: cali data: 0x%x\n", data);
