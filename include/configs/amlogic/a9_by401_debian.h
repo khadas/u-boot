@@ -109,8 +109,13 @@
 	"load_bmp_logo="\
 		"if load mmc 1:2 ${loadaddr} /usr/share/amlbian/logo/logo.bmp || "\
 		"load mmc 1:4 ${loadaddr} /usr/share/amlbian/logo/logo.bmp; then "\
-			"bmp display ${loadaddr};"\
-			"bmp scale;"\
+			"osd open; osd clear; bmp display ${loadaddr};"\
+		"fi;"\
+		"\0" \
+	"load_bmp_logo2="\
+		"if load mmc 1:2 ${loadaddr2} /usr/share/amlbian/logo/logo.bmp || "\
+		"load mmc 1:4 ${loadaddr2} /usr/share/amlbian/logo/logo.bmp; then "\
+			"osd open; osd clear; bmp display ${loadaddr2};"\
 		"fi;"\
 		"\0" \
 	BOOTENV\

@@ -85,16 +85,19 @@
 //this will be called after hdmi output be called
 #define VOUT_HDMITX_HDMI_CMD2     "vpp hdrpkt;"
 
-#define INIT_DISPLAY_ENV_SETTINGS \
-	"loadaddr2=0x1880000\0"\
-	"load_bmp_logo="\
-		"if rdext4pic ${board_logo_part} $loadaddr; then echo $logoLoadAddr; bmp pixel $logoLoadAddr; osd open; osd clear; bmp display $logoLoadAddr;"\
-		"else if imgread pic logo bootup $loadaddr; then echo $logoLoadAddr; bmp pixel $bootup_offset; osd open; osd clear; bmp display $bootup_offset;fi; fi;"\
-		"\0"\
-	"load_bmp_logo2="\
-		"if rdext4pic ${board_logo_part} $loadaddr2 /logo_files/bootup1.bmp; then echo $logoLoadAddr; bmp pixel $logoLoadAddr; osd open; osd clear; bmp display $logoLoadAddr;"\
-		"else if imgread pic logo bootup1 $loadaddr; then echo $logoLoadAddr; bmp pixel $bootup1_offset; osd open; osd clear; bmp display $bootup1_offset; fi; fi;"\
-		"\0"\
+#ifdef CONFIG_BUILD_DEBIAN_SYSTEM
+	#define INIT_DISPLAY_ENV_SETTINGS ""
+#else
+	#define INIT_DISPLAY_ENV_SETTINGS \
+		"load_bmp_logo="\
+			"if rdext4pic ${board_logo_part} $loadaddr; then echo $logoLoadAddr; bmp pixel $logoLoadAddr; osd open; osd clear; bmp display $logoLoadAddr;"\
+			"else if imgread pic logo bootup $loadaddr; then echo $logoLoadAddr; bmp pixel $bootup_offset; osd open; osd clear; bmp display $bootup_offset;fi; fi;"\
+			"\0"\
+		"load_bmp_logo2="\
+			"if rdext4pic ${board_logo_part} $loadaddr2 /logo_files/bootup1.bmp; then echo $logoLoadAddr; bmp pixel $logoLoadAddr; osd open; osd clear; bmp display $logoLoadAddr;"\
+			"else if imgread pic logo bootup1 $loadaddr; then echo $logoLoadAddr; bmp pixel $bootup1_offset; osd open; osd clear; bmp display $bootup1_offset; fi; fi;"\
+			"\0"
+#endif
 
 #ifdef CONFIG_HDMITX_ONLY
 	#define CFG_EXTRA_ENV_SETTINGS \
@@ -137,7 +140,7 @@
 		"frac_rate_policy=1\0"\
 		"board=Akee\0"\
 		"kvm_arm_mode=none\0"\
-		INIT_DISPLAY_ENV_SETTINGS "\0"
+		INIT_DISPLAY_ENV_SETTINGS
 #else
 //for common env list, please maintain it in board/amlogic/env/linux.env
 	#define CFG_EXTRA_ENV_SETTINGS \
@@ -164,6 +167,7 @@
 		"display_layer=osd0\0"\
 		"display_color_fg=0xffff\0"\
 		"display_color_bg=0\0"\
+		"loadaddr2=0x1880000\0"\
 		"dtb_mem_addr=0x01000000\0"\
 		"hdmichecksum=0x00000000\0"\
 		"fb_addr=0x00300000\0"\
@@ -182,7 +186,7 @@
 		"frac_rate_policy=1\0"\
 		"board=Akee\0"\
 		"kvm_arm_mode=protected\0"\
-		INIT_DISPLAY_ENV_SETTINGS "\0"
+		INIT_DISPLAY_ENV_SETTINGS
 #endif
 
 #ifndef CONFIG_PXP_DDR
