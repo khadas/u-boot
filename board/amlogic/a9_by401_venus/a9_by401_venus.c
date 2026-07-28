@@ -277,7 +277,9 @@ int board_boot_freertos(void)
 	// }
 
 	flush_cache(loadaddr, imagesize);
-	//power_core_for_freetos(0x01, loadaddr);
+	if (xen_load_addr == 0)
+		power_core_for_freetos(0x01, loadaddr);
+
 	rtos_load_addr = loadaddr;
 	rtos_image_size = imagesize;
 
@@ -354,13 +356,14 @@ int board_late_init(void)
 #ifdef CONFIG_AML_CVBS
 	cvbs_init();
 #endif
+	// load xen image
+	board_load_xen();
+
 	// boot freertos
 	board_boot_freertos();
 	usb_typec_chip_scan();
 
 	aml_board_late_init_tail(NULL);
-
-	board_load_xen();
 
 	return 0;
 }
