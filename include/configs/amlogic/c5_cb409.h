@@ -66,8 +66,18 @@
 /* args/envs */
 #define CONFIG_SYS_MAXARGS  64
 
+/* define for debian system */
+#ifdef CONFIG_BUILD_DEBIAN_SYSTEM
+#include "c5_cb409_debian.h"
+#else
+#define SYSTEM_PRI_COMMANDS " \0"
+#define SYSTEM_PRI_ENV_SETTINGS  " \0"
+#endif
+
 //for common env list, please maintain it in board/amlogic/env/linux.env
 #define CFG_EXTRA_ENV_SETTINGS \
+	SYSTEM_PRI_COMMANDS \
+	SYSTEM_PRI_ENV_SETTINGS \
 	"scramble_reg=0xfe02e030\0"\
 	"uart_base=0xffa1e000\0"\
 	"baudrate=921600\0"\
