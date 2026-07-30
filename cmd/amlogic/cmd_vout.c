@@ -276,7 +276,7 @@ static int do_vout_output_job(unsigned char vout_idx, char *mode_str)
 	unsigned int venc_index = on_connector_dev & 0xf;
 #endif
 #ifdef CONFIG_AML_eDPTX
-	unsigned int edptx_color_type = 1;
+	//unsigned int edptx_color_type = 0;
 #endif
 
 #if defined(CONFIG_AML_CVBS) || defined(CONFIG_AML_HDMITX) || \
@@ -318,17 +318,23 @@ static int do_vout_output_job(unsigned char vout_idx, char *mode_str)
 		if (venc_sel != VIU_MUX_ENCL)
 			break;
 
-		edptx_color_type = edptx_driver_enable(venc_index, mode_str);
+		//edptx_color_type = 0; //rgb
 		if (vout_idx == 0) {
 			vout_viu_mux(VOUT_VIU1_SEL, mux_sel | venc_index << 4);
-			vpp_matrix_update(edptx_color_type ? VPP_CM_YUV : VPP_CM_RGB);
+			//vpp_matrix_update(edptx_color_type ? VPP_CM_YUV : VPP_CM_RGB);
+			vpp_matrix_update(VPP_CM_RGB);
 		} else if (vout_idx == 1) {
 			vout_viu_mux(VOUT_VIU2_SEL, mux_sel | venc_index << 4);
-			vpp_viu2_matrix_update(edptx_color_type ? VPP_CM_YUV : VPP_CM_RGB);
+			//vpp_viu2_matrix_update(edptx_color_type ? VPP_CM_YUV : VPP_CM_RGB);
+			vpp_viu2_matrix_update(VPP_CM_RGB);
 		} else if (vout_idx == 2) {
 			vout_viu_mux(VOUT_VIU3_SEL, mux_sel | venc_index << 4);
-			vpp_viu3_matrix_update(edptx_color_type ? VPP_CM_YUV : VPP_CM_RGB);
+			//vpp_viu3_matrix_update(edptx_color_type ? VPP_CM_YUV : VPP_CM_RGB);
+			vpp_viu3_matrix_update(VPP_CM_RGB);
 		}
+
+		//edptx_color_type = edptx_driver_enable(venc_index, mode_str);
+		edptx_driver_enable(venc_index, mode_str);
 
 		run_command(vout_init_str, 0);
 		return 0;
@@ -403,7 +409,7 @@ static int do_vout_prepare_job(unsigned char vout_idx, char *mode_str)
 	unsigned int fmt_mode = vinfo->vpp_post_out_color_fmt;
 #endif
 #ifdef CONFIG_AML_eDPTX
-	unsigned int edptx_color_type = 1;
+	//unsigned int edptx_color_type = 0;
 #endif
 
 	switch (on_connector_dev & CONNECTOR_DEV_MASK) {
@@ -437,17 +443,21 @@ static int do_vout_prepare_job(unsigned char vout_idx, char *mode_str)
 		if (venc_sel != VIU_MUX_ENCL)
 			break;
 		// vout_viu_mux(VOUT_VIU1_SEL, VIU_MUX_ENCL | venc_index << 4);
-		edptx_color_type = edptx_driver_prepare(venc_index, mode_str);
+		//edptx_color_type = edptx_driver_prepare(venc_index, mode_str);
+		edptx_driver_prepare(venc_index, mode_str);
 
 		if (vout_idx == 0) {
 			vout_viu_mux(VOUT_VIU1_SEL, VIU_MUX_ENCL | venc_index << 4);
-			vpp_matrix_update(edptx_color_type ? VPP_CM_YUV : VPP_CM_RGB);
+			//vpp_matrix_update(edptx_color_type ? VPP_CM_YUV : VPP_CM_RGB);
+			vpp_matrix_update(VPP_CM_RGB);
 		} else if (vout_idx == 1) {
 			vout_viu_mux(VOUT_VIU2_SEL, VIU_MUX_ENCL | venc_index << 4);
-			vpp_viu2_matrix_update(edptx_color_type ? VPP_CM_YUV : VPP_CM_RGB);
+			//vpp_viu2_matrix_update(edptx_color_type ? VPP_CM_YUV : VPP_CM_RGB);
+			vpp_viu2_matrix_update(VPP_CM_RGB);
 		} else if (vout_idx == 2) {
 			vout_viu_mux(VOUT_VIU3_SEL, VIU_MUX_ENCL | venc_index << 4);
-			vpp_viu3_matrix_update(edptx_color_type ? VPP_CM_YUV : VPP_CM_RGB);
+			//vpp_viu3_matrix_update(edptx_color_type ? VPP_CM_YUV : VPP_CM_RGB);
+			vpp_viu3_matrix_update(VPP_CM_RGB);
 		}
 		return 0;
 #endif

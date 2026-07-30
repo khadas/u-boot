@@ -73,9 +73,6 @@
 #define SYSTEM_PRI_ENV_SETTINGS  " \0"
 #endif
 
-//this will be called before hdmi output be called
-#define VOUT_HDMITX_HPD_CHECK_CMD "hdmitx hpd;hdmitx get_parse_edid;"
-
 //this will be called before connector0 output be called
 #define VOUT_OSD_LOGO_0_CMD       "run load_bmp_logo;bmp scale;"
 
@@ -155,6 +152,8 @@
 		"connector1_type=HDMI-A-B\0" \
 		"outputmode=2160p60hz\0"\
 		"outputmode2=2160p60hz\0"\
+		"display_on_smp=1\0"\
+		"bootup_display=on\0"\
 		"hdmimode=none\0"\
 		"colorattribute=444,8bit\0"\
 		"qms_en=0\0"\
