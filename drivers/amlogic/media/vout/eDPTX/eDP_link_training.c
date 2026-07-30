@@ -703,7 +703,7 @@ int edptx_link_training(struct edptx_drv_s *edp)
 	case DPTX_LINK_TRAINING_AUTO:
 	default:
 		ret = edptx_fast_lt(edp);
-		if (ret)
+		if (!ret)
 			ret = edptx_full_lt(edp);
 		break;
 	}

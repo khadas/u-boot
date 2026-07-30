@@ -236,6 +236,8 @@ void bl_pwm_common_en(struct aml_bl_drv_s *bdrv, struct bl_pwm_config_s *bl_pwm,
 		if (ret)
 			BL_ERR(bdrv, "%s config failed %d", __func__, ret);
 		ret = pwm_set_enable(bl_pwm->pwm_dev, 0, 1);
+		BL_DBG(bdrv, "%s enable %u/%u pol=%u", __func__, bl_pwm->pwm_value, bl_pwm->pwm_cnt,
+			bl_pwm->pwm_method);
 	} else {
 		ret = pwm_set_enable(bl_pwm->pwm_dev, 0, 0);
 	}
@@ -346,7 +348,7 @@ static void bl_pwm_vs_set_value(struct aml_bl_drv_s *bdrv, struct bl_pwm_config_
 
 static void bl_pwm_vs_config_update(struct aml_bl_drv_s *bdrv, struct bl_pwm_config_s *bl_pwm)
 {
-	bl_pwm->pwm_cnt = 1200;
+	// bl_pwm->pwm_cnt = 1200;
 	if (bl_pwm->pwm_port != BL_PWM_VS)
 		return;
 
@@ -369,17 +371,16 @@ void bl_set_pwm(struct aml_bl_drv_s *bdrv, struct bl_pwm_config_s *bl_pwm)
 	if (!bl_pwm)
 		return;
 
-	bl_pwm_vs_config_update(bdrv, bl_pwm);
-	if (bl_pwm->pwm_cnt == 0) {
-		BL_ERR(bdrv, "%s: pwm port %d: pwm_cnt is 0", __func__, bl_pwm->pwm_port);
-		return;
-	}
-
 	bl_pwm->pwm_duty_save = bl_pwm->pwm_duty;
 	bl_pwm_duty_to_pwm_value(bl_pwm);
 
 	switch (bl_pwm->pwm_port) {
 	case BL_PWM_VS:
+		bl_pwm_vs_config_update(bdrv, bl_pwm);
+		if (bl_pwm->pwm_cnt == 0) {
+			BL_ERR(bdrv, "%s: pwm port %d: pwm_cnt is 0", __func__, bl_pwm->pwm_port);
+			return;
+		}
 		bl_pwm_vs_set_value(bdrv, bl_pwm);
 		break;
 	default:
@@ -471,8 +472,6 @@ int aml_bl_pwm_chip_init(struct aml_lcd_data_s *pdata)
 
 void bl_pwm_en(struct aml_bl_drv_s *bdrv, struct bl_pwm_config_s *bl_pwm, int flag)
 {
-	int ret;
-
 	if (!bl_pwm)
 		return;
 
@@ -480,9 +479,5 @@ void bl_pwm_en(struct aml_bl_drv_s *bdrv, struct bl_pwm_config_s *bl_pwm, int fl
 
 	if (bl_pwm->pwm_port == BL_PWM_VS || bl_pwm->pwm_port == BL_PWM_MAX)
 		return;
-
-	// common pwm A(0x0)~N AO_A(0x50)~AO_H
-	ret = pwm_set_enable(bl_pwm->pwm_dev, 0, flag);
-	if (!ret)
-		BL_ERR(bdrv, "%s enable failed %d", __func__, ret);
+	bl_pwm_common_en(bdrv, bl_pwm, flag);
 }

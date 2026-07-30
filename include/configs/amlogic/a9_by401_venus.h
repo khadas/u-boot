@@ -69,7 +69,7 @@
 	"scramble_reg=0xfe02e030\0"\
 	"uart_base=0xffa1e000\0"\
 	"usb_burning=" CONFIG_USB_TOOL_ENTRY "\0"\
-	"panel_type=EDP-A\0"\
+	"panel_type=dsi_0\0"\
 	"panel1_type=dsi_0\0"\
 	"outputmode=2160p60hz\0"\
 	"outputmode2=1200x1920p60hz\0"\
@@ -79,6 +79,8 @@
 	"colorattribute=444,8bit\0"\
 	"cvbsmode=576cvbs\0"\
 	"cvbs_drv=0\0"\
+	"display_on_smp=1\0"\
+	"bootup_display=on\0"\
 	"display_width=1920\0"\
 	"display_height=1080\0"\
 	"display_bpp=16\0"\
