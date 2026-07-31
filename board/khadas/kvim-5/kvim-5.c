@@ -450,13 +450,13 @@ int checkhw(char *name)
 		strcpy(dtb_name, "a9_a311y3_by401-4g-hdmi\0");
 		break;
 	case 0x200000000UL:
-		strcpy(dtb_name, "a9_a311y3_vim-5\0");
+		strcpy(dtb_name, "a9_a311y3_vim-5-8g\0");
 		break;
 	case 0x400000000UL:
-		strcpy(dtb_name, "a9_a311y3_by401-16g-hdmi\0");
+		strcpy(dtb_name, "a9_a311y3_vim-5-16g\0");
 		break;
 	default:
-		strcpy(dtb_name, "a9_a311y3_vim-5\0");
+		strcpy(dtb_name, "a9_a311y3_vim-5-8g\0");
 		break;
 	}
 #else
@@ -465,13 +465,13 @@ int checkhw(char *name)
 		strcpy(dtb_name, "a9_a311y3_by401-4g\0");
 		break;
 	case 0x200000000UL:
-		strcpy(dtb_name, "a9_a311y3_vim-5\0");
+		strcpy(dtb_name, "a9_a311y3_vim-5-8g\0");
 		break;
 	case 0x400000000UL:
-		strcpy(dtb_name, "a9_a311y3_by401-16g\0");
+		strcpy(dtb_name, "a9_a311y3_vim-5-16g\0");
 		break;
 	default:
-		strcpy(dtb_name, "a9_a311y3_vim-5\0");
+		strcpy(dtb_name, "a9_a311y3_vim-5-8g\0");
 		break;
 	}
 #endif
