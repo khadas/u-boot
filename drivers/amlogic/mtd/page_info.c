@@ -260,7 +260,7 @@ void page_info_init_from_mtd_and_dts(struct mtd_info *mtd,
 	}
 #endif
 
-#ifdef CONFIG_MTD_SPI_FLASH
+#ifdef CONFIG_SPI_FLASH
 	if (store_get_type() == BOOT_SNOR) {
 		struct dm_spi_slave_plat *plat;
 		plat = dev_get_parent_plat(udev);
@@ -269,6 +269,9 @@ void page_info_init_from_mtd_and_dts(struct mtd_info *mtd,
 			page_info->dev_cfg0.bus_width |= 2;
 		else if (plat->mode & SPI_RX_DUAL)
 			page_info->dev_cfg0.bus_width |= 1;
+		if (!store_is_fastboot()) {
+			page_info->boot_layout.boot_size = get_mtd_device_nm(BOOT_LOADER)->size;
+		}
 		//NFC_Print("bus_width", page_info->dev_cfg0.bus_width);
 		printf("bus_width 0x%x\n", page_info->dev_cfg0.bus_width);
 	}

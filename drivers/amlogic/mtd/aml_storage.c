@@ -1548,7 +1548,7 @@ int mtd_ddr_save_para(size_t size, void *buf)
 	enum boot_type_e medium_type = store_get_type();
 	int ret = 0;
 
-	if (store_is_fastboot() && medium_type == BOOT_SNOR) {
+	if (medium_type == BOOT_SNOR) {
 		ret = store_erase("ddr_param", 0, 4096, 0);
 		if (ret)
 			goto error;

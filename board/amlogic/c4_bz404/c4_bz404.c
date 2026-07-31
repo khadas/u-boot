@@ -204,6 +204,11 @@ int ft_board_setup(void *blob, bd_t *bd)
 #ifdef CONFIG_SPI_FLASH
 static const struct mtd_partition spiflash_partitions[] = {
 	{
+	 .name = "ddr_param",
+	 .offset = 0,
+	 .size = 4096,
+	},
+	{
 	 .name = "env",
 	 .offset = 0,
 	 .size = CONFIG_ENV_SIZE,

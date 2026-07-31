@@ -56,7 +56,7 @@ config BOOT_FASTBOOT
 
 choice
         prompt "Fastboot boot Medium"
-	depends on BOOT_FASTBOOT
+	default FASTBOOT_MEDIUM_EMMC
 
 config FASTBOOT_MEDIUM_SPINOR
         bool "spinor"

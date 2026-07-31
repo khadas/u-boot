@@ -216,6 +216,8 @@ defined(CONFIG_STORE_COMPATIBLE)
 #define BOOTLOADER_MODE_ADVANCE_INIT		1
 #define BOOTLOADER_DDR_FIP_SIZE				0x40000
 
+#define CONFIG_BOOTLOADER_SIZE		(0x1f0000)	//reduce infopage
+
 /* mtd device rsv board config */
 #ifndef CONFIG_ENV_IS_IN_NAND
 #define MTD_RSV_ENV_BLOCK_CNT			4
