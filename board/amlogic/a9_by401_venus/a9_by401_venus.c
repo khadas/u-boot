@@ -356,6 +356,9 @@ int board_late_init(void)
 #ifdef CONFIG_AML_CVBS
 	cvbs_init();
 #endif
+	/* run before freertos, so display is ready for RTOS */
+	run_command("run init_display", 0);
+
 	// load xen image
 	board_load_xen();
 
