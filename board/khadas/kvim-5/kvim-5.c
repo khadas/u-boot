@@ -477,6 +477,7 @@ int checkhw(char *name)
 #endif
 	strcpy(name, dtb_name);
 	env_set("aml_dt", dtb_name);
+	run_command("kbi check_panel", 0);
 	return 0;
 }
 #endif

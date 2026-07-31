@@ -1176,8 +1176,8 @@ static int do_check_panel(cmd_tbl_t * cmdtp, int flag, int argc, char * const ar
 		}else {
 			khadas_mipi_id = 0;
 			setenv("khadas_mipi_id", "0");//VBO
-			setenv("panel_type", "mipi_0");
-			setenv("connector0_type", "VBYONE-B");
+			setenv("panel_type", "vbyone_1");
+			setenv("connector0_type", "VBYONE-A");
 		}
 	}
 	printf("hlm khadas_mipi_id=%d\n",khadas_mipi_id);
