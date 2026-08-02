@@ -341,9 +341,9 @@ int board_late_init(void)
 	board_set_boot_source();
 
 	printf("board late init\n");
-	env_set("defenv_para", "-c");
+	env_set("defenv_para", "-c boot_source");
 	if (env_get_ulong("default_env", 10, 0))
-		env_set("defenv_para", "-c0"); //andr factory reset or factory burn
+		env_set("defenv_para", "-c0 boot_source"); //andr factory reset or factory burn
 
 	if (!env_get("fdt_addr_r"))
 		env_set("fdt_addr_r", "0x01000000");
