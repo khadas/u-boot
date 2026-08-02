@@ -641,7 +641,7 @@ int board_rng_seed(struct abuf *buf)
 }
 #endif
 
-static int board_get_bootid(void)
+int board_get_bootid(void)
 {
 	const cpu_id_t cpuid = get_cpu_id();
 	const int familyId   = cpuid.family_id;

@@ -12,4 +12,5 @@ int aml_board_late_init_tail(void *arg);
 void aml_board_display_env_handler(void);
 void aml_board_display_init(unsigned char vout_bit);
 
+int board_get_bootid(void);
 void board_set_boot_source(void);

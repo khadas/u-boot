@@ -7,11 +7,13 @@
 #include <malloc.h>
 #include <errno.h>
 #include <env.h>
+#include <env_internal.h>
 #include <fdt_support.h>
 #include <i2c.h>
 #include <linux/libfdt.h>
 #include <amlogic/cpu_id.h>
 #include <asm/amlogic/arch/secure_apb.h>
+#include <asm/amlogic/arch-a9/romboot.h>
 #include <asm/amlogic/arch/pinctrl_init.h>
 #include <asm/amlogic/arch/i3c_init.h>
 #include <linux/sizes.h>
@@ -53,6 +55,43 @@
 DECLARE_GLOBAL_DATA_PTR;
 
 #define VIM5_AO_GPIOD_PINMUX_REG	0xffa0400c
+
+#ifndef CONFIG_ENV_IS_NOWHERE
+static int kvim_5_env_nowhere_init(void)
+{
+	gd->env_valid = ENV_INVALID;
+
+	return 0;
+}
+
+static int kvim_5_env_nowhere_load(void)
+{
+	env_set_default(NULL, 0);
+	gd->env_valid = ENV_INVALID;
+
+	return 0;
+}
+
+U_BOOT_ENV_LOCATION(kvim_5_nowhere) = {
+	.location	= ENVL_NOWHERE,
+	.init		= kvim_5_env_nowhere_init,
+	.load		= kvim_5_env_nowhere_load,
+	ENV_NAME("nowhere")
+};
+#endif
+
+enum env_location env_get_location(enum env_operation op, int prio)
+{
+	(void)op;
+
+	if (prio)
+		return ENVL_UNKNOWN;
+
+	if (board_get_bootid() == BOOT_ID_SDCARD)
+		return ENVL_NOWHERE;
+
+	return ENVL_STORAGE;
+}
 
 static void vim5_clear_gpiod8_11_pinmux(void)
 {
