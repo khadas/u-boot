@@ -507,6 +507,13 @@ CFLAGS += -DCONFIG_HDMITX_ONLY
 export CFLAGS
 endif
 
+#this env set for car dual display version
+ifeq ("$(BOARD_COMPILE_DUAL)", "true")
+KBUILD_CFLAGS += -DCONFIG_BOARD_COMPILE_DUAL
+CFLAGS += -DCONFIG_BOARD_COMPILE_DUAL
+export CFLAGS
+endif
+
 ifeq ($(cc-name),clang)
 ifneq ($(CROSS_COMPILE),)
 CLANG_TARGET	:= --target=$(notdir $(CROSS_COMPILE:%-=%))

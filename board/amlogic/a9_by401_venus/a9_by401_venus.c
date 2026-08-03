@@ -178,9 +178,6 @@ int board_init(void)
 {
 	printf("board init\n");
 
-	// apb2 2000M
-	// writel(0xfe000378, 0x701);
-
 #ifdef CONFIG_AML_HDMITX21
 	hdmitx21_chip_type_init(MESON_CPU_ID_A9);
 	hdmitx21_init();
@@ -356,14 +353,22 @@ int board_late_init(void)
 #ifdef CONFIG_AML_CVBS
 	cvbs_init();
 #endif
+
+#ifdef CONFIG_HDMITX_ONLY
+	env_set("panel_type", "eDP_0");
+	env_set("connector0_type", "HDMI-A-A");
+	env_set("outputmode", "1080p60hz");
+#endif
 	/* run before freertos, so display is ready for RTOS */
 	run_command("run init_display", 0);
 
 	// load xen image
 	board_load_xen();
 
-	// boot freertos
+	/* dual / hdmitx-only build does not bring up freertos */
+#if !defined(CONFIG_BOARD_COMPILE_DUAL) && !defined(CONFIG_HDMITX_ONLY)
 	board_boot_freertos();
+#endif
 	usb_typec_chip_scan();
 
 	aml_board_late_init_tail(NULL);
@@ -553,9 +558,98 @@ const struct mtd_partition *get_spinand_partition_table(int *partitions)
 int checkhw(char *name)
 {
 	char dtb_name[64] = { 0 };
+	ulong ddr_size = (readl(SYSCTRL_SEC_STATUS_REG4) & ~0xfffffUL) << 4;
+	unsigned int hw_id = ((readl(SYSCTRL_SEC_STATUS_REG4) >> 8) & 0xff);
 
-	strcpy(dtb_name, "a9_a311y3_venus\0");
-
+	/*
+	 * Match amlogic-dt-id from kernel dts:
+	 *   car:      a9_a311y3_by401-{8,16}g-car[-v1]
+	 *   car dual: a9_a311y3_by401-{8,16}g-c-d[-v1]  (-c car, -d dual)
+	 *   hdmi:     a9_a311y3_by401-{4,8,16}g-hdmi / -h-v1
+	 */
+	if (hw_id == 1) {
+#ifdef CONFIG_HDMITX_ONLY
+		switch (ddr_size) {
+		case 0x100000000UL:
+			strcpy(dtb_name, "a9_a311y3_by401-4g-h-v1\0");
+			break;
+		case 0x200000000UL:
+			strcpy(dtb_name, "a9_a311y3_by401-8g-h-v1\0");
+			break;
+		case 0x400000000UL:
+			strcpy(dtb_name, "a9_a311y3_by401-16g-h-v1\0");
+			break;
+		default:
+			strcpy(dtb_name, "a9_a311y3_by401-8g-h-v1\0");
+			break;
+		}
+#elif defined(CONFIG_BOARD_COMPILE_DUAL)
+		switch (ddr_size) {
+		case 0x200000000UL:
+			strcpy(dtb_name, "a9_a311y3_by401-8g-c-d-v1\0");
+			break;
+		case 0x400000000UL:
+			strcpy(dtb_name, "a9_a311y3_by401-16g-c-d-v1\0");
+			break;
+		default:
+			strcpy(dtb_name, "a9_a311y3_by401-8g-c-d-v1\0");
+			break;
+		}
+#else
+		switch (ddr_size) {
+		case 0x200000000UL:
+			strcpy(dtb_name, "a9_a311y3_by401-8g-car-v1\0");
+			break;
+		case 0x400000000UL:
+			strcpy(dtb_name, "a9_a311y3_by401-16g-car-v1\0");
+			break;
+		default:
+			strcpy(dtb_name, "a9_a311y3_by401-8g-car-v1\0");
+			break;
+		}
+#endif
+	} else {
+#ifdef CONFIG_HDMITX_ONLY
+		switch (ddr_size) {
+		case 0x100000000UL:
+			strcpy(dtb_name, "a9_a311y3_by401-4g-hdmi\0");
+			break;
+		case 0x200000000UL:
+			strcpy(dtb_name, "a9_a311y3_by401-8g-hdmi\0");
+			break;
+		case 0x400000000UL:
+			strcpy(dtb_name, "a9_a311y3_by401-16g-hdmi\0");
+			break;
+		default:
+			strcpy(dtb_name, "a9_a311y3_by401-8g-hdmi\0");
+			break;
+		}
+#elif defined(CONFIG_BOARD_COMPILE_DUAL)
+		switch (ddr_size) {
+		case 0x200000000UL:
+			strcpy(dtb_name, "a9_a311y3_by401-8g-c-d\0");
+			break;
+		case 0x400000000UL:
+			strcpy(dtb_name, "a9_a311y3_by401-16g-c-d\0");
+			break;
+		default:
+			strcpy(dtb_name, "a9_a311y3_by401-8g-c-d\0");
+			break;
+		}
+#else
+		switch (ddr_size) {
+		case 0x200000000UL:
+			strcpy(dtb_name, "a9_a311y3_by401-8g-car\0");
+			break;
+		case 0x400000000UL:
+			strcpy(dtb_name, "a9_a311y3_by401-16g-car\0");
+			break;
+		default:
+			strcpy(dtb_name, "a9_a311y3_by401-8g-car\0");
+			break;
+		}
+#endif
+	}
 	strcpy(name, dtb_name);
 	env_set("aml_dt", dtb_name);
 	return 0;
