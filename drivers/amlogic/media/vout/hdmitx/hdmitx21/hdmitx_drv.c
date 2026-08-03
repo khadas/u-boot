@@ -351,7 +351,7 @@ static void hdmitx21_output_blank(unsigned int blank)
 	/* TODO */
 }
 
-static void get_kernel_enc_idx_clk_source(struct hdmitx_dev *hdev)
+void get_kernel_enc_idx_clk_source(struct hdmitx_dev *hdev)
 {
 	char *dt_addr = NULL;
 	int nodeoffset;
@@ -1334,8 +1334,6 @@ void hdmitx21_set(struct hdmitx_dev *hdev)
 	struct vinfo_s *info = vout_get_current_vinfo();
 #endif
 	struct dsc_notifier_data_s dsc_notifier_data;
-
-	get_kernel_enc_idx_clk_source(hdev);
 
 	para->frl_rate = hdmitx_select_frl_rate(&para->dsc_en,
 						hdev->tx_common.tx_hw->hdmi_tx_cap.dsc_policy,
