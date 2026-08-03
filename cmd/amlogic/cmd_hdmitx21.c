@@ -2135,6 +2135,8 @@ int do_hpd_detect(cmd_tbl_t *cmdtp, int flag, int argc, char *const argv[])
 		env_set_ulong("hpd_detect", i * 100 * 1000);
 #endif
 
+	get_kernel_enc_idx_clk_source(hdev);
+
 	outputmode = env_get("outputmode");
 	outputmode2 = env_get("outputmode2");
 	connector0_type = env_get("connector0_type");
