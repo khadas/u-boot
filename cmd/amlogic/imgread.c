@@ -1820,5 +1820,72 @@ U_BOOT_CMD_COMPLETE(
    "    load bmp picture from <logoPath> of <partName> to <memAddr>.\n",
    var_complete
 );
+
+static int do_load_dsp_from_ext4(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
+{
+	if (argc < 2) {
+		errorP("argc(%d) < 3 illegal\n", argc);
+		return CMD_RET_USAGE;
+	}
+	int iRet = 0;
+	const char *ext4Part = "dsp";
+	void *loadaddr = (void *)simple_strtoul(argv[1], NULL, 16);
+	int autoSelectSlot = 1;//auto detect if need add _a/_b
+
+	if (argc > 2)
+		env_set("ext4DspPath", argv[2]);
+	else
+		env_set("ext4DspPath", "/dsp.txt");
+
+	if (!loadaddr) {
+		errorP("illegal loadaddr %s\n", argv[1]);
+		return CMD_RET_FAILURE;
+	}
+
+	if (store_get_type() != BOOT_EMMC) {
+		errorP("only support emmc, but store type %d\n", store_get_type());
+		return CMD_RET_FAILURE;
+	}
+
+	env_set("bootDspPart", ext4Part);
+	if (autoSelectSlot)
+		run_command("if test ${active_slot} != normal; then setenv bootDspPart ${bootDspPart}${active_slot}; printenv bootDspPart; fi", 0);
+	const int partIndex = get_partition_num_by_name(env_get("bootDspPart"));
+
+	if (partIndex < 0) {
+		errorP("fail find part index for name(%s)\n", env_get("bootDspPart"));
+		return CMD_RET_FAILURE;
+	}
+	env_set_hex("dspPart", partIndex);
+	env_set_hex("dspLoadAddr", (ulong)loadaddr);
+	env_set("ext4dspLoadCmd", "ext4load mmc 1:${dspPart} ${dspLoadAddr} ${ext4DspPath}");
+	iRet = run_command("printenv ext4dspLoadCmd; run ext4dspLoadCmd", 0);
+	if (iRet) {
+		errorP("Fail in load dsp file\n");
+		return CMD_RET_FAILURE;
+	}
+	MsgP("load dsp from ext4 part okay\n");
+	run_command("setenv ext4DspSz ${filesize}", 0);
+	const int bmpSz = env_get_hex("filesize", 0);
+
+	if (bmpSz <= 0) {
+		errorP("err dsp sz\n");
+		return CMD_RET_FAILURE;
+	}
+
+	return CMD_RET_SUCCESS;
+}
+
+U_BOOT_CMD_COMPLETE(
+	read_dsp,                   //read ext4 dsp
+	3,                           //maxargs
+	0,                           //repeatable
+	do_load_dsp_from_ext4,      //command function
+	"read dsp from ext4 part",           //description
+	"    argv: read_dsp <memAddr> <Path>\n"   //usage
+	"    load dsp from <Path> to <memAddr>.\n",
+	var_complete
+);
+
 #endif// #if defined(CONFIG_CMD_EXT4) && defined(CONFIG_MMC_MESON_GX)
 

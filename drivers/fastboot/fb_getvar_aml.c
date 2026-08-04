@@ -409,6 +409,7 @@ static void getvar_has_slot(char *part_name, char *response)
 			(strcmp(part_name, "vbmeta_vendor") == 0) ||
 			(strcmp(part_name, "freertos") == 0) ||
 			(strcmp(part_name, "init_boot") == 0) ||
+			(strcmp(part_name, "dsp") == 0) ||
 			(strcmp(part_name, "odm_ext") == 0) || (strcmp(part_name, "oem") == 0)) {
 			fastboot_okay("yes", response);
 		} else {
@@ -473,6 +474,7 @@ static void getvar_partition_type(char *part_name, char *response)
 			(strcmp_l1(part_name, "super") == 0) ||
 			(strcmp_l1(part_name, "car_param") == 0) ||
 			(strcmp_l1(part_name, "odm_ext") == 0) ||
+			(strcmp_l1(part_name, "dsp") == 0) ||
 			(strcmp_l1(part_name, "production_ext") == 0) ||
 			(strcmp_l1(part_name, "oem") == 0)) {
 		partition_type_reply(part_name, response, "ext4");
