@@ -167,8 +167,16 @@ static void hdmitx_mask_rx_info(struct hdmitx_dev *hdev)
 	 * when current output color depth is 8bit, mask hdr capability
 	 * refer to SWPL-44445 for more detail
 	 */
-	if (hdev->para->cd == COLORDEPTH_24B)
+	if (hdev->para->cd == COLORDEPTH_24B && !hdev->tx_common.hdr_8bit_en)
 		memset(&hdev->RXCap.hdr_info, 0, sizeof(struct hdr_info));
+	/* special tv 422,12bit not support hdr10 */
+	if (hdmitx_find_vendor_shield_hdr(hdev->rawedid)) {
+		if (hdev->para->cd == COLORDEPTH_24B &&
+				hdev->para->cs == HDMI_COLORSPACE_YUV422) {
+			pr_info("no hdr support, disable hdr\n");
+			memset(&hdev->RXCap.hdr_info, 0, sizeof(struct hdr_info));
+		}
+	}
 }
 
 /*
@@ -780,8 +788,11 @@ static void disp_cap_show(struct hdmitx_dev *hdev)
 	enum hdmi_vic vic;
 	int i = 0;
 	int vic_len = prxcap->VIC_count + VESA_MAX_TIMING;
-	int *edid_vics = vmalloc(vic_len * sizeof(int));
+	int *edid_vics = malloc(vic_len * sizeof(int));
 	enum hdmi_vic prefer_vic = HDMI_0_UNKNOWN;
+
+	if (!edid_vics)
+		return;
 
 	memset(edid_vics, 0, vic_len * sizeof(int));
 
@@ -841,7 +852,7 @@ static void disp_cap_show(struct hdmitx_dev *hdev)
 		vic = prxcap->y420_vic[i];
 		printf("420vic:%d\n", vic);
 	}
-	vfree(edid_vics);
+	free(edid_vics);
 }
 
 static void vesa_cap_show(struct hdmitx_dev *hdev)
@@ -873,7 +884,7 @@ static void dc_cap_show(struct hdmitx_dev *hdev)
 		}
 	}
 
-	if (prxcap->native_Mode & (1 << 5)) {
+	if (prxcap->native_Mode & CAP_BIT5_YCBCR_444_MASK) {
 		if (prxcap->dc_y444) {
 			if (prxcap->dc_36bit || dv->sup_10b_12b_444 == 0x2 ||
 			    dv2->sup_10b_12b_444 == 0x2)
@@ -886,7 +897,7 @@ static void dc_cap_show(struct hdmitx_dev *hdev)
 		printf("444,8bit\n");
 	}
 	/* y422, not check dc */
-	if (prxcap->native_Mode & (1 << 4))
+	if (prxcap->native_Mode & CAP_BIT4_YCBCR_422_MASK)
 		printf("422,12bit\n");
 
 	if (prxcap->dc_36bit || dv->sup_10b_12b_444 == 0x2 ||
@@ -1721,12 +1732,11 @@ static int _do_get_parse_edid(cmd_tbl_t *cmdtp, int flag, int argc, char *const 
 
 	if (!no_manual_output) {
 		/* check current user selected mode + color support or not */
-		if (is_mode_name_frac(hdmimode)) {
+		if (is_mode_name_frac(hdmimode))
 			convert_name_frac2int(hdmimode, tmp_sel_hdmimode);
-		} else {
-			strncpy(tmp_sel_hdmimode, hdmimode, MESON_MODE_LEN - 1);
-			tmp_sel_hdmimode[MESON_MODE_LEN - 1] = '\0';
-		}
+		else
+			snprintf(tmp_sel_hdmimode, sizeof(tmp_sel_hdmimode), "%s", hdmimode);
+
 		para = hdmitx21_get_fmtpara(tmp_sel_hdmimode, colorattribute);
 		if (!hdmitx_common_validate_format_para(&hdev->tx_common, para)) {
 			mode_support = true;

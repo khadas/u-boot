@@ -1316,8 +1316,11 @@ static void config_hdmi20_tx(struct hdmitx_dev *hdev, enum hdmi_vic vic,
 	data32  = 0;
 	data32 |= (((output_color_format>>2)&0x1) << 7);
 	data32 |= (1 << 6);
-	/* underscan */
-	data32 |= (2 << 4);
+	/* NO_DATA for special TV set, and underscan for other TV sets */
+	if (hdmitx_find_vendor_scan_non_std(hdev))
+		data32 |= (0 << 4);
+	else
+		data32 |= (2 << 4);
 	data32 |= (0 << 2);
 	data32 |= (0x2 << 0);    /* FIXED YCBCR 444 */
 	hdmitx_wr_reg(HDMITX_DWC_FC_AVICONF0, data32);
@@ -3175,7 +3178,7 @@ void hdmitx_set_drm_pkt(struct master_display_info_s *data)
 		if ((hdev->para->cs == HDMI_COLOR_FORMAT_444 ||
 		     hdev->para->cs == HDMI_COLOR_FORMAT_RGB) &&
 		     hdev->para->cd == HDMI_COLOR_DEPTH_24B &&
-		     (hdev->RXCap.native_Mode & (1 << 4))) {
+		     (hdev->RXCap.native_Mode & CAP_BIT4_YCBCR_422_MASK)) {
 			/* hdmitx_cntl_config(hdev,CONF_AVI_RGBYCC_INDIC, */
 					/* HDMI_COLOR_FORMAT_422); */
 			hdmitx_cntl_config(hdev, CONFIG_CSC,
