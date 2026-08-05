@@ -29,6 +29,8 @@
 #include <splash.h>
 #include <asm/io.h>
 
+#include <asm/amlogic/arch/secure_apb.h>
+
 #include "menu.h"
 #include "cli.h"
 
@@ -799,6 +801,15 @@ static int label_boot(struct pxe_context *ctx, struct pxe_label *label)
 				fdt_overlay_helper(ctx, label, fdtfile);
 #endif
 			free(fdtfilefree);
+
+			// Setup DDR size
+			ulong ddr_size = (readl(SYSCTRL_SEC_STATUS_REG4) & ~0xfffffUL) << 4;
+			if (ddr_size == 0x200000000UL) {
+				printf("DDR size is 8GB, using default memory node.\n");
+			} else if (ddr_size == 0x400000000UL) {
+				printf("DDR size is 16GB, fixup memory node to 16GB.\n");
+				run_command("fdt addr ${fdt_addr_r}; fdt resize 65536; fdt set /memory@0 linux,usable-memory <0x00000000 0x00000000 0x00000000 0xe0000000 0x00000001 0x00000000 0x00000003 0x00000000>", 0);
+			}
 
 			char *lcd_exist_value = env_get("lcd_exist");
 			if (lcd_exist_value != NULL) {
