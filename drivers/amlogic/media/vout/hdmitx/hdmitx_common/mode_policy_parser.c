@@ -91,7 +91,7 @@ bool support_DV_VSVDB_PARITY(struct meson_hdr_info *info) {
 
 /* TODO: need refactor */
 /* check if the edid support current hdmi mode */
-bool is_support_hdmimode(struct meson_policy_in *input, const char* mode) {
+bool is_support_mode(struct meson_policy_in *input, const char* mode) {
     /*
      * check input param
      */
@@ -134,7 +134,7 @@ bool is_support_color_format(struct meson_policy_in *input, const char* color_fo
     return ret;
 }
 
-bool is_hdmi_edid_parserok(struct meson_policy_in *input) {
+bool is_edid_parserok(struct meson_policy_in *input) {
     bool ret = false;
     /*
      * check input param
@@ -151,7 +151,7 @@ bool is_hdmi_edid_parserok(struct meson_policy_in *input) {
     return ret;
 }
 
-bool is_hdmi_dc_cap_ok(struct meson_policy_in *input) {
+bool is_dc_cap_ok(struct meson_policy_in *input) {
     bool ret = false;
     /*
      * check input param
@@ -245,13 +245,11 @@ bool mode_support_check(const char *mode, const char * color, struct meson_polic
         }
     }
 
-    strlcat(outputmode, color, sizeof(outputmode));
-
     /*
      * check mode and color format support or not
      */
     int valid = 0;
-    meson_valid_mode_by_drm(&valid, outputmode, input->con_info.conn_id);
+    meson_valid_mode_by_drm(&valid, outputmode, color, input->con_info.conn_id);
     if (valid == 1)
         validmode = true;
 
@@ -314,7 +312,7 @@ bool support_DV_VSVDB_PARITY(struct meson_hdr_info *info) {
 }
 
 /* check if the edid support current hdmi mode */
-bool is_support_hdmimode(struct meson_policy_in *input, const char *mode)
+bool is_support_mode(struct meson_policy_in *input, const char *mode)
 {
     const char *tmp_mode = NULL;
 #ifdef CONFIG_AML_HDMITX20
@@ -347,7 +345,7 @@ bool is_support_color_format(struct meson_policy_in *input, const char* color_fo
     return ret;
 }
 
-bool is_hdmi_edid_parserok(struct meson_policy_in *input) {
+bool is_edid_parserok(struct meson_policy_in *input) {
 #ifdef CONFIG_AML_HDMITX20
     struct hdmitx_dev *hdev = hdmitx_get_hdev();
 #else
@@ -370,7 +368,7 @@ bool is_hdmi_edid_parserok(struct meson_policy_in *input) {
     return ret;
 }
 
-bool is_hdmi_dc_cap_ok(struct meson_policy_in *input) {
+bool is_dc_cap_ok(struct meson_policy_in *input) {
     /*
      * check input param
      */

@@ -397,6 +397,7 @@ static void hdmitx_load_dts_config(struct hdmitx_dev *hdev)
 	int ret;
 	u32 tx_max_frl_rate;
 	u32 max_refreshrate;
+	u32 hdr_8bit_en = 0;
 
 	hdev->tx_common.tx_hw = &hdev->tx_hw.base;
 	struct tx_cap *txcap = &hdev->tx_common.tx_hw->hdmi_tx_cap;
@@ -405,21 +406,22 @@ static void hdmitx_load_dts_config(struct hdmitx_dev *hdev)
 	hdev->enc_idx = 0;
 	/* default */
 	hdev->tx_common.max_refreshrate = 60;
+	hdev->tx_common.hdr_8bit_en = 0;
 	dt_blob = gd->fdt_blob;
 	if (!dt_blob) {
-		printf("ERR: hdmitx: dt_blob is null\n");
+		printf("hdmitx: dt_blob is null\n");
 		return;
 	}
 
 	ret = fdt_check_header(dt_blob);
 	if (ret < 0) {
-		printf("ERR: hdmitx: check dts: %s\n", fdt_strerror(ret));
+		printf("hdmitx: check dts: %s\n", fdt_strerror(ret));
 		return;
 	}
 
 	node = fdt_path_offset(dt_blob, "/amhdmitx");
 	if (node < 0) {
-		printf("ERR: hdmitx: not find /amhdmitx node: %s\n", fdt_strerror(node));
+		printf("hdmitx: not find /amhdmitx node: %s\n", fdt_strerror(node));
 		return;
 	}
 
@@ -497,6 +499,14 @@ static void hdmitx_load_dts_config(struct hdmitx_dev *hdev)
 
 	hdev->vend_name = (char *)fdt_getprop(dt_blob, node, "vendor_name", NULL);
 	hdev->prod_desc = (char *)fdt_getprop(dt_blob, node, "product_desc", NULL);
+
+	propdata = (char *)fdt_getprop(dt_blob, node, "hdr_8bit_en", NULL);
+	if (propdata) {
+		hdr_8bit_en = be32_to_cpup((u32 *)propdata);
+		if (hdr_8bit_en)
+			hdev->tx_common.hdr_8bit_en = hdr_8bit_en;
+	}
+	printf("hdr_8bit_en: %d\n", hdev->tx_common.hdr_8bit_en);
 }
 
 static void amhdmitx_infoframe_init(struct hdmitx_dev *hdev)
@@ -1038,8 +1048,12 @@ static void construct_avi_packet(struct hdmitx_dev *hdev)
 {
 	struct hdmi_avi_infoframe *info = &hdev->infoframes.avi.avi;
 	struct hdmi_format_para *para = hdev->para;
+	char *scan_info = env_get("scan_info");
+	bool kernel_6_12 = get_kernel_dtb_info();
 	struct rx_cap *prxcap = &hdev->RXCap;
+	/* underscan is the default value */
 	enum hdmi_scan_mode scan_mode = HDMI_SCAN_MODE_UNDERSCAN;
+	enum hdmi_picture_aspect pic_ar = hdmitx_mode_get_vic_aspect_ratio(para->timing.vic);
 
 	hdmi_avi_infoframe_init(info);
 
@@ -1049,7 +1063,12 @@ static void construct_avi_packet(struct hdmitx_dev *hdev)
 		info->colorimetry = HDMI_COLORIMETRY_ITU_601;
 	else
 		info->colorimetry = HDMI_COLORIMETRY_ITU_709;
-	info->picture_aspect = HDMI_PICTURE_ASPECT_16_9;
+	if (pic_ar == HDMI_PICTURE_ASPECT_4_3)
+		info->picture_aspect = HDMI_PICTURE_ASPECT_4_3;
+	else if (pic_ar == HDMI_PICTURE_ASPECT_NONE)
+		info->picture_aspect = HDMI_PICTURE_ASPECT_NONE;
+	else
+		info->picture_aspect = HDMI_PICTURE_ASPECT_16_9;
 	info->active_aspect = HDMI_ACTIVE_ASPECT_PICTURE;
 	info->itc = 0;
 	info->extended_colorimetry = HDMI_EXTENDED_COLORIMETRY_XV_YCC_601;
@@ -1080,8 +1099,28 @@ static void construct_avi_packet(struct hdmitx_dev *hdev)
 	info->bottom_bar = 0;
 	info->left_bar = 0;
 	info->right_bar = 0;
-	/* underscan */
-	info->scan_mode = hdmitx_check_scan_info(prxcap, scan_mode, para->timing.vic);
+
+	/* NO_DATA for special TV set, and underscan for other TV sets */
+	if (hdmitx_find_vendor_scan_non_std(hdev->rawedid)) {
+		info->scan_mode = HDMI_SCAN_MODE_NONE;
+	} else if (scan_info && kernel_6_12) {
+		/* Add scan info policy only to kernel 6.12 */
+		if (scan_info[0] == '0')
+			info->scan_mode = HDMI_SCAN_MODE_NONE;
+		else if (scan_info[0] == '1')
+			info->scan_mode = HDMI_SCAN_MODE_OVERSCAN;
+		else if (scan_info[0] == '2')
+			info->scan_mode = HDMI_SCAN_MODE_UNDERSCAN;
+		else if (scan_info[0] == '3')
+			info->scan_mode =
+				hdmitx_check_scan_info(prxcap, scan_mode, para->timing.vic);
+	} else {
+		/*
+		 * If uboot does not configure the scan_info environment,
+		 * the kernel default configuration is underscan
+		 */
+		info->scan_mode = HDMI_SCAN_MODE_UNDERSCAN;
+	}
 
 	hdmi_avi_infoframe_set(info);
 }
@@ -2259,7 +2298,7 @@ static void hdmitx_set_scdc_div40(bool div40)
 
 	data |= scram_en;
 	data |= (clk_ratio << 1);
-	scdc21_wr_sink(addr, data, 1);
+	scdc21_wr_sink(addr, data);
 }
 
 static void set_t7_top_div40(bool div40)

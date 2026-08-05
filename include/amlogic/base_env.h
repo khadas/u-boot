@@ -62,7 +62,7 @@
 		"setenv bootargs ${initargs} otg_device=${otg_device} "\
 		"logo=${display_layer},loaded,${fb_addr} "\
 		"vout=${outputmode},${vout_init} panel_type=${panel_type} "\
-		"hdmitx=${hdmimode},${colorattribute} hdmimode=${hdmimode} "\
+		"hdmitx=${hdmimode},${colorattribute},scan_info:${scan_info} hdmimode=${hdmimode} "\
 		"hdmichecksum=${hdmichecksum} dolby_vision_on=${dolby_vision_on} "\
 		"hdr_policy=${hdr_policy} hdr_priority=${hdr_priority} "\
 		"dolby_status=${dolby_status} "\

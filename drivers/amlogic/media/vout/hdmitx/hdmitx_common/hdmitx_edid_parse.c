@@ -152,11 +152,16 @@ static unsigned int cec_get_edid_spa_location(const u8 *edid, unsigned int size)
 		if (edid[offset] != 0x02 || edid[offset + 1] != 0x03)
 			continue;
 
-		/* search Vendor Specific Data Block (tag 3) */
-		d = edid[offset + 2] & 0x7f;
+		/*
+		 * When the descriptor offset is greater than 127,
+		 * the CTA block needs to parse 127 bytes of valid data
+		 */
+		d = (edid[offset + 2] > 0x7f) ? 0x7f : (edid[offset + 2] & 0x7f);
 		/* Check if there are Data Blocks */
 		if (d <= 4)
 			continue;
+
+		/* search Vendor Specific Data Block (tag 3) */
 		if (d > 4) {
 			unsigned int i = offset + 4;
 			unsigned int end = offset + d;
@@ -611,7 +616,7 @@ static void store_cea_idx(struct rx_cap *prxcap, enum hdmi_vic vic)
 		return;
 
 	/* don't support 64:27 aspect ratio */
-	if (hdmitx_mode_aspect_ratio_is_64_27_vic(vic)) {
+	if (hdmitx_mode_get_vic_aspect_ratio(vic) == HDMI_PICTURE_ASPECT_64_27) {
 		HDMITX_DEBUG_EDID("aspect ratio is 64:27, vic=%d bypass\n", vic);
 		return;
 	}
@@ -637,7 +642,7 @@ static void store_y420_idx(struct rx_cap *prxcap, enum hdmi_vic vic)
 		return;
 
 	/* don't support 64:27 aspect ratio */
-	if (hdmitx_mode_aspect_ratio_is_64_27_vic(vic)) {
+	if (hdmitx_mode_get_vic_aspect_ratio(vic) == HDMI_PICTURE_ASPECT_64_27) {
 		HDMITX_DEBUG_EDID("aspect ratio is 64:27, vic=%d bypass\n", vic);
 		return;
 	}
@@ -766,8 +771,12 @@ static void edid_receiverproductnameparse(struct rx_cap *prxcap,
 
 	if (!prxcap || !data)
 		return;
-	/* some Display Product name end with 0x20, not 0x0a */
-	while ((i < 13) && (data[i] != 0x0a) && (data[i] != 0x20)) {
+
+	/*
+	 * ASCII coded monitor name (13 bytes max)
+	 * if name < 13 bytes, terminate name with 0x0A and fill remainder of 13 bytes with 0x20
+	 */
+	while ((i < 13) && (data[i] != 0x0a)) {
 		prxcap->ReceiverProductName[i] = data[i];
 		i++;
 	}
@@ -1203,12 +1212,18 @@ static int _edid_parsedrmdb(struct hdr_info *info, u8 *buf)
 		info->dynamic_info[num].type = type;
 		info->dynamic_info[num].support_flags = buf[pos];
 		pos++;
-		for (i = 0; i < type_length - 3; i++) {
-			info->dynamic_info[num].optional_fields[i] =
-			buf[pos];
-			pos++;
+		/* some type maybe no optional_fields */
+		if (type_length >= 3) {
+			for (i = 0; i < type_length - 3; i++) {
+				info->dynamic_info[num].optional_fields[i] =
+				buf[pos];
+				pos++;
+			}
 		}
-		data_end = data_end - (type_length + 1);
+		if (data_end >= (type_length + 1))
+			data_end = data_end - (type_length + 1);
+		else
+			data_end = 0;
 	}
 
 	return 0;
@@ -1361,7 +1376,7 @@ static bool edid_y420cmdb_fill_all_vic(struct rx_cap *rxcap)
 	if (!rxcap)
 		return false;
 
-	count = rxcap->VIC_count;
+	count = rxcap->SVD_VIC_count;
 
 	if (rxcap->y420_all_vic != 1)
 		return false;
@@ -1831,18 +1846,16 @@ static void _edid_parse_sbtmdb(struct sbtm_info *info, u8 *blockbuf, u8 len)
 	info->max_sbtm_ver = GET_BITS_FILED(blockbuf[0], 0, 4);
 	info->grdm_support = GET_BITS_FILED(blockbuf[0], 5, 2);
 	info->drdm_ind = GET_BITS_FILED(blockbuf[0], 7, 1);
-	if (info->drdm_ind == 0)
+	if (info->drdm_ind == 0 || len < 2)
 		return;
 	info->hgig_cat_drdm_sel = GET_BITS_FILED(blockbuf[1], 0, 3);
 	info->use_hgig_drdm = GET_BITS_FILED(blockbuf[1], 4, 1);
 	info->maxrgb = GET_BITS_FILED(blockbuf[1], 5, 1);
 	info->gamut = GET_BITS_FILED(blockbuf[1], 6, 2);
-	if (len >= 2) {
-		blockbuf += 2;
-		len -= 2;
-	} else {
-		return;
-	}
+
+	blockbuf += 2;
+	len -= 2;
+
 	if (info->drdm_ind && !info->gamut && len >= 16) {
 		info->red_x = get_2_bytes(&blockbuf[0]);
 		info->red_y = get_2_bytes(&blockbuf[2]);
@@ -1943,16 +1956,21 @@ static int hdmitx_edid_audio_block_parse(struct rx_cap *prxcap, u8 *block_buf)
 	if (!prxcap || !block_buf)
 		return -1;
 
-	/* CEA description */
-	end = block_buf[2];
-	/* Initialize SVD_VIC used for SVD storage in the video data block */
-	if (end > 127)
-		return 0;
+	/*
+	 * CEA description
+	 * When the descriptor offset is greater than 127,
+	 * the CTA block needs to parse 127 bytes of valid data
+	 */
+	end = (block_buf[2] > 0x7f) ? 0x7f : (block_buf[2] & 0x7f);
 
 	/* this loop should be parsing when revision number is larger than 2 */
 	for (offset = 4 ; offset < end ; ) {
 		tag = block_buf[offset] >> 5;
 		count = block_buf[offset] & 0x1f;
+		/* The maximum offset address range of cta data blocks is 4~126 */
+		if (offset + count > 126)
+			break;
+
 		switch (tag) {
 		case HDMI_EDID_BLOCK_TYPE_AUDIO:
 			tmp = count / 3;
@@ -1993,7 +2011,8 @@ int hdmitx_audio_parse(struct rx_cap *prxcap, u8 *block_buf)
 
 	cta_block_count = hdmitx_edid_get_cta_block_count(block_buf);
 	for (i = 1; i <= cta_block_count; i++) {
-		if (block_buf[i * 0x80] == 0x02 || edid_check & 0x01)
+		if (block_buf[i * 0x80] == 0x02 || (edid_check & 0x01 &&
+			block_buf[i * 0x80] != 0x70))
 			hdmitx_edid_audio_block_parse(prxcap, &block_buf[i * 0x80]);
 	}
 	/*
@@ -2018,11 +2037,15 @@ static int hdmitx_edid_cta_block_parse(struct rx_cap *prxcap, u8 *block_buf)
 	if (!prxcap || !block_buf)
 		return -1;
 
-	/* CEA description */
-	end = block_buf[2];
+	/*
+	 * CEA description
+	 * When the descriptor offset is greater than 127,
+	 * the CTA block needs to parse 127 bytes of valid data
+	 */
+	end = (block_buf[2] > 0x7f) ? 0x7f : (block_buf[2] & 0x7f);
 	prxcap->native_Mode = block_buf[1] >= 2 ? block_buf[3] : 0;
-	prxcap->underscan = (prxcap->native_Mode & 0x80) >> 7;
-	prxcap->number_of_dtd += block_buf[1] >= 2 ? (block_buf[3] & 0xf) : 0;
+	prxcap->underscan = (prxcap->native_Mode & CAP_BIT7_UNDERSCAN_MASK) >> 7;
+	prxcap->number_of_dtd += block_buf[1] >= 2 ? (block_buf[3] & CAP_LOWER_4BITS_DTD_MASK) : 0;
 	/* Initialize SVD_VIC used for SVD storage in the video data block */
 	prxcap->SVD_VIC_count = 0;
 	memset(prxcap->SVD_VIC, 0, sizeof(prxcap->SVD_VIC));
@@ -2037,8 +2060,6 @@ static int hdmitx_edid_cta_block_parse(struct rx_cap *prxcap, u8 *block_buf)
 	/* prxcap->AUD_count = 0;*/
 
 	edid_y420cmdb_reset(prxcap);
-	if (end > 127)
-		return 0;
 
 	if (block_buf[1] <= 2) {
 		/* skip below for loop */
@@ -2048,7 +2069,17 @@ static int hdmitx_edid_cta_block_parse(struct rx_cap *prxcap, u8 *block_buf)
 	for (offset = 4 ; offset < end ; ) {
 		tag = block_buf[offset] >> 5;
 		count = block_buf[offset] & 0x1f;
+		/* The maximum offset address range of cta data blocks is 4~126 */
+		if (offset + count > 126)
+			break;
+
 		switch (tag) {
+		case HDMI_EDID_BLOCK_TYPE_AUDIO:
+			/* The audio data block is parsed outside here */
+			offset++;
+			offset += count;
+			break;
+
 		case HDMI_EDID_BLOCK_TYPE_VIDEO:
 			offset++;
 			for (i = 0; i < count ; i++) {
@@ -2151,6 +2182,8 @@ static int hdmitx_edid_cta_block_parse(struct rx_cap *prxcap, u8 *block_buf)
 					hdmitx_edid_parse_ifdb(prxcap, &block_buf[offset]);
 					break;
 				default:
+					HDMITX_INFO("warn: Unknown extended tag: %d, offset: %d\n",
+						ext_tag, offset);
 					break;
 				}
 			}
@@ -2158,16 +2191,10 @@ static int hdmitx_edid_cta_block_parse(struct rx_cap *prxcap, u8 *block_buf)
 			break;
 
 		case HDMI_EDID_BLOCK_TYPE_RESERVED:
-			offset++;
-			offset += count;
-			break;
-
 		case HDMI_EDID_BLOCK_TYPE_RESERVED2:
-			offset++;
-			offset += count;
-			break;
-
 		default:
+			HDMITX_INFO("warn: Unknown EDID block type. tag: %d, offset: %d\n",
+				tag, offset);
 			offset++;
 			offset += count;
 			break;
@@ -2471,7 +2498,7 @@ bool is_support_y422(struct rx_cap *prxcap)
 	if (!prxcap)
 		return false;
 
-	if (prxcap->native_Mode & (1 << 4))
+	if (prxcap->native_Mode & CAP_BIT4_YCBCR_422_MASK)
 		return true;
 
 	return false;
@@ -2837,7 +2864,8 @@ int hdmitx_edid_parse(struct rx_cap *prxcap, u8 *edid_buf)
 		_edid_parse_base_structure(prxcap, edid_buf);
 
 	for (i = 1; i <= cta_block_count; i++) {
-		if (edid_buf[i * 0x80] == 0x02 || edid_check & 0x01)
+		if (edid_buf[i * 0x80] == 0x02 || (edid_check & 0x01 &&
+			edid_buf[i * 0x80] != 0x70))
 			hdmitx_edid_cta_block_parse(prxcap, &edid_buf[i * 0x80]);
 	}
 

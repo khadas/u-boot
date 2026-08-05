@@ -21,6 +21,8 @@ extern "C" {
 #define MESON_DEFAULT_COLOR_FORMAT_4K       "420,8bit"
 #define MESON_DEFAULT_COLOR_FORMAT          "rgb,8bit"
 #define MESON_DEFAULT_HDMI_MODE             "720p60hz"
+#define MESON_DEFAULT_DP_MODE               "640x480p60hz"
+#define MESON_DEFAULT_DP_COLOR_FORMAT       "rgb,6bit"
 
 /*
  * check high frame rate support dv or not
@@ -252,6 +254,13 @@ static const char* MODE_RESOLUTION_FIRST[] = {
     MODE_640x480P,
     MODE_480P,
     MODE_576P,
+    /*
+     * for hdmi1.4 certification 7-16/7-17/7-18
+     * edid only support 1080p30hz/25hz/24hz
+     */
+    MODE_1080P24HZ,
+    MODE_1080P25HZ,
+    MODE_1080P30HZ,
     MODE_720P50HZ,
     MODE_720P,
     MODE_1080P50HZ,
@@ -327,6 +336,13 @@ static const char* MODE_FRAMERATE_FIRST[] = {
     MODE_640x480P,
     MODE_480P,
     MODE_576P,
+    /*
+     * for hdmi1.4 certification 7-16/7-17/7-18
+     * edid only support 1080p30hz/25hz/24hz
+     */
+    MODE_1080P24HZ,
+    MODE_1080P25HZ,
+    MODE_1080P30HZ,
     MODE_720P50HZ,
     MODE_720P,
     MODE_4K2K24HZ,
@@ -411,6 +427,12 @@ static const char* MODE_NON4K_LIST[] = {
     MODE_1080P50HZ,
     MODE_720P,
     MODE_720P50HZ,
+    MODE_4K2K30HZ,
+    MODE_4K2K25HZ,
+    MODE_4K2K24HZ,
+    MODE_1080P30HZ,
+    MODE_1080P25HZ,
+    MODE_1080P24HZ,
     MODE_576P,
     MODE_480P,
     MODE_1080I,
@@ -424,6 +446,12 @@ static const char* MODE_NON4K_LIST_50HZ[] = {
     MODE_1080P,
     MODE_720P50HZ,
     MODE_720P,
+    MODE_4K2K30HZ,
+    MODE_4K2K25HZ,
+    MODE_4K2K24HZ,
+    MODE_1080P30HZ,
+    MODE_1080P25HZ,
+    MODE_1080P24HZ,
     MODE_576P,
     MODE_480P,
     MODE_1080I50HZ,

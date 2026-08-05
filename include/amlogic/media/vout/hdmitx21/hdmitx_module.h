@@ -44,6 +44,7 @@ struct hdmitx_common {
 	/*soc limitation config*/
 	u32 res_1080p;
 	u32 vesa_mode_en;
+	u32 hdr_8bit_en;
 	/* efuse ctrl state
 	 * 1 disable the function
 	 * 0 dont disable the function
@@ -239,12 +240,11 @@ int hdmitx_hw_validate_mode(struct hdmitx_hw_common *tx_hw, u32 vic, u32 max_ref
 void hdmitx_config_i2c_rate(int rate);
 int hdmitx21_read_edid(u8 *_rx_edid);
 void scdc21_rd_sink(u8 adr, u8 *val);
-void scdc21_wr_sink(u8 adr, u8 val, u16 len);
+void scdc21_wr_sink(u8 adr, u8 val);
 bool hdmitx_ddcm_write(u8 seg_index, u8 slave_addr, u8 reg_addr, u8 *data, u16 len);
 void hdmitx21_send_ake_init(void);
 
-/* if vic is an aspect ratio of 64:27, return true */
-bool hdmitx_mode_aspect_ratio_is_64_27_vic(enum hdmi_vic vic);
+enum hdmi_picture_aspect hdmitx_mode_get_vic_aspect_ratio(enum hdmi_vic vic);
 
 #ifdef CONFIG_AML_DSC_ENC
 bool edid_check_dsc_support(struct tx_cap *hdmi_tx_cap,

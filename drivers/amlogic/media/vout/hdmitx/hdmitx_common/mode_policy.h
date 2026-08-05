@@ -96,14 +96,19 @@ typedef enum meson_connector_type {
     MESON_MODE_PANEL = 1,
     MESON_MODE_LVDS = 2,
     MESON_MODE_TV = 3,
-    MESON_MODE_CON_MAX = 4,
+    MESON_MODE_DP = 4,
+    MESON_MODE_CON_MAX = 5,
 } meson_connector_type_e;
 
 typedef struct meson_mode_info {
     char name[MESON_MODE_LEN];
     uint32_t dpi_x, dpi_y;
     uint32_t pixel_w, pixel_h;
+#ifndef __UBOOT__
     float refresh_rate;
+#else
+    uint32_t refresh_rate;
+#endif
     int32_t group_id;
 } meson_mode_info_t;
 
@@ -132,29 +137,30 @@ typedef struct meson_hdr_info {
 } meson_hdr_info_t;
 
 typedef struct meson_connector_info {
-    bool is_bestcolorspace;                 /* hdmi best colorspace,false:disable true:enable */
+    bool is_bestcolorspace;                 /* best colorspace,false:disable true:enable */
     bool is_support4k;                      /* soc support 4k or not */
     bool is_support4k30HZ;                  /* soc max support 4k30hz or not */
     bool is_deepcolor;                      /* deepcolor feature enable or not */
     bool isframeratepriority;               /* frame priority feature enable or not, false:disable true:enable */
     bool is_preferred_frac_mode;            /* preferred frac mode or not*/
     bool is_preferred_50hz;                 /* 50hz resolution priority enabled or not, false:disable true:enable */
-    enum meson_sink_type sink_type;         /* 0: not hdmi sink; 1: hdmi sink; 2: repeater sink; */
+    enum meson_sink_type sink_type;         /* 0: not hdmi/dp sink; 1: hdmi/dp sink; 2: repeater sink; */
     char edid_parsing[MESON_MODE_LEN];      /* edid parse ok or not, ok:parse ok,ng:parse ng */
     char dc_cap[MESON_MAX_STR_LEN];         /* device colorspace cap */
     char ubootenv_cvbsmode[MESON_MODE_LEN];     /* the env of cvbsmode */
     char ubootenv_hdmimode[MESON_MODE_LEN];     /* the env of hdmimode */
+    char ubootenv_dpmode[MESON_MODE_LEN];     /* the env of dpmode */
     char ubootenv_colorattr[MESON_MODE_LEN];    /* the env of colospace for UI change colorspace or boot */
 
-    /* TODO: refactor disp cap */
     meson_mode_info_t *modes;               /* for display modes */
     int32_t modes_size;                     /* the number of modes */
     int32_t modes_capacity;                 /* the memory capacity */
     uint32_t conn_id;                       /* connector id */
+    meson_connector_type_e conn_type;       /* connector type */
 } meson_connector_info_t;
 
 typedef struct meson_policy_in {
-    char cur_displaymode[MESON_MODE_LEN];   /* hdmi current output mode */
+    char cur_displaymode[MESON_MODE_LEN];   /* current output mode */
     meson_mode_state_e state;               /* scene state */
     meson_hdr_info_t hdr_info;              /* hdr/dv info */
     meson_connector_info_t con_info;        /* connector info */

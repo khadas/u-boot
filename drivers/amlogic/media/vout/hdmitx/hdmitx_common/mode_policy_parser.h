@@ -12,18 +12,21 @@
 
 #include "mode_policy.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 bool support_DV_RGB_444_8BIT(struct meson_hdr_info *info);
 bool support_LL_YCbCr_422_12BIT(struct meson_hdr_info *info);
 bool support_LL_RGB_444_10BIT(struct meson_hdr_info *info);
 bool support_LL_RGB_444_12BIT(struct meson_hdr_info *info);
 bool support_DV_VSVDB_PARITY(struct meson_hdr_info *info);
-bool is_support_hdmimode(struct meson_policy_in *input, const char* mode);
+bool is_support_mode(struct meson_policy_in *input, const char* mode);
 bool is_support_color_format(struct meson_policy_in *input, const char* color_format);
-bool is_hdmi_edid_parserok(struct meson_policy_in *input);
-bool is_hdmi_dc_cap_ok(struct meson_policy_in *input);
+bool is_edid_parserok(struct meson_policy_in *input);
+bool is_dc_cap_ok(struct meson_policy_in *input);
 bool mode_support_check(const char *mode, const char * color, struct meson_policy_in *input);
 bool find_brr_mode(const char *mode, struct meson_policy_in *input, char* outputmode, int outputmode_size);
-const char* find_non_frac_preferred_mode(const char *mode);
 /*
  * for unit test mode
  */
@@ -38,7 +41,11 @@ void meson_mode_set_test_mode_enable(const bool enable);
 /*
  * only uboot need api
  */
+const char *find_non_frac_preferred_mode(const char *mode);
+#endif
 
+#ifdef __cplusplus
+}
 #endif
 
 #endif

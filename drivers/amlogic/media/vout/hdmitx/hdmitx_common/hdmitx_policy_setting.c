@@ -168,10 +168,12 @@ static bool is_hdr_resolution_priority(void)
  */
 int get_hdr_strategy_priority(void)
 {
-	u64 hdr_strategy_priority = env_get_ulong("hdr_priority", 10, ~0UL);
+	unsigned long hdr_strategy_priority = 0;
 
-	if (hdr_strategy_priority == ~0UL || hdr_strategy_priority > INT_MAX)
+	hdr_strategy_priority = env_get_ulong("hdr_priority", 10, ~0UL);
+	if (hdr_strategy_priority == ~0UL)
 		return -1;
+
 	return (int)hdr_strategy_priority;
 }
 

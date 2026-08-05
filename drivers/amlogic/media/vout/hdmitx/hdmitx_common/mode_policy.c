@@ -20,14 +20,6 @@ static struct meson_policy g_in[MESON_MODE_CON_MAX];
     mp = &g_in[connector];
 
 static bool is_support_420_mode(const char *mode) {
-    /*
-     * check input param
-     */
-    if (!mode) {
-        SYS_LOGI("%s mode is null\n", __FUNCTION__);
-        return false;
-    }
-
     if (!strcmp(mode, MODE_4K2K60HZ) ||
         !strcmp(mode, MODE_4K2K59HZ) ||
         !strcmp(mode, MODE_4K2K50HZ) ||
@@ -127,13 +119,6 @@ static int32_t update_dv_type(struct meson_hdr_info *info) {
     char type[MESON_MODE_LEN];
     /*
      * check input param
-     */
-    if (!info) {
-        SYS_LOGE("%s info is null\n", __FUNCTION__);
-        return false;
-    }
-
-    /*
      * 1. update input amdolby vision info
      * 1.1 update current amdolby vision mode
      */
@@ -177,14 +162,6 @@ static int32_t update_dv_type(struct meson_hdr_info *info) {
  * transfer amdolby vision mode to color format
  */
 static void update_dv_attr(struct meson_hdr_info *info, int amdv_type, char *amdv_attr) {
-    /*
-     * check input param
-     */
-    if (!info || !amdv_attr) {
-        SYS_LOGE("%s info or amdv_attr is null\n", __FUNCTION__);
-        return;
-    }
-
     switch (amdv_type) {
         case DOLBY_VISION_STD_ENABLE:
             strcpy(amdv_attr, "444,8bit");
@@ -208,7 +185,7 @@ static void update_dv_attr(struct meson_hdr_info *info, int amdv_type, char *amd
 }
 
 /*
- * find the index of mode base the hdmi resolution priority table
+ * find the index of mode base the resolution priority table
  * TODO: refactor
  */
 static int32_t find_resolution_index(const char *mode, int flag) {
@@ -216,14 +193,6 @@ static int32_t find_resolution_index(const char *mode, int flag) {
      * check mode is or not valid mode
      */
     int32_t validMode = 0;
-    /*
-     * check input param
-     */
-    if (!mode) {
-        SYS_LOGE("%s mode is null\n", __FUNCTION__);
-        return -1;
-    }
-
     if (strlen(mode) > 0) {
         for (int i = 0; i < ARRAY_SIZE(DISPLAY_MODE_LIST); i++) {
             if (strcmp(mode, DISPLAY_MODE_LIST[i]) == 0) {
@@ -276,6 +245,7 @@ static const char* find_frac_preferred_mode(bool preferred_frac, char *mode) {
     return mode;
 }
 
+#ifdef __UBOOT__
 const char* find_non_frac_preferred_mode(const char *mode) {
     for (int i = 0; i < ARRAY_SIZE(FRAC_MODE_LIST_MAP); i++) {
         if (!strcmp(FRAC_MODE_LIST_MAP[i].frac_mode, mode)) {
@@ -284,6 +254,7 @@ const char* find_non_frac_preferred_mode(const char *mode) {
     }
     return mode;
 }
+#endif
 
 static bool is_dv_support_mode(struct meson_policy_in *input, const char *mode) {
     bool validMode = false;
@@ -299,7 +270,7 @@ static bool is_dv_support_mode(struct meson_policy_in *input, const char *mode) 
     /*
      * check mode support or not
      */
-    if (!is_support_hdmimode(input, mode)) {
+    if (!is_support_mode(input, mode)) {
         SYS_LOGI("%s could not find mode:%s\n", __func__, mode);
         return validMode;
     }
@@ -319,10 +290,7 @@ static bool is_dv_support_mode(struct meson_policy_in *input, const char *mode) 
     /*
      * need to check the flag of Parity for high frame rate
      */
-    if (!strcmp(mode, MODE_4K2K100HZ) ||
-        !strcmp(mode, MODE_4K2K119HZ) ||
-        !strcmp(mode, MODE_4K2K120HZ) ||
-        !strcmp(mode, MODE_1080P100HZ) ||
+    if (!strcmp(mode, MODE_1080P100HZ) ||
         !strcmp(mode, MODE_1080P119HZ) ||
         !strcmp(mode, MODE_1080P120HZ) ||
         !strcmp(mode, MODE_720P100HZ) ||
@@ -337,6 +305,7 @@ static bool is_dv_support_mode(struct meson_policy_in *input, const char *mode) 
          */
         if (find_resolution_index(mode, MESON_POLICY_RESOLUTION) <
             find_resolution_index(input->hdr_info.dv_max_mode, MESON_POLICY_RESOLUTION)) {
+            SYS_LOGI("%s mode:%s not support dv\n", __func__, mode);
             validMode = false;
         } else {
             validMode = true;
@@ -354,14 +323,6 @@ static int32_t amdv_update_mode(struct meson_policy_in *input,
     char dv_displaymode[MESON_MODE_LEN] = {0};
     int32_t ret = 0;
     bool is_preferred_50hz = false;
-
-    /*
-     * check input param
-     */
-    if (!input || !cur_outputmode || !final_displaymode) {
-        SYS_LOGE("%s input or cur_outputmode or final_displaymode is null\n", __FUNCTION__);
-        return ret;
-    }
 
     is_preferred_50hz = input->con_info.is_preferred_50hz;
 
@@ -381,7 +342,7 @@ static int32_t amdv_update_mode(struct meson_policy_in *input,
     /*
      * if current resolution is not support by new tv, run dv best policy
      */
-    if (!is_support_hdmimode(input, cur_outputmode)) {
+    if (!is_support_mode(input, cur_outputmode)) {
         policy = MESON_POLICY_BEST;
     }
 
@@ -394,14 +355,14 @@ static int32_t amdv_update_mode(struct meson_policy_in *input,
             /* TV support amdolby vision 2160p60hz case */
             if (amdv_type == DOLBY_VISION_LL_RGB) {
                 /* amdolby vision LL RGB(rgb 10/12bit) only support 1080p60hz */
-                if (is_preferred_50hz && is_support_hdmimode(input, MODE_1080P50HZ)) {
+                if (is_preferred_50hz && is_support_mode(input, MODE_1080P50HZ)) {
                     strcpy(final_displaymode, MODE_1080P50HZ);
                 } else {
                     strcpy(final_displaymode, preferred_frac ? MODE_1080P59HZ : MODE_1080P);
                 }
             } else {
                 /* other amdolby visin mode,use 2160p60hz */
-                if (is_preferred_50hz && is_support_hdmimode(input, MODE_4K2K50HZ)) {
+                if (is_preferred_50hz && is_support_mode(input, MODE_4K2K50HZ)) {
                     strcpy(final_displaymode, MODE_4K2K50HZ);
                 } else {
                     strcpy(final_displaymode, preferred_frac ? MODE_4K2K59HZ : MODE_4K2K60HZ);
@@ -416,7 +377,7 @@ static int32_t amdv_update_mode(struct meson_policy_in *input,
                  * TV support amdolby vision support 2160p30hz or 2160p25hz or 2160p24hz
                  * 1080p60hz prefer to 2160p30hz 2160p25hz 2160p24hz
                  */
-                if (is_preferred_50hz && is_support_hdmimode(input, MODE_1080P50HZ)) {
+                if (is_preferred_50hz && is_support_mode(input, MODE_1080P50HZ)) {
                     strcpy(final_displaymode, MODE_1080P50HZ);
                 } else {
                     strcpy(final_displaymode, preferred_frac ? MODE_1080P59HZ : MODE_1080P);
@@ -427,11 +388,11 @@ static int32_t amdv_update_mode(struct meson_policy_in *input,
                  * use tv support amdolby vision resolution
                  */
                 if (is_preferred_50hz) {
-                    if (!strcmp(dv_displaymode, MODE_1080P)  && is_support_hdmimode(input, MODE_1080P50HZ)) {
+                    if (!strcmp(dv_displaymode, MODE_1080P)  && is_support_mode(input, MODE_1080P50HZ)) {
                         strcpy(final_displaymode, MODE_1080P50HZ);
                     } else if ((!strcmp(dv_displaymode, MODE_720P) || !strcmp(dv_displaymode, MODE_1080P24HZ) ||
                                 !strcmp(dv_displaymode, MODE_1080P25HZ) || !strcmp(dv_displaymode, MODE_1080P30HZ))
-                                && is_support_hdmimode(input, MODE_720P50HZ)) {
+                                && is_support_mode(input, MODE_720P50HZ)) {
                         strcpy(final_displaymode, MODE_720P50HZ);
                     } else {
                         const char * mode_result = find_frac_preferred_mode(preferred_frac, dv_displaymode);
@@ -519,14 +480,6 @@ static bool is_support_4kHDR(struct meson_policy_in *input,
     int color_list_length   = 0;
 
     /*
-     * check input param
-     */
-    if (!input || !output) {
-        SYS_LOGE("%s input or output is null\n", __FUNCTION__);
-        return false;
-    }
-
-    /*
      * use 4k hdr color format table
      */
     color_list      = HDR_4K_COLOR_ATTRIBUTE_LIST;
@@ -551,10 +504,10 @@ static bool is_support_4kHDR(struct meson_policy_in *input,
      * modes_ptr:the list of TV support resolution from connector
      * dc_cap:the list of TV support color format from driver parse edid
      */
-    for (int i = 0; i < color_list_length; i++) {
-        if (is_support_color_format(input, color_list[i])) {
-            for (int j = 0; j < resolution_list_length; j++) {
-                if (is_support_hdmimode(input, resolution_list[j])) {
+    for (int j = 0; j < resolution_list_length; j++) {
+        if (is_support_mode(input, resolution_list[j])) {
+            for (int i = 0; i < color_list_length; i++) {
+                if (is_support_color_format(input, color_list[i])) {
                     if (mode_support_check(resolution_list[j], color_list[i], input)) {
                        strlcpy(output->deepcolor, color_list[i], sizeof(output->deepcolor));
                        strlcpy(output->displaymode, resolution_list[j], sizeof(output->displaymode));
@@ -611,10 +564,10 @@ static bool is_support_non4kHDR(struct meson_policy_in *input,
      * modes_ptr:the list of TV support resolution from connector
      * dc_cap:the list of TV support color format from driver parse edid
      */
-    for (int i = 0; i < color_list_length; i++) {
-        if (is_support_color_format(input, color_list[i])) {
-            for (int j = 0; j < resolution_list_length; j++) {
-                if (is_support_hdmimode(input, resolution_list[j])) {
+    for (int j = 0; j < resolution_list_length; j++) {
+        if (is_support_mode(input, resolution_list[j])) {
+            for (int i = 0; i < color_list_length; i++) {
+                if (is_support_color_format(input, color_list[i])) {
                     if (mode_support_check(resolution_list[j], color_list[i], input)) {
                        strlcpy(output->deepcolor, color_list[i], sizeof(output->deepcolor));
                        strlcpy(output->displaymode, resolution_list[j], sizeof(output->displaymode));
@@ -633,14 +586,6 @@ static bool is_support_non4kHDR(struct meson_policy_in *input,
 static bool find_hdr_prefer_mode(struct meson_policy_in *input,
                                  struct meson_policy_out *output) {
     bool find = false;
-
-    /*
-     * check input param
-     */
-    if (!input || !output) {
-        SYS_LOGE("%s input or output is null\n", __FUNCTION__);
-        return find;
-    }
 
     /*
      * box can support 4k case
@@ -666,14 +611,6 @@ static void get_best_color_attr(struct meson_policy_in *input,
     const char **color_list = NULL;
 
     /*
-     * check input param
-     */
-    if (!input || !outputmode || !colorattribute) {
-        SYS_LOGE("%s input or outputmode or colorattribute is null\n", __FUNCTION__);
-        return;
-    }
-
-    /*
      * if read /sys/class/amhdmitx/amhdmitx0/dc_cap is NULL
      * use default color format(444 8bit)
      */
@@ -681,7 +618,7 @@ static void get_best_color_attr(struct meson_policy_in *input,
     find_brr_mode(outputmode, input, brr_mode, sizeof(brr_mode));
     SYS_LOGI("get_best_color_attr current mode:[%s]  brr_mode:[%s]\n", outputmode, brr_mode);
 
-    if (!is_hdmi_dc_cap_ok(input)) {
+    if (!is_dc_cap_ok(input)) {
         if (is_support_420_mode(brr_mode)) {
             strcpy(colorattribute, MESON_DEFAULT_COLOR_FORMAT_4K);
         } else {
@@ -772,6 +709,88 @@ int get_depth(char *color_attribute)
     return depth;
 }
 
+static bool get_highest_vesa_hdr_mode(struct meson_policy_in *input,
+                                      struct meson_policy_out *output,
+                                      enum meson_mode_policy policy) {
+    meson_mode_info_t *modes_ptr = input->con_info.modes;
+    meson_mode_info_t *best_mode_ptr = NULL;
+    char best_color_attr[MESON_MODE_LEN] = {0};
+    enum meson_mode_policy actual_policy = policy;
+
+    /* Check input parameters and mode list */
+    if (!modes_ptr || input->con_info.modes_size <= 0) {
+        return false;
+    }
+
+    /* Determine actual policy if BEST is selected */
+    if (policy == MESON_POLICY_BEST) {
+        actual_policy = input->con_info.isframeratepriority ? MESON_POLICY_FRAMERATE : MESON_POLICY_RESOLUTION;
+    }
+
+    for (int i = 0; i < input->con_info.modes_size; i++) {
+        meson_mode_info_t *it = &modes_ptr[i];
+        int len = strlen(it->name);
+
+        /* Filter out non-VESA modes (must end with 'V') */
+        if (len == 0 || it->name[len - 1] != 'V')
+            continue;
+
+        /* Check if this specific VESA mode supports HDR (10-bit etc.) */
+        if (meson_mode_support_mode(input->con_info.conn_type, MESON_HDR10_PRIORITY, it->name) == 0) {
+            bool is_better = false;
+
+            if (!best_mode_ptr) {
+                is_better = true;
+            } else if (actual_policy == MESON_POLICY_FRAMERATE) {
+                /* Frame rate priority */
+                if (it->refresh_rate > best_mode_ptr->refresh_rate) {
+                    is_better = true;
+                } else if (it->refresh_rate == best_mode_ptr->refresh_rate) {
+                    if (it->pixel_w > best_mode_ptr->pixel_w && it->pixel_h > best_mode_ptr->pixel_h)
+                        is_better = true;
+                }
+            } else if (actual_policy == MESON_POLICY_RESOLUTION) {
+                /* Resolution priority */
+                if (it->pixel_h > best_mode_ptr->pixel_h) {
+                    is_better = true;
+                } else if (it->pixel_h == best_mode_ptr->pixel_h) {
+                    if (it->pixel_w > best_mode_ptr->pixel_w) {
+                        is_better = true;
+                    } else if (it->refresh_rate > best_mode_ptr->refresh_rate) {
+                        is_better = true;
+                    }
+                }
+            }
+
+            if (is_better) {
+                best_mode_ptr = it;
+            }
+        }
+    }
+
+    if (best_mode_ptr) {
+        strlcpy(output->displaymode, best_mode_ptr->name, sizeof(output->displaymode));
+
+        /* * Determine the best color attribute for this VESA HDR mode.
+         * If the user hasn't forced a best colorspace and the specific ubootenv
+         * color is supported, use it. Otherwise, calculate the best available.
+         */
+        if (!input->con_info.is_bestcolorspace &&
+            mode_support_check(output->displaymode, input->con_info.ubootenv_colorattr, input)) {
+            strlcpy(output->deepcolor, input->con_info.ubootenv_colorattr, sizeof(output->deepcolor));
+        } else {
+            get_best_color_attr(input, output->displaymode, best_color_attr);
+            strlcpy(output->deepcolor, best_color_attr, sizeof(output->deepcolor));
+        }
+
+        SYS_LOGI("%s preferred VESA HDR mode:[%s], deep color:[%s]\n",
+                 __FUNCTION__, output->displaymode, output->deepcolor);
+        return true;
+    }
+
+    return false;
+}
+
 static bool hdr_scene_process(struct meson_policy_in *input,
                               struct meson_policy_out *output,
                               enum meson_mode_policy policy) {
@@ -792,11 +811,11 @@ static bool hdr_scene_process(struct meson_policy_in *input,
 
     bool preferred_frac = input->con_info.is_preferred_frac_mode;
     bool need_frac_check = true;
-    SYS_LOGI("policy:%d is_bestcolorspace:%d state:%d preferred_frac:%d\n",
-            policy, input->con_info.is_bestcolorspace, input->state, preferred_frac);
+    SYS_LOGI("policy:%d is_bestcolorspace:%d state:%d preferred_frac:%d isframeratepriority %d \n",
+            policy, input->con_info.is_bestcolorspace, input->state, preferred_frac, input->con_info.isframeratepriority);
 
     /*
-     * boot/hdmiplug/suspend/resume case
+     * boot/plug/suspend/resume case
      */
     if ((input->state == MESON_SCENE_STATE_INIT) ||
         (input->state == MESON_SCENE_STATE_POWER)) {
@@ -804,7 +823,7 @@ static bool hdr_scene_process(struct meson_policy_in *input,
          * if current resolution is not support by new tv, run dv best policy
          * ex:change to 2160p60hz and plug to FHD TV
          */
-        if (!is_support_hdmimode(input, input->cur_displaymode)) {
+        if (!is_support_mode(input, input->cur_displaymode)) {
             policy = MESON_POLICY_BEST;
         }
 
@@ -844,7 +863,7 @@ static bool hdr_scene_process(struct meson_policy_in *input,
                 char color_attribute[MESON_MODE_LEN] = { 0 };
                 int depth = 0;
 
-                if (is_support_hdmimode(input, resolution_list[j])) {
+                if (is_support_mode(input, resolution_list[j])) {
                     get_best_color_attr(input, resolution_list[j], color_attribute);
                     depth = get_depth(color_attribute);
                     if (depth != 0) {
@@ -894,7 +913,7 @@ static bool hdr_scene_process(struct meson_policy_in *input,
              * choose prefer resolution for hdr
              */
             for (int j = resolution_list_length - 1; j >= 0 ; j--) {
-                if (is_support_hdmimode(input, resolution_list[j])) {
+                if (is_support_mode(input, resolution_list[j])) {
                     if (meson_mode_support_mode(MESON_MODE_HDMI, MESON_HDR10_PRIORITY, resolution_list[j]) == 0) {
                         SYS_LOGI("%s mode:[%s] support hdr\n", __FUNCTION__, resolution_list[j]);
                         strlcpy(output->displaymode, resolution_list[j], sizeof(output->displaymode));
@@ -965,7 +984,7 @@ static bool hdr_scene_process(struct meson_policy_in *input,
                 strlcpy(output->deepcolor, input->con_info.ubootenv_colorattr, sizeof(output->deepcolor));
                 strlcpy(output->displaymode, input->cur_displaymode, sizeof(output->displaymode));
                 find = true;
-            } else if (is_support_hdmimode(input, input->cur_displaymode)) {
+            } else if (is_support_mode(input, input->cur_displaymode)) {
                 SYS_LOGI("support current mode:[%s]\n", input->cur_displaymode);
                 /*
                  * 2.check cur_displaymode support or not
@@ -1002,7 +1021,7 @@ static bool hdr_scene_process(struct meson_policy_in *input,
             strlcpy(output->displaymode, input->cur_displaymode, sizeof(output->displaymode));
             find = true;
             need_frac_check = false;
-        } else if (is_support_hdmimode(input, input->cur_displaymode)) {
+        } else if (is_support_mode(input, input->cur_displaymode)) {
             /*
              * 2.check cur_displaymode support or not
              * if displaymode support ,and find best color format base mode.
@@ -1021,6 +1040,19 @@ static bool hdr_scene_process(struct meson_policy_in *input,
         }
     }
 
+
+    /* Fallback to VESA HDR mode if no CTA HDR mode is found.
+     * Crucial for DP monitors operating heavily on VESA timings.
+     */
+    if (!find && input->con_info.conn_type == MESON_MODE_DP) {
+        SYS_LOGI("%s No CTA HDR mode found, fallback to VESA HDR mode searching.\n", __FUNCTION__);
+        find = get_highest_vesa_hdr_mode(input, output, policy);
+        if (find) {
+            /* VESA modes usually do not require fractional refresh rate conversions */
+            need_frac_check = false;
+        }
+    }
+
     if (need_frac_check) {
         const char * mode_result = find_frac_preferred_mode(preferred_frac, output->displaymode);
         strlcpy(output->displaymode, mode_result, sizeof(output->displaymode));
@@ -1029,11 +1061,77 @@ static bool hdr_scene_process(struct meson_policy_in *input,
     return find;
 }
 
+static bool get_highest_vesa_mode_by_policy(struct meson_policy_in *input,
+                                            char *mode, enum meson_mode_policy policy) {
+    meson_mode_info_t *modes_ptr = input->con_info.modes;
+    meson_mode_info_t *config_ptr = NULL;
+    enum meson_mode_policy actual_policy = policy;
+
+    /* Check input parameters and mode list */
+    if (!modes_ptr || input->con_info.modes_size <= 0) {
+        return false;
+    }
+
+    /* Determine actual policy if BEST is selected */
+    if (policy == MESON_POLICY_BEST) {
+        actual_policy = input->con_info.isframeratepriority ? MESON_POLICY_FRAMERATE : MESON_POLICY_RESOLUTION;
+    }
+
+    for (int i = 0; i < input->con_info.modes_size; i++) {
+        meson_mode_info_t *it = &modes_ptr[i];
+        int len = strlen(it->name);
+
+        /* Filter out non-VESA modes (must end with 'V') */
+        if (len == 0 || it->name[len - 1] != 'V')
+            continue;
+
+        if (!config_ptr) {
+            config_ptr = it;
+            continue;
+        }
+
+        if (actual_policy == MESON_POLICY_FRAMERATE)  {
+            /*
+             * Frame rate policy: choose the mode which has the highest refresh rate.
+             * If the refresh rate is the same, then find the highest resolution.
+             */
+            if (config_ptr->refresh_rate < it->refresh_rate) {
+                config_ptr = it;
+            } else if (config_ptr->refresh_rate == it->refresh_rate) {
+                if (config_ptr->pixel_w < it->pixel_w && config_ptr->pixel_h < it->pixel_h)
+                    config_ptr = it;
+            }
+        } else if (actual_policy == MESON_POLICY_RESOLUTION) {
+            /*
+             * Resolution policy: choose the mode which has the highest resolution.
+             * If the resolution is the same, then find the highest refresh rate.
+             */
+            if (config_ptr->pixel_h < it->pixel_h) {
+                config_ptr = it;
+            } else if (config_ptr->pixel_h == it->pixel_h) {
+                if (config_ptr->pixel_w < it->pixel_w) {
+                    config_ptr = it;
+                } else if (config_ptr->refresh_rate < it->refresh_rate) {
+                    config_ptr = it;
+                }
+            }
+        }
+    }
+
+    if (config_ptr) {
+        strcpy(mode, config_ptr->name);
+        SYS_LOGI("%s preferred VESA mode:[%s]\n", __FUNCTION__, mode);
+        return true;
+    }
+
+    return false;
+}
 
 static void get_highest_mode_by_policy(struct meson_policy_in *input,
                                         char *mode, enum meson_mode_policy policy) {
     const char **resolution_list = NULL;
     int resolution_list_length   = 0;
+    bool found_cta_mode = false;
 
     const char **tmp_framerate_list = MODE_FRAMERATE_FIRST;
     int tmp_framerate_list_length   = ARRAY_SIZE(MODE_FRAMERATE_FIRST);
@@ -1041,17 +1139,7 @@ static void get_highest_mode_by_policy(struct meson_policy_in *input,
     const char **tmp_resolution_list = MODE_RESOLUTION_FIRST;
     int tmp_resolution_list_length   = ARRAY_SIZE(MODE_RESOLUTION_FIRST);
 
-    /*
-     * check input param
-     */
-    if (!input || !mode) {
-        SYS_LOGE("%s input or mode is null\n", __FUNCTION__);
-        return;
-    }
-
-    /*
-     * check prefer 50hz
-     */
+    /* Check prefer 50hz */
     if (input->con_info.is_preferred_50hz) {
         tmp_framerate_list = MODE_FRAMERATE_FIRST_50HZ;
         tmp_framerate_list_length = ARRAY_SIZE(MODE_FRAMERATE_FIRST_50HZ);
@@ -1059,9 +1147,7 @@ static void get_highest_mode_by_policy(struct meson_policy_in *input,
         tmp_resolution_list_length = ARRAY_SIZE(MODE_RESOLUTION_FIRST_50HZ);
     }
 
-    /*
-     * choose base table
-     */
+    /* Choose base table */
     if (policy == MESON_POLICY_BEST) {
         if (input->con_info.isframeratepriority) {
             resolution_list        = tmp_framerate_list;
@@ -1081,19 +1167,26 @@ static void get_highest_mode_by_policy(struct meson_policy_in *input,
         resolution_list_length = tmp_framerate_list_length;
     }
 
-    /*
-     * find preferred mode
-     */
+    /* Find preferred CTA mode */
     for (int i = resolution_list_length - 1; i >= 0 ; i--) {
-        if (is_support_hdmimode(input, resolution_list[i])) {
+        if (is_support_mode(input, resolution_list[i])) {
             strcpy(mode, resolution_list[i]);
-            SYS_LOGI("%s preferred mode:[%s]\n", __FUNCTION__, mode);
+            SYS_LOGI("%s preferred CTA mode:[%s]\n", __FUNCTION__, mode);
+            found_cta_mode = true;
             break;
+        }
+    }
+
+    /* Fallback: If no CTA mode is found, search for the best VESA mode */
+    if (!found_cta_mode && input->con_info.conn_type == MESON_MODE_DP) {
+        SYS_LOGI("%s No CTA mode found, fallback to VESA mode searching.\n", __FUNCTION__);
+        if (!get_highest_vesa_mode_by_policy(input, mode, policy)) {
+            SYS_LOGE("%s Failed to find any suitable CTA or VESA mode!\n", __FUNCTION__);
         }
     }
 }
 
-static void get_hdmi_outputmode(struct meson_policy_in *input,
+static void get_outputmode(struct meson_policy_in *input,
                                 char *mode, enum meson_mode_policy policy) {
     /*
      * check input param
@@ -1106,8 +1199,12 @@ static void get_hdmi_outputmode(struct meson_policy_in *input,
     /*
      * Fall back to 480p if EDID be parsed ng
      */
-    if (!is_hdmi_edid_parserok(input)) {
-        strcpy(mode, MESON_DEFAULT_HDMI_MODE);
+    if (!is_edid_parserok(input)) {
+        if (input->con_info.conn_type == MESON_MODE_HDMI) {
+            strcpy(mode, MESON_DEFAULT_HDMI_MODE);
+        } else {
+            strcpy(mode, MESON_DEFAULT_DP_MODE);
+        }
         SYS_LOGE("EDID parsing error detected\n");
         return;
     }
@@ -1118,7 +1215,7 @@ static void get_hdmi_outputmode(struct meson_policy_in *input,
         /*
          * if current mode support, use current mode
          */
-        if (is_support_hdmimode(input, input->cur_displaymode)) {
+        if (is_support_mode(input, input->cur_displaymode)) {
             strcpy(mode, input->cur_displaymode);
             need_frac_check = false;
         } else {
@@ -1133,24 +1230,16 @@ static void get_hdmi_outputmode(struct meson_policy_in *input,
 
     if (need_frac_check) {
         const char * mode_result = find_frac_preferred_mode(preferred_frac, mode);
-        if (mode_result != mode)
+        if (mode_result && mode != mode_result)
             strcpy(mode, mode_result);
     }
     SYS_LOGI("%s mode:%s\n", __FUNCTION__, mode);
 }
 
-static void get_hdmi_color_attr(struct meson_policy_in *input,
+static void get_color_attr(struct meson_policy_in *input,
                                 const char *outputmode,
                                 char *color_attr) {
     char colorTemp[MESON_MODE_LEN] = {0};
-
-    /*
-     * check input param
-     */
-    if (!input || !outputmode || !color_attr) {
-        SYS_LOGE("%s input or mode or color_attr is null\n", __FUNCTION__);
-        return;
-    }
 
     /*
      * if read /sys/class/amhdmitx/amhdmitx0/dc_cap is NULL.
@@ -1159,7 +1248,7 @@ static void get_hdmi_color_attr(struct meson_policy_in *input,
     char brr_mode[MESON_MODE_LEN] = {0};
     find_brr_mode(outputmode, input, brr_mode, sizeof(brr_mode));
 
-    if (!is_hdmi_dc_cap_ok(input)) {
+    if (!is_dc_cap_ok(input)) {
         if (is_support_420_mode(brr_mode)) {
             strcpy(color_attr, MESON_DEFAULT_COLOR_FORMAT_4K);
         } else {
@@ -1194,30 +1283,22 @@ static void get_hdmi_color_attr(struct meson_policy_in *input,
      * edid_parsing ng, will defines a initial value to it
      */
     if (!strstr(color_attr, "bit")
-        || !is_hdmi_edid_parserok(input)) {
+        || !is_edid_parserok(input)) {
         strcpy(color_attr, MESON_DEFAULT_COLOR_FORMAT);
     }
 
-    SYS_LOGI("get hdmi color attribute : [%s], outputmode is: [%s]\n",
+    SYS_LOGI("get color attribute : [%s], outputmode is: [%s]\n",
         color_attr, outputmode);
 }
 
 static void update_deepcolor(struct meson_policy_in *input,
                              const char* outputmode,
                              char* colorattribute) {
-    /*
-     * check input param
-     */
-    if (!input || !outputmode || !colorattribute) {
-        SYS_LOGE("%s input or mode or colorattribute is null\n", __FUNCTION__);
-        return;
-    }
-
     if (input->con_info.is_deepcolor) {
         /*
          * deep color(10/12bit) enable case
          */
-        get_hdmi_color_attr(input, outputmode, colorattribute);
+        get_color_attr(input, outputmode, colorattribute);
     } else {
         /*
          * deep color disable case
@@ -1250,17 +1331,22 @@ static void sdr_scene_process(struct meson_policy_in *input,
          * boot/hot plug/suspend/resmue case
          * choose resolution, frame rate base driver edid
          */
-
-        if (input->con_info.sink_type != MESON_SINK_TYPE_NONE) {
-            /* hdmi connect */
-            get_hdmi_outputmode(input, outputmode, policy);
+        if (input->con_info.sink_type != MESON_SINK_TYPE_NONE ||
+                input->con_info.conn_type == MESON_MODE_DP) {
+            /* hdmi or dp connect */
+            get_outputmode(input, outputmode, policy);
         } else {
             /* hdmi not connect */
             strlcpy(outputmode, input->con_info.ubootenv_cvbsmode, sizeof(outputmode));
         }
+
         /* not find prefer resolution,use default resolution */
         if (strlen(outputmode) == 0) {
-            strlcpy(outputmode, MESON_DEFAULT_HDMI_MODE, sizeof(outputmode));
+            if (input->con_info.conn_type == MESON_MODE_HDMI) {
+                strlcpy(outputmode, MESON_DEFAULT_HDMI_MODE, sizeof(outputmode));
+            } else {
+                strlcpy(outputmode, MESON_DEFAULT_DP_MODE, sizeof(outputmode));
+            }
         }
 
         strlcpy(output->displaymode, outputmode, sizeof(output->displaymode));
@@ -1339,6 +1425,7 @@ int32_t meson_mode_get_policy_output(int32_t connector,
     enum meson_mode_policy policy = mp->policy;
     struct meson_policy_out  scene_output_info;
     int32_t dv_support = 0;
+    bool hdr_support = false;
 
     /*
      * check input param
@@ -1377,7 +1464,13 @@ int32_t meson_mode_get_policy_output(int32_t connector,
         strcpy(output->deepcolor, scene_output_info.deepcolor);
         output->amdv_type = scene_output_info.amdv_type;
     } else if (is_hdr_prefer(input) || dv_support != 0) {
-        hdr_scene_process(input, &scene_output_info, policy);
+        hdr_support = hdr_scene_process(input, &scene_output_info, policy);
+        /*
+         * if not find hdr resolution and color space
+         * run sdr policy
+         */
+        if (!hdr_support)
+            sdr_scene_process(input, &scene_output_info, policy);
         strcpy(output->displaymode, scene_output_info.displaymode);
         strcpy(output->deepcolor, scene_output_info.deepcolor);
         if (input->hdr_info.is_amdv_enable)
@@ -1394,7 +1487,11 @@ int32_t meson_mode_get_policy_output(int32_t connector,
      * 3. not find outputmode and use default mode
      */
     if (strlen(output->displaymode) == 0) {
-        strlcpy(output->displaymode, MESON_DEFAULT_HDMI_MODE, sizeof(output->displaymode));
+        if (input->con_info.conn_type == MESON_MODE_HDMI) {
+            strlcpy(output->displaymode, MESON_DEFAULT_HDMI_MODE, sizeof(output->displaymode));
+        } else {
+            strlcpy(output->displaymode, MESON_DEFAULT_DP_MODE, sizeof(output->displaymode));
+        }
     }
 
     /*
@@ -1434,7 +1531,7 @@ int32_t meson_mode_support_mode(int32_t connector, int32_t type, const char *mod
     /*
      * check mode support or not
      */
-    if (!is_support_hdmimode(input, mode)) {
+    if (!is_support_mode(input, mode)) {
         SYS_LOGI("%s could not find mode:%s", __func__, mode);
         return ret;
     }
