@@ -429,6 +429,12 @@ static void hdmitx_load_dts_config(struct hdmitx_dev *hdev)
 			hdev->tx_common.res_1080p = 1;
 	}
 	printf("res_1080p: %d\n", hdev->tx_common.res_1080p);
+	hdev->tx_common.vesa_mode_en = 0;
+	propdata = (char *)fdt_getprop(dt_blob, node, "vesa_mode_en", NULL);
+	if (propdata)
+		hdev->tx_common.vesa_mode_en =
+			!!be32_to_cpup((u32 *)propdata);
+	printf("vesa_mode_en: %d\n", hdev->tx_common.vesa_mode_en);
 
 	/*
 	 * bq201-s905d5 viu2 only has 250M
@@ -3422,8 +3428,8 @@ int hdmitx_hw_validate_mode(struct hdmitx_hw_common *tx_hw, u32 vic, u32 max_ref
 	const struct hdmi_timing *timing;
 	struct hdmitx_dev *hdev = get_hdmitx21_device();
 
-	/* hdmitx21 VESA mode is not supported yet */
-	if (vic == HDMI_0_UNKNOWN || vic > HDMI_CEA_VIC_END)
+	if (vic == HDMI_0_UNKNOWN ||
+		(vic > HDMI_CEA_VIC_END && !hdev->tx_common.vesa_mode_en))
 		return -EINVAL;
 
 	timing = hdmitx_mode_vic_to_hdmi_timing(vic);

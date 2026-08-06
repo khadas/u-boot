@@ -483,11 +483,11 @@ const struct hdmi_timing *hdmitx21_gettiming_from_name(const char *name)
 			return NULL;
 
 		/* check sname first */
-		if (timing->sname && strstr(timing->sname, name))
+		if (timing->sname && !strcmp(timing->sname, name))
 			goto next;
 
 		/* check name second */
-		if (strncmp(timing->name, name, strlen(timing->name)) == 0)
+		if (timing->name && !strcmp(timing->name, name))
 			goto next;
 
 		i++;
