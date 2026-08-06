@@ -44,15 +44,13 @@ int hdmitx_common_validate_vic(struct hdmitx_common *tx_comm, u32 vic)
 	if (!timing)
 		return -EINVAL;
 
+	if (vic == HDMI_0_UNKNOWN ||
+		(vic >= HDMITX_VESA_OFFSET && !tx_comm->vesa_mode_en))
+		return -EINVAL;
+
 	/* soc level filter */
 	/* filter 1080p max size. */
 	if (tx_comm->res_1080p) {
-		/*
-		 * if the vic equals to HDMI_0_UNKNOWN or VESA,
-		 * then create it as over limited
-		 */
-		if (vic == HDMI_0_UNKNOWN || vic >= HDMITX_VESA_OFFSET)
-			return -ERANGE;
 		/*
 		 * check the resolution is over 1920x1080 or not
 		 * On chips restricted to 1080p via efuse, the venc stops

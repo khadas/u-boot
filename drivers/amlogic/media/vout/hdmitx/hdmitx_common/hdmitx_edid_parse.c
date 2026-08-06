@@ -679,7 +679,7 @@ static void edid_standard_timing_iii(struct rx_cap *prxcap, u8 *data)
 		store_vesa_idx(prxcap, HDMIV_1152x864p75hz);
 	if (data[1] & (1 << 6))
 		store_vesa_idx(prxcap, HDMIV_1280x768p60hz);
-	if (data[1] & (1 << 2))
+	if (data[1] & (1 << 3))
 		store_vesa_idx(prxcap, HDMIV_1280x960p60hz);
 	if (data[1] & (1 << 1))
 		store_vesa_idx(prxcap, HDMIV_1280x1024p60hz);
