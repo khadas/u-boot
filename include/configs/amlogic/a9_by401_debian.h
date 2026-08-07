@@ -121,8 +121,36 @@
 			"osd open; osd clear; bmp display ${loadaddr2};"\
 		"fi;"\
 		"\0" \
+	"set_linux_fdt="\
+		"if test ${aml_dt} = a9_a311y3_by401-4g; then "\
+			"setenv fdtfile a9_a311y3_by401_4g_linux.dtb; "\
+		"elif test ${aml_dt} = a9_a311y3_by401-8g; then "\
+			"setenv fdtfile a9_a311y3_by401_8g_linux.dtb; "\
+		"elif test ${aml_dt} = a9_a311y3_by401-16g; then "\
+			"setenv fdtfile a9_a311y3_by401_16g_linux.dtb; "\
+		"elif test ${aml_dt} = a9_a311y3_by401-4g-hdmi; then "\
+			"setenv fdtfile a9_a311y3_by401_4g_hdmi_linux.dtb; "\
+		"elif test ${aml_dt} = a9_a311y3_by401-8g-hdmi; then "\
+			"setenv fdtfile a9_a311y3_by401_8g_hdmi_linux.dtb; "\
+		"elif test ${aml_dt} = a9_a311y3_by401-16g-hdmi; then "\
+			"setenv fdtfile a9_a311y3_by401_16g_hdmi_linux.dtb; "\
+		"elif test ${aml_dt} = a9_a311y3_by401-4g-v1; then "\
+			"setenv fdtfile a9_a311y3_by401_4g_linux_v1.dtb; "\
+		"elif test ${aml_dt} = a9_a311y3_by401-8g-v1; then "\
+			"setenv fdtfile a9_a311y3_by401_8g_linux_v1.dtb; "\
+		"elif test ${aml_dt} = a9_a311y3_by401-16g-v1; then "\
+			"setenv fdtfile a9_a311y3_by401_16g_linux_v1.dtb; "\
+		"elif test ${aml_dt} = a9_a311y3_by401-4g-h-v1; then "\
+			"setenv fdtfile a9_a311y3_by401_4g_hdmi_linux_v1.dtb; "\
+		"elif test ${aml_dt} = a9_a311y3_by401-8g-h-v1; then "\
+			"setenv fdtfile a9_a311y3_by401_8g_hdmi_linux_v1.dtb; "\
+		"elif test ${aml_dt} = a9_a311y3_by401-16g-h-v1; then "\
+			"setenv fdtfile a9_a311y3_by401_16g_hdmi_linux_v1.dtb; "\
+		"fi;"\
+		"echo fdtfile=${fdtfile};"\
+		"\0"\
 	BOOTENV\
-	"bootcmd=run distro_bootcmd\0"\
+	"bootcmd=run set_linux_fdt; run distro_bootcmd\0"\
 	"pxe_boot=dhcp; pxe get && pxe boot\0"\
 	"bootcmd_storeboot=run storeboot\0"\
 	"boot_targets=spi usb0 mmc0 mmc1 storeboot pxe dhcp\0"
