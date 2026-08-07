@@ -312,7 +312,8 @@ int board_late_init(void)
 	if (env_get_ulong("default_env", 10, 0))
 		env_set("defenv_para", "-c0"); //andr factory reset or factory burn
 	aml_board_late_init_front(NULL);
-
+	run_command("read_dsp 0x30000000 dspboota.bin", 0);
+	run_command("startdsp 0 0x30000000 0", 0);
 	ddr_save_fastboot_para();
 
 #ifdef CONFIG_PXP_EMULATOR
