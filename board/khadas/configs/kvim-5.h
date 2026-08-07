@@ -196,6 +196,7 @@
 		"run bcb_cmd; "\
 		"run upgrade_check;"\
 		"run init_display;"\
+		"run wol_init;" \
 		"run upgrade_key;" \
 		"bcb uboot-command;"\
 		"run switch_bootmode;"
