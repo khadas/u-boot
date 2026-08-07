@@ -477,7 +477,6 @@ static void lcd_venc_reg_dump(struct aml_lcd_drv_s *pdrv)
 	int i;
 	unsigned int *reg_table = NULL, size_encl = 0;
 	unsigned int encl_0_reg[] = {
-		VPU_VIU_VENC_MUX_CTRL,
 		ENCL_VIDEO_EN,
 		ENCL_VIDEO_MODE,
 		ENCL_VIDEO_MODE_ADV,
@@ -499,10 +498,20 @@ static void lcd_venc_reg_dump(struct aml_lcd_drv_s *pdrv)
 		LCD_RGB_COEFF_ADDR,
 		LCD_POL_CNTL_ADDR,
 		LCD_DITH_CNTL_ADDR,
-		VPU_DISP_VIU0_CTRL,
 		VPU_VENC_CTRL,
 		ENCL_INBUF_CNTL0,
 		ENCL_INBUF_CNTL1
+	};
+	unsigned int vpu_venc_reg[] = {
+		VPU_VENCX_CLK_CTRL,
+		VPU_DISP_VIU0_CTRL,
+		VPU_DISP_VIU1_CTRL,
+		VPU_DISP_VIU2_CTRL,
+		VPU_VIU_VENC_MUX_CTRL,
+		VPU_VENC_RGN_CTRL,
+		VPU_VENC_RGN_RSIZE,
+		VPU_DISP_WRAP_CTRL,
+		RO_VPU_VENC0_CRC,
 	};
 	unsigned int offset;
 
@@ -512,6 +521,12 @@ static void lcd_venc_reg_dump(struct aml_lcd_drv_s *pdrv)
 	for (i = 0; i < size_encl; i++)
 		printf("vcbus [0x%04x] = 0x%08x\n",
 			reg_table[i] + offset, lcd_vcbus_read(reg_table[i] + offset));
+
+	reg_table = vpu_venc_reg;
+	size_encl = ARRAY_SIZE(vpu_venc_reg);
+	for (i = 0; i < size_encl; i++)
+		printf("vpu   [0x%04x] = 0x%08x\n",
+			reg_table[i], lcd_vcbus_read(reg_table[i]));
 }
 
 static void lcd_venc_save_bootctrl_to_reg(struct aml_lcd_drv_s *pdrv)
