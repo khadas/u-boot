@@ -64,6 +64,18 @@
 // "connector0_type=VBYONE-A\0"
 // "connector1_type=HDMI-A-A\0"
 
+//this will be called before connector0 output be called
+#define VOUT_OSD_LOGO_0_CMD       "setenv display_layer osd0;setenv fb_width 1920;setenv fb_height 1080;osd open;osd clear;run load_bmp_logo;bmp scale;"
+
+//this will be called before connector1 output be called
+#define VOUT_OSD_LOGO_1_CMD       "setenv display_layer viu2_osd0;setenv fb_width 1080;setenv fb_height 1920;osd open;osd clear;bmp scale;"
+
+#define INIT_DISPLAY_ENV_SETTINGS \
+	"load_bmp_logo="\
+		"if rdext4pic ${board_logo_part} $loadaddr; then bmp display $logoLoadAddr;"\
+		"else if imgread pic logo bootup $loadaddr; then bmp display $bootup_offset; fi; fi;"\
+		"\0"\
+
 //for common env list, please maintain it in board/amlogic/env/linux.env
 #define CFG_EXTRA_ENV_SETTINGS \
 	"scramble_reg=0xfe02e030\0"\
@@ -103,7 +115,9 @@
 	"dv_fw_dir=/oem/firmware/dovi_fw.bin\0"\
 	"hdr_policy=0\0"\
 	"frac_rate_policy=1\0"\
-	"board=venus\0"
+	"debug_rtos=0\0"\
+	"board=venus\0"\
+	INIT_DISPLAY_ENV_SETTINGS
 
 #ifndef CONFIG_PXP_DDR
 #define CONFIG_PREBOOT  \

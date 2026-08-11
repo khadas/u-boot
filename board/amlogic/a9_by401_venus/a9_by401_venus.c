@@ -274,8 +274,8 @@ int board_boot_freertos(void)
 	// }
 
 	flush_cache(loadaddr, imagesize);
-	if (xen_load_addr == 0)
-		power_core_for_freetos(0x01, loadaddr);
+	if (env_get_ulong("debug_rtos", 10, 0) == 1)
+		power_core_for_freetos(0x06, loadaddr);
 
 	rtos_load_addr = loadaddr;
 	rtos_image_size = imagesize;
@@ -362,11 +362,10 @@ int board_late_init(void)
 	/* run before freertos, so display is ready for RTOS */
 	run_command("run init_display", 0);
 
-	// load xen image
-	board_load_xen();
-
 	/* dual / hdmitx-only build does not bring up freertos */
 #if !defined(CONFIG_BOARD_COMPILE_DUAL) && !defined(CONFIG_HDMITX_ONLY)
+	// load xen image
+	board_load_xen();
 	board_boot_freertos();
 #endif
 	usb_typec_chip_scan();
