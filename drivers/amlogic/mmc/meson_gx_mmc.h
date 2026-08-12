@@ -23,6 +23,8 @@ enum meson_gx_mmc_compatible {
 
 #define SD_EMMC_CLKSRC_24M		24000000	/* 24 MHz */
 #define SD_EMMC_CLKSRC_DIV2		1000000000	/* 1 GHz */
+#define MMC_LEGACY_MAX_FREQ		25000000	/* 25 MHz */
+#define MMC_LEGACY_FREQ			6000000		/* 6 MHz */
 
 extern int mmc_set_ext_csd(struct mmc *mmc, u8 index, u8 value);
 

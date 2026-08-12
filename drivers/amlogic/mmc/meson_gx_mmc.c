@@ -72,7 +72,7 @@ static void meson_mmc_config_clock(struct meson_host *host)
 	/* TOFIX This should use the proper clock taken from DT */
 
 	/* 1GHz / CLK_MAX_DIV = 15,9 MHz */
-	if (mmc->clock > 16000000) {
+	if (mmc->clock > MMC_LEGACY_MAX_FREQ) {
 		clk = clk_get_rate(&host->div2);
 		clk_src = 0;
 		if (host->src_clk != 0) {
@@ -86,6 +86,12 @@ static void meson_mmc_config_clock(struct meson_host *host)
 		cfg |= CFG_AUTO_CLK;
 		meson_write(mmc, cfg, MESON_SD_EMMC_CFG);
 	} else {
+		/*
+		 * The following condition: 6MHz < clock <= 25MHz, clock set to 6MHz.
+		 * The initialization frequency was changed from 400KHz -> 25MHz to 400KHz -> 6MHz.
+		 */
+		if (mmc->clock > MMC_LEGACY_FREQ)
+			mmc->clock = MMC_LEGACY_FREQ;
 		clk = SD_EMMC_CLKSRC_24M;
 		clk_src = 0;
 		clk_set_parent(&host->mux, &host->xtal);
