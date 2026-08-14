@@ -26,6 +26,9 @@ static bool is_best_policy(void) {
 	char *hdmimode = env_get("hdmimode");
 	char *is_bestmode = env_get("is.bestmode");
 
+	if (is_bestmode && strcmp(is_bestmode, "false") == 0)
+		return false;
+
 	if (!hdmimode || !strstr(hdmimode, "hz")) {
 		//if hdmimode is empty or no resolution is saved to enable the auto to best strategy
 		return true;
@@ -476,4 +479,3 @@ int hdmitx_get_policy_output(struct meson_policy_out *output) {
 
 	return meson_mode_get_policy_output(MESON_MODE_HDMI, output);
 }
-

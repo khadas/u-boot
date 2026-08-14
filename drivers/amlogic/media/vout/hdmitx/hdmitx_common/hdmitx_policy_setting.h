@@ -18,10 +18,10 @@
 #include "mode_policy.h"
 
 bool hdmi_sink_disp_mode_sup(struct hdmitx_dev *hdev, const char *disp_mode);
+bool is_tv_support_hdr(struct hdmitx_dev *hdev);
 void get_hdmi_input(struct hdmitx_dev *hdev, struct meson_policy_in *input);
 int hdmitx_get_policy_output(struct meson_policy_out *output);
 void get_hdmi_input(struct hdmitx_dev *hdev, struct meson_policy_in *input);
 void hdmitx_set_mode_policy(void);
 
 #endif
-

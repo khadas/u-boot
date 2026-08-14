@@ -1314,6 +1314,47 @@ static void edid_cap_show(struct hdmitx_dev *hdev)
 
 }
 
+static void update_native_mode_policy(struct hdmitx_dev *hdev)
+{
+	const struct hdmi_timing *timing;
+	const char *mode_name = NULL;
+	enum hdmi_vic native_vic;
+
+	if (!hdev) {
+		env_set("is.bestmode", NULL);
+		return;
+	}
+
+	native_vic = hdev->RXCap.native_vic;
+	if (!native_vic)
+		native_vic = hdev->RXCap.preferred_mode;
+
+	timing = hdmitx_mode_vic_to_hdmi_timing(native_vic);
+	if (!timing || !timing->name)
+		goto clear_bestmode;
+
+	mode_name = timing->sname ? timing->sname : timing->name;
+
+	/*
+	 * Some sinks advertise 4K modes in EDID, but their native timing is
+	 * still 1080p or below. When they also lack HDR/DV capability, keep
+	 * the boot policy on the native timing instead of auto-promoting to
+	 * the highest supported mode.
+	 */
+	if (timing->h_active <= 1920 && timing->v_active <= 1080 &&
+	    !is_tv_support_hdr(hdev) &&
+	    !is_tv_support_dv(hdev)) {
+		env_set("hdmimode", mode_name);
+		env_set("is.bestmode", "false");
+		printf("sink native mode %s, disable best policy\n",
+		       mode_name ? mode_name : "unknown");
+		return;
+	}
+
+clear_bestmode:
+	env_set("is.bestmode", NULL);
+}
+
 static int do_info(cmd_tbl_t *cmdtp, int flag, int argc, char *const argv[])
 {
 	struct hdmitx_dev *hdev = get_hdmitx21_device();
@@ -1718,6 +1759,7 @@ static int _do_get_parse_edid(cmd_tbl_t *cmdtp, int flag, int argc, char *const 
 	memset(&output, 0, sizeof(struct meson_policy_out));
 
 	get_parse_edid_data(hdev);
+	update_native_mode_policy(hdev);
 	hdmitx_qms_map_vic(hdev);
 	/*
 	 * QMS BRR selection
