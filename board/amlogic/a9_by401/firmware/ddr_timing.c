@@ -180,10 +180,20 @@ DDR_TIMMING_OFFSET(PARA)) << 16) | ((DDR_TIMMING_OFFSET_SIZE(PARA)) << 28) | (VA
 #if 1
 uint32_t __bl2_ddr_reg_data[] __attribute__ ((section(".ddr_2acs_data"))) = {
 	DDR_ID_START_MASK,
-	//DDR_TIMMING_TUNE_ADC_MULT_START(DDR_ID_FROM_ADC_MULT, V4, VX, VX, VX, VX, VX),
-	//data start
-	//DDR_TIMMING_TUNE_TIMMING0_F(cfg_board_common_setting.Is2Ttiming, CONFIG_USE_DDR_2T_MODE),
-	//DDR_TIMMING_TUNE_TIMMING0_F(cfg_board_SI_setting_ps.DRAMFreq, 1320),
+	//lp5 start
+	DDR_TIMMING_TUNE_ADC_MULT_START(DDR_ID_FROM_ADC_MULT_F_LPDDR5, VX, VX, VX, VX, V0, VX),
+	DDR_TIMMING_TUNE_TIMMING0_F(cfg_board_SI_setting_ps.DRAMFreq, 792),//lp5-6400
+	DDR_TIMMING_TUNE_ADC_MULT_START(DDR_ID_FROM_ADC_MULT_F_LPDDR5, VX, VX, VX, VX, V1, VX),
+	DDR_TIMMING_TUNE_TIMMING0_F(cfg_board_SI_setting_ps.DRAMFreq, 744),//lp5-6000
+	//DDR_TIMMING_TUNE_ADC_MULT_START(DDR_ID_FROM_ADC_MULT_F_LPDDR5, VX, VX, VX, VX, VX, VX),
+	//DDR_TIMMING_TUNE_TIMMING0_F(cfg_board_SI_setting_ps.DRAMFreq, 687),//lp5-5500
+	//lp4 start
+	DDR_TIMMING_TUNE_ADC_MULT_START(DDR_ID_FROM_ADC_MULT_F_LPDDR4, VX, VX, VX, VX, V4, VX),
+	DDR_TIMMING_TUNE_TIMMING0_F(cfg_board_SI_setting_ps.DRAMFreq, 2112),//lp4-4266
+	DDR_TIMMING_TUNE_ADC_MULT_START(DDR_ID_FROM_ADC_MULT_F_LPDDR4, VX, VX, VX, VX, V5, VX),
+	DDR_TIMMING_TUNE_TIMMING0_F(cfg_board_SI_setting_ps.DRAMFreq, 2016),//lp4-4032
+	//DDR_TIMMING_TUNE_ADC_MULT_START(DDR_ID_FROM_ADC_MULT_F_LPDDR4, VX, VX, VX, VX, VX, VX),
+	//DDR_TIMMING_TUNE_TIMMING0_F(cfg_board_SI_setting_ps.DRAMFreq, 1848),//lp4-3733
 };
 
 ////_ddr_para_2nd_setting
@@ -214,7 +224,7 @@ uint32_t __ddr_parameter_reg_index[] __attribute__ ((section(".ddr_2acs_index"))
 ddr_set_ps0_only_t __ddr_setting[] __attribute__ ((section(".ddr_param"))) = {
 //ddr_set_ps0_only_t __attribute__ ((aligned(8))) ddr_set_t_default[] = {
 #if LPDDR5_SKT
-#define  CACLU_CLK_LP5   792 //freq will be limit by ddr id speed bin
+#define  CACLU_CLK_LP5   687 //freq will be limit by ddr id speed bin
 //ddr_set_ps0_only_t __attribute__ ((aligned(8))) ddr_set_t_default_lp5 = {
 	{
 		.cfg_board_common_setting.timming_magic = 0,
@@ -287,7 +297,7 @@ ddr_set_ps0_only_t __ddr_setting[] __attribute__ ((section(".ddr_param"))) = {
 		.cfg_board_SI_setting_ps.soc_data_odt_ohm_n = 40, //60,
 		.cfg_board_SI_setting_ps.dram_data_drv_ohm = 40,
 		.cfg_board_SI_setting_ps.dram_data_odt_ohm = 60,
-		.cfg_board_SI_setting_ps.dram_data_wr_odt_ohm = 0,
+		.cfg_board_SI_setting_ps.dram_data_wr_odt_ohm = 240,
 		.cfg_board_SI_setting_ps.dram_ac_odt_ohm = 240,//must 240 ohm for 8die 16GB LP5
 		.cfg_board_SI_setting_ps.dram_drv_pull_up_cal_ohm =
 			DDR_DRAM_LPDDR4_ODT_40_OHM,
@@ -328,7 +338,7 @@ ddr_set_ps0_only_t __ddr_setting[] __attribute__ ((section(".ddr_param"))) = {
 		.cfg_ddr_training_delay_ps.dac_offset[0] = (1 << 7) | 0x1,//1step 2mv
 		.cfg_ddr_training_delay_ps.dac_offset[1] = (0 << 7) | 0x1,//1step 2mv
 		.cfg_ddr_training_delay_ps.dac_offset[2] = (1 << 7) | 0x1,//1step 2mv
-		.cfg_ddr_training_delay_ps.dac_offset[3] = (0 << 7) | 0x1,//1step 2mv
+		.cfg_ddr_training_delay_ps.dac_offset[3] = (0 << 7) | 0x6,//1step 2mv
 		//.cfg_ddr_training_delay_ps.dac_offset[0] = (1 << 7) | 0x3,
 		//.cfg_ddr_training_delay_ps.dac_offset[1] = (0 << 7) | 0x3,
 		.cfg_ddr_training_delay_ps.reserve_para[0] = (0 << 7) | 0x3,     //write dqs
@@ -384,7 +394,7 @@ ddr_set_ps0_only_t __ddr_setting[] __attribute__ ((section(".ddr_param"))) = {
 	},
 #endif
 #if LPDDR4_SKT
-#define  CACLU_CLK_LP4   2112 //freq will be limited by ddr id speed bin
+#define  CACLU_CLK_LP4   1848 //freq will be limited by ddr id speed bin
 //ddr_set_ps0_only_t __attribute__ ((aligned(8))) ddr_set_t_default_lp4 = {
 	{
 		.cfg_board_common_setting.timming_magic = 0,
