@@ -399,6 +399,7 @@ bool find_brr_mode(const char *mode, struct meson_policy_in *input, char* output
 	const struct hdmi_timing *brr_timing = NULL;
 	const char *brr_mode = NULL;
 	int i;
+	const char *tmp_mode = NULL;
 	enum hdmi_vic qms_brr_vic = HDMI_UNKNOWN;
 	const struct hdmi_timing *hdmitx21_gettiming_from_name(const char *name);
 #endif
@@ -433,7 +434,10 @@ bool find_brr_mode(const char *mode, struct meson_policy_in *input, char* output
 			env_qms_en, progressive_mode, rx_qms_cap);
 		return false;
 	}
-	tfr_timing = hdmitx21_gettiming_from_name(mode);
+
+	/* mode timing check now only support non frac mode */
+	tmp_mode = find_non_frac_preferred_mode(mode);
+	tfr_timing = hdmitx21_gettiming_from_name(tmp_mode);
 	if (!tfr_timing) {
 		strncpy(outputmode, mode, outputmode_size - 1);
 		SYS_LOGE("hdmitx: qms: not find timing of %s\n", mode);
