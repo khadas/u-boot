@@ -331,21 +331,39 @@ static bool _tst_fmt_name(struct hdmi_format_para *para,
 
 const struct hdmi_timing *hdmitx21_match_dtd_timing(struct dtd *t)
 {
-	int i;
-	const struct hdmi_timing *timing = hdmitx21_get_timing_para0();
+	u32 i = 0;
+	const struct hdmi_timing *timing;
 
 	if (!t)
 		return INVALID_HDMI_TIMING;
 
-	/* interlace mode, all vertical timing parameters
-	 * are halved, while vactive/vtotal is doubled
-	 * in timing table. need double vactive before compare
+	/*
+	 * Interlace mode:
+	 * vertical timing parameters in the timing table are halved,
+	 * while vactive/vtotal are doubled. Double vactive before compare.
 	 */
 	if (t->flags >> 7 == 0x1)
 		t->v_active = t->v_active * 2;
-	for (i = 0; i < hdmitx21_timing_size(); i++) {
+
+	while (1) {
+		/*
+		 * Traverse the complete timing table:
+		 * hdmi_timing_all[] + vesa_modes[].
+		 */
+		timing = hdmitx_mode_index_to_hdmi_timing(i++);
+		if (!timing)
+			break;
+
+		/*
+		 * Skip CEA VIC 1. This is consistent with Kernel behavior
+		 * and prevents a 640x480 DTD from being consumed by the CEA
+		 * entry before the VESA entry is checked.
+		 */
+		if (timing->vic == HDMI_1_640x480p60_4x3)
+			continue;
+
 		if ((abs(timing->pixel_freq / 10 - t->pixel_clock) <=
-			(t->pixel_clock + 1000) / 1000) &&
+		     (t->pixel_clock + 1000) / 1000) &&
 		    t->h_active == timing->h_active &&
 		    t->h_blank == timing->h_blank &&
 		    t->v_active == timing->v_active &&
@@ -355,8 +373,8 @@ const struct hdmi_timing *hdmitx21_match_dtd_timing(struct dtd *t)
 		    t->v_sync_offset == timing->v_front &&
 		    t->v_sync == timing->v_sync)
 			return timing;
-		timing++;
 	}
+
 	return INVALID_HDMI_TIMING;
 }
 
@@ -467,6 +485,31 @@ const struct hdmi_timing *hdmitx_mode_index_to_hdmi_timing(u32 idx)
 	return NULL;
 }
 
+/* check if timing t1 match with the given timing t2 */
+bool hdmitx21_mode_compare(const struct hdmi_timing *t1, const struct hdmi_timing *t2)
+{
+	bool ret = false;
+
+	/* pixel freq difference threshold 1Mhz */
+	if ((abs(t2->pixel_freq - t1->pixel_freq) <= 1000) &&
+		t1->h_total == t2->h_total &&
+		t1->h_active == t2->h_active &&
+		t1->h_blank == t2->h_blank &&
+		t1->h_front == t2->h_front &&
+		t1->h_sync == t2->h_sync &&
+		t1->v_total == t2->v_total &&
+		t1->v_active == t2->v_active &&
+		t1->v_blank == t2->v_blank &&
+		t1->v_front == t2->v_front &&
+		t1->v_sync == t2->v_sync &&
+		t1->h_pol == t2->h_pol &&
+		t1->v_pol == t2->v_pol &&
+		t1->pi_mode == t2->pi_mode)
+		ret = true;
+
+	return ret;
+}
+
 const struct hdmi_timing *hdmitx21_gettiming_from_name(const char *name)
 {
 	struct hdmitx_dev *hdev = get_hdmitx21_device();
@@ -536,27 +579,33 @@ void check21_detail_fmt(void)
 
 enum hdmi_vic hdmitx_edid_vic_tab_map_vic(const char *disp_mode)
 {
-	int i;
-	enum hdmi_vic vic = HDMI_UNKNOWN;
-	int size = hdmitx21_timing_size();
-	const struct hdmi_timing *t = hdmitx21_get_timing_para0();
+	u32 i = 0;
+	const struct hdmi_timing *timing;
 
-	for (i = 0; i < size; i++) {
-		if (t->sname && strncmp(disp_mode, t->sname, strlen(t->sname)) == 0) {
-			vic = t->vic;
+	if (!disp_mode)
+		return HDMI_UNKNOWN;
+
+	while (1) {
+		/*
+		 * Traverse the complete timing table:
+		 * hdmi_timing_all[] + vesa_modes[].
+		 */
+		timing = hdmitx_mode_index_to_hdmi_timing(i++);
+		if (!timing)
 			break;
-		}
-		if (strncmp(disp_mode, t->name, strlen(t->name)) == 0) {
-			vic = t->vic;
-			break;
-		}
-		t++;
+
+		/* check sname first */
+		if (timing->sname && !strcasecmp(timing->sname, disp_mode))
+			return timing->vic;
+
+		/* check full name first */
+		if (timing->name && !strcasecmp(timing->name, disp_mode))
+			return timing->vic;
 	}
 
-	if (vic == HDMI_UNKNOWN)
-		printf("not find mapped vic\n");
+	printf("not find mapped vic for %s\n", disp_mode);
 
-	return vic;
+	return HDMI_UNKNOWN;
 }
 
 enum hdmi_vic hdmitx_get_prefer_vic(struct hdmitx_dev *hdev, enum hdmi_vic vic)

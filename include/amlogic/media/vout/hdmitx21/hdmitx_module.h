@@ -148,6 +148,7 @@ u32 hdmitx_check_frac_rate(struct hdmitx_dev *hdev);
 const struct hdmi_timing *hdmitx_mode_vic_to_hdmi_timing(enum hdmi_vic vic);
 const struct hdmi_timing *hdmitx_mode_match_vesa_timing(struct vesa_standard_timing *t);
 const struct hdmi_timing *hdmitx_mode_match_dtd_timing(struct dtd *t);
+const struct hdmi_timing *hdmitx_mode_index_to_hdmi_timing(u32 idx);
 
 struct hdmi_format_para *hdmitx21_get_fmtpara(const char *mode,
 	const char *attr);
@@ -208,6 +209,7 @@ void hdmitx_test_prbs(void);
 struct hdr_info *hdmitx_get_rx_hdr_info(void);
 const char *hdmitx_edid_vic_to_string(enum hdmi_vic vic);
 enum hdmi_vic hdmitx_edid_vic_tab_map_vic(const char *disp_mode);
+bool hdmitx21_mode_compare(const struct hdmi_timing *t1, const struct hdmi_timing *t2);
 void hdmitx_set_drm_pkt(struct master_display_info_s *data);
 void hdmitx_set_vsif_pkt(enum eotf_type type, enum mode_type tunnel_mode,
 	struct dv_vsif_para *data);

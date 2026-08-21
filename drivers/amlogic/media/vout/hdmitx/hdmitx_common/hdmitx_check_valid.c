@@ -13,7 +13,6 @@ bool hdmitx_edid_validate_mode(struct rx_cap *rxcap, u32 vic)
 
 	if (!rxcap)
 		return false;
-
 	if (vic < HDMITX_VESA_OFFSET) {
 		/* check cea cap */
 		for (i = 0 ; i < rxcap->VIC_count; i++) {
@@ -29,6 +28,14 @@ bool hdmitx_edid_validate_mode(struct rx_cap *rxcap, u32 vic)
 			if (vic == vesa_t[i]) {
 				edid_matched = true;
 				break;
+			}
+		}
+		if (!edid_matched) {
+			for (i = 0; i < rxcap->dtd_vesa_timing_count; i++) {
+				if (vic == rxcap->dtd_vesa_timing[i].vic) {
+					edid_matched = true;
+					break;
+				}
 			}
 		}
 	}

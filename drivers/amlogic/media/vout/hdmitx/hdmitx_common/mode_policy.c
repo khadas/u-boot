@@ -34,6 +34,16 @@ static bool is_support_420_mode(const char *mode) {
     return false;
 }
 
+static bool is_vesa_mode(const char *mode) {
+    size_t len;
+
+    if (!mode)
+        return false;
+
+    len = strlen(mode);
+    return len > 0 && mode[len - 1] == 'V';
+}
+
 static bool is_dv_prefer(struct meson_policy_in *input) {
     /*
      * check input param
@@ -1499,6 +1509,13 @@ int32_t meson_mode_get_policy_output(int32_t connector,
      */
     if (!strstr(output->deepcolor, "bit")) {
         strlcpy(output->deepcolor, MESON_DEFAULT_COLOR_FORMAT, sizeof(output->deepcolor));
+    }
+
+    /* Keep HDMI VESA policy output consistent with the HDMITX RGB 8-bit limit. */
+    if (input->con_info.conn_type == MESON_MODE_HDMI &&
+        is_vesa_mode(output->displaymode)) {
+        strlcpy(output->deepcolor, COLOR_RGB_8BIT, sizeof(output->deepcolor));
+        SYS_LOGI("VESA only support RGB 8bit, update policy color attribute\n");
     }
 
     mp->output = *output;
