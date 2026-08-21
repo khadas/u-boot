@@ -266,6 +266,9 @@ struct rx_cap {
 
 	struct dtd dtd[MAX_DTD_COUNT];
 	u8 dtd_idx;
+	/* VESA DTDs resolved against the common timing table. */
+	struct hdmi_timing dtd_vesa_timing[MAX_DTD_COUNT];
+	u8 dtd_vesa_timing_count;
 	u8 flag_vfpdb;
 	u8 number_of_dtd;
 	struct raw_block asd;

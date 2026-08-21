@@ -3475,6 +3475,9 @@ int hdmitx_hw_validate_mode(struct hdmitx_hw_common *tx_hw, u32 vic, u32 max_ref
 	if (!timing)
 		return -EINVAL;
 
+	if (vic >= HDMITX_VESA_OFFSET)
+		return ret;
+
 	switch (hdev->chip_type) {
 	case MESON_CPU_ID_S5:
 		/* for S5, the MAX capabilities are 8K60, and 4k120, and below */
