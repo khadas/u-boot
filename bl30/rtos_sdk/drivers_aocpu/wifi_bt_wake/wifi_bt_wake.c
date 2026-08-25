@@ -227,9 +227,6 @@ static void wifi_wakeup_irq_handler(void)
 
 static void wifi_wakeup_init(void)
 {
-	uint32_t reason = WIFI_WAKEUP;
-	uint32_t detectCount = 100;
-	int level = 0;
 	int pwren;
 
 /* Add logic for reversing WiFi chipen compatibility,
@@ -260,16 +257,6 @@ static void wifi_wakeup_init(void)
 			IRQF_TRIGGER_RISING);
 	}
 	INFO("wifi: request gpio IRQ done.");
-	while (detectCount > 0) {
-		level = xGpioGetValue(WIFI_WAKE_HOST);
-		if (level != WIFI_WAKEUP_PIN_INIT_LEVEL) {
-			INFO("wifi wakeup detected");
-			STR_Wakeup_src_Queue_Send(&reason);
-			return;
-		}
-		detectCount--;
-		UDELAY(10);
-	}
 }
 
 static void wifi_wakeup_deinit(void)
