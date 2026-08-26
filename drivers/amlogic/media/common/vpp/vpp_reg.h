@@ -454,6 +454,62 @@
 #define VIU_OSD4_MATRIX_EN_CTRL                    0x3dfd
 #endif
 
+#ifndef VIU_OSD5_MATRIX_COEF00_01
+#define VIU_OSD5_MATRIX_COEF00_01                  0x3d30
+#endif
+
+#ifndef VIU_OSD5_MATRIX_COEF02_10
+#define VIU_OSD5_MATRIX_COEF02_10                  0x3d31
+#endif
+
+#ifndef VIU_OSD5_MATRIX_COEF11_12
+#define VIU_OSD5_MATRIX_COEF11_12                  0x3d32
+#endif
+
+#ifndef VIU_OSD5_MATRIX_COEF20_21
+#define VIU_OSD5_MATRIX_COEF20_21                  0x3d33
+#endif
+
+#ifndef VIU_OSD5_MATRIX_COEF22
+#define VIU_OSD5_MATRIX_COEF22                     0x3d34
+#endif
+
+#ifndef VIU_OSD5_MATRIX_COEF13_14
+#define VIU_OSD5_MATRIX_COEF13_14                  0x3d35
+#endif
+
+#ifndef VIU_OSD5_MATRIX_COEF23_24
+#define VIU_OSD5_MATRIX_COEF23_24                  0x3d36
+#endif
+
+#ifndef VIU_OSD5_MATRIX_COEF15_25
+#define VIU_OSD5_MATRIX_COEF15_25                  0x3d37
+#endif
+
+#ifndef VIU_OSD5_MATRIX_CLIP
+#define VIU_OSD5_MATRIX_CLIP                       0x3d38
+#endif
+
+#ifndef VIU_OSD5_MATRIX_OFFSET0_1
+#define VIU_OSD5_MATRIX_OFFSET0_1                  0x3d39
+#endif
+
+#ifndef VIU_OSD5_MATRIX_OFFSET2
+#define VIU_OSD5_MATRIX_OFFSET2                    0x3d3a
+#endif
+
+#ifndef VIU_OSD5_MATRIX_PRE_OFFSET0_1
+#define VIU_OSD5_MATRIX_PRE_OFFSET0_1              0x3d3b
+#endif
+
+#ifndef VIU_OSD5_MATRIX_PRE_OFFSET2
+#define VIU_OSD5_MATRIX_PRE_OFFSET2                0x3d3c
+#endif
+
+#ifndef VIU_OSD5_MATRIX_EN_CTRL
+#define VIU_OSD5_MATRIX_EN_CTRL                    0x3d3d
+#endif
+
 #ifndef MALI_AFBCD_TOP_CTRL
 #define MALI_AFBCD_TOP_CTRL                        0x1a0f
 #endif

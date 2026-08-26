@@ -1623,6 +1623,41 @@ static void set_osd4_rgb2yuv(bool on)
 		VPP_PR("T7 osd4 matrix rgb2yuv..............\n");
 	}
 }
+
+static void set_osd5_rgb2yuv(bool on)
+{
+	int *m = NULL;
+
+	if (is_osd_high_version()) {
+		/* RGB -> 709 limit */
+		m = RGB709_to_YUV709l_coeff;
+
+		/* VPP WRAP OSD3 matrix */
+		vpp_reg_write(VIU_OSD5_MATRIX_PRE_OFFSET0_1,
+			((m[0] & 0xfff) << 16) | (m[1] & 0xfff));
+		vpp_reg_write(VIU_OSD5_MATRIX_PRE_OFFSET2,
+			m[2] & 0xfff);
+		vpp_reg_write(VIU_OSD5_MATRIX_COEF00_01,
+			((m[3] & 0x1fff) << 16) | (m[4] & 0x1fff));
+		vpp_reg_write(VIU_OSD5_MATRIX_COEF02_10,
+			((m[5]  & 0x1fff) << 16) | (m[6] & 0x1fff));
+		vpp_reg_write(VIU_OSD5_MATRIX_COEF11_12,
+			((m[7] & 0x1fff) << 16) | (m[8] & 0x1fff));
+		vpp_reg_write(VIU_OSD5_MATRIX_COEF20_21,
+			((m[9] & 0x1fff) << 16) | (m[10] & 0x1fff));
+		vpp_reg_write(VIU_OSD5_MATRIX_COEF22,
+			m[11] & 0x1fff);
+
+		vpp_reg_write(VIU_OSD5_MATRIX_OFFSET0_1,
+			((m[18] & 0xfff) << 16) | (m[19] & 0xfff));
+		vpp_reg_write(VIU_OSD5_MATRIX_OFFSET2,
+			m[20] & 0xfff);
+
+		vpp_reg_setb(VIU_OSD5_MATRIX_EN_CTRL, on, 0, 1);
+
+		VPP_PR("osd5 viu matrix rgb2yuv..............\n");
+	}
+}
 #endif
 
 #ifndef AML_T7_DISPLAY
@@ -2398,9 +2433,6 @@ void vpp_init(void)
 		    chip_id != MESON_CPU_MAJOR_ID_A9)
 			set_osd3_rgb2yuv(0);
 
-//		if (chip_id == MESON_CPU_MAJOR_ID_A9)
-//			set_osd3_rgb2yuv(1);
-
 		if (chip_id != MESON_CPU_MAJOR_ID_T7)
 			set_vpp_osd2_rgb2yuv(1);
 		else
@@ -2415,6 +2447,8 @@ void vpp_init(void)
 				set_vpp_osd2_rgb2yuv(0);
 		}
 
+		if (chip_id == MESON_CPU_MAJOR_ID_A9)
+			set_osd5_rgb2yuv(1);
 #endif
 		/* set vpp data path to u12 */
 		set_vpp_bitdepth();
