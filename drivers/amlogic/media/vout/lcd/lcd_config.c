@@ -775,7 +775,7 @@ static int lcd_config_load_from_dts(char *dt_addr, struct aml_lcd_drv_s *pdrv)
 				pctrl->lvds_cfg.phy_vswing, pctrl->lvds_cfg.phy_preem);
 		}
 
-		phy_cfg->vswing_level = pctrl->lvds_cfg.phy_vswing & 0xf;
+		phy_cfg->vswing_level = pctrl->lvds_cfg.phy_vswing & 0x1f;
 		phy_cfg->ext_pullup = (pctrl->lvds_cfg.phy_vswing >> 4) & 0x3;
 		phy_cfg->preem_level = pctrl->lvds_cfg.phy_preem;
 		break;
@@ -804,7 +804,7 @@ static int lcd_config_load_from_dts(char *dt_addr, struct aml_lcd_drv_s *pdrv)
 				pctrl->vbyone_cfg.phy_vswing, pctrl->vbyone_cfg.phy_preem);
 		}
 
-		phy_cfg->vswing_level = pctrl->vbyone_cfg.phy_vswing & 0xf;
+		phy_cfg->vswing_level = pctrl->vbyone_cfg.phy_vswing & 0x1f;
 		phy_cfg->ext_pullup = (pctrl->vbyone_cfg.phy_vswing >> 4) & 0x3;
 		phy_cfg->preem_level = pctrl->vbyone_cfg.phy_preem;
 
@@ -880,7 +880,7 @@ static int lcd_config_load_from_dts(char *dt_addr, struct aml_lcd_drv_s *pdrv)
 				pctrl->mlvds_cfg.phy_vswing, pctrl->mlvds_cfg.phy_preem);
 		}
 
-		phy_cfg->vswing_level = pctrl->mlvds_cfg.phy_vswing & 0xf;
+		phy_cfg->vswing_level = pctrl->mlvds_cfg.phy_vswing & 0x1f;
 		phy_cfg->ext_pullup = (pctrl->mlvds_cfg.phy_vswing >> 4) & 0x3;
 		phy_cfg->preem_level = pctrl->mlvds_cfg.phy_preem;
 		break;
@@ -909,7 +909,7 @@ static int lcd_config_load_from_dts(char *dt_addr, struct aml_lcd_drv_s *pdrv)
 				pctrl->p2p_cfg.phy_vswing, pctrl->p2p_cfg.phy_preem);
 		}
 
-		phy_cfg->vswing_level = pctrl->p2p_cfg.phy_vswing & 0xf;
+		phy_cfg->vswing_level = pctrl->p2p_cfg.phy_vswing & 0x1f;
 		phy_cfg->ext_pullup = (pctrl->p2p_cfg.phy_vswing >> 4) & 0x3;
 		phy_cfg->preem_level = pctrl->p2p_cfg.phy_preem;
 		break;
@@ -2128,7 +2128,7 @@ static int lcd_config_load_from_ini(struct aml_lcd_drv_s *pdrv)
 		pctrl->lvds_cfg.phy_preem = lcd_ini_get_val(inip, psec, "if_attr_5", 0);
 		pctrl->lvds_cfg.lane_reverse = lcd_ini_get_val(inip, psec, "if_attr_8", 0);
 
-		phy_cfg->vswing_level = pctrl->lvds_cfg.phy_vswing & 0xf;
+		phy_cfg->vswing_level = pctrl->lvds_cfg.phy_vswing & 0x1f;
 		phy_cfg->ext_pullup = (pctrl->lvds_cfg.phy_vswing >> 4) & 0x3;
 		phy_cfg->preem_level = pctrl->lvds_cfg.phy_preem;
 		break;
@@ -2147,7 +2147,7 @@ static int lcd_config_load_from_ini(struct aml_lcd_drv_s *pdrv)
 		pctrl->vbyone_cfg.cdr_training_hold = VX1_CDR_TRAINING_HOLD_DFT;
 		pctrl->vbyone_cfg.slice = pdrv->config.timing.ppc ? pdrv->config.timing.ppc : 1;
 
-		phy_cfg->vswing_level = pctrl->vbyone_cfg.phy_vswing & 0xf;
+		phy_cfg->vswing_level = pctrl->vbyone_cfg.phy_vswing & 0x1f;
 		phy_cfg->ext_pullup = (pctrl->vbyone_cfg.phy_vswing >> 4) & 0x3;
 		phy_cfg->preem_level = pctrl->vbyone_cfg.phy_preem;
 		break;
@@ -2165,7 +2165,7 @@ static int lcd_config_load_from_ini(struct aml_lcd_drv_s *pdrv)
 		pctrl->mlvds_cfg.phy_vswing = lcd_ini_get_val(inip, psec, "if_attr_8", 0);
 		pctrl->mlvds_cfg.phy_preem = lcd_ini_get_val(inip, psec, "if_attr_9", 0);
 
-		phy_cfg->vswing_level = pctrl->mlvds_cfg.phy_vswing & 0xf;
+		phy_cfg->vswing_level = pctrl->mlvds_cfg.phy_vswing & 0x1f;
 		phy_cfg->ext_pullup = (pctrl->mlvds_cfg.phy_vswing >> 4) & 0x3;
 		phy_cfg->preem_level = pctrl->mlvds_cfg.phy_preem;
 		break;
@@ -2183,7 +2183,7 @@ static int lcd_config_load_from_ini(struct aml_lcd_drv_s *pdrv)
 		pctrl->p2p_cfg.phy_vswing = lcd_ini_get_val(inip, psec, "if_attr_8", 0);
 		pctrl->p2p_cfg.phy_preem = lcd_ini_get_val(inip, psec, "if_attr_9", 0);
 
-		phy_cfg->vswing_level = pctrl->p2p_cfg.phy_vswing & 0xf;
+		phy_cfg->vswing_level = pctrl->p2p_cfg.phy_vswing & 0x1f;
 		phy_cfg->ext_pullup = (pctrl->p2p_cfg.phy_vswing >> 4) & 0x3;
 		phy_cfg->preem_level = pctrl->p2p_cfg.phy_preem;
 		break;

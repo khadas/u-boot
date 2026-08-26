@@ -355,28 +355,8 @@ static void lcd_set_vclk_crt_a9(struct aml_lcd_drv_s *pdrv)
 static void lcd_clk_set_a9(struct aml_lcd_drv_s *pdrv)
 {
 #ifndef CONFIG_AML_LCD_PXP
-	uint8_t rst_clktree;
-
 	lcd_set_pll_a9(pdrv);
 	lcd_set_vid_pll_div_a9(pdrv);
-
-	rst_clktree = lcd_ana_getb(ANACTRL_DIF_PHY_CNTL9, 25, 1);
-
-	// reset for clk msr
-	if (!rst_clktree)
-		lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 0x1, 25, 1);
-
-	if (pdrv->index == 0) {
-		lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 0x1, 16, 1);
-		udelay(5);
-		lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 0x0, 16, 1);
-
-	} else {
-		lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 0x1, 20, 1);
-		udelay(5);
-		lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 0x0, 20, 1);
-	}
-	// lcd_ana_setb(ANACTRL_DIF_PHY_CNTL9, 0x0, 25, 1);
 #endif
 
 	lcd_set_vclk_crt_a9(pdrv);
@@ -384,15 +364,31 @@ static void lcd_clk_set_a9(struct aml_lcd_drv_s *pdrv)
 
 static void lcd_clk_disable_a9(struct aml_lcd_drv_s *pdrv)
 {
-	int offset = pdrv->index ? (ANACTRL_TCON_PLL1_CNTL0 - ANACTRL_TCON_PLL0_CNTL0) : 0;
+	struct lcd_clk_config_s *cconf;
+	unsigned int reg_vid_clk_ctrl, offset;
 
-	lcd_clk_setb(CLKCTRL_VIID_CLK_CTRL, 0, VCLK2_EN, 1);
-	lcd_clk_setb(CLKCTRL_VID_CLK_CTRL2, 0, ENCL_GATE_VCLK, 1);
+	cconf = get_lcd_clk_config(pdrv);
+	if (!cconf)
+		return;
 
-	lcd_ana_write(ANACTRL_DSIPLL_CTRL0 + offset, 0x0);
-	lcd_ana_write(ANACTRL_DSIPLL_CTRL1 + offset, 0x0);
-	lcd_ana_write(ANACTRL_DSIPLL_CTRL2 + offset, 0x0);
-	lcd_ana_write(ANACTRL_DSIPLL_CTRL3 + offset, 0x0);
+	switch (cconf->pll_config[0].pll_id) {
+	case 1:
+		reg_vid_clk_ctrl = CLKCTRL_VIID_CLK_CTRL;
+		break;
+	case 0:
+	default:
+		reg_vid_clk_ctrl = CLKCTRL_VID_CLK_CTRL;
+		break;
+	}
+	offset = cconf->data->pll_data[0]->pll_offset;
+
+	lcd_clk_setb(CLKCTRL_VID_CLK_CTRL2, 0, 10 + cconf->pll_config[0].pll_id, 1);
+
+	/* close vclk2_div gate: [4:0] */
+	lcd_clk_setb(reg_vid_clk_ctrl, 0, 0, 5);
+	lcd_clk_setb(reg_vid_clk_ctrl, 0, VCLK2_EN, 1);
+
+	lcd_ana_setb(ANACTRL_TCON_PLL0_CNTL0 + offset, 0, 28, 3);
 }
 
 static int lcd_prbs_test_a9(struct aml_lcd_drv_s *pdrv, unsigned int ms, unsigned int mode_flag)
@@ -576,6 +572,7 @@ static struct lcd_clk_data_s lcd_clk_data_a9_0 = {
 	.vclk_sel = 2, // dsi_pll_clk
 	.enc_clk_msr_id = 53,
 	.fifo_clk_msr_id = 71,
+	.clk_msr_ignore = 1,
 
 	.xd_max = 128,
 	.phy_div_max = 128,
@@ -612,6 +609,7 @@ static struct lcd_clk_data_s lcd_clk_data_a9_1 = {
 	.vclk_sel = 7, // dsi_pll_clk
 	.enc_clk_msr_id = 52,
 	.fifo_clk_msr_id = 72,
+	.clk_msr_ignore = 1,
 
 	.xd_max = 128,
 	.phy_div_max = 128,

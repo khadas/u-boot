@@ -673,7 +673,7 @@
 			clk_attr = <2 0 1 164000000>;
 			/* <lane, bit_rate, /, mode_init(0=video,1=cmd), mode_disp(0=video,1=cmd)*/
 			/* video_mode(0=sync_pulse,1=sync_event,2=burst), clk_hs, />*/
-			mipi_attr = <4 990 0 1 0 2 1 0>;
+			mipi_attr = <4 995 0 1 0 2 1 0>;
 			/* dsi_init: data_type, num, data... */
 			dsi_init_on = <
 				0xfd 1 150

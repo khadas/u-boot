@@ -16,7 +16,7 @@ extern char *lcd_clk_div_sel_table[];
  * lcd controller operation
  * **********************************/
 #define PLL_CLK_CHECK_MAX    2000000 /* Hz */
-int lcd_clk_msr_check(int msr_id, unsigned int freq);
+int lcd_clk_msr_check(int msr_id, unsigned int freq, int ignore);
 int lcd_pll_ss_level_generate(struct lcd_clk_config_s *cconf);
 int lcd_pll_wait_lock(int id, unsigned int reg, unsigned int lock_bit);
 
