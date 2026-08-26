@@ -101,6 +101,7 @@ struct lcd_clk_data_s {
 
 	short enc_clk_msr_id;
 	short fifo_clk_msr_id;
+	short clk_msr_ignore;
 
 	//for some parameter changed to different lcd interface
 	void (*clk_parameter_init)(struct aml_lcd_drv_s *pdrv);

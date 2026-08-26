@@ -289,7 +289,8 @@ lcd_set_clk_retry:
 #endif
 	mdelay(10);
 
-	while (lcd_clk_msr_check(cconf->data->enc_clk_msr_id, cconf->fout)) {
+	while (lcd_clk_msr_check(cconf->data->enc_clk_msr_id, cconf->fout,
+				cconf->data->clk_msr_ignore)) {
 		if (cnt++ >= 3) {
 			LCD_ERR(pdrv, "%s timeout", __func__);
 			break;

@@ -61,11 +61,11 @@ static unsigned char lcd_ss_freq_dep_opt[] = {
 /* **********************************
  * lcd controller operation
  * **********************************/
-int lcd_clk_msr_check(int msr_id, unsigned int freq)
+int lcd_clk_msr_check(int msr_id, unsigned int freq, int ignore)
 {
 	unsigned int encl_clk_msr;
 
-	if (msr_id == -1)
+	if (msr_id == -1 || ignore)
 		return 0;
 
 	encl_clk_msr = clk_util_clk_msr(msr_id) * 1000000;

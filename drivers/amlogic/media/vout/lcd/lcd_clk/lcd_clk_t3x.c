@@ -870,6 +870,7 @@ static struct lcd_clk_data_s lcd_clk_data_t3x = {
 	.vclk_sel = 0,
 	.enc_clk_msr_id = 62,
 	.fifo_clk_msr_id = -1,
+	.clk_msr_ignore = 0,
 
 	.xd_max = 256,
 	.phy_div_max = 256,
@@ -905,6 +906,7 @@ static struct lcd_clk_data_s lcd_clk_data_t3x_1 = {
 
 	.vclk_sel = 0,
 	.enc_clk_msr_id = 60,
+	.clk_msr_ignore = 0,
 
 	.xd_max = 256,
 	.phy_div_max = 256,

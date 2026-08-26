@@ -26,10 +26,10 @@ static void lcd_lane_map_chip_init(struct aml_lcd_drv_s *pdrv, struct phy_config
 	case LCD_CHIP_A9:
 		if (pdrv->index == 0) {
 			phy_cfg->lane_offset = 0;
-			phy_cfg->lane_mask = 0x1ff;
+			phy_cfg->lane_mask = 0x3ff;
 		} else if (pdrv->index == 1) {
 			phy_cfg->lane_offset = 5;
-			phy_cfg->lane_mask = 0x3e0;
+			phy_cfg->lane_mask = 0x1f;
 		}
 		break;
 	default: //common 12lane
