@@ -451,7 +451,7 @@ static void get_usid(int is_print)
 
 	mode = kbi_i2c_read(REG_MAC_SWITCH);
 	if (mode == 1) {
-		kbi_i2c_read_block(REG_MAC, MAC_LENGHT, usid);
+		kbi_i2c_read_block(REG_USID, USID_LENGHT, usid);
 		for (i = 0; i < USID_LENGHT; i++) {
 			sprintf(&usid_str[i * 2], "%02x", usid[i]);
 		}
