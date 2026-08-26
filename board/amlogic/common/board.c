@@ -165,6 +165,8 @@ static void ddr_save_fastboot_para(void)
 int aml_board_late_init_front(void *arg)
 {
 	UNUSED(arg);
+	unsigned char chipid[16];
+
 	printf("init front\n");
 	run_command("aml_update_env", 0);
 	/* ****************************************************
@@ -192,40 +194,6 @@ int aml_board_late_init_front(void *arg)
 	/* load unifykey */
 	run_command("keyman init 0x1234", 0);
 #endif//#ifndef CONFIG_SYSTEM_RTOS //prue rtos not need dtb
-
-	return 0;
-}
-
-#if !defined(SYSCTRL_SEC_STICKY_REG2) && defined(P_PREG_STICKY_REG2)
-#define SYSCTRL_SEC_STICKY_REG2 P_PREG_STICKY_REG2
-#endif//#if !defined(SYSCTRL_SEC_STICKY_REG2) && defined(P_PREG_STICKY_REG2)
-int aml_board_late_init_tail(void *arg)
-{
-	unsigned char chipid[16];
-	char con_str[128], env_str[128];
-	int con_len = 0;
-
-	PUSH_TIME_TE("tail init", BL33_TAIL_INIT_s);
-	UNUSED(arg);
-	printf("init tail\n");
-	run_command("amlsecurecheck", 0);
-	run_command("update_tries", 0);
-
-	//Need save outputmode/connector_type to flash if changed after display drv init
-	if (env_get("outputmode"))
-		con_len = sprintf(con_str, "outputmode");
-	if (env_get("connector0_type"))
-		con_len += sprintf(con_str + con_len, " connector0_type");
-	if (env_get("connector1_type"))
-		con_len += sprintf(con_str + con_len, " connector1_type");
-	if (env_get("connector2_type"))
-		con_len += sprintf(con_str + con_len, " connector2_type");
-	if (con_len) {
-		sprintf(env_str, "printenv %s", con_str);
-		run_command(env_str, 0);
-		sprintf(env_str, "update_env_part -p -f %s", con_str);
-		run_command(env_str, 0);
-	}
 
 	memset(chipid, 0, 16);
 	env_set("cpu_id", "1234567890");
@@ -257,6 +225,42 @@ int aml_board_late_init_tail(void *arg)
 		env_set("cpuid_env", chipid_env);
 		env_set("cpu_id", chipid_str);
 		printf("buff: %s\n", buff);
+	}
+
+	run_command("printenv cpuid_env", 0);
+	run_command("printenv cpu_id", 0);
+
+	return 0;
+}
+
+#if !defined(SYSCTRL_SEC_STICKY_REG2) && defined(P_PREG_STICKY_REG2)
+#define SYSCTRL_SEC_STICKY_REG2 P_PREG_STICKY_REG2
+#endif//#if !defined(SYSCTRL_SEC_STICKY_REG2) && defined(P_PREG_STICKY_REG2)
+int aml_board_late_init_tail(void *arg)
+{
+	char con_str[128], env_str[128];
+	int con_len = 0;
+
+	PUSH_TIME_TE("tail init", BL33_TAIL_INIT_s);
+	UNUSED(arg);
+	printf("init tail\n");
+	run_command("amlsecurecheck", 0);
+	run_command("update_tries", 0);
+
+	//Need save outputmode/connector_type to flash if changed after display drv init
+	if (env_get("outputmode"))
+		con_len = sprintf(con_str, "outputmode");
+	if (env_get("connector0_type"))
+		con_len += sprintf(con_str + con_len, " connector0_type");
+	if (env_get("connector1_type"))
+		con_len += sprintf(con_str + con_len, " connector1_type");
+	if (env_get("connector2_type"))
+		con_len += sprintf(con_str + con_len, " connector2_type");
+	if (con_len) {
+		sprintf(env_str, "printenv %s", con_str);
+		run_command(env_str, 0);
+		sprintf(env_str, "update_env_part -p -f %s", con_str);
+		run_command(env_str, 0);
 	}
 
 //auto enter usb mode after board_late_init if 'adnl.exe setvar burnsteps 0x1b8ec003'
