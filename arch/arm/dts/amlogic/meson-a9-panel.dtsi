@@ -35,7 +35,7 @@
 
 	eDPTX0:eDPTX0 {
 		compatible = "amlogic, eDPTX-A9";
-		status = "okay";
+		status = "disabled";
 		index = <0>;
 
 		reg = <0x0 0xfe018000 0x0 0x60>,    /* combo dphy */
