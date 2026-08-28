@@ -268,6 +268,22 @@ config PARTITION_ENCRYPTION_LOCAL
 	  support partition local encryption
 
 #prduct mode end<----
+config CMD_AML_MEMTEST
+	bool "Amlogic memory test base on vlsi mem perf"
+	depends on ARM64
+	default y
+	help
+	  This command provides a U-Boot stage memory performance test that
+	  is consistent with vlsi_mem_perf. It can test memory copy (memcpy),
+	  memory write (memwrite) and memory read (memread) operations.
+
+	  The test results can be used to compare against:
+	    - VLSI PXP test results
+	    - Kernel silicon memory test results
+
+	  This is mainly used for hardware validation, memory performance
+	  analysis and cross-stage comparison during board bring-up on Amlogic
+	  platforms.
 
 config CMD_SECINFO
 	bool "enable secinfo cmd"
