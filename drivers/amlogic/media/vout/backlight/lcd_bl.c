@@ -779,7 +779,7 @@ static int aml_bl_probe(struct udevice *dev)
 		return -1;
 	bdrv->udev = dev;
 
-	ret = lcd_bl_base_config_load_from_dts(bdrv, (char *)gd->fdt_blob);
+	ret = lcd_bl_base_config_load_from_dts(bdrv, lcd_get_dt_addr());
 	if (ret)
 		return -1;
 
@@ -802,7 +802,7 @@ int aml_bl_config_add_post(int drv_index, int conf_index, uint8_t con_type)
 		__func__, con_type, drv_index, conf_index);
 
 	bdrv->config.index = conf_index;
-	ret = aml_bl_post_load_config(bdrv, (char *)gd->fdt_blob, conf_index);
+	ret = aml_bl_post_load_config(bdrv, lcd_get_dt_addr(), conf_index);
 	if (ret) {
 		// bl_driver_remove(index);
 		BL_PR(bdrv, "%s: drv_index failed\n", __func__);
