@@ -55,7 +55,8 @@
 #define UHDR_SIZE (4096)
 #define BL2_DATA_SIZE (266 * 1024)
 /* BL2 SPL size */
-#define BL2_SIZE			(UHDR_SIZE + BL2_DATA_SIZE)
+//#define BL2_SIZE			(UHDR_SIZE + BL2_DATA_SIZE)
+#define BL2_SIZE			(206 * 1024)
 
 #define PARAM_MESSAGE       0x04
 #define VERSION_1       0x01
