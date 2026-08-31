@@ -94,13 +94,13 @@
 	"storeargs="\
 		"get_bootloaderversion;" \
 		"run storeargs_base;"\
-		"setenv bootargs ${bootargs} kvm-arm.mode=none init_on_alloc=0 earlycon=aml_uart,0xffa1e000 console=ttyS0,921600 "\
+		"run cmdline_keys;"\
+		"setenv bootargs ${bootargs} ${bootconfig} kvm-arm.mode=none init_on_alloc=0 earlycon=aml_uart,0xffa1e000 console=ttyS0,921600 "\
 		"lcd0=${lcd0_attr} lcd_debug=${lcd_debug} lcd1=${lcd0_attr} "\
 		"connector0_type=${connector0_type} connector1_type=${connector1_type} "\
 		"connector2_type=${connector2_type} "\
 		"nn_adj_vol=${nn_adj_vol} boot_source=${boot_source} otg_device=1;"\
 		"run storeargs_hdmitx;"\
-		"run cmdline_keys;"\
 		"\0"\
 	"load_bmp_logo="\
 		"if load mmc 1:2 ${loadaddr} /usr/share/amlbian/logo/logo.bmp || "\
