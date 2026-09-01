@@ -73,7 +73,7 @@
 #define FORCERESET_GPIO     1
 
 #define VERSION_LENGHT        2
-#define USID_LENGHT           5
+#define USID_LENGHT           7
 #define MAC_LENGHT            6
 #define ADC_LENGHT            2
 #define PASSWD_CUSTOM_LENGHT  6
@@ -473,11 +473,11 @@ static void get_usid(int is_print)
 		printf("\n");
 	}
 
-	if (USID_LENGHT >= 5) {
-		sprintf(serial, "%02x%02x%02x%02x%02x", usid[0], usid[1], usid[2], usid[3], usid[4]);
+	if (USID_LENGHT >= 7) {
+		sprintf(serial, "%02x%02x%02x%02x%02x%02x%02x", usid[0], usid[1], usid[2], usid[3], usid[4], usid[5], usid[6]);
 		setenv("usid", serial);
 	} else {
-		printf("Error: USID_LENGHT is less than 5.\n");
+		printf("Error: USID_LENGHT is less than 7.\n");
 	}
 }
 
