@@ -2385,6 +2385,8 @@ static void vpp_osd_path_init(void)
 #ifndef CONFIG_A9_BY401_VENUS
 	vpp_reg_setb(VIU_OSD2_PATH_CTRL, 0x7, 18, 3);
 	vpp_reg_setb(VIU_OSD3_PATH_CTRL, 0x2, 15, 2);
+#else
+	vpp_reg_setb(VIU_OSD1_PATH_CTRL, 0x0, 12, 1);//osd1_hdr_path_sel 0/1: after/before osdblend
 #endif
 }
 
