@@ -318,7 +318,7 @@ u32 hd_get_paddr(u32 addr)
 	return paddr;
 }
 
-void hdmitx_set_phypara(enum hdmi_phy_para mode)
+void hdmitx_set_phypara(enum hdmi_phy_para mode, u32 tmds_clk)
 {
 	struct arm_smccc_res res;
 	u8 rterm = 0; /* this will get from ufuse */
