@@ -3071,19 +3071,21 @@ static void hdmitx_set_phy(struct hdmitx_dev *hdev)
 {
 	if (!hdev)
 		return;
+	u32 tmds_clk;
 
-	if (hdev->para->tmds_clk > 450000)
-		hdmitx_set_phypara(HDMI_PHYPARA_6G);
-	else if (hdev->para->tmds_clk > 380000)
-		hdmitx_set_phypara(HDMI_PHYPARA_4p5G);
-	else if (hdev->para->tmds_clk > 300000)
-		hdmitx_set_phypara(HDMI_PHYPARA_3p7G);
-	else if (hdev->para->tmds_clk > 150000)
-		hdmitx_set_phypara(HDMI_PHYPARA_3G);
-	else if (hdev->para->tmds_clk > 40000)
-		hdmitx_set_phypara(HDMI_PHYPARA_LT3G);
+	tmds_clk = hdev->para->tmds_clk;
+	if (tmds_clk > 450000)
+		hdmitx_set_phypara(HDMI_PHYPARA_6G, tmds_clk);
+	else if (tmds_clk > 380000)
+		hdmitx_set_phypara(HDMI_PHYPARA_4p5G, tmds_clk);
+	else if (tmds_clk > 300000)
+		hdmitx_set_phypara(HDMI_PHYPARA_3p7G, tmds_clk);
+	else if (tmds_clk > 150000)
+		hdmitx_set_phypara(HDMI_PHYPARA_3G, tmds_clk);
+	else if (tmds_clk > 40000)
+		hdmitx_set_phypara(HDMI_PHYPARA_LT3G, tmds_clk);
 	else
-		hdmitx_set_phypara(HDMI_PHYPARA_DEF);
+		hdmitx_set_phypara(HDMI_PHYPARA_DEF, tmds_clk);
 	debug("hdmitx phy setting done\n");
 }
 

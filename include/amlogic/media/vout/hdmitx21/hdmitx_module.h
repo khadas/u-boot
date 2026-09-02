@@ -202,7 +202,7 @@ int get_ubootenv_dv_type(void);
 int get_ubootenv_dv_status(void);
 int get_hdr_policy(void);
 void hdmitx_phy_pre_init(struct hdmitx_dev *hdev);
-void hdmitx_set_phypara(enum hdmi_phy_para mode);
+void hdmitx_set_phypara(enum hdmi_phy_para mode, u32 tmds_clk);
 int hdmitx_get_hpd_state(void);
 void hdmitx_turnoff(void);
 void hdmitx_test_prbs(void);
