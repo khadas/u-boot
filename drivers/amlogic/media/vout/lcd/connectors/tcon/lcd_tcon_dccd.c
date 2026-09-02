@@ -8,7 +8,6 @@
 #include <malloc.h>
 #include "../../lcd_common.h"
 #include <amlogic/media/vout/panel_utils/panel_utils.h>
-#include <amlogic/media/vout/panel_utils/lcd_ini.h>
 #include "lcd_tcon.h"
 #include "lcd_tcon_dccd.h"
 
@@ -340,7 +339,7 @@ int lcd_tcon_load_dccd(struct aml_lcd_drv_s *pdrv)
 	file_type = get_lcd_panel_file_type(pdrv->index);
 	if (file_type == PANEL_FILE_INI) {
 #ifdef CONFIG_CMD_AML_MODEL
-		inip = get_lcd_ini_parse_mem(pdrv->index);
+		inip = get_panel_ini_parse_mem(pdrv->index);
 		if (!inip) {
 			LCDERR("%s: parse_mem not ready\n", __func__);
 			return -1;

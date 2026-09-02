@@ -11,7 +11,6 @@
 #include <amlogic/media/vout/lcd/aml_lcd.h>
 #include <amlogic/media/vout/panel_utils/lcd_memory.h>
 #include <amlogic/media/vout/panel_utils/panel_utils.h>
-#include <amlogic/media/vout/panel_utils/lcd_ini.h>
 #include "../../lcd_reg.h"
 #include "../../lcd_common.h"
 #include "lcd_tcon.h"
@@ -946,7 +945,7 @@ static int lcd_panel_parse_tcon_from_ini(struct aml_lcd_drv_s *pdrv)
 	unsigned int temp_crc32;
 	int tcon_bin_cnt = 0, tcon_bin_cnt_rsvd = 0;
 
-	inip = get_lcd_ini_parse_mem(pdrv->index);
+	inip = get_panel_ini_parse_mem(pdrv->index);
 	if (!inip) {
 		LCDERR("%s: parse_mem not ready\n", __func__);
 		return -1;

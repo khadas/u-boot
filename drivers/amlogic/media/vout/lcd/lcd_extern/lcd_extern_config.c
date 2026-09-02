@@ -10,7 +10,6 @@
 #include <amlogic/media/vout/lcd/aml_lcd.h>
 #include <amlogic/media/vout/lcd/lcd_extern.h>
 #include <amlogic/media/vout/panel_utils/panel_utils.h>
-#include <amlogic/media/vout/panel_utils/lcd_ini.h>
 
 #include "lcd_extern.h"
 #include "../lcd_common.h"
@@ -895,7 +894,7 @@ static int lcd_extern_get_config_ini(struct lcd_extern_driver_s *edrv,
 	char str_info[64] = {'\0'};
 	int str_info_len = 0, i, j, ret;
 
-	inip = get_lcd_ini_parse_mem(edrv->index);
+	inip = get_panel_ini_parse_mem(edrv->index);
 	if (!inip)
 		return -1;
 

@@ -16,13 +16,14 @@ unsigned int lcd_ini_get_array_index(void *inip, void *psec, const char *key,
 int lcd_ini_set_exist_single_key(void *inip, void *psec, const char *key, const char *str);
 int lcd_ini_set_exist_keys(void *inip, void *psec,
 			   const char *new_line, const char *new_value, int line_cnt);
-void *lcd_ini_file_parse(int index);
-void *get_lcd_ini_parse_mem(int index);
-void lcd_ini_mem_free(void *parse_mem);
-int lcd_ini_param_mem_save(void *parse_mem, int index);
-int lcd_ini_param_mem_save_update(void *parse_mem, int index);
-void lcd_ini_list_key_value(int index);
 
-unsigned char panel_config_load_detect(int index, int dt_sta, const char *func_name);
+void *lcd_ini_file_parse(int index);
+void lcd_ini_mem_free(void *parse_mem);
+void *get_panel_ini_parse_mem(int index);
+int save_panel_ini_param_mem(void *parse_mem, int index);
+int save_update_panel_ini_param_mem(void *parse_mem, int index);
+void *parse_bl_ini_file(int index, const char *file_bl);
+int save_bl_ini_param_mem(void *parse_mem, int index);
+void lcd_ini_list_key_value(int index);
 
 #endif //__LCD_INI__H

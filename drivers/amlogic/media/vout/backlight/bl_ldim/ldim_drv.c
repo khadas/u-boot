@@ -177,11 +177,12 @@ static int ldim_config_load_from_dts(char *dt_addr, int child_offset,
 #endif
 
 #ifdef CONFIG_AML_LCD_JSON
-static int ldim_config_load_from_json(struct aml_ldim_driver_s *ldim_drv)
+static int ldim_config_load_from_json(struct aml_ldim_driver_s *ldim_drv, void *parse_mem)
 {
-	struct json_parse_s *jsp = get_panel_jsp(0);
+	struct json_parse_s *jsp;
 	struct json_s *parent;
 
+	jsp = (struct json_parse_s *)parse_mem;
 	if (!json_parse_ok(jsp)) {
 		LDIMERR("panel0 json not ready\n");
 		return -1;
@@ -206,18 +207,18 @@ static int ldim_config_load_from_json(struct aml_ldim_driver_s *ldim_drv)
 	return 0;
 }
 #else
-static inline int ldim_config_load_from_json(struct aml_ldim_driver_s *ldim_drv)
+static inline int ldim_config_load_from_json(struct aml_ldim_driver_s *ldim_drv, void *parse_mem)
 {
 	return -1;
 }
 #endif
 
 #ifdef CONFIG_CMD_AML_MODEL
-static int ldim_config_load_from_ini(struct aml_ldim_driver_s *ldim_drv)
+static int ldim_config_load_from_ini(struct aml_ldim_driver_s *ldim_drv, void *parse_mem)
 {
 	void *inip, *psec;
 
-	inip = get_lcd_ini_parse_mem(0);
+	inip = parse_mem;
 	if (!inip)
 		return -1;
 
@@ -236,7 +237,7 @@ static int ldim_config_load_from_ini(struct aml_ldim_driver_s *ldim_drv)
 	return 0;
 }
 #else
-static inline int ldim_config_load_from_ini(struct aml_ldim_driver_s *ldim_drv)
+static inline int ldim_config_load_from_ini(struct aml_ldim_driver_s *ldim_drv, void *parse_mem)
 {
 	return -1;
 }
@@ -247,8 +248,10 @@ int aml_ldim_probe(struct aml_bl_drv_s *bdrv, char *dt_addr, int child_offset,
 {
 	struct aml_lcd_data_s *pdata = aml_lcd_get_data();
 	unsigned int size;
-	int ret = -1;
 	struct udevice *ldim_dev;
+	unsigned char file_type = PANEL_FILE_INVILD;
+	void *parse_mem = NULL;
+	int ret = -1;
 
 	if (!bdrv)
 		return -1;
@@ -271,10 +274,20 @@ int aml_ldim_probe(struct aml_bl_drv_s *bdrv, char *dt_addr, int child_offset,
 #endif
 		break;
 	case LCD_CONFIG_FILE:
-		if (get_lcd_panel_file_type(0) == PANEL_FILE_JSON)
-			ret = ldim_config_load_from_json(ldim_driver);
-		else if (get_lcd_panel_file_type(0) == PANEL_FILE_INI)
-			ret = ldim_config_load_from_ini(ldim_driver);
+		/* individual backlight file detect */
+		parse_mem = get_bl_file_parse_mem(0);
+		if (parse_mem) {
+			file_type = get_bl_file_type(0);
+		} else {
+			file_type = get_lcd_panel_file_type(0);
+			parse_mem = get_panel_file_parse_mem(0);
+		}
+		if (file_type == PANEL_FILE_JSON)
+			ret = ldim_config_load_from_json(ldim_driver, parse_mem);
+		else if (file_type == PANEL_FILE_INI)
+			ret = ldim_config_load_from_ini(ldim_driver, parse_mem);
+		else
+			ret = -1;
 		break;
 	case LCD_CONFIG_BSP: /* bsp */
 		LDIMPR("%s: not support bsp config\n", __func__);

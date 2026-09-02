@@ -7,8 +7,7 @@
 #include <string.h>
 #include <amlogic/aml_model.h>
 #include <amlogic/media/vout/lcd/aml_lcd.h>
-#include <amlogic/media/vout/panel_utils/lcd_ini.h>
-// #include "../lcd_common.h"
+#include <amlogic/media/vout/panel_utils/panel_utils.h>
 #include "lcd_model.h"
 
 #define LCD_INI_PARSER_MEM_SIZE         204800 //200k
@@ -160,9 +159,9 @@ handle_panel_misc_next:
 void *lcd_ini_file_parse(int index)
 {
 	void *local_ini_mem;
-	const char *file_name, *file_bl, *file_alt_name;
+	const char *file_name, *file_alt_name;
 	/* pre-set_model as new */
-	void *inip, *psec_src, *inip_bl;
+	void *inip, *psec_src;
 	/* panel-alt_model as current */
 	void *inip_alt, *psec_dst, *psec_alt_attr;
 	char alt_sec_key[32];
@@ -179,26 +178,6 @@ void *lcd_ini_file_parse(int index)
 		return NULL;
 	local_ini_mem = inip; //default pre-set_model
 
-	/* backlight detect */
-	if (get_bl_file_type(index) != PANEL_FILE_INI)
-		goto lcd_ini_file_parse_done;
-	file_bl = get_bl_file_path(index);
-	if (!file_bl)
-		goto lcd_ini_file_parse_done;
-	inip_bl = handle_ini_file_parse(file_bl, LCD_INI_PARSER_MEM_SIZE);
-	if (!inip_bl)
-		goto lcd_ini_file_parse_done;
-	psec_src = lcd_ini_get_section(inip_bl, "Backlight_Attr");
-	if (!psec_src) {
-		handle_ini_parser_uninit(inip_bl);
-		goto lcd_ini_file_parse_done;
-	}
-	psec_dst = lcd_ini_get_section(inip, "Backlight_Attr");
-	ret = handle_ini_write_new_section(inip, psec_dst, inip_bl, psec_src);
-	PANEL_PR(index, "copy Backlight_Attr to panel: %s", ret ? "fail" : "ok");
-	handle_ini_parser_uninit(inip_bl);
-
-lcd_ini_file_parse_done:
 	/* panel_alt detect */
 	if (get_panel_alt_file_type(index) != PANEL_FILE_INI)
 		goto lcd_ini_file_parse_next;
@@ -243,7 +222,13 @@ lcd_ini_file_parse_next:
 	return local_ini_mem;
 }
 
-void *get_lcd_ini_parse_mem(int index)
+void lcd_ini_mem_free(void *parse_mem)
+{
+	if (parse_mem)
+		handle_ini_parser_uninit(parse_mem);
+}
+
+void *get_panel_ini_parse_mem(int index)
 {
 	if (get_lcd_panel_file_type(index) != PANEL_FILE_INI)
 		return NULL;
@@ -251,13 +236,7 @@ void *get_lcd_ini_parse_mem(int index)
 	return get_panel_file_parse_mem(index);
 }
 
-void lcd_ini_mem_free(void *parse_mem)
-{
-	if (parse_mem)
-		handle_ini_parser_uninit(parse_mem);
-}
-
-int lcd_ini_param_mem_save(void *parse_mem, int index)
+int save_panel_ini_param_mem(void *parse_mem, int index)
 {
 	int buf_size, ret;
 	char name[16];
@@ -279,7 +258,7 @@ int lcd_ini_param_mem_save(void *parse_mem, int index)
 	return ret;
 }
 
-int lcd_ini_param_mem_save_update(void *parse_mem, int index)
+int save_update_panel_ini_param_mem(void *parse_mem, int index)
 {
 	int buf_size, ret;
 	char name[16];
@@ -303,9 +282,46 @@ int lcd_ini_param_mem_save_update(void *parse_mem, int index)
 	return ret;
 }
 
+void *parse_bl_ini_file(int index, const char *file_bl)
+{
+	void *parse_mem = NULL;
+
+	if (!file_bl)
+		return NULL;
+	parse_mem = handle_ini_file_parse(file_bl, LCD_INI_PARSER_MEM_SIZE);
+	if (!parse_mem)
+		return NULL;
+
+	set_bl_file_parse_mem(index, parse_mem, LCD_INI_PARSER_MEM_SIZE, PANEL_FILE_INI);
+
+	return parse_mem;
+}
+
+int save_bl_ini_param_mem(void *parse_mem, int index)
+{
+	int buf_size, ret;
+	char name[16];
+
+	if (!parse_mem) {
+		LCDERR("[%d]: %s: parse_mem is NULL\n", index, __func__);
+		return -1;
+	}
+
+	buf_size = handle_ini_parser_mem_get_size(parse_mem);
+	if (buf_size <= 0) {
+		LCDERR("[%d]: %s: mem size error\n", index, __func__);
+		return -1;
+	}
+
+	/* save to reserved memory for kernel use */
+	sprintf(name, "bl%d_ini", index);
+	ret = panel_param_mem_put(parse_mem, name, buf_size);
+	return ret;
+}
+
 void lcd_ini_list_key_value(int index)
 {
-	void *parse_mem = get_lcd_ini_parse_mem(index);
+	void *parse_mem = get_panel_ini_parse_mem(index);
 
 	if (!parse_mem)
 		parse_mem = lcd_ini_file_parse(index);

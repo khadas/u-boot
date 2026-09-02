@@ -23,7 +23,8 @@
 /* 20250828: update preboot support */
 /* 20250917: tcon support discontinued bin */
 /* 20260203: optimize t6 phy & dphy init flow */
-#define LCD_DRV_VERSION    "20260203"
+/* 20260901: support different file type for lcd and backlight */
+#define LCD_DRV_VERSION    "20260901"
 
 #define CTYPE_MASK           0xf0
 #define CTYPE_RGB            0x00
@@ -200,22 +201,9 @@ int lcd_cus_ctrl_load_from_ini(struct aml_lcd_drv_s *pdrv, void *inip, void *pse
 // void update_panel_param_to_kernel(void);
 // void lcd_panel_param_test(char *name);
 
-// int path_name_compose(const char *path, const char *name, char *path_name);
-// int set_panel_file_parse_mem(int index, void *parse_mem, int size, unsigned char type);
-// void *get_panel_file_parse_mem(int index);
-// void rm_panel_file_parse_mem(int index);
-// int panel_file_parse_mem_save(void);
-
 // int panel_param_mem_put(unsigned char *mem, const char *name, u32 len);
 // unsigned char *panel_param_mem_get(const char *name, u32 *len);
 // int panel_param_mem_modify(unsigned char *mem, const char *name, u32 len);
-
-// #ifdef CONFIG_AML_LCD_JSON
-// struct json_parse_s *get_panel_jsp(int index);
-// struct json_parse_s *panel_json_parse(int index);
-// int panel_json_mem_save(void *parse_mem, int index);
-// void panel_json_mem_free(void *parse_mem);
-// #endif
 
 int lcd_ukey_get_size(const char *key_name);
 unsigned char *lcd_ukey_get_tcon(const char *key_name, int *len);

@@ -11,9 +11,6 @@
 #include <amlogic/media/vout/backlight/aml_bl.h>
 #include <amlogic/media/vout/backlight/bl_ldim.h>
 #include <amlogic/media/vout/panel_utils/panel_utils.h>
-#include <amlogic/media/vout/panel_utils/json_parse.h>
-// #include <amlogic/media/vout/panel_utils/lcd_model.h>
-#include <amlogic/media/vout/panel_utils/lcd_ini.h>
 #include "../../lcd_common.h"
 #include "../lcd_bl.h"
 #include "ldim_drv.h"
@@ -487,9 +484,9 @@ static int ldim_gpio_name_to_index(struct ldim_dev_driver_s *drv, char *name)
 	return LCD_GPIO_MAX;
 }
 
-int ldim_dev_get_config_from_json(struct ldim_dev_driver_s *dev_drv)
+int ldim_dev_get_config_from_json(struct ldim_dev_driver_s *dev_drv, void *parse_mem)
 {
-	struct json_parse_s *jsp = get_panel_jsp(0);
+	struct json_parse_s *jsp;
 	struct json_s *parent, *child, *child2, *child3;
 	int i = 0, cnt, cnt_max, nums_size, data_cnt;
 	const char *str = NULL;
@@ -499,6 +496,7 @@ int ldim_dev_get_config_from_json(struct ldim_dev_driver_s *dev_drv)
 	unsigned char *table;
 	int ret = 0;
 
+	jsp = (struct json_parse_s *)parse_mem;
 	if (!json_parse_ok(jsp)) {
 		LDIMERR("panel0 jsp not ok\n");
 		return -1;
@@ -780,7 +778,7 @@ ldim_dev_get_config_from_json_end:
 }
 
 #else
-int ldim_dev_get_config_from_json(struct ldim_dev_driver_s *dev_drv)
+int ldim_dev_get_config_from_json(struct ldim_dev_driver_s *dev_drv, void *parse_mem)
 {
 	return -1;
 }
@@ -812,7 +810,7 @@ static int ldim_dev_pwm_port_str2num(const char *str)
 	return bl_pwm_str_to_num(start);
 }
 
-int ldim_dev_get_config_from_ini(struct ldim_dev_driver_s *dev_drv)
+int ldim_dev_get_config_from_ini(struct ldim_dev_driver_s *dev_drv, void *parse_mem)
 {
 	void *inip, *psec;
 	const char *str = NULL;
@@ -825,7 +823,7 @@ int ldim_dev_get_config_from_ini(struct ldim_dev_driver_s *dev_drv)
 	struct ldim_spi_dev_info_s *spi_info;
 	unsigned int temp;
 
-	inip = get_lcd_ini_parse_mem(0);
+	inip = parse_mem;
 	if (!inip)
 		return -1;
 
@@ -1117,7 +1115,7 @@ ldim_dev_get_config_from_ini_err:
 }
 
 #else
-int ldim_dev_get_config_from_ini(struct ldim_dev_driver_s *dev_drv)
+int ldim_dev_get_config_from_ini(struct ldim_dev_driver_s *dev_drv, void *parse_mem)
 {
 	return -1;
 }
@@ -1172,6 +1170,7 @@ int ldim_dev_get_config(char *dt_addr, struct aml_ldim_driver_s *ldim_drv)
 	const char *str;
 	int i, j, ret = 0;
 	unsigned char file_type = PANEL_FILE_INVILD;
+	void *parse_mem = NULL;
 
 	if (!dt_addr) {
 		LDIMERR("%s: dt_addr is NULL\n", __func__);
@@ -1229,11 +1228,20 @@ int ldim_dev_get_config(char *dt_addr, struct aml_ldim_driver_s *ldim_drv)
 
 	switch (dev_drv->config_load) {
 	case LCD_CONFIG_FILE:
-		file_type = get_lcd_panel_file_type(0);
+		/* individual backlight file detect */
+		parse_mem = get_bl_file_parse_mem(0);
+		if (parse_mem) {
+			file_type = get_bl_file_type(0);
+		} else {
+			file_type = get_lcd_panel_file_type(0);
+			parse_mem = get_panel_file_parse_mem(0);
+		}
 		if (file_type == PANEL_FILE_JSON)
-			ret = ldim_dev_get_config_from_json(dev_drv);
+			ret = ldim_dev_get_config_from_json(dev_drv, parse_mem);
 		else if (file_type == PANEL_FILE_INI)
-			ret = ldim_dev_get_config_from_ini(dev_drv);
+			ret = ldim_dev_get_config_from_ini(dev_drv, parse_mem);
+		else
+			ret = -1;
 		break;
 	case LCD_CONFIG_DTS:
 	case LCD_CONFIG_BSP:

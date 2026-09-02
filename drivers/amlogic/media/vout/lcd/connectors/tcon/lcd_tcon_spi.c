@@ -8,7 +8,6 @@
 #include <amlogic/media/vout/lcd/aml_lcd.h>
 #include <amlogic/media/vout/lcd/lcd_extern.h>
 #include <amlogic/media/vout/panel_utils/panel_utils.h>
-#include <amlogic/media/vout/panel_utils/lcd_ini.h>
 #include "../../lcd_common.h"
 #include "lcd_tcon.h"
 
@@ -103,7 +102,7 @@ static int lcd_tcon_spi_ext_update_ini_param(struct aml_lcd_drv_s *pdrv,
 	char *new_value;
 	int buf_size, i, j, ret;
 
-	inip = get_lcd_ini_parse_mem(pdrv->index);
+	inip = get_panel_ini_parse_mem(pdrv->index);
 	if (!inip)
 		return -1;
 
@@ -130,7 +129,7 @@ static int lcd_tcon_spi_ext_update_ini_param(struct aml_lcd_drv_s *pdrv,
 		memset(new_value, 0, buf_size);
 		free(new_value);
 
-		lcd_ini_param_mem_save_update(inip, pdrv->index);
+		save_update_panel_ini_param_mem(inip, pdrv->index);
 	}
 
 	return 0;
@@ -841,7 +840,7 @@ static int lcd_tcon_spi_data_load_ini(struct aml_lcd_drv_s *pdrv)
 	unsigned int val, i, j, k, n;
 	int ret;
 
-	inip = get_lcd_ini_parse_mem(pdrv->index);
+	inip = get_panel_ini_parse_mem(pdrv->index);
 	if (!inip)
 		return -1;
 

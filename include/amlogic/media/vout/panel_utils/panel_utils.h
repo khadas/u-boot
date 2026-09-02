@@ -7,6 +7,8 @@
 #define __AML_PANEL_UTILS_H__
 
 #include <div64.h>
+#include <amlogic/media/vout/panel_utils/lcd_json.h>
+#include <amlogic/media/vout/panel_utils/lcd_ini.h>
 
 struct num_str_s {
 	int  num;
@@ -86,16 +88,16 @@ void *get_panel_file_parse_mem(int index);
 void rm_panel_file_parse_mem(int index);
 int panel_file_parse_mem_save(void);
 
+int set_bl_file_parse_mem(int index, void *parse_mem, int size, unsigned char type);
+void *get_bl_file_parse_mem(int index);
+void rm_bl_file_parse_mem(int index);
+void *bl_file_parse(int index);
+
 int panel_param_mem_put(unsigned char *mem, const char *name, u32 len);
 unsigned char *panel_param_mem_get(const char *name, u32 *len);
 int panel_param_mem_modify(unsigned char *mem, const char *name, u32 len);
 
-#ifdef CONFIG_AML_LCD_JSON
-struct json_parse_s *get_panel_jsp(int index);
-struct json_parse_s *panel_json_parse(int index);
-int panel_json_mem_save(void *parse_mem, int index);
-void panel_json_mem_free(void *parse_mem);
-#endif
+unsigned char panel_config_load_detect(int index, int dt_sta, const char *func_name);
 
 #endif
 

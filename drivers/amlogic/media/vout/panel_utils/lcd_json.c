@@ -7,15 +7,8 @@
 #include <string.h>
 #include <amlogic/aml_model.h>
 #include <amlogic/media/vout/lcd/aml_lcd.h>
-#include <amlogic/media/vout/panel_utils/json_parse.h>
+#include <amlogic/media/vout/panel_utils/panel_utils.h>
 #include "lcd_model.h"
-// #include "../lcd_common.h"
-
-int set_panel_jsp(int index, struct json_parse_s *jsp)
-{
-	return set_panel_file_parse_mem(index, (void *)jsp, sizeof(struct json_parse_s),
-					PANEL_FILE_JSON);
-}
 
 struct json_parse_s *get_panel_jsp(int index)
 {
@@ -23,6 +16,14 @@ struct json_parse_s *get_panel_jsp(int index)
 		return NULL;
 
 	return (struct json_parse_s *)get_panel_file_parse_mem(index);
+}
+
+struct json_parse_s *get_bl_jsp(int index)
+{
+	if (get_bl_file_type(index) != PANEL_FILE_JSON)
+		return NULL;
+
+	return (struct json_parse_s *)get_bl_file_parse_mem(index);
 }
 
 static int panel_json_parse_misc(struct json_parse_s *jsp)
@@ -119,9 +120,9 @@ handle_json_file_parse_err:
 
 struct json_parse_s *panel_json_parse(int index)
 {
-	struct json_parse_s *local_jsp, *jsp, *jsp_bl, *jsp_alt;
+	struct json_parse_s *local_jsp, *jsp, *jsp_alt;
 	struct json_s *dst_node, *src_node, *node_alt;
-	const char *file_name, *bl_name, *alt_name, *alt_node_name;
+	const char *file_name, *alt_name, *alt_node_name;
 	char alt_obj_key[32];
 	int i, ret;
 
@@ -136,27 +137,6 @@ struct json_parse_s *panel_json_parse(int index)
 		return NULL;
 	local_jsp = jsp; //default pre-set_model
 
-	if (get_bl_file_type(index) != PANEL_FILE_JSON)
-		goto panel_json_panel_done;
-
-	bl_name = get_bl_file_path(index);
-	if (!bl_name)
-		goto panel_json_panel_done;
-	jsp_bl = handle_json_file_parse(bl_name);
-	if (!jsp_bl)
-		goto panel_json_panel_done;
-	ret = -1;
-	src_node = json_get_object_child(jsp_bl, jsp_bl->root, "backlight");
-	if (src_node) {
-		dst_node = json_create_object_child(jsp, jsp->root, "backlight", src_node->type);
-		ret = json_copy(jsp, dst_node, jsp_bl, src_node);
-	}
-	PANEL_PR(index, "copy backlight to panel: %s", ret ? "fail" : "ok");
-	json_deinit(jsp_bl);
-	memset(jsp_bl, 0, sizeof(struct json_parse_s));
-	free(jsp_bl);
-
-panel_json_panel_done:
 	/* panel_alt detect */
 	if (get_panel_alt_file_type(index) != PANEL_FILE_JSON)
 		goto panel_json_panel_next;
@@ -196,7 +176,8 @@ panel_json_panel_done:
 
 panel_json_panel_next:
 	local_jsp->status = JSON_STATUS_OK;
-	set_panel_jsp(index, local_jsp);
+	set_panel_file_parse_mem(index, (void *)local_jsp, sizeof(struct json_parse_s),
+				 PANEL_FILE_JSON);
 
 	/*misc*/
 	panel_json_parse_misc(local_jsp);
@@ -204,7 +185,7 @@ panel_json_panel_next:
 	return local_jsp;
 }
 
-int panel_json_mem_save(void *parse_mem, int index)
+int save_panel_json_mem(void *parse_mem, int index)
 {
 #define JSON_PANEL_HANDLE_HEAD_SIZE (32)
 	struct json_parse_s *jsp;
@@ -226,6 +207,65 @@ int panel_json_mem_save(void *parse_mem, int index)
 	sprintf(name, "panel%d_jsp", index);
 
 	//|size(4)|json_cnt(4)|js_len(4)|json_start(4)|(js_start)
+	head.json_cnt = jsp->json_cnt;
+	head.js_len = jsp->js_len;
+	head.json_start = JSON_PANEL_HANDLE_HEAD_SIZE;
+	head.json_start = ALIGN(head.json_start, 16);
+	head.js_start = head.json_start + head.json_cnt * sizeof(*jsp->root);
+	head.js_start = ALIGN(head.js_start, 16);
+	head.size = head.js_start + head.js_len;
+	head.size = ALIGN(head.size, 16);
+	p = (unsigned char *)malloc(head.size);
+	if (p) {
+		memcpy(p, &head, JSON_PANEL_HANDLE_HEAD_SIZE);
+		memcpy(p + head.json_start, jsp->root, jsp->json_cnt * sizeof(*jsp->root));
+		memcpy(p + head.js_start, jsp->js, jsp->js_len);
+		panel_param_mem_put(p, name, head.size);
+		free(p);
+		p = NULL;
+	}
+
+	return 0;
+}
+
+void *parse_bl_json_file(int index, const char *file_bl)
+{
+	struct json_parse_s *jsp_bl = NULL;
+
+	if (!file_bl)
+		return NULL;
+	jsp_bl = handle_json_file_parse(file_bl);
+	if (!jsp_bl)
+		return NULL;
+	jsp_bl->status = JSON_STATUS_OK;
+	set_bl_file_parse_mem(index, (void *)jsp_bl, sizeof(struct json_parse_s), PANEL_FILE_JSON);
+
+	return (void *)jsp_bl;
+}
+
+int save_bl_json_mem(void *parse_mem, int index)
+{
+#define JSON_PANEL_HANDLE_HEAD_SIZE (32)
+	struct json_parse_s *jsp;
+	unsigned char *p;//, *save;
+	char name[16];
+	struct json_panel_handle_head_s {
+		unsigned int size;
+		unsigned int json_cnt;
+		unsigned int js_len;
+		unsigned int json_start;
+		unsigned int js_start;
+		unsigned char rsvd[JSON_PANEL_HANDLE_HEAD_SIZE - 20];
+	} head; //for make memory handle to kernel
+
+	if (!parse_mem)
+		return -1;
+	jsp = (struct json_parse_s *)parse_mem;
+	/* save jsp to reserved memory for kernel use */
+	sprintf(name, "bl%d_jsp", index);
+
+	//|size(4)|json_cnt(4)|js_len(4)|json_start(4)|(js_start)
+	memset(&head, 0, sizeof(head));
 	head.json_cnt = jsp->json_cnt;
 	head.js_len = jsp->js_len;
 	head.json_start = JSON_PANEL_HANDLE_HEAD_SIZE;

@@ -17,9 +17,8 @@
 #endif
 #include "lcd_bl.h"
 #include <amlogic/media/vout/panel_utils/panel_utils.h>
-#include <amlogic/media/vout/panel_utils/json_parse.h>
+#include <amlogic/media/vout/panel_utils/lcd_json.h>
 #include <amlogic/media/vout/panel_utils/lcd_ini.h>
-// #include <amlogic/media/vout/panel_utils/lcd_model.h>
 
 // #include "../lcd_common.h"
 #include "bl_reg.h"
@@ -573,9 +572,8 @@ static int bl_gpio_name_to_index(struct aml_bl_drv_s *bdrv, const char *name)
 	return LCD_GPIO_MAX;
 }
 
-static int bl_config_load_from_json(char *dt_addr, struct aml_bl_drv_s *bdrv)
+static int bl_config_load_from_json(char *dt_addr, struct aml_bl_drv_s *bdrv, void *parse_mem)
 {
-	int index = 0;
 	int cnt = 0, val, i = 0;
 	struct json_parse_s *jsp;
 	struct bl_config_s *bconf = &bdrv->config;
@@ -583,13 +581,9 @@ static int bl_config_load_from_json(char *dt_addr, struct aml_bl_drv_s *bdrv)
 	const char *str = NULL;
 	struct json_s *parent, *child, *child2, *child3;
 
-	index = bdrv->index;
-	jsp = get_panel_jsp(index);
-	if (!json_parse_ok(jsp)) {
-		jsp = panel_json_parse(index);
-		if (!json_parse_ok(jsp))
-			return -1;
-	}
+	jsp = (struct json_parse_s *)parse_mem;
+	if (!json_parse_ok(jsp))
+		return -1;
 
 	parent = json_get_object_child(jsp, jsp->root, "backlight");
 	if (!parent) {
@@ -755,7 +749,7 @@ static int bl_config_load_from_json(char *dt_addr, struct aml_bl_drv_s *bdrv)
 }
 
 #else
-static int bl_config_load_from_json(char *dt_addr, struct aml_bl_drv_s *bdrv)
+static int bl_config_load_from_json(char *dt_addr, struct aml_bl_drv_s *bdrv, void *parse_mem)
 {
 	return -1;
 }
@@ -774,7 +768,7 @@ static int bl_str_to_pwm_port(const char *str)
 }
 
 #define PWM_STR_MAX 32
-static int bl_config_load_from_ini(char *dt_addr, struct aml_bl_drv_s *bdrv)
+static int bl_config_load_from_ini(char *dt_addr, struct aml_bl_drv_s *bdrv, void *parse_mem)
 {
 	struct bl_config_s *bconf = &bdrv->config;
 	struct bl_pwm_config_s *bl_pwm;
@@ -785,7 +779,7 @@ static int bl_config_load_from_ini(char *dt_addr, struct aml_bl_drv_s *bdrv)
 	unsigned int val;
 	unsigned int version, i;
 
-	inip = get_lcd_ini_parse_mem(bdrv->index);
+	inip = parse_mem;
 	if (!inip)
 		return -1;
 
@@ -1084,7 +1078,7 @@ static int bl_config_load_from_ini(char *dt_addr, struct aml_bl_drv_s *bdrv)
 }
 
 #else
-static int bl_config_load_from_ini(char *dt_addr, struct aml_bl_drv_s *bdrv)
+static int bl_config_load_from_ini(char *dt_addr, struct aml_bl_drv_s *bdrv, void *parse_mem)
 {
 	return -1;
 }
@@ -1119,9 +1113,10 @@ static int bl_config_post_load(char *dt_addr, struct aml_bl_drv_s *bdrv, uint32_
 {
 	char *bl_off_policy_str, str[30];
 	unsigned int temp;
-	int ret = -1;
-	uint32_t dt_sta;
 	unsigned char file_type = PANEL_FILE_INVILD;
+	uint32_t dt_sta;
+	void *parse_mem = NULL;
+	int ret = -1;
 
 	bdrv->state = 0;
 
@@ -1132,11 +1127,18 @@ static int bl_config_post_load(char *dt_addr, struct aml_bl_drv_s *bdrv, uint32_
 
 	switch (bdrv->config_load) {
 	case LCD_CONFIG_FILE:
-		file_type = get_lcd_panel_file_type(bdrv->index);
+		/* individual backlight file detect */
+		parse_mem = bl_file_parse(bdrv->index);
+		if (parse_mem) {
+			file_type = get_bl_file_type(bdrv->index);
+		} else {
+			file_type = get_lcd_panel_file_type(bdrv->index);
+			parse_mem = get_panel_file_parse_mem(bdrv->index);
+		}
 		if (file_type == PANEL_FILE_JSON)
-			ret = bl_config_load_from_json(dt_addr, bdrv);
+			ret = bl_config_load_from_json(dt_addr, bdrv, parse_mem);
 		else if (file_type == PANEL_FILE_INI)
-			ret = bl_config_load_from_ini(dt_addr, bdrv);
+			ret = bl_config_load_from_ini(dt_addr, bdrv, parse_mem);
 		break;
 	case LCD_CONFIG_DTS:
 	case LCD_CONFIG_BSP:

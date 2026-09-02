@@ -7,8 +7,7 @@
 #include <amlogic/aml_model.h>
 #include <amlogic/media/vout/lcd/aml_lcd.h>
 #include <amlogic/media/vout/panel_utils/lcd_memory.h>
-#include <amlogic/media/vout/panel_utils/lcd_ini.h>
-// #include "../lcd_common.h"
+#include <amlogic/media/vout/panel_utils/panel_utils.h>
 #include "lcd_model.h"
 
 struct panel_parse_mem_s {
@@ -535,6 +534,7 @@ int path_name_compose(const char *path, const char *name, char *path_name)
 	return -1;
 }
 
+//====== file path & type operation ======//
 unsigned char get_bl_file_type(int index)
 {
 	return index < LCD_MAX_DRV ? gbl_file_parse_mem[index].type : PANEL_FILE_INVILD;
@@ -639,6 +639,7 @@ void rm_panel_alt_file_path(int index)
 	glcd_alt_file_parse_mem[index].type = PANEL_FILE_INVILD;
 }
 
+//====== file parse mem operation ======//
 int set_panel_file_parse_mem(int index, void *parse_mem, int size, unsigned char type)
 {
 	if (index >= LCD_MAX_DRV)
@@ -707,12 +708,12 @@ int panel_file_parse_mem_save(void)
 		switch (glcd_file_parse_mem[i].type) {
 #ifdef CONFIG_AML_LCD_JSON
 		case PANEL_FILE_JSON:
-			ret = panel_json_mem_save(parse_mem, i);
+			ret = save_panel_json_mem(parse_mem, i);
 			break;
 #endif
 #ifdef CONFIG_CMD_AML_MODEL
 		case PANEL_FILE_INI:
-			ret = lcd_ini_param_mem_save(parse_mem, i);
+			ret = save_panel_ini_param_mem(parse_mem, i);
 			break;
 #endif
 		default:
@@ -725,6 +726,128 @@ int panel_file_parse_mem_save(void)
 	update_panel_param_to_kernel();
 
 	return 0;
+}
+
+int set_bl_file_parse_mem(int index, void *parse_mem, int size, unsigned char type)
+{
+	if (index >= LCD_MAX_DRV)
+		return -1;
+	if (gbl_file_parse_mem[index].type == PANEL_FILE_INVILD) {
+		gbl_file_parse_mem[index].type = type;
+	} else {
+		if (type != gbl_file_parse_mem[index].type) {
+			LCDERR("%s: bl%d file type not match\n", __func__, index);
+			return -1;
+		}
+	}
+
+	gbl_file_parse_mem[index].size = size;
+	gbl_file_parse_mem[index].mem = parse_mem;
+	return 0;
+}
+
+void *get_bl_file_parse_mem(int index)
+{
+	if (index >= LCD_MAX_DRV)
+		return NULL;
+
+	return gbl_file_parse_mem[index].mem;
+}
+
+void rm_bl_file_parse_mem(int index)
+{
+	if (index >= LCD_MAX_DRV)
+		return;
+
+	if (!gbl_file_parse_mem[index].mem)
+		return;
+
+	switch (gbl_file_parse_mem[index].type) {
+#ifdef CONFIG_AML_LCD_JSON
+	case PANEL_FILE_JSON:
+		panel_json_mem_free(gbl_file_parse_mem[index].mem);
+		break;
+#endif
+#ifdef CONFIG_CMD_AML_MODEL
+	case PANEL_FILE_INI:
+		lcd_ini_mem_free(gbl_file_parse_mem[index].mem);
+		break;
+#endif
+	default:
+		memset(gbl_file_parse_mem[index].mem, 0, gbl_file_parse_mem[index].size);
+		free(gbl_file_parse_mem[index].mem);
+		break;
+	}
+	gbl_file_parse_mem[index].mem = NULL;
+	gbl_file_parse_mem[index].size = 0;
+	gbl_file_parse_mem[index].type = PANEL_FILE_INVILD;
+}
+
+static int bl_file_parse_mem_save(int index)
+{
+	void *parse_mem;
+	int ret = -1;
+
+	if (index >= LCD_MAX_DRV)
+		return -1;
+
+	parse_mem = gbl_file_parse_mem[index].mem;
+	if (!parse_mem)
+		return -1;
+
+	switch (gbl_file_parse_mem[index].type) {
+#ifdef CONFIG_AML_LCD_JSON
+	case PANEL_FILE_JSON:
+		ret = save_bl_json_mem(parse_mem, index);
+		break;
+#endif
+#ifdef CONFIG_CMD_AML_MODEL
+	case PANEL_FILE_INI:
+		ret = save_bl_ini_param_mem(parse_mem, index);
+		break;
+#endif
+	default:
+		break;
+	}
+	if (ret) {
+		LCDERR("%s: parse_mem[%d] exit\n", __func__, index);
+		return -1;
+	}
+
+	update_panel_param_to_kernel();
+	return 0;
+}
+
+void *bl_file_parse(int index)
+{
+	const char *file_bl;
+	unsigned char bl_file_type;
+	void *parse_mem = NULL;
+
+	/* individual backlight file detect */
+	file_bl = get_bl_file_path(index);
+	if (!file_bl && !strlen(file_bl))
+		return NULL;
+
+	rm_bl_file_parse_mem(index);
+	bl_file_type = get_bl_file_type(index);
+	switch (bl_file_type) {
+#ifdef CONFIG_AML_LCD_JSON
+	case PANEL_FILE_JSON:
+		parse_mem = parse_bl_json_file(index, file_bl);
+		break;
+#endif
+#ifdef CONFIG_CMD_AML_MODEL
+	case PANEL_FILE_INI:
+		parse_mem = parse_bl_ini_file(index, file_bl);
+		break;
+#endif
+	default:
+		return NULL;
+	}
+	bl_file_parse_mem_save(index);
+
+	return parse_mem;
 }
 
 static int panel_dt_valid(char *dt_addr, int index)
