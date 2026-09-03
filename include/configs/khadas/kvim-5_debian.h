@@ -98,28 +98,8 @@
 		"echo ramdisk_size=${ramdisk_size};"\
 		"booti ${loadaddr_kernel} ${ramdisk_addr_r}:${ramdisk_size} ${dtb_mem_addr};"\
 		"\0"\
-	"load_uEnvtxt="\
-		"if test -e mmc 0:1 /uEnv.txt; then "\
-			"echo Loading /uEnv.txt from SD (0:1) ...; "\
-			"load mmc 0:1 ${loadaddr} /uEnv.txt; "\
-			"env import -t ${loadaddr} ${filesize}; "\
-		"elif test -e mmc 1:1 /uEnv.txt; then "\
-			"echo Loading /uEnv.txt from eMMC (1:1) ...; "\
-			"load mmc 1:1 ${loadaddr} /uEnv.txt; "\
-			"env import -t ${loadaddr} ${filesize}; "\
-		"elif test -e mmc 1:4 /boot/uEnv.txt; then "\
-			"echo Loading /boot/uEnv.txt from eMMC (1:4) ...; "\
-			"load mmc 1:4 ${loadaddr} /boot/uEnv.txt; "\
-			"env import -t ${loadaddr} ${filesize}; "\
-		"else "\
-			"echo /boot/uEnv.txt not found; "\
-		"fi; "\
-		"if test -n ${uenvcmd}; then "\
-			"echo Running uenvcmd...; "\
-			"run uenvcmd; "\
-		"fi;\0"\
 	BOOTENV\
-	"bootcmd=run load_uEnvtxt; run distro_bootcmd\0"\
+	"bootcmd=run distro_bootcmd\0"\
 	"pxe_boot=dhcp; pxe get && pxe boot\0"\
 	"bootcmd_storeboot=run storeboot\0"\
 	"boot_targets=spi usb0 mmc0 mmc1 storeboot pxe dhcp\0"

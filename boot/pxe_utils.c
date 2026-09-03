@@ -546,6 +546,50 @@ cleanup:
 }
 #endif
 
+static void env_helper(struct pxe_context *ctx)
+{
+	char *buf;
+	char *env_file = "uEnv.txt";
+	char *bootfile = env_get("bootfile");
+	char *env_addr = env_get("scriptaddr");
+	char *syslinux = "extlinux/extlinux.conf";
+	char *pref;
+	char path[MAX_TFTP_PATH_LEN + 1];
+	unsigned long addr, file_size = 0;
+
+	if (!env_addr)
+		return;
+	if (strict_strtoul(env_addr, 16, &addr) < 0)
+		return;
+
+	if (bootfile)
+		strcpy(path, bootfile);
+	else
+		path[0] = '\0';
+
+	if (syslinux && (pref = strstr(path, syslinux)))
+		*pref = '\0';
+	else
+		path[0] = '\0';
+
+	if (strlen(path) + strlen(env_file) > MAX_TFTP_PATH_LEN) {
+		printf("path (%s%s) too long, skipping\n", path, env_file);
+		return;
+	}
+
+	strcat(path, env_file);
+
+	if (get_relfile_envaddr(ctx, path, "scriptaddr", &file_size) < 0)
+		return;
+	if (!file_size)
+		return;
+
+	printf("Import user vars: %s %ld bytes\n", path, file_size);
+	buf = map_sysmem(addr, file_size);
+	himport_r(&env_htab, buf, file_size, '\n', H_NOCLEAR, 0, 0, NULL);
+	unmap_sysmem(buf);
+}
+
 /**
  * label_boot() - Boot according to the contents of a pxe_label
  *
@@ -605,6 +649,8 @@ static int label_boot(struct pxe_context *ctx, struct pxe_label *label)
 		       label->name);
 		return 1;
 	}
+
+	env_helper(ctx);
 
 	kernel_addr = env_get("kernel_addr_r");
 	/* for FIT, append the configuration identifier */
