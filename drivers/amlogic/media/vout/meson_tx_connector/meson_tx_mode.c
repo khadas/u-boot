@@ -398,9 +398,11 @@ static const struct tx_timing vesa_modes[] = {
 		2482, 82, 20, 30, 32, 2400, 1252, 52, 17, 5, 30, 1200, 1, 1, 1, 2, 1},
 	{HDMIV_26_3840x1080p60hz, "3840x1080p60hzV", NULL, 1, 67500, 60000, 297000,
 		4400, 560, 176, 88, 296, 3840, 1125, 45, 4, 5, 36, 1080, 1, 1, 1, 32, 6},
+	{HDMIV_27_3840x2160p60hz, "3840x2160p60hzV", NULL, 1, 133313, 59997, 533250,
+		4000, 160, 48, 64, 48, 3840, 2222, 62, 3, 5, 54, 2160, 1, 1, 0, 16, 9},
 };
 
-#define VESA_TIMING_END HDMIV_26_3840x1080p60hz
+#define VESA_TIMING_END HDMIV_27_3840x2160p60hz
 
 /*return NULL for invalid hdmi_timing.*/
 const struct tx_timing *meson_tx_mode_index_to_timing(u32 idx)
