@@ -8,7 +8,13 @@
 #include <asm/amlogic/arch/ddr_define.h>
 #include <ddr_timing.c>
 
-/* board clk defines */
+/*
+ * board clk defines
+ * CPU_CLK supports the following frequencies:
+ *   - CPU_CLK <= 1G: 24M, 100M, 250M, 333M, 500M, 666M, 1G
+ *   - 1G < CPU_CLK <= 1.2G: CPU_CLK can be configured to any integer multiple
+ *     of 24M, such as 1008M and 1200M.
+ */
 #define CPU_CLK                                 1200
 
 /* board vmin_value defines */
@@ -24,7 +30,7 @@
 board_clk_set_t __board_clk_setting
 __attribute__ ((section(".clk_param"))) = {
 	/* clock settings for bl2 */
-	.cpu_clk	= CPU_CLK / 25 * 25,
+	.cpu_clk	= CPU_CLK,
 #ifdef CONFIG_PXP_DDR
 	.pxp = 1,
 #else
