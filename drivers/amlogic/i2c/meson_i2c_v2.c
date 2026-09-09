@@ -269,9 +269,9 @@ static void meson_i2c_do_start(struct meson_i2c *i2c, struct i2c_msg *msg)
 	//if TX and not last xfer, need add no stop
 	if (meson_i2c_qurik_generate_nostop(i2c))
 		len = msg->len + 1;
-	reg_val = (msg->addr << 1) +
-				((msg->flags & I2C_M_RD) ? START_READ : 0) +
-				(len << 12);
+	reg_val = (unsigned int)((msg->addr << 1) |
+				((msg->flags & I2C_M_RD) ? START_READ : 0) |
+				((len & 0xfff) << 12));
 	clrsetbits_le32(&i2c->regs->cfg_start, START_SLAVE_ADDR | START_READ | START_LEN,
 					reg_val);
 #ifdef M_DEBUG
