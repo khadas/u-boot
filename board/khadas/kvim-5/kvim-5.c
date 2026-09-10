@@ -229,6 +229,9 @@ int board_init(void)
 	run_command("i2c dev 0", 0);
 	run_command("i2c mw 0x18 0x96 1", 0);
 
+	// Setup PWR_HOLD to low
+	run_command("gpio clear GPIOD_16", 0);
+
 	return 0;
 }
 
