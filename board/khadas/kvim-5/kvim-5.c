@@ -443,38 +443,56 @@ int checkhw(char *name)
 {
 	char dtb_name[64] = { 0 };
 	ulong ddr_size = (readl(SYSCTRL_SEC_STATUS_REG4) & ~0xfffffUL) << 4;
+	unsigned int hw_id = ((readl(SYSCTRL_SEC_STATUS_REG4) >> 8) & 0xff);
 
+	if (hw_id == 1) {
 #ifdef CONFIG_HDMITX_ONLY
-	switch (ddr_size) {
-	case 0x100000000UL:
-		strcpy(dtb_name, "a9_a311y3_by401-4g-hdmi\0");
-		break;
-	case 0x200000000UL:
-		strcpy(dtb_name, "a9_a311y3_vim-5-8g\0");
-		break;
-	case 0x400000000UL:
-		strcpy(dtb_name, "a9_a311y3_vim-5-16g\0");
-		break;
-	default:
-		strcpy(dtb_name, "a9_a311y3_vim-5-8g\0");
-		break;
-	}
+		switch (ddr_size) {
+		case 0x100000000UL:
+			strcpy(dtb_name, "a9_a311y3_by401-4g-hdmi\0");
+			break;
+		case 0x200000000UL:
+			strcpy(dtb_name, "a9_a311y3_vim-5-8g-v11\0");
+			break;
+		case 0x400000000UL:
+			strcpy(dtb_name, "a9_a311y3_vim-5-16g-v11\0");
+			break;
+		default:
+			strcpy(dtb_name, "a9_a311y3_vim-5-8g-v11\0");
+			break;
+		}
 #else
-	switch (ddr_size) {
-	case 0x100000000UL:
-		strcpy(dtb_name, "a9_a311y3_by401-4g\0");
-		break;
-	case 0x200000000UL:
-		strcpy(dtb_name, "a9_a311y3_vim-5-8g\0");
-		break;
-	case 0x400000000UL:
-		strcpy(dtb_name, "a9_a311y3_vim-5-16g\0");
-		break;
-	default:
-		strcpy(dtb_name, "a9_a311y3_vim-5-8g\0");
-		break;
-	}
+		switch (ddr_size) {
+		case 0x100000000UL:
+			strcpy(dtb_name, "a9_a311y3_by401-4g\0");
+			break;
+		case 0x200000000UL:
+			strcpy(dtb_name, "a9_a311y3_vim-5-8g-v11\0");
+			break;
+		case 0x400000000UL:
+			strcpy(dtb_name, "a9_a311y3_vim-5-16g-v11\0");
+			break;
+		default:
+			strcpy(dtb_name, "a9_a311y3_vim-5-8g-v11\0");
+			break;
+		}
 #endif
+	} else {
+		switch (ddr_size) {
+		case 0x100000000UL:
+			strcpy(dtb_name, "a9_a311y3_by401-4g\0");
+			break;
+		case 0x200000000UL:
+			strcpy(dtb_name, "a9_a311y3_vim-5-8g-v10\0");
+			break;
+		case 0x400000000UL:
+			strcpy(dtb_name, "a9_a311y3_vim-5-16g-v10\0");
+			break;
+		default:
+			strcpy(dtb_name, "a9_a311y3_vim-5-8g-v10\0");
+			break;
+		}
+	}
 	strcpy(name, dtb_name);
 	env_set("aml_dt", dtb_name);
 	run_command("kbi check_panel", 0);
