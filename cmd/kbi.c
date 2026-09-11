@@ -846,6 +846,7 @@ static int do_kbi_poweroff(struct cmd_tbl *cmdtp, int flag, int argc,
 			   char *const argv[])
 {
 	int enable;
+	int ret;
 
 	printf("%s\n", __func__);
 	enable = get_wol(false);
@@ -857,7 +858,14 @@ static int do_kbi_poweroff(struct cmd_tbl *cmdtp, int flag, int argc,
 			return ret;
 	}
 
-	return kbi_i2c_write_checked(REG_POWER_OFF, 1);
+	ret = kbi_i2c_write_checked(REG_POWER_OFF, 1);
+	if (ret)
+		return ret;
+
+	/* The MCU powers the board off asynchronously.  Do not continue the
+	 * preboot command sequence while waiting for the power rails to drop. */
+	for (;;)
+		mdelay(1000);
 }
 
 static int do_kbi_trigger(struct cmd_tbl *cmdtp, int flag, int argc,
