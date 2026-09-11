@@ -1866,12 +1866,13 @@ static int do_load_dsp_from_ext4(cmd_tbl_t *cmdtp, int flag, int argc, char * co
 	}
 	MsgP("load dsp from ext4 part okay\n");
 	run_command("setenv ext4DspSz ${filesize}", 0);
-	const int bmpSz = env_get_hex("filesize", 0);
+	const int bmpsz = env_get_hex("filesize", 0);
 
-	if (bmpSz <= 0) {
+	if (bmpsz <= 0) {
 		errorP("err dsp sz\n");
 		return CMD_RET_FAILURE;
 	}
+	flush_cache((ulong)loadaddr, bmpsz);
 
 	return CMD_RET_SUCCESS;
 }
