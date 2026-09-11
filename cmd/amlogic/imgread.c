@@ -1727,10 +1727,16 @@ static int do_load_logo_from_ext4(cmd_tbl_t *cmdtp, int flag, int argc, char * c
 			env_set("ext4LogoPath", "/logo_files/bootup_lowcurrent.bmp");
 		} else {
 			tmp = env_get("jpg_logo");
-			if (tmp && strcmp("true", tmp) == 0)
+			if (tmp && strcmp("true", tmp) == 0){
 				env_set("ext4LogoPath", "/logo_files/bootup.jpg");
-			else
-				env_set("ext4LogoPath", "/logo_files/bootup.bmp");
+			}else{
+		            char *mipi_id = env_get("khadas_mipi_id");
+		            if (mipi_id && (strcmp("1", mipi_id) == 0 || strcmp("3", mipi_id) == 0)) {
+		                env_set("ext4LogoPath", "/logo_files/bootup1.bmp");
+		            } else {
+		                env_set("ext4LogoPath", "/logo_files/bootup.bmp");
+		            }
+			}
 		}
 	}
 	if (argc > 4) {

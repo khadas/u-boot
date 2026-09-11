@@ -94,7 +94,7 @@
 			"else if imgread pic logo bootup $loadaddr; then echo $logoLoadAddr; bmp pixel $bootup_offset; osd open; osd clear; bmp display $bootup_offset;fi; fi;"\
 			"\0"\
 		"load_bmp_logo2="\
-			"if rdext4pic ${board_logo_part} $loadaddr2 /logo_files/bootup1.bmp; then echo $logoLoadAddr; bmp pixel $logoLoadAddr; osd open; osd clear; bmp display $logoLoadAddr;"\
+			"if rdext4pic ${board_logo_part} $loadaddr2 /logo_files/bootup.bmp; then echo $logoLoadAddr; bmp pixel $logoLoadAddr; osd open; osd clear; bmp display $logoLoadAddr;"\
 			"else if imgread pic logo bootup1 $loadaddr; then echo $logoLoadAddr; bmp pixel $bootup1_offset; osd open; osd clear; bmp display $bootup1_offset; fi; fi;"\
 			"\0"
 #endif
