@@ -984,6 +984,15 @@ static void cb_oem_cmd(struct usb_ep *ep, struct usb_request *req)
 			env_set("default_env", "1");
 			ret = run_command("store rsv erase env", 0);
 			ret = run_command("saveenv", 0);
+			/* Select eMMC before acknowledging USB burning completion. */
+			if (!ret && IS_ENABLED(CONFIG_TARGET_KHADAS_VIM_5) &&
+			    IS_ENABLED(CONFIG_CMD_KBI)) {
+				ret = run_command("kbi bootmode w emmc", 0);
+				if (ret)
+					FBS_ERR(ack, "failed to set eMMC boot mode, ret %d", ret);
+				else
+					FB_MSG("USB burning complete, boot mode set to eMMC\n");
+			}
 		} else {
 			FB_MSG("saveenv not implemented\n");
 			ret = 0;
