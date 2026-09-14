@@ -27,10 +27,10 @@
 };
 
 &i2c0 {
-	status = "okay";
+	status = "disabled";
 	pinctrl-names = "default";
 	pinctrl-0 = <&i2c0_ao_pins1>;
-	clock-frequency = <400000>; /* default 100k */
+	clock-frequency = <100000>; /* default 100k */
 };
 
 &i2c2 {
