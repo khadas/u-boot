@@ -42,6 +42,7 @@
 
 //HIZ_GPIO_CTRL(VCC_5V_USB, GPIO_INVALID) // TODO: module owner must check!
 GE_GPIO_CTRL(VDDCPU, GPIOD_2, NOINVERT) // TODO: module owner must check!
+GE_GPIO_CTRL(PWR_CTL3, GPIOAO_2, NOINVERT) // TODO: module owner must check!
 GE_GPIO_CTRL(VDDIO_C, GPIOD_12, NOINVERT) // TODO: module owner must check!
 GE_GPIO_CTRL(VDDEE, GPIO_TEST_N, NOINVERT)
 #ifdef CONFIG_HDMIRX_TMDS_WAKEUP
@@ -306,6 +307,8 @@ u32 str_power_on(int shutdown_flag)
 	enter_func_print();
 	if (!IS_EN(BL30_SKIP_POWER_SWITCH)) {
 #endif
+		PWR_CTL3_on();
+
 		if (GET_MODULE_VAL(EE_PWR_DN, SYS_DEEP_MODE))
 			VDDEE_on();
 		else {
@@ -366,6 +369,8 @@ u32 str_power_off(int shutdown_flag)
 #if (SELFTEST_5S_WAKEUP)
 		period_wakeup_init();
 #endif
+
+		PWR_CTL3_off();
 
 		printf("Power down\n");
 #if BL30_SUSPEND_DEBUG_EN

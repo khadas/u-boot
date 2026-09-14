@@ -473,7 +473,11 @@ __attribute__ ((section(".misc_param"))) = {
 	{ AO_CLKCTRL_PWM_CLK_E_CTRL, (0x1 << 8), 0xffffffff, 0, NEW_HW1_FLAG, 0 },
 	{ AO_CLKCTRL_PWM_CLK_F_CTRL, (0x1 << 8), 0xffffffff, 0, 0, 0 },
 	/* set GPIOAO_0 GPIOAO_4 mux to pwm_a - pwm_f,pwm_c & pwm_e is off for new HW1 */
-	{ PADCTRL_PIN_MUX_REGAO_0,	   (0x111111 << 0),	  (0xffffff << 0), 0, NEW_HW1_FLAG, 0x42 },
+	{ PADCTRL_PIN_MUX_REGAO_0,         (0x111011 << 0),       (0xffffff << 0), 0, NEW_HW1_FLAG, 0x42 },
+	/* set GPIOAO_2 output high */
+	{ PADCTRL_PIN_MUX_REGAO_0,         (0x0 << 8),    (0xf << 8), 0, 0, 0 },
+	{ PADCTRL_GPIOAO_OEN,      (0x0 << 2),    (0x1 << 2), 0, 0, 0 },
+	{ PADCTRL_GPIOAO_O,        (0x1 << 2),    (0x1 << 2), 0, 0, 0 },
 #ifdef CONFIG_NOVERBOSE_BUILD
 	 { UART_B_WFIFO, 0, 0xffffffff, 0, 1, 0 },
 #endif
