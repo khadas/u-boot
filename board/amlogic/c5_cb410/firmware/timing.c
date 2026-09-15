@@ -197,6 +197,8 @@ __attribute__ ((section(".misc_param"))) = {
 	{ PWM_PWM_C,		   VDDEE_VAL_REG, 0xffffffff, 0, 0, 0},
 #endif
 	{ PWM_PWM_E,		   VDDDDR_VAL_REG, 0xffffffff, 0, 0, 0},
+	{ PWM_PWM_F,		   0x10011, 0xffffffff, 0, 0, 0},
+	{ PWM_PWM_G,		   0x10011, 0xffffffff, 0, 0, 0},
 	/* Push-pull the TEST_N output high to make VDDCPU_EN more stable */
 	{ PADCTRL_TESTN_O,         (0x1 << 0),    (0x1 << 0), 0, 0, 0 },
 	{ PADCTRL_TESTN_OEN,       (0x0 << 0),    (0x1 << 0), 0, 0, 0 },
@@ -204,12 +206,16 @@ __attribute__ ((section(".misc_param"))) = {
 	{ PWM_MISC_REG_C,	   (0x1 << 0),	  (0x1 << 0), 0, 0, 0 },
 	{ PWM_MISC_REG_D,	   (0x1 << 0),	  (0x1 << 0), 0, 0, 0 },
 	{ PWM_MISC_REG_E,	   (0x1 << 0),	  (0x1 << 0), 0, 0, 0 },
+	{ PWM_MISC_REG_F,	   (0x1 << 0),	  (0x1 << 0), 0, 0, 0 },
+	{ PWM_MISC_REG_G,	   (0x1 << 0),	  (0x1 << 0), 0, 0, 0 },
 	/* set pwm c ,pwmd and pwm e clock rate to 24M, enable them */
 	{ CLKCTRL_PWM_CLK_C_CTRL, (0x1 << 8), 0xffffffff, 0, 0, 0 },
 	{ CLKCTRL_PWM_CLK_D_CTRL, (0x1 << 8), 0xffffffff, 0, 0, 0 },
 	{ CLKCTRL_PWM_CLK_E_CTRL, (0x1 << 8), 0xffffffff, 0, 0, 0 },
+	{ CLKCTRL_PWM_CLK_F_CTRL, (0x1 << 8), 0xffffffff, 0, 0, 0 },
+	{ CLKCTRL_PWM_CLK_G_CTRL, (0x1 << 8), 0xffffffff, 0, 0, 0 },
 	/* set GPIOE_0 GPIOE_1  GPIOE_2 mux to pwmc pwmd pwme */
-	{ PADCTRL_PIN_MUX_REG8,	   (0x111), 0x000000fff, 0, 0, 0 },
+	{ PADCTRL_PIN_MUX_REG8,	   (0x00011111), 0x000fffff, 0, 0, 0 },
 #ifdef CONFIG_NOVERBOSE_BUILD
 	{ UART_B_WFIFO, 0, 0xffffffff, 0, 1, 0 },
 #endif
