@@ -213,6 +213,9 @@ __attribute__ ((section(".misc_param"))) = {
 #ifdef CONFIG_NOVERBOSE_BUILD
 	{ UART_B_WFIFO, 0, 0xffffffff, 0, 1, 0 },
 #endif
+	/* set GPIOAO_17 to low, for power down wifi */
+	{ PADCTRL_GPIOAO_O,        (0x0 << 17),    (0x1 << 17), 0, 0, 0 },
+	{ PADCTRL_GPIOAO_OEN,      (0x0 << 17),    (0x1 << 17), 0, 0, 0 },
 };
 
 partition_info_t __partition_info_t[MAX_PART_COUNT]
