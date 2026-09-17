@@ -12,6 +12,7 @@
 #include <amlogic/cpu_id.h>
 #include <asm/amlogic/arch/secure_apb.h>
 #include <asm/amlogic/arch/pinctrl_init.h>
+#include <asm/amlogic/arch-a9/pwr_ctrl.h>
 #include <linux/sizes.h>
 #include <asm-generic/gpio.h>
 #include <dm.h>
@@ -312,6 +313,7 @@ int board_late_init(void)
 	if (env_get_ulong("default_env", 10, 0))
 		env_set("defenv_para", "-c0"); //andr factory reset or factory burn
 	aml_board_late_init_front(NULL);
+	pwr_ctrl_psci_smc(PDID_AUDIO, PWR_ON);// power on audio domain for dsp audio
 	run_command("read_dsp 0x30000000 dspboota.bin", 0);
 	run_command("startdsp 0 0x30000000 0", 0);
 	ddr_save_fastboot_para();
