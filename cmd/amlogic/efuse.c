@@ -692,7 +692,7 @@ static int do_efuse_obj_file_burn(cmd_tbl_t *cmdtp, int flag, int argc, char * c
 				run_command("efuse_obj set ${_objx_n}", 0);
 			}
 			ret = run_command("ampk regen_enc_key", 0);
-			if (ret != 1) {
+			if (ret) {
 				errorP("Fail in regen ampk enc key\n");
 				return CMD_RET_FAILURE;
 			}
