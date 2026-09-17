@@ -45,6 +45,10 @@ int get_burn_parts_from_img(HIMAGE hImg, ConfigPara_t *pcfgPara)
 		if (!strcmp("PARTITION", main_type)) {
 			char *partName = pburnPartsCfg->burnParts[burnNum];
 
+			if (!strcmp("bootloader-boot0", sub_type) && IS_FEAT_BOOT_VERIFY()) {
+				DWN_MSG("Skip boot0 as scs enable\n");
+				continue;
+			}
 			if (!strcmp("bootloader", sub_type))
 				continue;
 			if (!strcmp(AML_SYS_RECOVERY_PART, sub_type))
@@ -402,6 +406,15 @@ static int optimus_sdc_burn_sheader_load(HIMAGE hImg, int cpy_index)
 
 	rc = optimus_img_item2buf(hImg, "PARTITION", "bootloader", transferBuf, &bufsz);
 	if (rc) {
+		if (!IS_FEAT_BOOT_VERIFY()) {
+			DWN_MSG("try load img boot0\n");
+			rc = optimus_img_item2buf(hImg, "PARTITION", "bootloader-boot0", transferBuf, &bufsz);
+		} else {
+			DWN_MSG("try load img boot1\n");
+			rc = optimus_img_item2buf(hImg, "PARTITION", "bootloader-boot1", transferBuf, &bufsz);
+		}
+	}
+	if (rc) {
 		DWN_ERR("FAil in load bootloader as store header, rc %d\n", rc);
 		return -__LINE__;
 	}
@@ -481,9 +494,14 @@ static int _optimus_sdc_burn_dtb_load(HIMAGE hImg, int is_gpt)
 			return __LINE__;
 		}
 		if (!check_valid_dts(dtbTransferBuf)) {
-			env_set_hex("dtb_mem_addr", OPTIMUS_DTB_LOAD_ADDR);
-			memmove((char *)OPTIMUS_DTB_LOAD_ADDR, (char *)env_get_hex("dt_addr",
-				(long)dtbTransferBuf), itemSz);
+			ulong dt_addr = env_get_hex("dt_addr", OPTIMUS_DTB_LOAD_ADDR);
+			if (fdt_check_header((void*)dt_addr)) {
+				DWN_ERR("Invalid dtb header at address 0x%lx\n", dt_addr);
+				return __LINE__;
+			}
+			memmove((char *)OPTIMUS_DTB_LOAD_ADDR, (char *)dt_addr, itemSz);
+			env_set_hex("dt_addr", OPTIMUS_DTB_LOAD_ADDR);
+			run_command("setenv dtb_mem_addr 0x${dt_addr}; printenv dtb_mem_addr", 0);
 		}
 	} else if (is_gpt) {
 		memmove((char *)V2_GPT_LOAD_ADDR, dtbTransferBuf, itemSz);
@@ -644,17 +662,16 @@ int sdc_burn_aml_keys(HIMAGE hImg, const int keyOverWrite, int licenseKey, int i
 	{
 		unsigned int random32 = 0;
 		unsigned int seed = 0;
-		char cmd[96];
 
 		seed = get_timer(0) + 12345;//FIXME:make it random
 		random32 = seed;
 		/*random32 = random_u32(seed);*/
 		DWN_MSG("random value is 0x%x\n", random32);
-		sprintf(cmd, "aml_key_burn init 0x%x", random32);
+		env_set_hex("keyseed", random32);
 
-		rc = run_command(cmd, 0);
+		rc = run_command("echo aml_key_burn init ${keyseed} ${dtb_mem_addr}; aml_key_burn init ${keyseed} ${dtb_mem_addr}", 0);
 		if (rc) {
-			DWN_ERR("Fail in cmd[%s]\n", cmd);
+			DWN_ERR("Fail in cmd[aml_key_burn init ${keyseed} ${dtb_mem_addr}]\n");
 			return __LINE__;
 		}
 	}
@@ -849,15 +866,17 @@ int optimus_burn_with_cfg_file(const char *cfgFile)
 		DWN_ERR("Fail in check soc type\n");
 		ret = __LINE__; goto _finish;
 	} else {
-		int need_chk = !CONFIG_IS_ENABLED(SUPPORT_SDC_KEYBURN) && erase_bootloader;
-
 		DWN_MSG("okay check soc type\n");
 		is_img_secure = optimus_img_secureboot_signed(hImg);
-		if (need_chk)
 		if (is_img_secure ^ is_soc_secure) {
-			DWN_ERR("img stat %d not match soc stat %d\n",
-				is_img_secure, is_soc_secure);
-			ret = __LINE__; goto _finish;
+			HIMAGEITEM hItem = image_item_open(hImg, "PARTITION", "bootloader-boot0");
+			if (!IS_FEAT_BOOT_VERIFY() && hItem) {
+				DWN_MSG("Non-secure soc with factory image, so skip\n");
+			} else {
+				DWN_ERR("img stat %d not match soc stat %d\n",
+					is_img_secure, is_soc_secure);
+				ret = __LINE__; goto _finish;
+			}
 		}
 	}
 	if (erase_bootloader && is_bootloader_old()) {
@@ -977,16 +996,10 @@ int optimus_burn_with_cfg_file(const char *cfgFile)
 		DWN_ERR("Fail to init storage for sdc burn\n");
 		ret = __LINE__; goto _finish;
 	}
-#if 0
-	if (pSdcCfgPara->custom.eraseDdrPara) {
-		extern int store_ddr_parameter_erase(void);
-		DWN_MSG("to erase ddr parameters\n");
-		if (store_ddr_parameter_erase()) {
-			DWN_ERR("Fail in erase ddr parameters\n");
-			ret = __LINE__; goto _finish;
-		}
+	if (eraseFlag) {
+		DWN_MSG("usb_burn mode erase ddr-parameter\n");
+		run_command("echo store rsv erase ddr-parameter;store rsv erase ddr-parameter", 0);
 	}
-#endif
 
 	optimus_progress_ui_direct_update_progress(hUiProgress, UPGRADE_STEPS_AFTER_DISK_INIT_OK);
 
@@ -1025,21 +1038,17 @@ int optimus_burn_with_cfg_file(const char *cfgFile)
 	}
 
 	if (hasBootloader) {//burn bootloader
-		if (usbDiskUpgrade && env_get("usbDiskNewBoot") && !env_get("usbDiskBootCpy")) {
-			;
-		} else {
-			ret = optimus_burn_bootloader(hImg);
-			if (ret) {
-				DWN_ERR("Fail in burn bootloader\n");
-				goto _finish;
-			}
-		}
-		//update bootloader ENV only when bootloader image is burned
-		ret = optimus_set_burn_complete_flag();
+		ret = optimus_burn_bootloader(hImg);
 		if (ret) {
-			DWN_ERR("Fail in set_burn_complete_flag\n");
-			ret = __LINE__; goto _finish;
+			DWN_ERR("Fail in burn bootloader\n");
+			goto _finish;
 		}
+	}
+	//update bootloader ENV after burn complete even no bootloader image is burned
+	ret = optimus_set_burn_complete_flag();
+	if (ret) {
+		DWN_ERR("Fail in set_burn_complete_flag\n");
+		ret = __LINE__; goto _finish;
 	}
 	optimus_progress_ui_direct_update_progress(hUiProgress, UPGRADE_STEPS_AFTER_BURN_BOOTLOADER_OK);
 

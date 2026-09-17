@@ -151,7 +151,7 @@ int store_gpt_ops(size_t sz, void *buf, int is_wr)
 	return ret;
 }
 
-#if defined(CONFIG_CMD_MMC) && 0
+#if defined(CONFIG_CMD_MMC)
 static int _amlmmc_rdwr_bootloader(int dev, int map, unsigned int size, void *src, int iswrite)
 {
 	int ret = 0, i, count = 3;
