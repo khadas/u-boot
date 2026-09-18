@@ -184,6 +184,7 @@ static const char *khadas_support_modes[] = {
 	"2560x1080p60hz",
 	"2560x1440p60hz",
 	"2560x1600p60hz",
+	"2880x1440p60hz",
 };
 
 static void
@@ -2141,7 +2142,7 @@ char *select_best_resolution(void)
 	{
 		int i, j;
 		int width = 0, height = 0, refresh = 0, scanmode = 0;
-		char temp[10];
+		char temp[sizeof(bestmode)];
 		bool config = false;
 
 #ifdef DEBUG_EDID
