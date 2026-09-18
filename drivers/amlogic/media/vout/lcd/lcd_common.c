@@ -927,7 +927,7 @@ int lcd_frame_rate_change(struct aml_lcd_drv_s *pdrv)
 		h_period = v_period * duration_num;
 		h_period = lcd_do_div(temp, h_period);
 		h_period = (h_period + 99) / 100; /* round off */
-		if (pconf->timing.act_timing.h_period != h_period) {
+		if (pconf->timing.base_timing->h_period != h_period) {
 			/* check clk frac update */
 			temp = duration_num;
 			temp = temp * h_period * v_period;
@@ -942,7 +942,7 @@ int lcd_frame_rate_change(struct aml_lcd_drv_s *pdrv)
 		v_period = h_period * duration_num;
 		v_period = lcd_do_div(temp, v_period);
 		v_period = (v_period + 99) / 100; /* round off */
-		if (pconf->timing.act_timing.v_period != v_period) {
+		if (pconf->timing.base_timing->v_period != v_period) {
 			/* check clk frac update */
 			temp = duration_num;
 			temp = temp * h_period * v_period;
@@ -1015,7 +1015,7 @@ int lcd_frame_rate_change(struct aml_lcd_drv_s *pdrv)
 			temp = pclk;
 			h_period = v_period * 50;
 			h_period = lcd_do_div(temp, h_period);
-			if (pconf->timing.act_timing.h_period != h_period) {
+			if (pconf->timing.base_timing->h_period != h_period) {
 				/* check clk adjust */
 				temp = duration_num;
 				temp = temp * h_period * v_period;
@@ -1028,7 +1028,7 @@ int lcd_frame_rate_change(struct aml_lcd_drv_s *pdrv)
 			temp = pclk;
 			h_period = v_period * 100;
 			h_period = lcd_do_div(temp, h_period);
-			if (pconf->timing.act_timing.h_period != h_period) {
+			if (pconf->timing.base_timing->h_period != h_period) {
 				/* check clk adjust */
 				temp = duration_num;
 				temp = temp * h_period * v_period;
@@ -1043,7 +1043,7 @@ int lcd_frame_rate_change(struct aml_lcd_drv_s *pdrv)
 			h_period = v_period * duration_num;
 			h_period = lcd_do_div(temp, h_period);
 			h_period = (h_period + 99) / 100; /* round off */
-			if (pconf->timing.act_timing.h_period != h_period) {
+			if (pconf->timing.base_timing->h_period != h_period) {
 				/* check clk frac update */
 				temp = duration_num;
 				temp = temp * h_period * v_period;
@@ -1089,7 +1089,8 @@ int lcd_frame_rate_change(struct aml_lcd_drv_s *pdrv)
 				pdrv->config.timing.ppc, pconf->timing.enc_clk);
 		}
 	}
-	LCD_DBG(pdrv, "%s: sync_duration: %d/%d, %s", __func__,
+	LCD_DBG(pdrv, "%s: type: %d, sync_duration: %d/%d, %s",
+		__func__, type,
 		pconf->timing.act_timing.sync_duration_num,
 		pconf->timing.act_timing.sync_duration_den,
 		str);
