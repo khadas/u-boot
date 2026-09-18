@@ -237,6 +237,21 @@ void hdmi_mode_frac_preprocess(void)
 	}
 }
 
+static void restore_frac_mode(const char *env_name, char *saved_mode)
+{
+	const char *mode = env_get(env_name);
+	char integer_mode[MAX_NAME_LENGTH] = {0};
+
+	if (!saved_mode[0])
+		return;
+
+	/* A later EDID selection may have replaced the converted mode. */
+	convert_name_frac2int(saved_mode, integer_mode);
+	if (mode && !strcmp(mode, integer_mode))
+		env_set(env_name, saved_mode);
+	saved_mode[0] = '\0';
+}
+
 static void _hdmi_mode_frac_postprocess(void)
 {
 	if (!tmp_hdmimode[0] && !tmp_outputmode[0] && !tmp_outputmode2[0] &&
@@ -248,15 +263,11 @@ static void _hdmi_mode_frac_postprocess(void)
 	if (!get_kernel_dtb_info())
 		return;
 
-	/* restore backup name to new name */
-	if (tmp_hdmimode[0])
-		env_set("hdmimode", tmp_hdmimode);
-	if (tmp_outputmode[0])
-		env_set("outputmode", tmp_outputmode);
-	if (tmp_outputmode2[0])
-		env_set("outputmode2", tmp_outputmode2);
-	if (tmp_outputmode3[0])
-		env_set("outputmode3", tmp_outputmode3);
+	/* Restore only names that still match the converted mode. */
+	restore_frac_mode("hdmimode", tmp_hdmimode);
+	restore_frac_mode("outputmode", tmp_outputmode);
+	restore_frac_mode("outputmode2", tmp_outputmode2);
+	restore_frac_mode("outputmode3", tmp_outputmode3);
 }
 
 void hdmi_mode_frac_postprocess(void)
