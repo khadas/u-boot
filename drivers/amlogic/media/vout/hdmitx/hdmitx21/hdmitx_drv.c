@@ -2690,7 +2690,11 @@ static void config_hdmi21_tx(struct hdmitx_dev *hdev)
 	data32 |= (active_pixels << 0); /* [14: 0] cntl_hactive */
 	hdmitx21_wr_reg(HDMITX_TOP_HV_ACTIVE, data32);
 	hdmitx_soft_reset(RESET_18OR10TO20 | RESET_PFIFO);
-	hdmitx21_set_reg_bits(TPI_SC_IVCTX, 1, 0, 1);
+	/* Select HDMI or DVI signaling according to the sink EDID. */
+	if (hdev->RXCap.ieeeoui == HDMI_IEEE_OUI)
+		hdmitx21_set_reg_bits(TPI_SC_IVCTX, 1, 0, 1);
+	else
+		hdmitx21_set_reg_bits(TPI_SC_IVCTX, 0, 0, 1);
 	/*
 	 * On Huawei TVs, HDR will cause a flickering screen,
 	 * and HDR PKT needs to be moved behind VSYNC on S7 or S7D

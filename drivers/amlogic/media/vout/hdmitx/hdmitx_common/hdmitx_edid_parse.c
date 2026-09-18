@@ -2906,7 +2906,7 @@ int hdmitx_edid_parse(struct rx_cap *prxcap, u8 *edid_buf)
  * DTDs defining Native Video Formats in the whole EDID is zero, the first
  * SVD shall take precedence.
  */
-	if (!prxcap->flag_vfpdb &&
+	if (!prxcap->flag_vfpdb && prxcap->VIC_count &&
 	    prxcap->preferred_mode != prxcap->VIC[0] &&
 	    prxcap->number_of_dtd == 0) {
 		HDMITX_DEBUG("change preferred_mode from %d to %d\n",
@@ -2969,8 +2969,10 @@ int hdmitx_edid_parse(struct rx_cap *prxcap, u8 *edid_buf)
 		prxcap->physical_height = t->v_image_size;
 	}
 
-	/* if edid are all zeroes, or no VIC, set default vic */
-	if (edid_zero_data(edid_buf) || prxcap->VIC_count == 0)
+	/* Fall back only when neither CEA nor VESA modes were found. */
+	if (edid_zero_data(edid_buf) ||
+	    (!prxcap->VIC_count && !prxcap->vesa_timing[0] &&
+	     !prxcap->dtd_vesa_timing_count))
 		hdmitx_edid_set_default_vic(prxcap);
 
 	return 0;
