@@ -43,7 +43,10 @@
 #define SARADC_REG4_ADC_RESET			BIT(25)		/* reset analog (a9 only) */
 
 #define SARADC_REG5				0x14
+
 #define SARADC_REG6				0x18
+#define SARADC_REG6_AUX_DIG_RESET		BIT(8)
+
 #define SARADC_REG7				0x1c
 #define SARADC_REG8				0x20
 #define SARADC_REG9				0x24
@@ -330,11 +333,14 @@ static int amlogic_saradc_start_sample(struct amlogic_saradc *priv)
 		if (ret)
 			goto failed;
 	} else if (priv->workaround == WORKAROUND_ID_A9) {
-		udelay(200);
+		udelay(100);
 		clrsetbits_le32(priv->base + SARADC_REG4, SARADC_REG4_ADC_RESET, 0);
+		clrsetbits_le32(priv->base + SARADC_REG6, SARADC_REG6_AUX_DIG_RESET,
+				SARADC_REG6_AUX_DIG_RESET);
 		udelay(10);
 		clrsetbits_le32(priv->base + SARADC_REG4, SARADC_REG4_ADC_RESET,
 				SARADC_REG4_ADC_RESET);
+		clrsetbits_le32(priv->base + SARADC_REG6, SARADC_REG6_AUX_DIG_RESET, 0);
 	}
 
 	udelay(20);

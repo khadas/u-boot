@@ -579,7 +579,7 @@
 			amlogic,reg8-init = <0x0280614d>;
 			/* Delay configure */
 			amlogic,reg3-init = <0x10a02403>;
-			amlogic,reg4-init = <0x021e5080>;
+			amlogic,reg4-init = <0x021e1080>;
 			/* Set aux and external vref */
 			amlogic,reg9-init = <0x0000f0f0>;
 			amlogic,reg10-init = <0x70503010>;
