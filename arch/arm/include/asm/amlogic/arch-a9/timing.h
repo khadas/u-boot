@@ -34,6 +34,14 @@
 #define BL2_INIT_STAGE_VMIN_FLAG_1     0x87
 #define BL2_INIT_STAGE_VMIN_FLAG_2     0x88
 #define BL2_INIT_STAGE_VMIN_FLAG_3     0x89
+/* V1 VDD_DDR PDVFS flag, SS/TT/FF */
+#define BL2_INIT_STAGE_VDDDDR_CONFIG_1		0x8a
+#define BL2_INIT_STAGE_VDDDDR_CONFIG_2		0x8b
+#define BL2_INIT_STAGE_VDDDDR_CONFIG_3		0x8c
+/* DDR vmin_ft flag, SS/TT/FF */
+#define BL2_INIT_STAGE_VMIN_DDR_FLAG_1		0x8d
+#define BL2_INIT_STAGE_VMIN_DDR_FLAG_2		0x8e
+#define BL2_INIT_STAGE_VMIN_DDR_FLAG_3		0x8f
 
 typedef struct ddr_mrs_reg {
 	unsigned int cfg_ddr_mr[8];
