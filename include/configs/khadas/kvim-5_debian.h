@@ -70,7 +70,7 @@
 	"kernel_addr_r=0x01080000\0"\
 	"pxefile_addr_r=0x00010000\0"\
 	"scriptaddr=0x00010000\0" \
-	"ramdisk_addr_r=0x10000000\0"\
+	"ramdisk_addr_r=0x12000000\0"\
 	"kernel_comp_addr_r=0x0d080000\0"\
 	"kernel_comp_size=0x2000000\0"\
 	"pxeuuid=00000000-0000-0000-0000-000000000000\0"\
