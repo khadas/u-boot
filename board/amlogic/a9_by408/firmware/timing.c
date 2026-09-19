@@ -11,20 +11,27 @@
 /* board clk defines */
 #define CPU_CLK                                 2004
 
-/* board vmin_value defines */
-#define VMIN_FF_VALUE                           670
-#define VMIN_TT_VALUE                           720
-#define VMIN_SS_VALUE                           770
-/* board vddee_value defines */
-/* SS/TT/FF = 0.77V/0.74V/0.71V */
-#define VDDEE_FF_VALUE                          0x1000c
-#define VDDEE_TT_VALUE                          0x1000c
-#define VDDEE_SS_VALUE                          0x1000c
+/* vmin_ft set: SS/TT/FF = 0.73V/0.71V/0.68V */
+#define VMIN_FF_VALUE                           680
+#define VMIN_TT_VALUE                           710
+#define VMIN_SS_VALUE                           730
+/* EE/NNA PDVFS table vol: SS/TT/FF = 0.80V/0.78V/0.75V */
+#define VDDEE_FF_VALUE                          0x70006
+#define VDDEE_TT_VALUE                          0x40009
+#define VDDEE_SS_VALUE                          0x2000b
 
-/* for new HW SS/TT/FF = 0.77V/0.74V/0.71V */
-#define VDDEE_FF_HW1_VALUE                          0x4000E
-#define VDDEE_TT_HW1_VALUE                          0x4000E
-#define VDDEE_SS_HW1_VALUE                          0x4000E
+/* V1 EE/NNA PDVFS table vol: SS/TT/FF = 0.80V/0.78V/0.75V */
+#define VDDEE_FF_HW1_VALUE                          0xA0008
+#define VDDEE_TT_HW1_VALUE                          0x7000B
+#define VDDEE_SS_HW1_VALUE                          0x5000D
+/* V1 VDD_DDR PDVFS SS/TT/FF = 0.77V/0.74V/0.72V */
+#define VDDDDR_SS_VALUE                             0x50008
+#define VDDDDR_TT_VALUE                             0x80005
+#define VDDDDR_FF_VALUE                             0xa0003
+/* DDR vmin_ft set: SS/TT/FF = 0.71V/0.69V/0.65V */
+#define VMIN_DDR_SS_VALUE                           710
+#define VMIN_DDR_TT_VALUE                           690
+#define VMIN_DDR_FF_VALUE                           650
 
 #define NEW_HW1_EE_FLAG                       20
 #define NEW_HW1_DDR_FLAG                      15
@@ -47,7 +54,7 @@ __attribute__ ((section(".clk_param"))) = {
 #define VCCK_A_SRAM_VAL                          AML_VDD_CPUA_SRAM__INIT_VOLTAGE
 #define VCCK_B_SRAM_VAL                          AML_VDD_CPUB_SRAM__INIT_VOLTAGE
 #define VDDEE_VAL                               AML_VDDEE_INIT_VOLTAGE
-#define VDDDDR_HW1_VAL                               VDDEE_VAL
+#define VDDDDR_HW1_VAL                               AML_VDDDDR_INIT_VOLTAGE
 
 /* VCCK_A PWM table */
 #if (VCCK_A_VAL == 969)
@@ -418,15 +425,23 @@ bl2_reg_t __bl2_reg[] __attribute__ ((section(".generic_param"))) = {
 /* gpio/pinmux/pwm init */
 register_ops_t __bl2_ops_reg[MAX_REG_OPS_ENTRIES]
 __attribute__ ((section(".misc_param"))) = {
-	/* config vmin_ft value */
+	/* config EE vmin_ft value */
 	{ 0, VMIN_SS_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VMIN_FLAG_1, 0 },
 	{ 0, VMIN_TT_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VMIN_FLAG_2, 0 },
 	{ 0, VMIN_FF_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VMIN_FLAG_3, 0 },
+	/* config DDR vmin_ft value */
+	{ 0, VMIN_DDR_SS_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VMIN_DDR_FLAG_1, 0 },
+	{ 0, VMIN_DDR_TT_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VMIN_DDR_FLAG_2, 0 },
+	{ 0, VMIN_DDR_FF_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VMIN_DDR_FLAG_3, 0 },
 	/* config vcck pwm_a - pwm_e*/
 #ifdef CONFIG_PDVFS_ENABLE
 	{ AO_PWM_PWM_E, VDDEE_SS_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VDDCORE_CONFIG_1, (uint8_t)(VDDEE_SS_HW1_VALUE &0xff) },
 	{ AO_PWM_PWM_E, VDDEE_TT_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VDDCORE_CONFIG_2, (uint8_t)(VDDEE_TT_HW1_VALUE &0xff) },
 	{ AO_PWM_PWM_E, VDDEE_FF_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VDDCORE_CONFIG_3, (uint8_t)(VDDEE_FF_HW1_VALUE &0xff) },
+	/* V1 board_id=1: VDD_DDR PDVFS */
+	{ AO_PWM_PWM_B, VDDDDR_SS_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VDDDDR_CONFIG_1, 0 },
+	{ AO_PWM_PWM_B, VDDDDR_TT_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VDDDDR_CONFIG_2, 0 },
+	{ AO_PWM_PWM_B, VDDDDR_FF_VALUE, 0xffffffff, 0, BL2_INIT_STAGE_VDDDDR_CONFIG_3, 0 },
 #else
 	{ AO_PWM_PWM_E,		   VDDEE_VAL_REG, 0xffffffff, 0, NEW_HW1_EE_FLAG, (uint8_t)(VDDEE_FF_HW1_VALUE &0xff)},
 #endif

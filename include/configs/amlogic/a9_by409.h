@@ -11,11 +11,12 @@
 /*
  * platform power init config
  */
-#define AML_VDD_CPUA_INIT_VOLTAGE	  959	    //CPUA voltage
-#define AML_VDD_CPUB_INIT_VOLTAGE	  959	    //CPUB voltage
-#define AML_VDD_CPUA_SRAM__INIT_VOLTAGE	  959	    //CPUA_SRAM voltage
-#define AML_VDD_CPUB_SRAM__INIT_VOLTAGE	  959	    //CPUB_SRAM voltage
-#define AML_VDDEE_INIT_VOLTAGE    810       // VDDEE voltage
+#define AML_VDD_CPUA_INIT_VOLTAGE	  879	    //A55 voltage
+#define AML_VDD_CPUB_INIT_VOLTAGE	  959	    //A78 voltage
+#define AML_VDD_CPUA_SRAM__INIT_VOLTAGE	  879	    //A55_SRAM voltage
+#define AML_VDD_CPUB_SRAM__INIT_VOLTAGE	  959	    //A78_SRAM voltage
+#define AML_VDDEE_INIT_VOLTAGE    800       // VDDEE voltage
+#define AML_VDDDDR_INIT_VOLTAGE   770       // VDDDDR voltage
 
 /*Distinguish whether to use efuse to adjust vddee*/
 #define CONFIG_PDVFS_ENABLE
