@@ -183,6 +183,7 @@ static const char *khadas_support_modes[] = {
 	"1600x900p60hz",
 	"1600x1200p60hz",
 	"1680x1050p60hz",
+	"1920x720p60hz",
 	"1920x1200p60hz",
 	"2560x1080p60hz",
 	"2560x1440p60hz",
