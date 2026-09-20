@@ -1154,11 +1154,13 @@ static int do_check_panel(cmd_tbl_t * cmdtp, int flag, int argc, char * const ar
 		setenv("khadas_mipi_id", "1");
 		setenv("panel_type", "mipi_0");
 		setenv("connector0_type", "MIPI-A");
+		setenv("outputmode", "1080x1920p60hz");
 	}else if(khadas_mipi_id == 0x79){//new TS050
 		khadas_mipi_id = 3;
 		setenv("khadas_mipi_id", "3");
 		setenv("panel_type", "mipi_2");
 		setenv("connector0_type", "MIPI-A");
+		setenv("outputmode", "1080x1920p60hz");
 	}else{
 		run_command("i2c dev 2", 0);
 		run_command("i2c md 0x5d 0x814A.2 1", 0);
@@ -1173,11 +1175,13 @@ static int do_check_panel(cmd_tbl_t * cmdtp, int flag, int argc, char * const ar
 			setenv("khadas_mipi_id", "2");
 			setenv("panel_type", "mipi_1");
 			setenv("connector0_type", "MIPI-A");
+			setenv("outputmode", "2160p60hz");
 		}else {
 			khadas_mipi_id = 0;
 			setenv("khadas_mipi_id", "0");//VBO
 			setenv("panel_type", "vbyone_1");
 			setenv("connector0_type", "VBYONE-A");
+			setenv("outputmode", "2160p60hz");
 		}
 	}
 	printf("hlm khadas_mipi_id=%d\n",khadas_mipi_id);
