@@ -272,6 +272,7 @@ enum hdmi_vic {
 	HDMIV_28_2880x1440p60hz,
 	HDMIV_29_1440x1440p60hz,
 	HDMIV_30_1080x1200p90hz,
+	HDMIV_31_480x1920p60hz,
 	/*not supported in timing*/
 	HDMIV_2560x1080p60hz,
 	HDMIV_2560x1440p60hz,
