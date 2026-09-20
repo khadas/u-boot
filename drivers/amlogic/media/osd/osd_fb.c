@@ -658,6 +658,27 @@ void *video_hw_init(int display_mode)
 	}
 	display_width = env_strtoul("display_width", 10);
 	display_height = env_strtoul("display_height", 10);
+	if (IS_ENABLED(CONFIG_AML_OSD_SCALE_KEEP_ASPECT) &&
+	    display_mode != FULL_SCREEN_MODE) {
+		u64 fb_budget;
+		u32 divisor = 1;
+
+		if (!fb_width || !fb_height || !display_width || !display_height ||
+		    (display_bpp != 16 && display_bpp != 24 && display_bpp != 32))
+			return NULL;
+		fb_budget = (u64)CANVAS_ALIGNED(fb_width * (display_bpp / 8)) * fb_height;
+		/* Keep the output aspect ratio without growing the logo buffer. */
+		do {
+			fb_width = display_width / divisor;
+			fb_height = display_height / divisor;
+			if (!fb_width || !fb_height)
+				return NULL;
+			divisor++;
+		} while ((u64)CANVAS_ALIGNED(fb_width * (display_bpp / 8)) *
+			 fb_height > fb_budget);
+		osd_logi("logo framebuffer: %ux%u, output: %ux%u\n",
+			 fb_width, fb_height, display_width, display_height);
+	}
 	fg = env_strtoul("display_color_fg", 16);
 	bg = env_strtoul("display_color_bg", 16);
 
@@ -779,6 +800,99 @@ static int parse_bmp_info(ulong bmp_image)
 	return 0;
 }
 
+static int video_display_bitmap_fit(bmp_image_t *bmp, int index,
+				    u32 fb_width, u32 fb_height)
+{
+	u32 width = le32_to_cpu(bmp->header.width);
+	u32 height = le32_to_cpu(bmp->header.height);
+	u32 bpp = le16_to_cpu(bmp->header.bit_count);
+	u32 compression = le32_to_cpu(bmp->header.compression);
+	u32 dst_bpp = fb_gdev.gdfBytesPP;
+	u32 dst_width = width, dst_height = height;
+	u32 output_width = fb_width, output_height = fb_height;
+	u32 x, y, left, top;
+	int axis[4] = {};
+	u64 bmp_stride, fb_size;
+	u32 fb_stride = CANVAS_ALIGNED(fb_width * dst_bpp);
+	u8 *base = (u8 *)(ulong)osd_hw.fb_gem[index].addr;
+	u8 *pixels = (u8 *)bmp + le32_to_cpu(bmp->header.data_offset);
+
+	if ((s32)width <= 0 || (s32)height <= 0 || !fb_width || !fb_height)
+		return -1;
+	if (!((bpp == 24 || bpp == 32) && compression == BMP_BI_RGB) &&
+	    !(bpp == 16 && compression == BI_BITFIELDS && dst_bpp == 2)) {
+		osd_loge("logo fit requires RGB24/32 or RGB565 BMP\n");
+		return -1;
+	}
+	if (dst_bpp < 2 || dst_bpp > 4)
+		return -1;
+	bmp_stride = ALIGN((u64)width * (bpp / 8), 4);
+	if ((u64)le32_to_cpu(bmp->header.data_offset) + bmp_stride * height >
+	    le32_to_cpu(bmp->header.file_size)) {
+		osd_loge("logo BMP pixel data exceeds file size\n");
+		return -1;
+	}
+	fb_size = (u64)fb_stride * fb_height;
+	if (fb_size > get_fb_len(index)) {
+		osd_loge("logo framebuffer exceeds allocated size\n");
+		return -1;
+	}
+
+	/* Use the same output window as video_scale_bitmap(). */
+	if (!(is_vppx(index) && !osd_hw.viux_scale_cap)) {
+		vout_get_current_axis(axis);
+		if (axis[2] <= 0 || axis[3] <= 0)
+			return -1;
+		output_width = axis[2];
+		output_height = axis[3];
+	}
+
+	/* Fit in output pixels, keeping smaller logos at their native size. */
+	if (width > output_width || height > output_height) {
+		if ((u64)width * output_height > (u64)height * output_width) {
+			dst_width = output_width;
+			dst_height = max_t(u32, 1, (u64)height * output_width / width);
+		} else {
+			dst_height = output_height;
+			dst_width = max_t(u32, 1, (u64)width * output_height / height);
+		}
+	}
+	/* Compensate for the hardware scaling of the entire framebuffer. */
+	dst_width = max_t(u32, 1, (u64)dst_width * fb_width / output_width);
+	dst_height = max_t(u32, 1, (u64)dst_height * fb_height / output_height);
+	osd_logi("logo bitmap: %ux%u, framebuffer draw: %ux%u, output window: %ux%u\n",
+		 width, height, dst_width, dst_height, output_width, output_height);
+	left = (fb_width - dst_width) / 2;
+	top = (fb_height - dst_height) / 2;
+	memset(base, 0, fb_size);
+	for (y = 0; y < dst_height; y++) {
+		u32 src_y = (u64)y * height / dst_height;
+		u8 *row = pixels + (height - 1 - src_y) * bmp_stride;
+		u8 *dst = base + (top + y) * fb_stride + left * dst_bpp;
+
+		for (x = 0; x < dst_width; x++, dst += dst_bpp) {
+			u32 src_x = (u64)x * width / dst_width;
+			u8 *src = row + src_x * (bpp / 8);
+
+			if (bpp == 16) {
+				memcpy(dst, src, 2);
+			} else if (dst_bpp == 2) {
+				u16 pixel = ((src[2] >> 3) << 11) |
+					    ((src[1] >> 2) << 5) | (src[0] >> 3);
+
+				dst[0] = pixel;
+				dst[1] = pixel >> 8;
+			} else {
+				memcpy(dst, src, 3);
+				if (dst_bpp == 4)
+					dst[3] = bpp == 32 ? src[3] : 0xff;
+			}
+		}
+	}
+	flush_cache((ulong)base, fb_size);
+	return 0;
+}
+
 int video_display_bitmap(ulong bmp_image, int x, int y)
 {
 	struct vinfo_s *info = NULL;
@@ -826,6 +940,10 @@ int video_display_bitmap(ulong bmp_image, int x, int y)
 	if (fb_gdev.mode != FULL_SCREEN_MODE)
 		if (parse_bmp_info(bmp_image))
 			return -1;
+	if (IS_ENABLED(CONFIG_AML_OSD_SCALE_KEEP_ASPECT) &&
+	    fb_gdev.mode != FULL_SCREEN_MODE &&
+	    ((x == -1 && y == -1) || fb_gdev.mode == MIDDLE_MODE))
+		return video_display_bitmap_fit(bmp, osd_index, pwidth, pheight);
 	width = g_pic_info.pic_width;
 	height = g_pic_info.pic_height;
 	bmp_bpix = g_pic_info.bpp;

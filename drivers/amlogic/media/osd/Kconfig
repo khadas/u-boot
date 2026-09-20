@@ -1,3 +1,11 @@
+config AML_OSD_SCALE_KEEP_ASPECT
+	bool "Fit centered boot logos to the display aspect ratio"
+	depends on AML_OSD && MESON_A9
+	help
+	  Use a framebuffer with the display aspect ratio within the existing
+	  framebuffer memory budget. Fit centered RGB boot logos into it with
+	  software scaling, leaving the hardware output window full-screen.
+
 config AML_DOLBY
   bool "AML DOLBY driver support"
   help
