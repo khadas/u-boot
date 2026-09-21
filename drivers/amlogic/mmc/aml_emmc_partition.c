@@ -396,7 +396,8 @@ static struct partitions * get_ptbl_from_dtb(struct mmc *mmc)
 	unsigned char *buffer = NULL;
 
 	if (NULL == get_partitions()) {
-		buffer = malloc(AML_DTB_IMG_MAX_SZ + 512);
+		/* dtb_read() reads a full reserved DTB copy, including metadata. */
+		buffer = malloc(DTB_SIZE);
 		if (!buffer) {
 			apt_err("Can not alloc enough buffer\n");
 			goto _err;

@@ -103,9 +103,15 @@ int check_valid_dts(unsigned char *buffer)
 	dt_addr = (char *)buffer;
 #endif
 	pr_debug("start dts,buffer=%p,dt_addr=%p\n", buffer, dt_addr);
+	if (!dt_addr) {
+		printf("%s: no valid DTB\n", __func__);
+		return -EINVAL;
+	}
 	ret = fdt_check_header(dt_addr);
-	if ( ret < 0 )
+	if (ret < 0) {
 		printf("%s: %s\n",__func__,fdt_strerror(ret));
+		return ret;
+	}
 	/* fixme, is it 0 when ok? */
 	env_set_hex("dt_addr", (unsigned long)dt_addr);
 	env_set_hex("dt_sz", fdt_totalsize(dt_addr));
@@ -268,6 +274,11 @@ int get_partition_from_dts(unsigned char *buffer)
 #else
 	dt_addr = (char *)buffer;
 #endif
+	if (!dt_addr) {
+		printf("%s: no valid DTB\n", __func__);
+		ret = -EINVAL;
+		goto _err;
+	}
 	nodeoffset = fdt_path_offset(dt_addr, "/partitions");
 	if (nodeoffset < 0)
 	{
