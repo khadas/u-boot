@@ -14,8 +14,10 @@
  *   - CPU_CLK <= 1G: 24M, 100M, 250M, 333M, 500M, 666M, 1G
  *   - 1G < CPU_CLK <= 2.004G: CPU_CLK can be configured to any integer multiple
  *     of 12M, such as 1008M and 2004M.
+ * CPU_A78_CLK: big cluster, 12M step, max 2604M.
  */
 #define CPU_CLK                                 2004
+#define CPU_A78_CLK                             2400
 
 /* vmin_ft set: SS/TT/FF = 0.73V/0.71V/0.68V */
 #define VMIN_FF_VALUE                           680
@@ -47,6 +49,7 @@ board_clk_set_t __board_clk_setting
 __attribute__ ((section(".clk_param"))) = {
 	/* clock settings for bl2 */
 	.cpu_clk	= CPU_CLK,
+	.cpu_big_clk	= CPU_A78_CLK,
 #ifdef CONFIG_PXP_DDR
 	.pxp = 1,
 #else

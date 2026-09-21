@@ -20,6 +20,7 @@ typedef struct bl2_reg {
 
 typedef struct board_clk_set {
 	unsigned short cpu_clk;
+	unsigned short cpu_big_clk;
 	unsigned short dsu_clk;
 	unsigned short vddee;
 	unsigned short vcck;
