@@ -585,7 +585,7 @@ int store_dtb_rw(void *buf, unsigned int dtbsz, int rw)
 	int ret = 0;
 	const unsigned int dtb_cap = store_rsv_size("dtb");
 
-	if (dtb_cap <= dtbsz)
+	if (dtbsz > dtb_cap)
 		FBS_EXIT(_ACK, "dtb sz 0x%x > cap 0x%x\t", dtbsz, dtb_cap);
 
 	switch (rw) {
@@ -897,4 +897,3 @@ int v3tool_media_is_busy(void)
 {
 	return _v3tool_is_busy;
 }
-

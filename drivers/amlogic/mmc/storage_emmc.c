@@ -54,6 +54,53 @@ extern int dtb_read(void *addr);
 extern int dtb_write(void *addr);
 extern int renew_partition_tbl(unsigned char *buffer);
 
+static int mmc_dtb_read(size_t size, void *buf)
+{
+	void *dtb_buf = buf;
+	int ret;
+
+	if (size < DTB_SIZE) {
+		dtb_buf = malloc(DTB_SIZE);
+		if (!dtb_buf)
+			return -1;
+	}
+
+	ret = dtb_read(dtb_buf);
+	if (!ret && dtb_buf != buf)
+		memcpy(buf, dtb_buf, size);
+
+	if (dtb_buf != buf)
+		free(dtb_buf);
+
+	return ret;
+}
+
+static int mmc_dtb_write(size_t size, void *buf)
+{
+	void *dtb_buf = buf;
+	int ret;
+
+	if (size < DTB_SIZE) {
+		dtb_buf = malloc(DTB_SIZE);
+		if (!dtb_buf)
+			return -1;
+		memset(dtb_buf, 0, DTB_SIZE);
+		memcpy(dtb_buf, buf, size);
+	}
+
+	ret = dtb_write(dtb_buf);
+	if (!gpt_partition) {
+		/* renew partition table once, using a complete DTB copy */
+		printf("renew partition table\n");
+		ret |= renew_partition_tbl(dtb_buf);
+	}
+
+	if (dtb_buf != buf)
+		free(dtb_buf);
+
+	return ret;
+}
+
 static int storage_range_check(struct mmc *mmc,char const *part_name,loff_t offset, size_t *size,loff_t *off) {
 
 	struct partitions *part_info = NULL;
@@ -1018,7 +1065,7 @@ int mmc_read_rsv(const char *rsv_name, size_t size, void *buf)
 	ret = storage_rsv_range_check(rsv_name, &size, &off);
 	if (ret) return ret;
 	if (!strcmp("dtb", rsv_name)) {
-		ret = dtb_read(buf);
+		ret = mmc_dtb_read(size, buf);
 		return ret;
 	}
 
@@ -1063,12 +1110,7 @@ int mmc_write_rsv(const char *rsv_name, size_t size, void *buf)
 	if (ret) return ret;
 
 	if (!strcmp("dtb", rsv_name)) {
-		ret = dtb_write(buf);
-		if (!gpt_partition) {
-			/* renew partition table @ once*/
-			printf("renew partition table\n");
-			ret |= renew_partition_tbl(buf);
-		}
+		ret = mmc_dtb_write(size, buf);
 	} else if (!strcmp("key", rsv_name)) {
 		info_disprotect |= DISPROTECT_KEY;
 		ret = mmc_key_write(buf, size, &actual_length);
@@ -1255,4 +1297,3 @@ int emmc_probe(uint32_t init_flag)
 exit_error:
 	return ret;
 }
-
