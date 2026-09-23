@@ -56,6 +56,9 @@ static const char *bl_method_type_to_str(int type)
 static void bl_pwm_info_dump(struct aml_bl_drv_s *bdrv, struct bl_pwm_config_s *bl_pwm,
 			     const char *tag)
 {
+	struct pwm_curve_s *pwm_curve;
+	int i;
+
 	if (!bl_pwm)
 		return;
 
@@ -90,6 +93,14 @@ static void bl_pwm_info_dump(struct aml_bl_drv_s *bdrv, struct bl_pwm_config_s *
 	BLPR("%s_gpio      = %s(%d)\n",
 	     tag, bdrv->config.gpio_name[bl_pwm->pwm_gpio], bl_pwm->pwm_gpio);
 	BLPR("%s_gpio_off  = %d\n", tag, bl_pwm->pwm_gpio_off);
+
+	//pwm_curve
+	pwm_curve = &bl_pwm->pwm_curve;
+	BLPR("%s_curve: en:%d, tp_duty:%d, tp_level:%d\n",
+	     tag, pwm_curve->en, pwm_curve->turn_point_duty, pwm_curve->turn_point_level);
+	printf("  level: duty\n");
+	for (i = 0; i < 5; i++)
+		printf("  %5d: %4d\n", pwm_curve->curve_level[i], pwm_curve->curve_duty[i]);
 }
 
 void bl_config_print(struct aml_bl_drv_s *bdrv)
@@ -574,10 +585,11 @@ static int bl_gpio_name_to_index(struct aml_bl_drv_s *bdrv, const char *name)
 
 static int bl_config_load_from_json(char *dt_addr, struct aml_bl_drv_s *bdrv, void *parse_mem)
 {
-	int cnt = 0, val, i = 0;
+	int cnt = 0, cnt2, val, i = 0, j;
 	struct json_parse_s *jsp;
 	struct bl_config_s *bconf = &bdrv->config;
 	struct bl_pwm_config_s *bl_pwm, *pwms[4] = {NULL, NULL, NULL, NULL};
+	struct pwm_curve_s *pwm_curve;
 	const char *str = NULL;
 	struct json_s *parent, *child, *child2, *child3;
 
@@ -727,6 +739,33 @@ static int bl_config_load_from_json(char *dt_addr, struct aml_bl_drv_s *bdrv, vo
 			bl_pwm->pwm_duty_dft = bl_pwm_duty_input_scale(bdrv, val);
 		bl_pwm->pwm_duty = bl_pwm->pwm_duty_dft;
 		bl_pwm->pwm_duty_save = bl_pwm->pwm_duty_dft;
+
+		bl_pwm_curve_level_init(bl_pwm);
+		pwm_curve = &bl_pwm->pwm_curve;
+		child3 = json_get_object_child(jsp, child2, "pwm_curve");
+		if (child3) {
+			cnt2 = json_get_array_size(jsp, child3);
+			if (cnt2 == 5) {
+				for (j = 0; j < 5; j++) {
+					val = json_get_arr_u32(jsp, child3, j, 0);
+					pwm_curve->curve_duty[j] =
+						bl_pwm_duty_input_scale(bdrv, val);
+				}
+			} else {
+				bl_pwm_curve_duty_init(bl_pwm);
+			}
+		} else {
+			bl_pwm_curve_duty_init(bl_pwm);
+		}
+		child3 = json_get_object_child(jsp, child2, "pwm_curve_ctrl");
+		if (child3) {
+			cnt2 = json_get_array_size(jsp, child3);
+			if (cnt2 == 3) {
+				pwm_curve->turn_point_duty = json_get_arr_u32(jsp, child3, 0, 0);
+				pwm_curve->turn_point_level = json_get_arr_u32(jsp, child3, 1, 0);
+				pwm_curve->en = json_get_arr_u32(jsp, child3, 2, 0);
+			}
+		}
 	}
 
 	switch (bconf->method) {
@@ -773,11 +812,13 @@ static int bl_config_load_from_ini(char *dt_addr, struct aml_bl_drv_s *bdrv, voi
 	struct bl_config_s *bconf = &bdrv->config;
 	struct bl_pwm_config_s *bl_pwm;
 	struct bl_pwm_config_s *pwm_combo0, *pwm_combo1;
+	struct pwm_curve_s *pwm_curve;
 	void *inip, *psec;
 	const char *str;
 	char pwm_str[PWM_STR_MAX];
 	unsigned int val;
-	unsigned int version, i;
+	unsigned int version, i, cnt, j;
+	unsigned int buf[8];
 
 	inip = parse_mem;
 	if (!inip)
@@ -871,6 +912,32 @@ static int bl_config_load_from_ini(char *dt_addr, struct aml_bl_drv_s *bdrv, voi
 		bl_pwm->pwm_duty = bl_pwm->pwm_duty_dft;
 		bl_pwm->pwm_duty_save = bl_pwm->pwm_duty_dft;
 
+		bl_pwm_curve_level_init(bl_pwm);
+		pwm_curve = &bl_pwm->pwm_curve;
+		cnt = lcd_ini_get_array_cnt(inip, psec, "pwm_curve");
+		if (cnt == 5) {
+			val = lcd_ini_get_array(inip, psec, "pwm_curve", buf, cnt);
+			if (val == 5) {
+				for (i = 0; i < 5; i++) {
+					pwm_curve->curve_duty[i] =
+						bl_pwm_duty_input_scale(bdrv, buf[i]);
+				}
+			} else {
+				bl_pwm_curve_duty_init(bl_pwm);
+			}
+		} else {
+			bl_pwm_curve_duty_init(bl_pwm);
+		}
+		cnt = lcd_ini_get_array_cnt(inip, psec, "pwm_curve_ctrl");
+		if (cnt == 3) {
+			val = lcd_ini_get_array(inip, psec, "pwm_curve_ctrl", buf, cnt);
+			if (val == 3) {
+				pwm_curve->turn_point_duty = buf[0];
+				pwm_curve->turn_point_level = buf[1];
+				pwm_curve->en = buf[2];
+			}
+		}
+
 		bl_pwm->pwm_gpio = lcd_ini_get_val(inip, psec, "pwm_gpio", 0xff);
 		bl_pwm->pwm_gpio_off = lcd_ini_get_val(inip, psec, "pwm_gpio_off", 0);
 
@@ -925,6 +992,32 @@ static int bl_config_load_from_ini(char *dt_addr, struct aml_bl_drv_s *bdrv, voi
 		pwm_combo0->pwm_duty = pwm_combo0->pwm_duty_dft;
 		pwm_combo0->pwm_duty_save = pwm_combo0->pwm_duty_dft;
 
+		bl_pwm_curve_level_init(pwm_combo0);
+		pwm_curve = &pwm_combo0->pwm_curve;
+		cnt = lcd_ini_get_array_cnt(inip, psec, "pwm_curve");
+		if (cnt == 5) {
+			val = lcd_ini_get_array(inip, psec, "pwm_curve", buf, cnt);
+			if (val == 5) {
+				for (i = 0; i < 5; i++) {
+					pwm_curve->curve_duty[i] =
+						bl_pwm_duty_input_scale(bdrv, buf[i]);
+				}
+			} else {
+				bl_pwm_curve_duty_init(pwm_combo0);
+			}
+		} else {
+			bl_pwm_curve_duty_init(pwm_combo0);
+		}
+		cnt = lcd_ini_get_array_cnt(inip, psec, "pwm_curve_ctrl");
+		if (cnt == 3) {
+			val = lcd_ini_get_array(inip, psec, "pwm_curve_ctrl", buf, cnt);
+			if (val == 3) {
+				pwm_curve->turn_point_duty = buf[0];
+				pwm_curve->turn_point_level = buf[1];
+				pwm_curve->en = buf[2];
+			}
+		}
+
 		pwm_combo0->pwm_gpio = lcd_ini_get_val(inip, psec, "pwm_gpio", 0xff);
 		pwm_combo0->pwm_gpio_off = lcd_ini_get_val(inip, psec, "pwm_gpio_off", 0);
 
@@ -954,6 +1047,32 @@ static int bl_config_load_from_ini(char *dt_addr, struct aml_bl_drv_s *bdrv, voi
 			pwm_combo1->pwm_duty_dft = bl_pwm_duty_input_scale(bdrv, val);
 		pwm_combo1->pwm_duty = pwm_combo1->pwm_duty_dft;
 		pwm_combo1->pwm_duty_save = pwm_combo1->pwm_duty_dft;
+
+		bl_pwm_curve_level_init(pwm_combo1);
+		pwm_curve = &pwm_combo1->pwm_curve;
+		cnt = lcd_ini_get_array_cnt(inip, psec, "pwm2_curve");
+		if (cnt == 5) {
+			val = lcd_ini_get_array(inip, psec, "pwm2_curve", buf, cnt);
+			if (val == 5) {
+				for (i = 0; i < 5; i++) {
+					pwm_curve->curve_duty[i] =
+						bl_pwm_duty_input_scale(bdrv, buf[i]);
+				}
+			} else {
+				bl_pwm_curve_duty_init(pwm_combo1);
+			}
+		} else {
+			bl_pwm_curve_duty_init(pwm_combo1);
+		}
+		cnt = lcd_ini_get_array_cnt(inip, psec, "pwm2_curve_ctrl");
+		if (cnt == 3) {
+			val = lcd_ini_get_array(inip, psec, "pwm2_curve_ctrl", buf, cnt);
+			if (val == 3) {
+				pwm_curve->turn_point_duty = buf[0];
+				pwm_curve->turn_point_level = buf[1];
+				pwm_curve->en = buf[2];
+			}
+		}
 
 		pwm_combo1->pwm_gpio = lcd_ini_get_val(inip, psec, "pwm2_gpio", 0xff);
 		pwm_combo1->pwm_gpio_off = lcd_ini_get_val(inip, psec, "pwm2_gpio_off", 0);
@@ -1048,6 +1167,34 @@ static int bl_config_load_from_ini(char *dt_addr, struct aml_bl_drv_s *bdrv, voi
 				bl_pwm->pwm_duty_dft = bl_pwm_duty_input_scale(bdrv, val);
 			bl_pwm->pwm_duty = bl_pwm->pwm_duty_dft;
 			bl_pwm->pwm_duty_save = bl_pwm->pwm_duty_dft;
+
+			bl_pwm_curve_level_init(bl_pwm);
+			snprintf(pwm_str, PWM_STR_MAX, "pwm_array%d_curve", i);
+			pwm_curve = &bl_pwm->pwm_curve;
+			cnt = lcd_ini_get_array_cnt(inip, psec, pwm_str);
+			if (cnt == 5) {
+				val = lcd_ini_get_array(inip, psec, pwm_str, buf, cnt);
+				if (val == 5) {
+					for (j = 0; j < 5; j++) {
+						pwm_curve->curve_duty[j] =
+							bl_pwm_duty_input_scale(bdrv, buf[j]);
+					}
+				} else {
+					bl_pwm_curve_duty_init(bl_pwm);
+				}
+			} else {
+				bl_pwm_curve_duty_init(bl_pwm);
+			}
+			snprintf(pwm_str, PWM_STR_MAX, "pwm_array%d_ctrl", i);
+			cnt = lcd_ini_get_array_cnt(inip, psec, pwm_str);
+			if (cnt == 3) {
+				val = lcd_ini_get_array(inip, psec, pwm_str, buf, cnt);
+				if (val == 3) {
+					pwm_curve->turn_point_duty = buf[0];
+					pwm_curve->turn_point_level = buf[1];
+					pwm_curve->en = buf[2];
+				}
+			}
 
 			snprintf(pwm_str, PWM_STR_MAX, "pwm_array%d_gpio", i);
 			bl_pwm->pwm_gpio = lcd_ini_get_val(inip, psec, pwm_str, 0xff);

@@ -1275,9 +1275,9 @@ void aml_lcd_driver_debug_print(int index, unsigned int val)
 	char str[32];
 
 	lcd_debug_print_flag = val;
-	snprintf(str, 32, "setenv lcd_debug_print %d", val);
+	snprintf(str, 32, "setenv lcd_debug_print 0x%x", val);
 	run_command(str, 0);
-	LCDPR("set debug_print_flag: %d\n", val);
+	LCDPR("set debug_print_flag: 0x%x\n", val);
 }
 
 void aml_lcd_driver_info(int index)
@@ -1542,6 +1542,18 @@ int aml_lcd_driver_get_bl_level(int index)
 	return aml_bl_get_level(pdrv->index);
 #endif
 	return 0;
+}
+
+void aml_lcd_driver_set_bl_pwm_curve(int index, int pwm_id, int *data)
+{
+	struct aml_lcd_drv_s *pdrv;
+
+	pdrv = lcd_driver_check_valid(index);
+	if (!pdrv)
+		return;
+#ifdef CONFIG_AML_LCD_BACKLIGHT
+	return aml_bl_set_pwm_curve(pdrv->index, pwm_id, data);
+#endif
 }
 
 void aml_lcd_driver_bl_config_print(int index)

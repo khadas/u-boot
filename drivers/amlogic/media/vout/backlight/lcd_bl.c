@@ -229,7 +229,7 @@ static void bl_pwm_config_update(struct aml_bl_drv_s *bdrv)
 			if (bdrv->config.bl_pwm_array[i])
 				bl_pwm_config_init(bdrv, bdrv->config.bl_pwm_array[i]);
 		}
-	break;
+		break;
 #ifdef CONFIG_AML_LCD_BL_LDIM
 	case BL_CTRL_LOCAL_DIMMING:
 		if (bdrv->index > 0) {
@@ -265,6 +265,7 @@ int bl_bri_level_input_scale(struct aml_bl_drv_s *bdrv, int level)
 
 	half = (bdrv->config.level_in_scale + 1) >> 1;
 	out_level = lcd_do_div(level * temp + half, bdrv->config.level_in_scale);
+	out_level = (out_level > BL_LEVEL_FULL_SCALE) ? BL_LEVEL_FULL_SCALE : out_level;
 	return out_level;
 }
 
@@ -934,6 +935,55 @@ int aml_bl_get_level(int index)
 		return 0;
 
 	return bl_bri_level_output_scale(bdrv, bdrv->level);
+}
+
+void aml_bl_set_pwm_curve(int index, int pwm_id, int *data)
+{
+	struct aml_bl_drv_s *bdrv;
+	struct pwm_curve_s *pwm_curve = NULL;
+	char tag_str[8];
+	int i;
+
+	bdrv = aml_bl_get_driver(index);
+	if (!bdrv)
+		return;
+
+	switch (bdrv->config.method) {
+	case BL_CTRL_PWM:
+		snprintf(tag_str, sizeof(tag_str), "pwm");
+		pwm_curve = &bdrv->config.bl_pwm->pwm_curve;
+		break;
+	case BL_CTRL_PWM_COMBO:
+		snprintf(tag_str, sizeof(tag_str), "pwm_%d", pwm_id);
+		if (pwm_id)
+			pwm_curve = &bdrv->config.bl_pwm_combo1->pwm_curve;
+		else
+			pwm_curve = &bdrv->config.bl_pwm_combo0->pwm_curve;
+		break;
+	case BL_CTRL_PWM_ARRAY:
+		snprintf(tag_str, sizeof(tag_str), "pwm[%d]", pwm_id);
+		pwm_curve = &bdrv->config.bl_pwm_array[pwm_id]->pwm_curve;
+		break;
+	default:
+		break;
+	}
+
+	if (!pwm_curve)
+		return;
+	pwm_curve->curve_duty[0] = bl_pwm_duty_input_scale(bdrv, data[0]);
+	pwm_curve->curve_duty[1] = bl_pwm_duty_input_scale(bdrv, data[1]);
+	pwm_curve->curve_duty[2] = bl_pwm_duty_input_scale(bdrv, data[2]);
+	pwm_curve->curve_duty[3] = bl_pwm_duty_input_scale(bdrv, data[3]);
+	pwm_curve->curve_duty[4] = bl_pwm_duty_input_scale(bdrv, data[4]);
+	pwm_curve->turn_point_duty = bl_pwm_duty_input_scale(bdrv, data[5]);
+	pwm_curve->turn_point_level = bl_bri_level_input_scale(bdrv, data[6]);
+	pwm_curve->en = data[7];
+
+	BLPR("%s_curve: en:%d, tp_duty:%d, tp_level:%d\n",
+	     tag_str, pwm_curve->en, pwm_curve->turn_point_duty, pwm_curve->turn_point_level);
+	printf("  level: duty\n");
+	for (i = 0; i < 5; i++)
+		printf("  %5d: %4d\n", pwm_curve->curve_level[i], pwm_curve->curve_duty[i]);
 }
 
 void aml_bl_config_print(int index)

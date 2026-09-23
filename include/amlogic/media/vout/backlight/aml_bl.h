@@ -103,6 +103,15 @@ enum bl_pwm_port_e {
 	BL_PWM_MAX = 0xff,
 };
 
+struct pwm_curve_s {
+	unsigned int curve_duty[5]; //out
+	int curve_level[5]; //in
+	unsigned int turn_point_duty; //out
+	int turn_point_level; //in
+	int step_level;
+	unsigned int en;
+};
+
 enum bl_off_policy_e {
 	BL_OFF_POLICY_NONE = 0,
 	BL_OFF_POLICY_ALWAYS,
@@ -145,6 +154,8 @@ struct bl_pwm_config_s {
 	unsigned int pwm_gpio_off;
 	unsigned int pinmux_flag;
 	struct udevice *pwm_dev;
+
+	struct pwm_curve_s pwm_curve;
 };
 
 #define BL_NAME_MAX    30
@@ -211,6 +222,7 @@ void aml_bl_edp_on_ctrl(int index);
 void aml_bl_edp_off_ctrl(int index);
 void aml_bl_set_level(int index, int level);
 int aml_bl_get_level(int index);
+void aml_bl_set_pwm_curve(int index, int pwm_id, int *data);
 void aml_bl_config_print(int index);
 int aml_bl_pwm_chip_init(struct aml_lcd_data_s *pdata);
 
