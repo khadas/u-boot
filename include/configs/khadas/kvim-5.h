@@ -145,11 +145,11 @@
 		"scramble_reg=0xfe02e030\0"\
 		"uart_base=0xffa1e000\0"\
 		"usb_burning=" CONFIG_USB_TOOL_ENTRY "\0"\
-		"panel_type=vbyone_1\0"\
+		"panel_type=mipi_2\0"\
 		"panel1_type=lvds_1\0"\
-		"connector0_type=VBYONE-A\0" \
+		"connector0_type=MIPI-A\0" \
 		"connector1_type=HDMI-A-B\0" \
-		"outputmode=2160p60hz\0"\
+		"outputmode=1080x1920p60hz\0"\
 		"outputmode2=2160p60hz\0"\
 		"display_on_smp=1\0"\
 		"bootup_display=on\0"\

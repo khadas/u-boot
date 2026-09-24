@@ -371,7 +371,7 @@ int board_late_init(void)
 #endif
 
 #ifdef CONFIG_AML_LCD
-//	board_lcd_detect();
+	board_lcd_detect();
 #endif
 	aml_board_display_env_handler();
 
