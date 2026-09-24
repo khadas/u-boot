@@ -5,6 +5,7 @@
 
 #include <config.h>
 #include <command.h>
+#include <env.h>
 #include <malloc.h>
 #include <asm/amlogic/arch/efuse.h>
 #include <asm/amlogic/arch/bl31_apis.h>
@@ -16,7 +17,51 @@
 #define CMD_EFUSE_READ_CALI        2
 #define CMD_EFUSE_READ_CALI_ITEM   3
 #define CMD_EFUSE_CHECK_PATTERN_ITEM   10
-
+#define EFUSE_MAC_OFFSET	0
+#define EFUSE_MAC_SIZE		6
+#define EFUSE_USID_OFFSET	18
+#define EFUSE_USID_SIZE		14
+static int efuse_read_mac_env(void)
+{
+	u8 mac[EFUSE_MAC_SIZE] = {0};
+	char mac_addr[18];
+	loff_t mac_offset = EFUSE_MAC_OFFSET;
+	int ret;
+	ret = efuse_read_usr((char *)mac, EFUSE_MAC_SIZE, &mac_offset);
+	if (ret == -1) {
+		printf("ERROR: efuse read mac information fail!\n");
+		return -1;
+	}
+	if (ret != EFUSE_MAC_SIZE)
+		printf("ERROR: read %d byte(s) not %d byte(s) data\n",
+		       ret, EFUSE_MAC_SIZE);
+	snprintf(mac_addr, sizeof(mac_addr), "%02x:%02x:%02x:%02x:%02x:%02x",
+		 mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
+	env_set("eth_mac", mac_addr);
+	env_set("mac", mac_addr);
+	return 0;
+}
+static int efuse_read_usid_env(void)
+{
+	u8 usid_raw[EFUSE_USID_SIZE] = {0};
+	char usid_hex[EFUSE_USID_SIZE * 2 + 1] = {0};
+	loff_t usid_offset = EFUSE_USID_OFFSET;
+	int ret, i, len = 0;
+	usid_offset = EFUSE_USID_OFFSET;
+	ret = efuse_read_usr((char *)usid_raw, EFUSE_USID_SIZE, &usid_offset);
+	if (ret == -1) {
+		printf("ERROR: efuse read usid information fail!\n");
+		return -1;
+	}
+	if (ret != EFUSE_USID_SIZE)
+		printf("ERROR: read %d byte(s) not %d byte(s) data\n",
+		       ret, EFUSE_USID_SIZE);
+	for (i = 0; i < ret && len < sizeof(usid_hex) - 1; i++)
+		len += snprintf(usid_hex + len, sizeof(usid_hex) - len, "%x",
+				usid_raw[i]);
+	env_set("usid", usid_hex);
+	return 0;
+}
 int cmd_efuse(int argc, char * const argv[], char *buf)
 {
 	int i, action = -1;
@@ -25,7 +70,10 @@ int cmd_efuse(int argc, char * const argv[], char *buf)
 	char *end;
 	char *s;
 	int ret;
-
+	if (strncmp(argv[1], "mac", 3) == 0)
+		return efuse_read_mac_env();
+	if (strncmp(argv[1], "usid", 4) == 0)
+		return efuse_read_usid_env();
 	if (strncmp(argv[1], "read", 4) == 0) {
 		action = CMD_EFUSE_READ;
 	} else if (strncmp(argv[1], "cali_read", 9) == 0) {
@@ -167,6 +215,8 @@ int do_efuse(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 
 static char efuse_help_text[] =
 	"[read/write offset size [data]]\n"
+	"  [mac]        - read MAC and export env eth_mac/mac\n"
+	"  [usid]       - read USID and export env usid\n"
 	"  [cali_read]  -read from cali\n"
 	"                   example: [efuse cali_read 0 7]; offset is 0,size is 7. \n"
 	"  [item_read]  -read cali item\n"
@@ -742,5 +792,3 @@ U_BOOT_CMD_COMPLETE(obj_file_burn,       //command name
 );
 
 #endif//#ifdef CONFIG_EFUSE_OBJ_API
-
-
