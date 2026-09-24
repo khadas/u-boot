@@ -98,11 +98,11 @@ read_edid:
 	bestmode = select_best_resolution();
 	env_set("hdmimode", bestmode);
 	lcd_exist = env_get("lcd_exist");
-	if (0 == strcmp(lcd_exist, "1")) {
+	if (0) {//(0 == strcmp(lcd_exist, "1")) {
 		// LCD exist,HDMI is outputmode2
 		env_set("outputmode2", env_get("hdmimode"));
 	} else {
-		env_set("outputmode", env_get("hdmimode"));
+//		env_set("outputmode", env_get("hdmimode"));
 		env_set("outputmode2", "");
 	}
 
