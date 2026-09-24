@@ -33,7 +33,7 @@
 #define PDID_ETH        19
 #define PDID_PCIE_A     20
 #define PDID_PCIE_B     21
-#define PDID_NNA_4T     22
+#define PDID_NNA3       22
 #define PDID_HDMIRX     23
 #define PDID_CVE        24
 #define PDID_ISP        25
