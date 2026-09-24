@@ -26,7 +26,7 @@ char *domain_name[] = {
 	"PDID_ETH",
 	"PDID_PCIE_A",
 	"PDID_PCIE_B",
-	"PDID_NNA_4T",
+	"PDID_NNA3",
 	"PDID_HDMIRX",
 	"PDID_CVE",
 	"PDID_ISP",
