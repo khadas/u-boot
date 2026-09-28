@@ -48,6 +48,12 @@
 #include <amlogic/media/vout/meson_tx_connector/dptx_common/dptx_module.h>
 #endif
 
+/* AO_PWM,for vdd_gpu,GPIOAO_4 */
+#define REG_PWM_E_BASE_0xFFA10800     0xffa10800UL    //PWM_E default:0x00860086
+#define REG_PWM_E_BASE_0xFFA0002C     0xffa0002cUL    // freq
+#define REG_PWM_E_BASE_0xFFA10808     0xffa10808UL	  // enable pwm
+#define REG_PWM_E_PINMUX_0xFFA04000   0xffa04000UL    // bit[16]:config to pwm
+
 DECLARE_GLOBAL_DATA_PTR;
 
 void sys_led_init(void)
@@ -245,6 +251,18 @@ int board_late_init(void)
 		if (ret)
 			printf("device %s [%d]\n", disp_drv[i], ret);
 	}
+
+	/* GPIOAO_4 PWM for GPU */
+	unsigned int val;
+
+	writel(0x0001000c, REG_PWM_E_BASE_0xFFA10800);
+	writel(0x00000100, REG_PWM_E_BASE_0xFFA0002C);
+	writel(0x00000001, REG_PWM_E_BASE_0xFFA10808);
+
+	val = readl(REG_PWM_E_PINMUX_0xFFA04000);
+	printf("0xffa04000: 0x%08x -> 0x%08x\n", val, val | (1U << 16));
+	val |= (1U << 16);
+	writel(val, REG_PWM_E_PINMUX_0xFFA04000);
 
 #ifdef CONFIG_AML_CVBS
 	cvbs_init();
