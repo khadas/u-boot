@@ -206,6 +206,8 @@ uint32_t efuse_obj_write(uint32_t obj_id, char *name, uint8_t *buff, uint32_t si
 	efuseinfo.size = size;
 	memcpy(efuseinfo.data, buff, efuseinfo.size);
 	ret = meson_efuse_obj_write(obj_id, (uint8_t *)&efuseinfo, sizeof(efuseinfo));
+
+	memset(&efuseinfo, 0, sizeof(efuseinfo));
 	return ret;
 }
 
@@ -231,6 +233,8 @@ uint32_t efuse_obj_enc_write(uint32_t obj_id, char *name, uint8_t *buff, uint32_
 	memcpy(efuseinfo.iv, buff + data_len, IV_LEN);
 	memcpy(efuseinfo.tag, buff + data_len + IV_LEN, TAG_LEN);
 	ret = meson_efuse_obj_write(obj_id, (uint8_t *)&efuseinfo, sizeof(efuseinfo));
+
+	memset(&efuseinfo, 0, sizeof(efuseinfo));
 	return ret;
 }
 #endif
@@ -294,6 +298,7 @@ uint32_t efuse_obj_set_data(char *name, char *data)
 	}
 	ret = efuse_obj_write(EFUSE_OBJ_EFUSE_DATA, name, databuf, dlen);
 
+	memset(databuf, 0, sizeof(databuf));
 	return ret;
 }
 
@@ -311,6 +316,7 @@ uint32_t efuse_obj_set_enc_data(char *name, char *data)
 	}
 	ret = efuse_obj_enc_write(EFUSE_OBJ_EFUSE_ENC_DATA, name, databuf, dlen);
 
+	memset(databuf, 0, sizeof(databuf));
 	return ret;
 }
 #endif

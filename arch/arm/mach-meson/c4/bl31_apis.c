@@ -108,6 +108,8 @@ uint32_t meson_efuse_obj_write(uint32_t obj_id, uint8_t *buff, uint32_t size)
 
 	arm_smccc_smc(EFUSE_OBJ_WRITE, obj_id, size, 0, 0, 0, 0, 0, &res);
 
+	memset((void *)sharemem_input_base, 0, size);
+
 	rc = res.a0;
 	return rc;
 }
