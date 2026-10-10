@@ -8,6 +8,11 @@
 #ifndef __DEBIAN_BOARD_CFG_H__
 #define __DEBIAN_BOARD_CFG_H__
 
+/* Ubuntu uses MBR; never recover the GPT left by Android. */
+#define CFG_AML_MBR_ONLY 1
+/* SD-USB images reserve 16 MiB before BOOT; bootloader reserves 4 MiB. */
+#define CFG_AML_SD_USB_ENV_OFFSET 0x00800000
+
 /*define system of debian private env*/
 #ifdef CONFIG_DTB_LOAD
 #undef CONFIG_DTB_LOAD

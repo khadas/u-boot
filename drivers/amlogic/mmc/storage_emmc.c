@@ -126,12 +126,12 @@ static int storage_range_check(struct mmc *mmc,char const *part_name,loff_t offs
 		}
 
 		*off = part_info->offset+offset;
-		if (offset >= part_info->size) {
+		if (offset < 0 || offset >= part_info->size) {
 			printf("Start address out #%s# partition'address region,(off < 0x%llx)\n",
 						part_name, part_info->size);
 			return 1;
 		}
-		if ((*off+*size) > (part_info->size+part_info->offset)) {
+		if (*size > part_info->size - offset) {
 			printf("End address exceeds #%s# partition,(offset = 0x%llx,size = 0x%llx)\n",
 						part_name, part_info->offset,part_info->size);
 			return 1;
@@ -149,6 +149,8 @@ static int storage_rsv_range_check(char const *part_name, size_t *size,loff_t *o
 	struct partitions *part = NULL;
 	struct virtual_partition *vpart = NULL;
 
+	if (aml_mmc_has_boot_rootfs_layout(find_mmc_device(STORAGE_EMMC)))
+		return 1;
 
 	vpart = aml_get_virtual_partition_by_name(part_name);
 
@@ -458,6 +460,10 @@ int mmc_pattern_check(struct mmc *mmc, struct aml_pattern *table)
 	u32 crc32_s = 0;
 	struct partitions *part = NULL;
 	struct virtual_partition *vpart = NULL;
+
+	/* The fixed calibration offsets overlap the MBR boot filesystem. */
+	if (aml_mmc_has_boot_rootfs_layout(mmc))
+		return 0;
 
 	vpart = aml_get_virtual_partition_by_name(table->name);
 
@@ -933,6 +939,9 @@ int mmc_gpt_read(void *source)
 	mmc = find_mmc_device(STORAGE_EMMC);
 	if (!mmc)
 		return -1;
+
+	if (IS_ENABLED(CFG_AML_MBR_ONLY))
+		return 1;
 
 	dev_desc = mmc_get_blk_desc(mmc);
 	ret = blk_dread(dev_desc, offset, size, (u_char *)source);

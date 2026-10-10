@@ -218,6 +218,65 @@ static ulong _get_inherent_offset(const char *name)
 struct _iptbl *p_iptbl_ept = NULL;
 extern int dtb_read(void *addr);
 
+/* Recognize SD-USB images written to the eMMC user area. */
+bool aml_mmc_has_boot_rootfs_layout(struct mmc *mmc)
+{
+	struct blk_desc *desc;
+	struct partition *boot, *rootfs;
+	lbaint_t start, size;
+
+	if (!IS_ENABLED(CFG_AML_MBR_ONLY) || !mmc)
+		return false;
+
+	desc = mmc_get_blk_desc(mmc);
+	if (!desc || desc->devnum != STORAGE_EMMC || desc->hwpart ||
+	    desc->blksz != MMC_BLOCK_SIZE)
+		return false;
+
+	ALLOC_CACHE_ALIGN_BUFFER_PAD(legacy_mbr, mbr, 1, desc->blksz);
+
+	if (blk_dread(desc, 0, 1, mbr) != 1 ||
+	    le16_to_cpu(mbr->signature) != MSDOS_MBR_SIGNATURE)
+		return false;
+
+	boot = &mbr->partition_record[0];
+	rootfs = &mbr->partition_record[1];
+	start = le32_to_cpu(rootfs->start_sect);
+	size = le32_to_cpu(rootfs->nr_sects);
+
+	/*
+	 * DTB-based eMMC images can also have an MBR. Only the SD-USB
+	 * layout uses BOOT at 16..256 MiB followed by rootfs at 256 MiB.
+	 * Keep this in sync with Fenix prepare_partitions().
+	 */
+	return boot->sys_ind == 0x0b && rootfs->sys_ind == 0x83 &&
+		!(boot->boot_ind & ~0x80) && !(rootfs->boot_ind & ~0x80) &&
+		!mbr->partition_record[2].sys_ind &&
+		!mbr->partition_record[3].sys_ind &&
+		le32_to_cpu(boot->start_sect) == SZ_16M / MMC_BLOCK_SIZE &&
+		le32_to_cpu(boot->nr_sects) ==
+			(SZ_256M - SZ_16M) / MMC_BLOCK_SIZE &&
+		start == SZ_256M / MMC_BLOCK_SIZE &&
+		size && start < desc->lba && size <= desc->lba - start;
+}
+
+static bool mmc_init_sd_usb(struct mmc *mmc)
+{
+	if (!aml_mmc_has_boot_rootfs_layout(mmc))
+		return false;
+
+	/* Do not retain Android partition names or slot state after a reflash. */
+	free_partitions();
+	parts_total_num = 0;
+	gpt_partition = false;
+	has_boot_slot = 0;
+	has_system_slot = 0;
+	dynamic_partition = false;
+	vendor_boot_partition = false;
+	printf("eMMC: SD-USB layout, skipping Amlogic partition initialization\n");
+	return true;
+}
+
 /* trans byte into lba manner for rsv area read/write */
 #ifdef CONFIG_AML_PARTITION
 static ulong _mmc_rsv_read(struct mmc *mmc, ulong offset, ulong size, void * buffer)
@@ -332,6 +391,9 @@ int fill_ept_by_gpt(struct mmc *mmc)
 int get_ept_from_gpt(struct mmc *mmc)
 {
 	struct partitions *ptbl;
+
+	if (IS_ENABLED(CFG_AML_MBR_ONLY))
+		return -1;
 
 	if (!p_iptbl_ept)
 		return -1;
@@ -1399,6 +1461,10 @@ int check_gpt_change(struct blk_desc *dev_desc, void *buf)
  */
 int aml_gpt_valid(struct mmc *mmc) {
 	struct blk_desc *dev_desc = mmc_get_blk_desc(mmc);
+
+	if (IS_ENABLED(CFG_AML_MBR_ONLY))
+		return 1;
+
 	if (!dev_desc) {
 		printf("%s: Invalid Argument(s)\n", __func__);
 		return 1;
@@ -1691,6 +1757,9 @@ int mmc_device_init(struct mmc *mmc)
 				sizeof(struct partitions) * MAX_PART_COUNT);
 	}
 
+	if (mmc_init_sd_usb(mmc))
+		return 0;
+
 	if (resize_gpt(mmc))
 		goto _out;
 
@@ -1829,6 +1898,9 @@ int mmc_partition_init(void)
 		return -1;
 	}
 
+	if (IS_ENABLED(CFG_AML_MBR_ONLY))
+		return mmc_device_init(mmc);
+
 	iptbl_inh.count = get_emmc_partition_arraysize();
 	if (iptbl_inh.count) {
 		iptbl_inh.partitions = emmc_partition_table;
@@ -1858,6 +1930,25 @@ int mmc_partition_init(void)
 struct partitions *find_mmc_partition_by_name(char const *name)
 {
 	struct partitions *partition = NULL;
+
+#ifdef CFG_AML_SD_USB_ENV_OFFSET
+	/* Only ENV has a raw storage mapping in the SD-USB layout. */
+	static struct partitions sd_usb_env = {
+		.name = MMC_ENV_NAME,
+		.offset = CFG_AML_SD_USB_ENV_OFFSET,
+		.size = CONFIG_ENV_SIZE,
+	};
+
+	/* Must fit between the bootloader and the detected BOOT partition. */
+	BUILD_BUG_ON(CFG_AML_SD_USB_ENV_OFFSET < MMC_BOOT_DEVICE_SIZE);
+	BUILD_BUG_ON(CFG_AML_SD_USB_ENV_OFFSET >= SZ_16M);
+	BUILD_BUG_ON(CONFIG_ENV_SIZE > SZ_16M - CFG_AML_SD_USB_ENV_OFFSET);
+	BUILD_BUG_ON(CFG_AML_SD_USB_ENV_OFFSET % MMC_BLOCK_SIZE ||
+		     CONFIG_ENV_SIZE % MMC_BLOCK_SIZE);
+
+	if (aml_mmc_has_boot_rootfs_layout(find_mmc_device(STORAGE_EMMC)))
+		return !strcmp(name, MMC_ENV_NAME) ? &sd_usb_env : NULL;
+#endif
 
 	apt_info("p_iptbl_ept %p\n", p_iptbl_ept);
 	if (NULL == p_iptbl_ept) {
