@@ -631,6 +631,12 @@ config A9_BY401
 	help
 		Select A9 BY401(XXXX) config
 
+config A9_BY402
+	bool "A9_BY402"
+	select TARGET_A9_BY402
+	help
+		Select A9 BY402(XXXX) config
+
 config A9_BY408
 	bool "A9_BY408"
 	select TARGET_A9_BY408
@@ -664,6 +670,10 @@ config TARGET_A9_SKT
 config TARGET_A9_BY401
 	bool "A9 BY401 board"
 	depends on A9_BY401
+
+config TARGET_A9_BY402
+	bool "A9 BY402 board"
+	depends on A9_BY402
 
 config TARGET_A9_BY408
 	bool "A9 BY408 board"
@@ -809,6 +819,8 @@ source "board/amlogic/c4_bz409/Kconfig"
 source "board/amlogic/a9_skt/Kconfig"
 
 source "board/amlogic/a9_by401/Kconfig"
+
+source "board/amlogic/a9_by402/Kconfig"
 
 source "board/amlogic/a9_by401a/Kconfig"
 
