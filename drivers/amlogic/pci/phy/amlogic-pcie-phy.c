@@ -15,6 +15,9 @@
 #include <linux/delay.h>
 #include <linux/printk.h>
 #include <dm/device_compat.h>
+#if CONFIG_IS_ENABLED(SECURE_POWER_CONTROL)
+#include <asm/amlogic/arch/pwr_ctrl.h>
+#endif
 
 #include <linux/bitops.h>
 #include <linux/compat.h>
@@ -49,6 +52,7 @@ struct aml_pcie_phy_priv {
 	struct clk		apb_clk;
 #endif
 	struct reset_ctl_bulk	resets;
+	u32 pd_id; /* power domain ID */
 	u32 trim_reg;
 	u32 pll_setting_number;
 	u32 num_lanes;
@@ -398,6 +402,13 @@ int amlogic_pcie_phy_probe(struct udevice *dev)
 	ret = regmap_init_mem(dev_ofnode(dev), &priv->regmap);
 	if (ret)
 		return ret;
+
+	if (CONFIG_IS_ENABLED(SECURE_POWER_CONTROL)) {
+		if (!dev_read_u32(dev, "pd-id", &priv->pd_id)) {
+			pwr_ctrl_psci_smc(priv->pd_id, true);
+			dev_info(dev, "enabled power domain %d\n", priv->pd_id);
+		}
+	}
 
 #if CONFIG_IS_ENABLED(CLK)
 	ret = clk_get_by_name(dev, "pcie_phy", &priv->phy_clk);

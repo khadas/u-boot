@@ -24,6 +24,9 @@
 #include <linux/delay.h>
 #include <linux/log2.h>
 #include <linux/bitfield.h>
+#if CONFIG_IS_ENABLED(SECURE_POWER_CONTROL)
+#include <asm/amlogic/arch/pwr_ctrl.h>
+#endif
 
 #include "../../../pci/pcie_dw_common.h"
 
@@ -51,6 +54,7 @@ struct amlogic_pcie {
 	struct reset_ctl_bulk rsts;
 	struct gpio_desc rst_gpio;
 	struct phy phy;
+	u32 pd_id; /* power domain ID */
 
 	u32 max_link_speed;
 	u32 num_lanes;
@@ -573,6 +577,13 @@ static int amlogic_pcie_probe(struct udevice *dev)
 	ret = amlogic_pcie_parse_dt(dev);
 	if (ret)
 		return ret;
+
+	if (CONFIG_IS_ENABLED(SECURE_POWER_CONTROL)) {
+		if (!dev_read_u32(dev, "pd-id", &priv->pd_id)) {
+			pwr_ctrl_psci_smc(priv->pd_id, true);
+			dev_info(dev, "enabled power domain %d\n", priv->pd_id);
+		}
+	}
 
 #if CONFIG_IS_ENABLED(CLK)
 	ret = amlogic_pcie_enable_clocks(dev);

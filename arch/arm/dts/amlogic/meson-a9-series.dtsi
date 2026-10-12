@@ -637,6 +637,7 @@
 			// reset-names = "pipe", "por", "phy", "mac_apb", "phy_apb", "rst0",
 			//		"rst1", "rst2", "rst3", "rst4", "rst5", "rst6", "rst7";
 			#phy-cells = <0>;
+			pd-id = <30>; // PDID_PCIE3PHY
 			status = "disabled";
 		};
 
@@ -689,6 +690,7 @@
 			phys = <&pcie_phy0>;
 			phy-names = "pcie-phy";
 			// dma-ranges = <0x0 0x0 0x0 0x0 0x0 0x0 0xe0000000>;
+			pd-id = <20>; // PDID_PCIE_A
 			status = "disabled";
 		};
 
