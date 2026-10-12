@@ -627,8 +627,8 @@ static int do_efuse_obj_file_burn(cmd_tbl_t *cmdtp, int flag, int argc, char * c
 	if (memcmp(inf, "mem", inf_len + 1)) {
 		env_set_hex("_objLoadAddr", mem_addr);
 		env_set("_objPath", argv[2]);
-		run_command("echo fatload ${_objinf} 0 ${_objLoadAddr} ${_objPath}", 0);
-		ret = run_command("fatload ${_objinf} 0 ${_objLoadAddr} ${_objPath}", 0);
+		run_command("echo load ${_objinf} 0 ${_objLoadAddr} ${_objPath}", 0);
+		ret = run_command("load ${_objinf} 0 ${_objLoadAddr} ${_objPath}", 0);
 		if (ret) {
 			errorP("Fail load object file from fat32 disk\n");
 			return CMD_RET_FAILURE;

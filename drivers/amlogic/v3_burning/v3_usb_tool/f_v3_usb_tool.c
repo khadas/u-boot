@@ -292,7 +292,9 @@ static struct usb_request *fastboot_start_ep(struct usb_ep *ep)
 	if (!req)
 		return NULL;
 
-	isBulkOut = strnlen(epname, 12) == strlen("ep1out");
+	// isBulkOut = strnlen(epname, 12) == strlen("ep1out");
+	isBulkOut = !strncmp(epname, "ep1out", 6) || !strncmp(epname, "ep2out", 6);
+	FB_DBG("start_ep: %s\n", epname);
 	/*req->length = EP_BUFFER_SIZE;*/
 	/*req->buf = isBulkOut ? (char*)V3_DOWNLOAD_EP_OUT : (char*)V3_DOWNLOAD_EP_IN;*/
 	req->buf = isBulkOut ? &EP_CMD_BUF[0] : &EP_CMD_BUF[EP_CMD_LEN_MAX];
@@ -702,7 +704,7 @@ static void rx_handler_command(struct usb_ep *ep, struct usb_request *req)
 
 //following extended amlogic commands
 //
-char *fb_response_str = &response_str[5];
+char *fb_response_str = &response_str[4];
 
 enum {
 	MWRITE_DATA_CHECK_ALG_NONE  = 0, //not need check sum
