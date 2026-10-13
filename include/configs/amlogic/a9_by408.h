@@ -106,7 +106,8 @@
 		"hdr_policy=0\0"\
 		"scan_info=3\0"\
 		"frac_rate_policy=1\0"\
-		"board=Akee\0"
+		"board=Akee\0"\
+		"kvm_arm_mode=none\0"
 #else
 	#define CFG_EXTRA_ENV_SETTINGS \
 		"scramble_reg=0xfe02e030\0"\
@@ -145,7 +146,8 @@
 		"hdr_policy=0\0"\
 		"scan_info=3\0"\
 		"frac_rate_policy=1\0"\
-		"board=Akee\0"
+		"board=Akee\0"\
+		"kvm_arm_mode=none\0"
 
 #endif
 

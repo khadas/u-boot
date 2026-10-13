@@ -105,7 +105,9 @@
 	"hdr_policy=0\0"\
 	"scan_info=3\0"\
 	"frac_rate_policy=1\0"\
-	"board=venus\0"
+	"board=venus\0"\
+	"kvm_arm_mode=none\0"\
+	INIT_DISPLAY_ENV_SETTINGS
 
 #ifndef CONFIG_PXP_DDR
 #define CONFIG_PREBOOT  \

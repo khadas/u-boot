@@ -95,7 +95,8 @@
 	"hdr_policy=0\0"\
 	"scan_info=3\0"\
 	"frac_rate_policy=1\0"\
-	"board=Akee\0"
+	"board=Akee\0"\
+	"kvm_arm_mode=none\0"
 
 #ifndef CONFIG_PXP_DDR
 #define CONFIG_PREBOOT  \

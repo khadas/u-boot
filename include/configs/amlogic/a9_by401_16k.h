@@ -137,7 +137,7 @@
 		"scan_info=3\0"\
 		"frac_rate_policy=1\0"\
 		"board=Akee\0"\
-		"kvm_arm_mode=none\0"\
+		"kvm_arm_mode=nvhe\0"\
 		INIT_DISPLAY_ENV_SETTINGS
 #else
 //for common env list, please maintain it in board/amlogic/env/linux.env
@@ -186,7 +186,7 @@
 		"scan_info=3\0"\
 		"frac_rate_policy=1\0"\
 		"board=Akee\0"\
-		"kvm_arm_mode=protected\0"\
+		"kvm_arm_mode=nvhe\0"\
 		INIT_DISPLAY_ENV_SETTINGS
 #endif
 
