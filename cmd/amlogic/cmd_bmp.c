@@ -242,8 +242,15 @@ static int bmp_info_pixel(ulong addr)
 	/*
 	 * when image size > 500x500 use image size to define fb_height/width
 	 * else use default fb_height/width which defined in config.h
+	 * Special case: bootup1.bmp (360x360 on MIPI 1080x1920) needs
+	 * fb_width=1080, fb_height=1920 to match screen rotation
 	 */
-	if (width > 500 && height > 500) {
+	char *logo_path = getenv("ext4LogoPath");
+	if (logo_path && strcmp(logo_path, "/logo_files/bootup1.bmp") == 0) {
+		env_set_ulong("fb_height", 1920);
+		env_set_ulong("fb_width", 1080);
+		printf("bootup1.bmp detected, set fb to 1080x1920 (MIPI rotated)\n");
+	} else if (width > 500 && height > 500) {
 		env_set_ulong("fb_height", bmp->header.height);
 		env_set_ulong("fb_width", bmp->header.width);
 	} else {
