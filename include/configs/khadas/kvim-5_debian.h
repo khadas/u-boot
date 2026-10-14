@@ -10,6 +10,8 @@
 
 /* Ubuntu uses MBR; never recover the GPT left by Android. */
 #define CFG_AML_MBR_ONLY 1
+/* SD boot must not apply Linux Amlogic layout to the eMMC. */
+#define CFG_AML_SKIP_EMMC_ON_SD_BOOT 1
 /* SD-USB images reserve 16 MiB before BOOT; bootloader reserves 4 MiB. */
 #define CFG_AML_SD_USB_ENV_OFFSET 0x00800000
 

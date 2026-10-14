@@ -23,6 +23,11 @@
 #include <amlogic/aml_mmc.h>
 #include "meson_gx_mmc.h"
 
+#ifdef CFG_AML_SKIP_EMMC_ON_SD_BOOT
+#include <amlogic/board.h>
+#include <asm/amlogic/arch/romboot.h>
+#endif
+
 DECLARE_GLOBAL_DATA_PTR;
 /* using mbr*/
 #if (CONFIG_PTBL_MBR)
@@ -218,6 +223,16 @@ static ulong _get_inherent_offset(const char *name)
 struct _iptbl *p_iptbl_ept = NULL;
 extern int dtb_read(void *addr);
 
+bool aml_mmc_skip_emmc_maintenance(void)
+{
+#ifdef CFG_AML_SKIP_EMMC_ON_SD_BOOT
+	/* Available before board_late_init() sets the boot_source environment. */
+	return board_get_bootid() == BOOT_ID_SDCARD;
+#else
+	return false;
+#endif
+}
+
 /* Recognize SD-USB images written to the eMMC user area. */
 bool aml_mmc_has_boot_rootfs_layout(struct mmc *mmc)
 {
@@ -260,12 +275,24 @@ bool aml_mmc_has_boot_rootfs_layout(struct mmc *mmc)
 		size && start < desc->lba && size <= desc->lba - start;
 }
 
-static bool mmc_init_sd_usb(struct mmc *mmc)
+static bool mmc_skip_partition_init(struct mmc *mmc)
 {
-	if (!aml_mmc_has_boot_rootfs_layout(mmc))
+	struct blk_desc *desc;
+
+	if (!mmc)
+		return false;
+	desc = mmc_get_blk_desc(mmc);
+	if (!desc || desc->devnum != STORAGE_EMMC)
 		return false;
 
-	/* Do not retain Android partition names or slot state after a reflash. */
+	if (aml_mmc_skip_emmc_maintenance())
+		printf("eMMC: SD boot, skipping Amlogic partition initialization\n");
+	else if (aml_mmc_has_boot_rootfs_layout(mmc))
+		printf("eMMC: SD-USB layout, skipping Amlogic partition initialization\n");
+	else
+		return false;
+
+	/* Discard eMMC partition names and slot state when AML is bypassed. */
 	free_partitions();
 	parts_total_num = 0;
 	gpt_partition = false;
@@ -273,7 +300,6 @@ static bool mmc_init_sd_usb(struct mmc *mmc)
 	has_system_slot = 0;
 	dynamic_partition = false;
 	vendor_boot_partition = false;
-	printf("eMMC: SD-USB layout, skipping Amlogic partition initialization\n");
 	return true;
 }
 
@@ -1757,7 +1783,7 @@ int mmc_device_init(struct mmc *mmc)
 				sizeof(struct partitions) * MAX_PART_COUNT);
 	}
 
-	if (mmc_init_sd_usb(mmc))
+	if (mmc_skip_partition_init(mmc))
 		return 0;
 
 	if (resize_gpt(mmc))
@@ -1898,7 +1924,7 @@ int mmc_partition_init(void)
 		return -1;
 	}
 
-	if (IS_ENABLED(CFG_AML_MBR_ONLY))
+	if (aml_mmc_skip_emmc_maintenance() || IS_ENABLED(CFG_AML_MBR_ONLY))
 		return mmc_device_init(mmc);
 
 	iptbl_inh.count = get_emmc_partition_arraysize();
@@ -1930,6 +1956,10 @@ int mmc_partition_init(void)
 struct partitions *find_mmc_partition_by_name(char const *name)
 {
 	struct partitions *partition = NULL;
+
+	/* Do not expose Linux's fixed eMMC offsets while booting from SD. */
+	if (aml_mmc_skip_emmc_maintenance())
+		return NULL;
 
 #ifdef CFG_AML_SD_USB_ENV_OFFSET
 	/* Only ENV has a raw storage mapping in the SD-USB layout. */

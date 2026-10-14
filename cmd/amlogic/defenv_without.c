@@ -14,6 +14,9 @@
 #include <u-boot/crc.h>
 #include <asm/byteorder.h>
 #include <amlogic/store_wrapper.h>
+#ifdef CFG_AML_SKIP_EMMC_ON_SD_BOOT
+#include <amlogic/emmc_partitions.h>
+#endif
 #ifdef CONFIG_AMLOGIC_ENV_ENCRYPT
 #include <amlogic/env_encrypt.h>
 #endif
@@ -302,6 +305,15 @@ static int do_update_env_part(cmd_tbl_t *cmdtp, int flag, int argc, char * const
 			}
 		}
 	}
+
+#ifdef CFG_AML_SKIP_EMMC_ON_SD_BOOT
+	if (store_get_type() == BOOT_EMMC && aml_mmc_skip_emmc_maintenance()) {
+		if (!silent)
+			MsgP("SD boot, skipping eMMC environment update\n");
+		return CMD_RET_SUCCESS;
+	}
+#endif
+
 	for (i = 1; i < argc; ++i) {
 		if (env_get(argv[i])) {
 			continue;

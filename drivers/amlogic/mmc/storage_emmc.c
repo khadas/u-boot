@@ -149,7 +149,8 @@ static int storage_rsv_range_check(char const *part_name, size_t *size,loff_t *o
 	struct partitions *part = NULL;
 	struct virtual_partition *vpart = NULL;
 
-	if (aml_mmc_has_boot_rootfs_layout(find_mmc_device(STORAGE_EMMC)))
+	if (aml_mmc_skip_emmc_maintenance() ||
+	    aml_mmc_has_boot_rootfs_layout(find_mmc_device(STORAGE_EMMC)))
 		return 1;
 
 	vpart = aml_get_virtual_partition_by_name(part_name);
@@ -461,8 +462,9 @@ int mmc_pattern_check(struct mmc *mmc, struct aml_pattern *table)
 	struct partitions *part = NULL;
 	struct virtual_partition *vpart = NULL;
 
-	/* The fixed calibration offsets overlap the MBR boot filesystem. */
-	if (aml_mmc_has_boot_rootfs_layout(mmc))
+	/* SD boot must leave eMMC untouched; SD-USB has no AML reserved area. */
+	if (aml_mmc_skip_emmc_maintenance() ||
+	    aml_mmc_has_boot_rootfs_layout(mmc))
 		return 0;
 
 	vpart = aml_get_virtual_partition_by_name(table->name);
@@ -1109,6 +1111,9 @@ int mmc_write_rsv(const char *rsv_name, size_t size, void *buf)
 		puts("no mmc devices available\n");
 		return 1;
 	}
+
+	if (aml_mmc_skip_emmc_maintenance())
+		return 1;
 
 	if (!strcmp("env", rsv_name)) {
 		ret = env_write(size, buf);

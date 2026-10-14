@@ -229,6 +229,11 @@ static int init_partition(void)
 	int ret = CMD_RET_SUCCESS;
 	char dev_part_str[16] = { 0 };
 
+	if (aml_mmc_skip_emmc_maintenance()) {
+		LOGI("SD boot, skipping eMMC factory partition initialization\n");
+		return CMD_RET_DEVICE_NOT_AVAILABLE;
+	}
+
 	ret = dev_writable();
 	if (ret) {
 		ret = make_fat_fs();
