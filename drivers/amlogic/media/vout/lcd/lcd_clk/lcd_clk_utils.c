@@ -65,13 +65,14 @@ int lcd_clk_msr_check(int msr_id, unsigned int freq, int ignore)
 {
 	unsigned int encl_clk_msr;
 
-	if (msr_id == -1 || ignore)
+	if (msr_id == -1)
 		return 0;
 
 	encl_clk_msr = clk_util_clk_msr(msr_id) * 1000000;
 	if (lcd_diff(freq, encl_clk_msr) >= PLL_CLK_CHECK_MAX) {
-		LCD_ERR(NULL, "%s[%d]: msr_id, expected:%d, msr:%d",
-		       __func__, msr_id, freq, encl_clk_msr);
+		if (!ignore)
+			LCD_ERR(NULL, "%s[%d]: msr_id, expected:%d, msr:%d",
+				__func__, msr_id, freq, encl_clk_msr);
 		return -1;
 	}
 
