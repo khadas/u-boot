@@ -1243,10 +1243,30 @@ int bootm_run_states(struct bootm_info *bmi, int states)
 	}
 	/* Check reserved memory region */
 #ifdef CONFIG_CMD_RSVMEM
-	ret = run_command("rsvmem check", 0);
-	if (ret) {
-		puts("rsvmem check failed\n");
-		return ret;
+	/* booti/bootz have not located the kernel FDT in the start-only call. */
+	if (states != BOOTM_STATE_START) {
+		bool do_rsvmem_check = true;
+
+#if CONFIG_IS_ENABLED(OF_LIBFDT)
+		if (images->ft_addr && !fdt_check_header(images->ft_addr)) {
+			int len;
+			const void *prop;
+
+			prop = fdt_getprop(images->ft_addr, 0, "amlogic-dt-id", &len);
+			if (!prop && len == -FDT_ERR_NOTFOUND) {
+				puts("No amlogic-dt-id found (Mainline kernel detected), "
+				     "skipping rsvmem check.\n");
+				do_rsvmem_check = false;
+			}
+		}
+#endif
+		if (do_rsvmem_check) {
+			ret = run_command("rsvmem check", 0);
+			if (ret) {
+				puts("rsvmem check failed\n");
+				return ret;
+			}
+		}
 	}
 #endif
 	/* memtag region protect */
