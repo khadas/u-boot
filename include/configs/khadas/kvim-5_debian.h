@@ -85,7 +85,7 @@
 	"initargs="\
 		"rootflags=data=writeback rw rootfstype=ext4 loglevel=4 "\
 		"console=ttyS0,921600 console=tty0 no_console_suspend "\
-		"earlycon=aml-uart,0xfe078000 ramoops.pstore_en=1 ramoops.record_size=0x8000 "\
+		"ramoops.pstore_en=1 ramoops.record_size=0x8000 "\
 		"ramoops.console_size=0x4000 loop.max_part=4 scsi_mod.scan=async "\
 		"xhci_hcd.quirks=0x800000 scramble_reg=0xfe02e030 khadas_board=VIM-5 "\
 		"\0"
