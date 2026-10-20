@@ -443,31 +443,31 @@ int checkhw(char *name)
 #ifdef CONFIG_HDMITX_ONLY
 		switch (ddr_size) {
 		case 0x100000000UL:
-			strcpy(dtb_name, "a9_a311y3_by401a-4g-h-v1\0");
+			strcpy(dtb_name, "a9_a311y3_by401-4g-m-h-v1\0");
 			break;
 		case 0x200000000UL:
-			strcpy(dtb_name, "a9_a311y3_by401a-8g-h-v1\0");
+			strcpy(dtb_name, "a9_a311y3_by401-8g-m-h-v1\0");
 			break;
 		case 0x400000000UL:
-			strcpy(dtb_name, "a9_a311y3_by401a-16g-h-v1\0");
+			strcpy(dtb_name, "a9_a311y3_by401-16g-m-h-v1\0");
 			break;
 		default:
-			strcpy(dtb_name, "a9_a311y3_by401a-8g-h-v1\0");
+			strcpy(dtb_name, "a9_a311y3_by401-8g-m-h-v1\0");
 			break;
 		}
 #else
 		switch (ddr_size) {
 		case 0x100000000UL:
-			strcpy(dtb_name, "a9_a311y3_by401a-4g-v1\0");
+			strcpy(dtb_name, "a9_a311y3_by401-4g-m-v1\0");
 			break;
 		case 0x200000000UL:
-			strcpy(dtb_name, "a9_a311y3_by401a-8g-v1\0");
+			strcpy(dtb_name, "a9_a311y3_by401-8g-m-v1\0");
 			break;
 		case 0x400000000UL:
-			strcpy(dtb_name, "a9_a311y3_by401a-16g-v1\0");
+			strcpy(dtb_name, "a9_a311y3_by401-16g-m-v1\0");
 			break;
 		default:
-			strcpy(dtb_name, "a9_a311y3_by401a-8g-v1\0");
+			strcpy(dtb_name, "a9_a311y3_by401-8g-m-v1\0");
 			break;
 		}
 #endif
@@ -475,31 +475,31 @@ int checkhw(char *name)
 #ifdef CONFIG_HDMITX_ONLY
 		switch (ddr_size) {
 		case 0x100000000UL:
-			strcpy(dtb_name, "a9_a311y3_by401a-4g-hdmi\0");
+			strcpy(dtb_name, "a9_a311y3_by401-4g-m-hdmi\0");
 			break;
 		case 0x200000000UL:
-			strcpy(dtb_name, "a9_a311y3_by401a-8g-hdmi\0");
+			strcpy(dtb_name, "a9_a311y3_by401-8g-m-hdmi\0");
 			break;
 		case 0x400000000UL:
-			strcpy(dtb_name, "a9_a311y3_by401a-16g-hdmi\0");
+			strcpy(dtb_name, "a9_a311y3_by401-16g-m-hdmi\0");
 			break;
 		default:
-			strcpy(dtb_name, "a9_a311y3_by401a-8g-hdmi\0");
+			strcpy(dtb_name, "a9_a311y3_by401-8g-m-hdmi\0");
 			break;
 		}
 #else
 		switch (ddr_size) {
 		case 0x100000000UL:
-			strcpy(dtb_name, "a9_a311y3_by401a-4g\0");
+			strcpy(dtb_name, "a9_a311y3_by401-4g-m\0");
 			break;
 		case 0x200000000UL:
-			strcpy(dtb_name, "a9_a311y3_by401a-8g\0");
+			strcpy(dtb_name, "a9_a311y3_by401-8g-m\0");
 			break;
 		case 0x400000000UL:
-			strcpy(dtb_name, "a9_a311y3_by401a-16g\0");
+			strcpy(dtb_name, "a9_a311y3_by401-16g-m\0");
 			break;
 		default:
-			strcpy(dtb_name, "a9_a311y3_by401a-8g\0");
+			strcpy(dtb_name, "a9_a311y3_by401-8g-m\0");
 			break;
 		}
 #endif
