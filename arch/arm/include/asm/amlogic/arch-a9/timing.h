@@ -43,6 +43,139 @@
 #define BL2_INIT_STAGE_VMIN_DDR_FLAG_2		0x8e
 #define BL2_INIT_STAGE_VMIN_DDR_FLAG_3		0x8f
 
+/*
+ * Unified regulator engine entries. Requires BL2 with the regulator
+ * engine; old BL2 skips them safely.
+ * See bl2 plat/a9/include/regulator.h for the full field layout.
+ *
+ * BL2_INIT_STAGE_REG_BUS_INIT (0xa0): bus bring-up entry
+ *   reg   = [31:28] bus type, [27:24] hw bus id (controller
+ *           instance of that type, e.g. i2c A..S),
+ *           [23:20] sw bus id (abstract bus slot 0..3), [19:0] RFU
+ *   value = pinmux register base physical address (0 = no pinmux)
+ *   mask  = pinmux config #2[31:16] | config #1[15:0]
+ *   udelay = pinmux config #3 (16bit), 0 = unused
+ * Each 16bit pinmux config:
+ *   [15:12] offset (4byte units), [11:8] shift (nibble index),
+ *   [7:4] width (nibble count, 0 = unused), [3:0] value (pin func)
+ *
+ * BL2_INIT_STAGE_REG_VDD_INIT (0xa1): CPU rail voltage entry,
+ *   reg   = [31:28] sw bus id, [27:16] slave address,
+ *           [15:0] PMIC register offset
+ *   value = data[7:0], rsv_0 = rail id
+ * The same reg packing applies to non-PWM vmin entries
+ * (VDDCORE/VDDDDR CONFIG_x), which keep the transport selector in
+ * the high 8bit of value.
+ */#define BL2_INIT_STAGE_REG_BUS_INIT		0xa0
+#define BL2_INIT_STAGE_REG_VDD_INIT		0xa1
+/* legacy name of BL2_INIT_STAGE_REG_VDD_INIT (pre bus-init split) */
+#define BL2_INIT_STAGE_VDD_I2C			BL2_INIT_STAGE_REG_VDD_INIT
+
+#define VDD_BUS_TYPE_NONE	0x0
+#define VDD_BUS_TYPE_I2C	0x1
+#define VDD_BUS_TYPE_SPMI	0x2
+#define VDD_BUS_TYPE_I3C	0x3
+
+#define VDD_BUS_CFG(type, hw, sw)				\
+	((((type) & 0xf) << 28) | (((hw) & 0xf) << 24) |	\
+	 (((sw) & 0xf) << 20))
+
+/* pack one 16bit pinmux config from nibble-granular fields */
+#define VDD_PIN_CFG(offset, shift, width, value)		\
+	((((offset) & 0xf) << 12) | (((shift) & 0xf) << 8) |	\
+	 (((width) & 0xf) << 4) | ((value) & 0xf))
+
+#define VDD_PIN_CFG_LO2HI(cfg2, cfg1)				\
+	((((cfg2) & 0xffff) << 16) | ((cfg1) & 0xffff))
+
+enum vdd_rail {
+	RAIL_VDD_EE		= 0x01,
+	RAIL_VDD_DDR		= 0x02,
+	RAIL_VDD_CPUB		= 0x03,
+	RAIL_VDD_CPUB_MEM	= 0x04,
+	RAIL_VDD_CPUM		= 0x05,
+	RAIL_VDD_CPUM_MEM	= 0x06,
+	RAIL_VDD_CPUL		= 0x07,
+	RAIL_VDD_CPUL_MEM	= 0x08,
+};
+
+/*
+ * I2C PMIC voltage entry:
+ *   reg   = sw bus id<<28 | slave<<16 | offset[15:0]
+ *   value = [transport<<24 |] data
+ * Page switch (offset > 0xff) is handled inside BL2.
+ */
+#define VDD_I2C_REG(bus, slave, offset)			\
+	((((bus) & 0xf) << 28) | (((slave) & 0xff) << 16) | ((offset) & 0xffff))
+
+/*
+ * Transport selector in the high 8bit of the vmin entry value
+ * (VDDCORE/VDDDDR CONFIG_x): 0 = plain MMIO write (reg is a PWM
+ * register, low 24bit duty, legacy boards), non-zero = bus write
+ * (reg is VDD_I2C_REG, low 8bit data).
+ */
+#define VDD_TRANSPORT_PWM	0x00
+#define VDD_TRANSPORT_I2C	0x01
+#define VDD_VALUE(transport, data)	\
+	((((transport) & 0xff) << 24) | ((data) & 0xffffff))
+
+/*
+ * Injoinic IP6232 PMIC (register map mirrors the kernel driver).
+ * BUCK1~8/10 VSET: 562.5mV + sel*12.5mV, 6bit (0.5625~1.2V).
+ * LDO VSET lives on the high page, use page switch in the CFG entry.
+ */
+#define IP6232_I2C_SLAVE	0x30
+#define IP6232_REG_PAGE_SEL	0xff
+#define IP6232_PAGE_LOW		0x00
+#define IP6232_PAGE_HIGH	0x0a
+
+/* BUCK VSET register: DCDC1@0x54 ... DCDC12@0x5f */
+#define IP6232_BUCK_VSET(buck)	(0x54 + ((buck) - 1))
+
+/* LDO VSET register: high page, per kernel map LDO1@0x121..LDO11@0x12a;
+ * LDO8 shares 0x127 with LDO7 (low/high nibble). The BL2 vdd engine
+ * auto-switches PAGE_SEL for offsets > 0xff. Setting LDO7/8 rewrites
+ * the whole byte and clobbers the other, so leave them at OTP unless
+ * the full byte value is known.
+ */
+#define IP6232_LDO_VSET(ldo)	(0x120 + ((ldo) >= 8 ? (ldo) - 1 : (ldo)))
+
+/*
+ * LDO VSET ranges (mirror kernel ip6232.c linear ranges):
+ *   LDO1~4 : 550mV + sel*12.5mV, 6bit (0x0~0x24, max 1.0V)
+ *   LDO5~6 : 650mV + sel*25mV,   6bit (0x0~0x2e, max 1.8V)
+ *   LDO9~11: 1000mV + sel*25mV,  7bit (0x0~0x5c, max 3.3V)
+ * base/step in 0.1mV units.
+ */
+#define IP6232_LDO_BASE(ldo)	(((ldo) <= 4) ? 5500 : \
+				 ((ldo) <= 6) ? 6500 : 10000)
+#define IP6232_LDO_STEP(ldo)	(((ldo) <= 4) ? 125 : 250)
+/* voltage (mV) -> VSET sel, round UP like kernel regulator core
+ * (never below the requested voltage) */
+#define IP6232_LDO_SEL(ldo, mv)					\
+	(((((mv) * 10 - IP6232_LDO_BASE(ldo)) +			\
+	   IP6232_LDO_STEP(ldo) - 1) / IP6232_LDO_STEP(ldo)))
+
+/*
+ * VSET range differs per buck (see kernel driver):
+ *   BUCK1~6,8,10: 562.5mV + sel*12.5mV, 6bit
+ *   BUCK7       : 450mV + sel*12.5mV (kernel ip6232_buck_450_1200),
+ *                 usable window 0x09~0x3c (0.5625~1.2V)
+ *   BUCK9,11    : 650mV   + sel*12.5mV, 7bit (max 2.1V)
+ *   BUCK12      : 1500mV  + sel*25mV,   7bit (max 3.3V)
+ * base/step are in 0.1mV units.
+ */
+#define IP6232_BUCK_BASE(buck)	(((buck) == 9 || (buck) == 11) ? 6500 : \
+				 ((buck) == 12 ? 15000 : \
+				 ((buck) == 7 ? 4500 : 5625)))
+#define IP6232_BUCK_STEP(buck)	((buck) == 12 ? 250 : 125)
+/* voltage (mV) -> VSET sel, round UP like kernel regulator core
+ * (never below the requested voltage) */
+#define IP6232_BUCK_SEL(buck, mv)					\
+	(((((mv) * 10 - IP6232_BUCK_BASE(buck)) +			\
+	   IP6232_BUCK_STEP(buck) - 1) / IP6232_BUCK_STEP(buck)))
+
+
 typedef struct ddr_mrs_reg {
 	unsigned int cfg_ddr_mr[8];
 	unsigned int cfg_ddr_mr11;
