@@ -343,9 +343,6 @@ u32 str_power_off(int shutdown_flag)
 {
 	u32 ret = 0;
 
-#ifndef CONFIG_I2C_V2
-	(void)shutdown_flag;
-#endif
 	ao_domain_suspend(0);
 #if BL30_SUSPEND_DEBUG_EN
 	enter_func_print();
@@ -370,7 +367,11 @@ u32 str_power_off(int shutdown_flag)
 		period_wakeup_init();
 #endif
 
-		PWR_CTL3_off();
+		/* Diagnostic: retain PCIE_3V3 and VCC5V_EXT during suspend. */
+		if (shutdown_flag == 1)
+			PWR_CTL3_off();
+		else
+			printf("PWR_CTL3 kept on during suspend\n");
 
 		printf("Power down\n");
 #if BL30_SUSPEND_DEBUG_EN
