@@ -355,7 +355,14 @@ static void fix_bootargs(void)
 		"hdmitx=",
 		"ramoops.pstore_en=",
 		"ramoops.record_size=",
-		"ramoops.console_size="
+		"ramoops.console_size=",
+		"hdr_force_mode=",
+		"config_csc_en=",
+		"connector2_type=",
+		"bl_level=",
+		"lcd1=",
+		"bl1_level=",
+		"eDPTX="
 	};
 	int i, len, rlen, find;
 	char *cmdline, *p, *q;
