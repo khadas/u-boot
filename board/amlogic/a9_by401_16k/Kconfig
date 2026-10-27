@@ -1,13 +1,13 @@
-if TARGET_A9_BY401A
+if TARGET_A9_BY401_16K
 
 config SYS_SOC
 	default "a9"
 
 config SYS_BOARD
-	default "a9_by401a"
+	default "a9_by401_16k"
 
 config SYS_CONFIG_NAME
-	default "a9_by401a"
+	default "a9_by401_16k"
 
 config DTB_BIND_KERNEL
     bool "load dtb from boot part but not flash rsv"
