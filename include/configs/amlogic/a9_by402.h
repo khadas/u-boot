@@ -142,13 +142,42 @@
 		"frac_rate_policy=1\0"\
 		"board=Akee\0"\
 		"kvm_arm_mode=protected\0"\
+		"low_battery_en=1\0"\
+		"off_charge_en=0\0"\
+		"off_charge_android_en=1\0"\
+		"low_battery_soc=5\0"\
+		"low_battery_volt=3500000\0"\
+		"off_charge_full=95\0"\
+		"off_charge_exit_key=1\0"\
 		INIT_DISPLAY_ENV_SETTINGS
 
 #ifndef CONFIG_PXP_DDR
+
+#ifdef CONFIG_CMD_LOW_BATTERY
+#define LOW_BATTERY_PREBOOT_CMD	"low_battery check;"
+#else
+#define LOW_BATTERY_PREBOOT_CMD	""
+#endif
+
+#ifdef CONFIG_CMD_POWEROFF_CHARGE
+#define POWEROFF_CHARGE_PREBOOT_CMD	"poweroff_charge check;"
+#else
+#define POWEROFF_CHARGE_PREBOOT_CMD	""
+#endif
+
+#ifdef CONFIG_CMD_POWEROFF_CHARGE_ANDROID
+#define POWEROFF_CHARGE_ANDROID_CMD	"off_charge_android check;"
+#else
+#define POWEROFF_CHARGE_ANDROID_CMD	""
+#endif
+
 #define CONFIG_PREBOOT  \
 		"run bcb_cmd; "\
 		"run upgrade_check;"\
 		"run init_display;"\
+		LOW_BATTERY_PREBOOT_CMD \
+		POWEROFF_CHARGE_PREBOOT_CMD \
+		POWEROFF_CHARGE_ANDROID_CMD \
 		"run upgrade_key;" \
 		"bcb uboot-command;"\
 		"run switch_bootmode;"

@@ -132,6 +132,44 @@ config CMD_CLKMSR
 	  Show clock measurement for different clock index
 	  use for debug
 
+config CMD_CHARGER
+	bool "charger - Show sgm41542s charger ic and usb plug status"
+	default n
+	help
+	  Show charger ic status and usb plug in/out status,
+	  read from charger ic status regs
+
+config CMD_GAUGE
+	bool "gauge - Show cw221x battery gauge ic info"
+	default n
+	help
+	  Show battery soc/voltage/current/temp/cycle/soh,
+	  read from battery gauge ic
+
+config CMD_LOW_BATTERY
+	bool "low_battery - Low battery check at boot"
+	default n
+	help
+	  Check battery soc/voltage at boot, if usb no plugged and
+	  battery low, show low battery logo and keep poweroff.
+
+config CMD_POWEROFF_CHARGE
+	bool "poweroff_charge - Low battery off mode charging"
+	default n
+	help
+	  Check battery soc/voltage at cold boot, if usb plugged and
+	  battery low, show lowpower logo with battery soc and keep
+	  charging, power off when usb unplugged or battery full,
+	  console key exits to boot
+
+config CMD_POWEROFF_CHARGE_ANDROID
+	bool "poweroff_charge_android - android charging mode"
+	default n
+	help
+	  At cold boot, if the pmic woke up from a usb insert and the
+	  charger reports usb plugged, set androidboot.mode=charger so
+	  android boots into its charging ui.
+
 config CMD_CLKTEST
 	bool "clktest - Test all supported clocks"
 	default n

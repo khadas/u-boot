@@ -164,9 +164,12 @@ L:	u-boot-amlogic@groups.io
 T:	git https://source.denx.de/u-boot/custodians/u-boot-amlogic.git
 F:	arch/arm/mach-meson/
 F:	arch/arm/include/asm/arch-meson/
+F:	cmd/amlogic/
 F:	cmd/meson/
 F:	drivers/amlogic/clock/clk-core.c
 F:	drivers/amlogic/clock/clk-pll.c
+F:	drivers/amlogic/power/
+F:	include/amlogic/
 F:	drivers/clk/meson/
 F:	drivers/serial/serial_meson.c
 F:	drivers/reset/reset-meson.c

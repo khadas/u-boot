@@ -5,6 +5,11 @@ obj-$(CONFIG_CMD_PLLTEST) += cmd_plltest.o
 obj-$(CONFIG_CMD_CLKTEST) += cmd_clktest.o
 obj-$(CONFIG_CMD_CC) += cmd_cc.o
 obj-$(CONFIG_CMD_BC) += cmd_bc.o
+obj-$(CONFIG_CMD_CHARGER) += cmd_charger.o
+obj-$(CONFIG_CMD_GAUGE) += cmd_gauge.o
+obj-$(CONFIG_CMD_LOW_BATTERY) += cmd_low_battery.o
+obj-$(CONFIG_CMD_POWEROFF_CHARGE) += cmd_poweroff_charge.o
+obj-$(CONFIG_CMD_POWEROFF_CHARGE_ANDROID) += cmd_poweroff_charge_android.o
 obj-$(CONFIG_CMD_LED_DISPLAY) += cmd_led_display.o
 obj-$(CONFIG_MESON_LEDS_STATE_CONTROL) += cmd_leds_state.o
 

@@ -118,7 +118,12 @@ void board_init_mem(void)
 	}
 }
 
+#include <amlogic/aml_charger.h>
+#include <amlogic/aml_gauge.h>
+#include <amlogic/aml_pmic.h>
+
 extern void usb_power_init(void);
+
 int board_init(void)
 {
 	printf("board init\n");
@@ -160,6 +165,13 @@ int board_init(void)
 #endif //#if defined(CONFIG_AML_V3_FACTORY_BURN) && defined(CONFIG_AML_V3_USB_TOOl)
 
 	usb_power_init();
+	ip6232_power_init();
+	/* gauge must be initialized before charger ic:
+	 * sgm_update_status reads cw221x temperature for
+	 * battery-presence detection (NOT_BATTERY)
+	 */
+	gauge_power_init();
+	charger_power_init();
 #endif // #if !defined(CONFIG_PXP_DDR) //bypass below operations for pxp
 
 	return 0;

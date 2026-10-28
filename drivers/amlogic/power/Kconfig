@@ -1,2 +1,5 @@
 config PMIC_BD71837
     bool "Amlogic device bd71837"
+
+config PMIC_IP6232
+    bool "Amlogic device ip6232"

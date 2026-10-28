@@ -1,1 +1,1 @@
-obj-y += sgm41542s.o
+obj-$(CONFIG_CMD_CHARGER) += sgm41542s.o
