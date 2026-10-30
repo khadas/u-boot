@@ -16,6 +16,7 @@
 
 #include <linux/compat.h>
 #include <linux/ioport.h>
+#include <linux/bitfield.h>
 #include <asm-generic/gpio.h>
 #include <asm/amlogic/arch/timer.h>
 
@@ -586,6 +587,31 @@ void usb_device_mode_init(int phy_num)
 #define MESON_TCC_AW35615 BIT(0)
 #define MESON_TCC_HUSB311 BIT(1)
 
+int husb311_quirks_fixup(struct udevice *tcc)
+{
+	int ret;
+
+#define HUSB311_TCPC_SOFTRESET 0xA0
+	ret = dm_i2c_reg_write(tcc, HUSB311_TCPC_SOFTRESET, 0x01);
+	if (ret)
+		pr_err("failed to reset husb311.\n");
+	mdelay(1);
+	pr_err("husb311 HUSB311_TCPC_SOFTRESET 0x%x.\n",
+	       dm_i2c_reg_read(tcc, HUSB311_TCPC_SOFTRESET));
+#define TCPC_ROLE_CTRL	0x1a
+#define TCPC_ROLE_CTRL_DRP		BIT(6)
+#define TCPC_ROLE_CTRL_CC2		GENMASK(3, 2)
+#define TCPC_ROLE_CTRL_CC1		GENMASK(1, 0)
+#define TCPC_ROLE_CTRL_CC_OPEN		0x3
+	/* implicit TCPC_ROLE_CTRL_DRP == 0. */
+	ret = dm_i2c_reg_write(tcc, TCPC_ROLE_CTRL,
+			       FIELD_PREP(TCPC_ROLE_CTRL_CC1, TCPC_ROLE_CTRL_CC_OPEN) |
+			       FIELD_PREP(TCPC_ROLE_CTRL_CC2, TCPC_ROLE_CTRL_CC_OPEN));
+	pr_err("husb311 TCPC_ROLE_CTRL 0x%x.\n",
+	       dm_i2c_reg_read(tcc, TCPC_ROLE_CTRL));
+	return ret;
+}
+
 void usb_typec_chip_scan(void)
 {
 	int ret;
@@ -609,6 +635,9 @@ void usb_typec_chip_scan(void)
 	ret = i2c_get_chip_for_busnum(3, 0x4e, 1, &tcc);
 	if (!ret) {
 		pr_info("tcc 0x4e found successfully\n");
+		ret = husb311_quirks_fixup(tcc);
+		if (ret)
+			pr_err("failed to fixup husb311.\n");
 		ret = snprintf(tcc_tbl, sizeof(tcc_tbl), "%s%lu", tcc_tbl_temp, MESON_TCC_HUSB311);
 		if (ret < strlen(tcc_tbl_temp) + 1) {
 			pr_err("tcc_tbl failed to initialize.\n");
