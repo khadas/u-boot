@@ -352,6 +352,19 @@ void board_lcd_detect(void)
 				env_set("connector1_type", "HDMI-A-B");
 				value = 1;
 				printf("panel_type : mipi_2\n");
+			} else if (linebuf[0] == 0xc0) { /* TS047 module vendor ID */
+				u8 chip_id[2];
+
+				res = dm_i2c_read(dev, 0xa3, &chip_id[0], 1);
+				if (!res)
+					res = dm_i2c_read(dev, 0x9f, &chip_id[1], 1);
+				if (!res && chip_id[0] == 0x82 && chip_id[1] == 0xc5) {
+					env_set("panel_type", "mipi_3");
+					env_set("connector0_type", "MIPI-A");
+					env_set("connector1_type", "HDMI-A-B");
+					value = 1;
+					printf("panel_type : mipi_3 (TS047/FT8201P)\n");
+				}
 			}
 		}
 	}
