@@ -860,8 +860,8 @@ static int label_boot(struct pxe_context *ctx, struct pxe_label *label)
 			char *lcd_exist_value = env_get("lcd_exist");
 			if (lcd_exist_value != NULL) {
 				if (!strcmp(lcd_exist_value, "0")) {
-					printf("MIPI LCD not exist, disable lcd and touch panel nodes.\n");
-					run_command("fdt addr ${fdt_addr_r}; fdt resize 65536; fdt set /lcd status disabled;fdt set /lcd1 status disabled; fdt set /soc/bus@ffa00000/i2c@e200/gt9xx@14 status disabled; fdt set  /soc/bus@ffa00000/i2c@e200/ft5336@38 status disabled; fdt set /amhdmitx enc_idx <0>;", 0);
+					printf("No MIPI LCD, set amhdmitx enc_idx and clk_source_idx to 0 in kernel DTB.\n");
+					run_command("fdt addr ${fdt_addr_r}; fdt resize 65536; fdt set /lcd status disabled;fdt set /lcd1 status disabled; fdt set /soc/bus@ffa00000/i2c@e200/gt9xx@14 status disabled; fdt set  /soc/bus@ffa00000/i2c@e200/ft5336@38 status disabled; fdt set /amhdmitx enc_idx <0>; fdt set /amhdmitx clk_source_idx <0>;", 0);
 				} else if (!strcmp(lcd_exist_value, "1")) {
 					if (!strcmp(env_get("panel_type"), "mipi_1")) {
 						// Set fbdev size to TS101 MIPI LCD resolution 1200x1920
