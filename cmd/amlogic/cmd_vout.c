@@ -661,9 +661,16 @@ static int do_vout_list(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[
 	return CMD_RET_SUCCESS;
 }
 
+__weak void board_vout_prepare(void)
+{
+}
+
 static int do_vout_display(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 {
 	unsigned short on_connector_dev;
+
+	/* Run after HDMI detection, including when using a saved init_display. */
+	board_vout_prepare();
 
 	on_connector_dev = vout_connector_check(2);
 	if (on_connector_dev < 0xffff) {

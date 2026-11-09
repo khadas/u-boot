@@ -46,6 +46,7 @@
 
 unsigned short vout_connector_check(unsigned char vout_index);
 void vout_pr_connector_and_vmode(void);
+void board_vout_prepare(void);
 
 void vout_init(void);
 void vout_vinfo_dump(void);

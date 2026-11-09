@@ -9,6 +9,7 @@
 #include <env.h>
 #include <env_internal.h>
 #include <fdt_support.h>
+#include <fdtdec.h>
 #include <i2c.h>
 #include <linux/libfdt.h>
 #include <amlogic/cpu_id.h>
@@ -29,6 +30,7 @@
 #include <command.h>
 #include <amlogic/board.h>
 #include <amlogic/aml_mmc.h>
+#include <amlogic/media/vout/aml_vout.h>
 
 #ifdef CONFIG_AML_VPU
 #include <amlogic/media/vpu/vpu.h>
@@ -38,6 +40,7 @@
 #endif
 #ifdef CONFIG_AML_HDMITX21
 #include <amlogic/media/vout/hdmitx21/hdmitx_module.h>
+#include <amlogic/media/vout/hdmitx21/hdmitx_ext.h>
 #endif
 #ifdef CONFIG_AML_CVBS
 #include <amlogic/media/vout/aml_cvbs.h>
@@ -270,6 +273,51 @@ static void ddr_save_fastboot_para(void)
 }
 
 extern void usb_typec_chip_scan(void);
+
+#if defined(CONFIG_AML_VOUT) && defined(CONFIG_AML_HDMITX21)
+void board_vout_prepare(void)
+{
+	const void *fdt = (const void *)env_get_ulong("fdt_addr_r", 16, 0);
+	unsigned short primary = vout_connector_check(0);
+	const char *secondary = env_get("connector1_type");
+	int node;
+
+	/* Only extend the default HDMI-A-A route; preserve other displays. */
+	if (primary != CONNECTOR_DEV_HDMI)
+		return;
+	if (secondary && *secondary && strcmp(secondary, "DP-B"))
+		return;
+
+	/* Consult the loaded Linux DT, not U-Boot's unused DP controller. */
+	if (!fdt || fdt_check_header(fdt))
+		return;
+	node = fdt_node_offset_by_compatible(fdt, -1, "amlogic, dptx-a9");
+	if (node < 0 || !fdtdec_get_is_enabled(fdt, node) ||
+	    fdtdec_get_int(fdt, node, "edp_usage", 0) ||
+	    fdtdec_get_int(fdt, node, "dev_index", -1) != 1)
+		return;
+
+	/*
+	 * Reserve a Linux DP route; this does not imply a connected monitor.
+	 * Linux owns Type-C negotiation, EDID and link training. Do not invent
+	 * a mode before reading EDID; there is no U-Boot stream to inherit.
+	 */
+	if (hdmitx_get_hpd_state_ext()) {
+		env_set("connector1_type", "DP-B");
+		env_set("outputmode2", "null");
+		env_set("vout2_init", "disabled");
+		printf("DP: reserve VOUT1 for Linux, keeping HDMI primary\n");
+	} else {
+		env_set("connector0_type", "DP-B");
+		env_set("outputmode", "null");
+		env_set("vout_init", "disabled");
+		env_set("connector1_type", "");
+		env_set("outputmode2", "none");
+		env_set("vout2_init", "disabled");
+		printf("DP: reserve VOUT0 for Linux, no HDMI sink\n");
+	}
+}
+#endif
 
 #ifdef CONFIG_AML_LCD
 void board_lcd_detect(void)

@@ -51,6 +51,7 @@ static struct cntor_name2val_s vout_supported_cnt_list[] = {
 	/* Follow SWPL-177195, change CVBS's name to TV-1, matching the DRM framework. */
 	{.name = "TV-1",      .val = 0x400},
 	{.name = "DP-A",      .val = 0x500},
+	{.name = "DP-B",      .val = 0x501},
 };
 
 unsigned short vout_connector_check(unsigned char vout_index)
