@@ -218,7 +218,7 @@ uint32_t __ddr_parameter_reg_index[] __attribute__ ((section(".ddr_2acs_index"))
 //#define DDR4_SKT 1
 //#define DDR3_SKT 1
 
-#define ENABLE_DDR_WINDOW_FAST_BOOT 1
+#define ENABLE_DDR_WINDOW_FAST_BOOT 0
 //#define BOARD_USE_S905D5
 
 ddr_set_ps0_only_t __ddr_setting[] __attribute__ ((section(".ddr_param"))) = {
