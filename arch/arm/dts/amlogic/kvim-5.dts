@@ -112,7 +112,7 @@
 	amhdmitx {
 		compatible = "amlogic, amhdmitx-a9";
 		max_refreshrate = <120>; /* the max freshrate of A9 is upto 120hz */
-		vesa_mode_en = <0>;
+		vesa_mode_en = <1>;
 		status = "okay";
 	};
 
