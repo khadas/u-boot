@@ -36,6 +36,7 @@
 #include <string.h>
 #include <vsprintf.h>
 #include <amlogic/edid-decode.h>
+#include <amlogic/media/vout/hdmitx21/hdmitx_module.h>
 
 static int claims_one_point_oh = 0;
 static int claims_one_point_two = 0;
@@ -189,6 +190,7 @@ static const char *khadas_support_modes[] = {
 	"2560x1440p60hz",
 	"2560x1600p60hz",
 	"2880x1440p60hz",
+	"3840x1080p60hzRB",
 };
 
 static void
@@ -2230,7 +2232,8 @@ char *select_best_resolution(void)
 	if (width == 1366)
 		width = 1360;
 
-	if ((width == 1920 && height == 1080) || (width == 720) || (width == 3840))
+	if ((width == 1920 && height == 1080) || width == 720 ||
+	    (width == 3840 && height == 2160))
 		sprintf(temp, "%d", height);
 	else
 		sprintf(temp, "%dx%d", width, height);
@@ -2241,6 +2244,29 @@ char *select_best_resolution(void)
 		strcat(temp, "i");
 
 	sprintf(bestmode, "%s%dhz", temp, refresh);
+
+	/* Distinguish the RB timing from the legacy 297 MHz mode. */
+	if (detailed_cnt && width == 3840 && height == 1080 && scanmode) {
+		const struct detailed_timing_info *dt = &detailed_timings[j];
+		const struct hdmi_timing *timing;
+		struct dtd dtd = {
+			.pixel_clock = dt->pclk / 10,
+			.h_active = dt->hdisp,
+			.h_blank = dt->htotal - dt->hdisp,
+			.v_active = dt->vdisp,
+			.v_blank = dt->vtotal - dt->vdisp,
+			.h_sync_offset = dt->hsyncstart - dt->hdisp,
+			.h_sync = dt->hsyncend - dt->hsyncstart,
+			.v_sync_offset = dt->vsyncstart - dt->vdisp,
+			.v_sync = dt->vsyncend - dt->vsyncstart,
+		};
+
+		timing = hdmitx_mode_match_dtd_timing(&dtd);
+		if (timing && timing->vic == HDMIV_33_3840x1080p60hzRB &&
+		    timing->h_pol == dt->hsync_flag &&
+		    timing->v_pol == dt->vsync_flag)
+			snprintf(bestmode, sizeof(bestmode), "%s", timing->sname);
+	}
 
 	/* search on available support hdmi modes */
 	for (i = 0; i < ARRAY_SIZE(khadas_support_modes); i++) {

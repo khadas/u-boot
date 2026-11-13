@@ -393,6 +393,10 @@ static const struct hdmi_timing vesa_modes[] = {
 		630, 150, 70, 35, 45, 480, 1936, 16, 12, 2, 2, 1920, 1, 0, 0, 1, 4, 1, 1},
 	{HDMIV_32_1920x720p60hz, "1920x720p60hzV", "1920x720p60hz", 1, 45900, 60000, 100980,
 		2200, 280, 88, 44, 148, 1920, 765, 45, 4, 5, 36, 720, 1, 1, 1, 8, 3, 1, 1},
+	/* ASUS XG49WCR preferred DTD: reduced blanking, 59.968497 Hz. */
+	{HDMIV_33_3840x1080p60hzRB, "3840x1080p60hzRBV", "3840x1080p60hzRB",
+		1, 66625, 59968, 266500,
+		4000, 160, 48, 32, 80, 3840, 1111, 31, 3, 10, 18, 1080, 1, 1, 0, 32, 9, 1, 1},
 };
 
-#define VESA_TIMING_END HDMIV_32_1920x720p60hz
+#define VESA_TIMING_END HDMIV_33_3840x1080p60hzRB
