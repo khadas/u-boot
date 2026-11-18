@@ -27,8 +27,13 @@ static unsigned int led_b;
 
 #define LOW_BATTERY_LOG "[low_battery] "
 
-#define LOW_BATTERY_SOC_DEF	5	/* low battery soc threshold, percent */
+#define LOW_BATTERY_SOC_DEF	3	/* low battery soc threshold, percent */
+//USB DCP (2A/2.4A), USB CDP (1.5A), NSA(Non-standard adaptor(1A/2A/2.1A/2.4A)), SDP(0.5A)
 #define LOW_BATTERY_VOLT_DEF	3500000	/* low battery voltage threshold, uV */
+#define LOW_BAT_VOLT_DEF_SDP	3400000	/* low battery voltage threshold with usb sdp, uV */
+#define LOW_BAT_VOLT_DEF_NSA	3300000	/* low battery voltage threshold with usb NSA, uV */
+#define LOW_BAT_VOLT_DEF_CDP	3200000	/* low battery voltage threshold with usb cdp, uV */
+#define LOW_BAT_VOLT_DEF_DCP	3100000	/* low battery voltage threshold with usb dcp, uV */
 #define LOW_BATTERY_POLL_MS	500	/* status poll interval, ms */
 #define LOW_BATTERY_LED_BLINK_MS	5000	/* led blink time, ms */
 
@@ -97,22 +102,52 @@ static void low_battery_show_logo(void)
 static int low_battery_check(void)
 {
 	struct gauge_info info;
+	struct charger_status cs;
 	int soc_th = env_get_ulong("low_battery_soc", 10, LOW_BATTERY_SOC_DEF);
 	int volt_th = env_get_ulong("low_battery_volt", 10, LOW_BATTERY_VOLT_DEF);
+	int volt_th_sdp = env_get_ulong("low_bat_volt_sdp", 10, LOW_BAT_VOLT_DEF_SDP);
+	int volt_th_nsa = env_get_ulong("low_bat_volt_nsa", 10, LOW_BAT_VOLT_DEF_NSA);
+	int volt_th_cdp = env_get_ulong("low_bat_volt_cdp", 10, LOW_BAT_VOLT_DEF_CDP);
+	int volt_th_dcp = env_get_ulong("low_bat_volt_dcp", 10, LOW_BAT_VOLT_DEF_DCP);
 
 	if (gauge_get_info(&info)) {
 		printf(LOW_BATTERY_LOG "only vbus, normal boot\n");
 		return 0;
 	}
-
-	printf(LOW_BATTERY_LOG "soc:%d%%(th %d%%), volt:%duV(th %duV)\n",
-	       info.soc, soc_th, info.voltage_uv, volt_th);
-
-	if (info.voltage_uv < volt_th)
+	if (charger_get_status(&cs)) {
+		printf(LOW_BATTERY_LOG "charger read fail.\n");
 		return 1;
+	}
 
-	if (info.soc < soc_th)
-		return 1;
+	printf(LOW_BATTERY_LOG "soc:%d%%(th%d%%),volt:%dmV(th%dmV),ibat:%ldmA(%d %d %d %dmV)%d\n",
+	       info.soc, soc_th, info.voltage_uv / 1000, volt_th / 1000, info.current_ua / 1000,
+	       volt_th_sdp / 1000, volt_th_nsa / 1000, volt_th_cdp / 1000, volt_th_dcp / 1000,
+	       cs.vbus_type);
+
+	if (info.current_ua < 0) { //Discharging
+		if (info.voltage_uv < volt_th)
+			return 1;
+		if (info.soc < soc_th)
+			return 1;
+	} else { //Charging(usb plug in)
+		if (cs.vbus_type == POWER_SUPPLY_SGM41542S_OTG_MODE ||
+		    cs.vbus_type == POWER_SUPPLY_SGM41542S_NOT_INPUT) {
+			if (info.voltage_uv < volt_th)
+				return 1;
+		} else if (cs.vbus_type == POWER_SUPPLY_SGM41542S_USB_DCP) {
+			if (info.voltage_uv < volt_th_dcp)
+				return 1;
+		} else if (cs.vbus_type == POWER_SUPPLY_SGM41542S_USB_CDP) {
+			if (info.voltage_uv < volt_th_cdp)
+				return 1;
+		} else if (cs.vbus_type == POWER_SUPPLY_SGM41542S_NON_STANDARD) {
+			if (info.voltage_uv < volt_th_nsa)
+				return 1;
+		} else { //SDP, other UNKNOWN
+			if (info.voltage_uv < volt_th_sdp)
+				return 1;
+		}
+	}
 
 	printf(LOW_BATTERY_LOG "battery ok, normal boot\n");
 	return 0;

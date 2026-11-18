@@ -8,6 +8,8 @@
 
 #include <stdio.h>
 #include <errno.h>
+#include <dm.h>
+#include <dm/ofnode.h>
 #include <i2c.h>
 #include <linux/bitops.h>
 #include <asm/gpio.h>
@@ -178,9 +180,33 @@ static void sgm_dump_status(struct udevice *dev)
 	       sgm_status.vbus_uv, sgm_status.vbat_uv);
 }
 
+static ofnode sgm_get_charger_node(void)
+{
+	struct udevice *bus;
+	ofnode node;
+	u32 reg;
+
+	if (uclass_get_device_by_seq(UCLASS_I2C, I2C_CHARGER_BUS_NUM, &bus))
+		return ofnode_null();
+
+	ofnode_for_each_subnode(node, dev_ofnode(bus)) {
+		if (!ofnode_device_is_compatible(node, "sgmicro,sgm41542s")) {
+			printf(SGM_LOG "dts node no compatible.\n");
+			continue;
+		}
+		if (!ofnode_read_u32(node, "reg", &reg) &&
+		    reg == I2C_CHARGER_ADDR)
+			return node;
+	}
+
+	return ofnode_null();
+}
+
 int charger_power_init(void)
 {
 	struct udevice *dev;
+	ofnode node;
+	u32 vreg_uv;
 	int ret;
 	uint8_t data;
 
@@ -224,6 +250,37 @@ int charger_power_init(void)
 	}
 	printf(SGM_LOG "charger get after 0x0:0x%x.\n", data);
 
+	/* set charge voltage from dts, keep ic default if not defined */
+	node = sgm_get_charger_node();
+	if (ofnode_valid(node) &&
+	    !ofnode_read_u32(node, "vreg-microvolt", &vreg_uv)) {
+		if (vreg_uv < SGM41542S_VREG_V_MIN_uV ||
+		    vreg_uv > SGM41542S_VREG_V_MAX_uV) {
+			printf(SGM_LOG "vreg:%duV out of range [%duV,%duV], skip\n",
+			       vreg_uv, SGM41542S_VREG_V_MIN_uV,
+			       SGM41542S_VREG_V_MAX_uV);
+		} else {
+			ret = sgm_read_reg(dev, SGM41542S_BAT_VOLT_LIMIT,
+					   &data);
+			if (!ret) {
+				data &= ~SGM41542S_VREG_V_MASK;
+				data |= (((vreg_uv -
+					   SGM41542S_VREG_V_MIN_uV) /
+					  SGM41542S_VREG_V_STEP_uV) <<
+					 SGM41542S_VREG_V_SHIFT) &
+					SGM41542S_VREG_V_MASK;
+				if (sgm_write_reg(dev,
+						  SGM41542S_BAT_VOLT_LIMIT,
+						  data))
+					printf(SGM_LOG "set vreg:%duV fail\n",
+					       vreg_uv);
+				else
+					printf(SGM_LOG "set vreg:%duV\n",
+					       vreg_uv);
+			}
+		}
+	}
+
 	/* set default charge current 2.04A, same as kernel ichrg def */
 	ret = sgm_read_reg(dev, SGM41542S_CHRG_CURR_LIMIT, &data);
 	if (!ret) {
@@ -263,12 +320,11 @@ int charger_power_init(void)
 	/*
 	 * check psy status: no battery reported, enter dis charge to cut vsys leak.
 	 * only check one time at boot;
-	 * kernel might be en charging, so set ship mode same to cut vsys leak;
 	 */
 	if (sgm_status.psy_stat == POWER_SUPPLY_STATUS_NOT_BATTERY) {
-		printf(SGM_LOG "psy status no battery, disable charge and enter ship\n");
+		printf(SGM_LOG "psy status no battery, disable charge.\n");
 		charger_set_charge_en(0);
-		charger_set_ship_mode(1);
+		//charger_set_ship_mode(1);
 	}
 
 	printf(SGM_LOG "init done ... ...\n");

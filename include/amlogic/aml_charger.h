@@ -15,6 +15,16 @@
 #define POWER_SUPPLY_STATUS_NOT_BATTERY		3
 #define POWER_SUPPLY_STATUS_FULL		4
 
+//VBUS type
+#define POWER_SUPPLY_SGM41542S_NOT_INPUT	0
+#define POWER_SUPPLY_SGM41542S_USB_SDP		1
+#define POWER_SUPPLY_SGM41542S_USB_CDP		2
+#define POWER_SUPPLY_SGM41542S_USB_DCP		3
+#define POWER_SUPPLY_SGM41542S_RESERVED		4
+#define POWER_SUPPLY_SGM41542S_UNKNOWN		5
+#define POWER_SUPPLY_SGM41542S_NON_STANDARD	6
+#define POWER_SUPPLY_SGM41542S_OTG_MODE		7
+
 struct charger_status {
 	int plugged;		/* 1 usb plugged in, 0 unplugged */
 	int gpio;		/* gpio level (0 charging, 1 not) */

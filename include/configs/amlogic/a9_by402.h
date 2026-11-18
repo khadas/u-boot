@@ -145,8 +145,12 @@
 		"low_battery_en=1\0"\
 		"off_charge_en=0\0"\
 		"off_charge_android_en=1\0"\
-		"low_battery_soc=5\0"\
+		"low_battery_soc=3\0"\
 		"low_battery_volt=3500000\0"\
+		"low_bat_volt_sdp=3400000\0"\
+		"low_bat_volt_nsa=3300000\0"\
+		"low_bat_volt_cdp=3200000\0"\
+		"low_bat_volt_dcp=3100000\0"\
 		"off_charge_full=95\0"\
 		"off_charge_exit_key=1\0"\
 		INIT_DISPLAY_ENV_SETTINGS

@@ -67,6 +67,12 @@ cvbsout {
 	clock-frequency = <400000>;
 	pinctrl-names = "default";
 	pinctrl-0 = <&i2c0_pins3>;
+
+	charger: sgm41542s@6b {
+		compatible = "sgmicro,sgm41542s";
+		reg = <0x6b>;
+		vreg-microvolt = <4400000>; //only for a9 battery 4.4V
+	};
 };
 
 /* gauge cw221x@0x64 i2c */
@@ -76,7 +82,7 @@ cvbsout {
 	pinctrl-names = "default";
 	pinctrl-0 = <&i2c3_pins2>;
 
-	cw221x: gauge@64 {
+	gauge: cw221x@64 {
 		compatible = "cellwise,cw2217";
 		reg = <0x64>;
 		cellwise,battery-profile = /bits/ 8 <

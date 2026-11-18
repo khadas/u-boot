@@ -42,7 +42,7 @@
 
 #define GPIO_SOC_IRQ_VALUE	0x0
 #define SIZE_OF_PROFILE		80
-#define USER_RSENSE		1000 /* mohm rsense * 1000 */
+#define USER_RSENSE		10000 /* 10mohm rsense * 1000 */
 
 #define CW_SLEEP_10MS		10
 #define CW_SLEEP_20MS		20
@@ -54,6 +54,7 @@
 #define CW_TRUE			1
 #define CW_RETRY_COUNT		3
 #define CW_VOL_UNIT		1000
+#define CW_CUR_UNIT		1000
 
 #define CW221X_NOT_ACTIVE	1
 #define CW221X_PROFILE_NOT_READY	2
@@ -108,7 +109,10 @@ static ofnode cw_get_gauge_node(void)
 
 	ofnode_for_each_subnode(node, dev_ofnode(bus)) {
 		u32 reg;
-
+		if (!ofnode_device_is_compatible(node, "cellwise,cw2217")) {
+			printf(CWFG_LOG "dts node no compatible.\n");
+			continue;
+		}
 		if (!ofnode_read_u32(node, "reg", &reg) && reg == I2C_GAUGE_ADDR)
 			return node;
 	}
@@ -418,7 +422,7 @@ static int cw_get_current(struct cw_battery *cw_bat)
 		   ((cw_bat->fw_version & 0xC0) == CW2218_MARK)) {
 		cw_current = cw_current * 3815 / USER_RSENSE;
 	} else {
-		cw_bat->cw_current = 0;
+		cw_current = 0;
 		printf(CWFG_LOG "error! cw221x firmware read error!\n");
 	}
 	cw_bat->cw_current = cw_current;
@@ -691,7 +695,7 @@ int gauge_get_info(struct gauge_info *info)
 
 	info->soc = cw_bat_data.ui_soc;
 	info->voltage_uv = cw_bat_data.voltage * CW_VOL_UNIT;
-	info->current_ua = cw_bat_data.cw_current;
+	info->current_ua = cw_bat_data.cw_current * CW_CUR_UNIT;
 	info->temp_degc_x10 = cw_bat_data.temp;
 	info->cycle = cw_bat_data.cycle;
 	info->soh = cw_bat_data.soh;
