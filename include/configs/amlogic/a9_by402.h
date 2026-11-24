@@ -68,7 +68,7 @@
 
 /* define for debian system */
 #ifdef CONFIG_BUILD_DEBIAN_SYSTEM
-#include "a9_by401_debian.h"
+#include "a9_by402_debian.h"
 #else
 #define SYSTEM_PRI_COMMANDS " \0"
 #define SYSTEM_PRI_ENV_SETTINGS  " \0"
@@ -83,9 +83,9 @@
 //this will be called after hdmi output be called
 #define VOUT_HDMITX_HDMI_CMD2     "vpp hdrpkt;"
 
-#ifdef CONFIG_BUILD_DEBIAN_SYSTEM
-	#define INIT_DISPLAY_ENV_SETTINGS ""
-#else
+// #ifdef CONFIG_BUILD_DEBIAN_SYSTEM
+// 	#define INIT_DISPLAY_ENV_SETTINGS ""
+// #else
 	#define INIT_DISPLAY_ENV_SETTINGS \
 		"load_bmp_logo="\
 			"if rdext4pic ${board_logo_part} $loadaddr; then echo $logoLoadAddr; bmp pixel $logoLoadAddr; osd open; osd clear; bmp display $logoLoadAddr;"\
@@ -95,7 +95,7 @@
 			"if rdext4pic ${board_logo_part} $loadaddr2 /logo_files/bootup1.bmp; then echo $logoLoadAddr; bmp pixel $logoLoadAddr; osd open; osd clear; bmp display $logoLoadAddr;"\
 			"else if imgread pic logo bootup1 $loadaddr; then echo $logoLoadAddr; bmp pixel $bootup1_offset; osd open; osd clear; bmp display $bootup1_offset; fi; fi;"\
 			"\0"
-#endif
+// #endif
 
 //for common env list, please maintain it in board/amlogic/env/linux.env
 	#define CFG_EXTRA_ENV_SETTINGS \
