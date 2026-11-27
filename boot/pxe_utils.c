@@ -850,11 +850,17 @@ static int label_boot(struct pxe_context *ctx, struct pxe_label *label)
 
 			// Setup DDR size
 			ulong ddr_size = (readl(SYSCTRL_SEC_STATUS_REG4) & ~0xfffffUL) << 4;
+			// 8GB
 			if (ddr_size == 0x200000000UL) {
 				printf("DDR size is 8GB, using default memory node.\n");
+			// 16GB
 			} else if (ddr_size == 0x400000000UL) {
 				printf("DDR size is 16GB, fixup memory node to 16GB.\n");
 				run_command("fdt addr ${fdt_addr_r}; fdt resize 65536; fdt set /memory@0 linux,usable-memory <0x00000000 0x00000000 0x00000000 0xe0000000 0x00000001 0x00000000 0x00000003 0x00000000>", 0);
+			// 4GB
+			} else if (ddr_size == 0x100000000UL) {
+				printf("DDR size is 4GB, fixup memory node to 4GB.\n");
+				run_command("fdt addr ${fdt_addr_r}; fdt resize 65536; fdt set /memory@0 linux,usable-memory <0x00000000 0x00000000 0x00000000 0xe0000000 0x00000001 0x00000000 0x00000000 0x20000000>", 0);
 			}
 
 			char *lcd_exist_value = env_get("lcd_exist");
