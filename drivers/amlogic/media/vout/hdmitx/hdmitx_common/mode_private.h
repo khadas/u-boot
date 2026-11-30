@@ -95,6 +95,8 @@ extern "C" {
 #define MODE_4K2K100HZ                  "3840x2160p100hz"
 #define MODE_4K2K119HZ                  "3840x2160p119hz"
 #define MODE_4K2K120HZ                  "3840x2160p120hz"
+/* 32:9 (4K1K) VESA reduced blanking mode, name must keep the "RB" suffix */
+#define MODE_4K1K60HZRB                 "3840x1080p60hzRB"
 #define MODE_4K2KSMPTE23HZ              "smpte23hz"
 #define MODE_4K2KSMPTE24HZ              "smpte24hz"
 #define MODE_4K2KSMPTE25HZ              "smpte25hz"
@@ -192,6 +194,7 @@ static const char* DISPLAY_MODE_LIST[] = {
     MODE_4K2K25HZ,
     MODE_4K2K24HZ,
     MODE_4K2K23HZ,
+    MODE_4K1K60HZRB,
     MODE_1440P120HZ,
     MODE_1440P119HZ,
     MODE_1440P100HZ,
@@ -275,6 +278,12 @@ static const char* MODE_RESOLUTION_FIRST[] = {
     MODE_4K2K50HZ,
     MODE_4K2K60HZ,
     /*
+     * 32:9 4K1K panel (3840x1080p60hzRB) can only be chosen when the sink
+     * reports it in EDID, so keeping it at the tail makes it the highest
+     * priority and lets such panel run at its native timing instead of 2160p.
+     */
+    MODE_4K1K60HZRB,
+    /*
      * for hdmi compatibility not choose 8k as preferred mode
      */
     /*
@@ -356,6 +365,8 @@ static const char* MODE_FRAMERATE_FIRST[] = {
     MODE_1080P,
     MODE_4K2K50HZ,
     MODE_4K2K60HZ,
+    /* 32:9 4K1K panel, only effective when the sink reports it in EDID */
+    MODE_4K1K60HZRB,
     /*
      * for hdmi compatibility not choose 8k as preferred mode
      */
