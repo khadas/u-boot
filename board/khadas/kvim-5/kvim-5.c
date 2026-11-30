@@ -467,7 +467,7 @@ int checkhw(char *name)
 #ifdef CONFIG_HDMITX_ONLY
 		switch (ddr_size) {
 		case 0x100000000UL:
-			strcpy(dtb_name, "a9_a311y3_by401-4g-hdmi\0");
+			strcpy(dtb_name, "a9_a311y3_vim-5-4g-v11\0");
 			break;
 		case 0x200000000UL:
 			strcpy(dtb_name, "a9_a311y3_vim-5-8g-v11\0");
@@ -482,7 +482,7 @@ int checkhw(char *name)
 #else
 		switch (ddr_size) {
 		case 0x100000000UL:
-			strcpy(dtb_name, "a9_a311y3_by401-4g\0");
+			strcpy(dtb_name, "a9_a311y3_vim-5-4g-v11\0");
 			break;
 		case 0x200000000UL:
 			strcpy(dtb_name, "a9_a311y3_vim-5-8g-v11\0");
