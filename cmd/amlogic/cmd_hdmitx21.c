@@ -2105,8 +2105,16 @@ int do_hpd_detect(cmd_tbl_t *cmdtp, int flag, int argc, char *const argv[])
 	char *st;
 	int hpd_st = 0;
 	unsigned long i = 0;
-	/* some TV sets pull hpd high 1.3S after detect pwr5v high */
-	unsigned long hdmitx_hpd_wait_cnt = 15;
+	/*
+	 * Some TV sets pull hpd high 1.3S after detect pwr5v high, which is why
+	 * this used to wait 15 x 100 ms.  On a board whose display is Type-C DP,
+	 * or with no HDMI sink attached at all, that wait is pure boot time: it
+	 * is spent in full before the first line below is even printed.  The
+	 * kernel runs its own HPD detection later, so a late TV only loses the
+	 * U-Boot logo, and boots fine.  Boards that do want the wait can set
+	 * "hdmitx_hpd_wait_cnt" in the environment.
+	 */
+	unsigned long hdmitx_hpd_wait_cnt = 0;
 #ifdef CONFIG_AML_HDMITX20
 	struct hdmitx_dev *hdev = hdmitx_get_hdev();
 #else
