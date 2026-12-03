@@ -174,7 +174,8 @@ static bool tcpm_transmit_helper(struct udevice *dev)
 
 	drvops->poll_event(dev);
 	udelay(500);
-	tcpm_check_and_run_delayed_work(dev);
+	if (!port->state_machine_running)
+		tcpm_check_and_run_delayed_work(dev);
 	return port->tx_complete;
 }
 
@@ -208,8 +209,10 @@ static int tcpm_pd_transmit(struct udevice *dev,
 	 * thus let's give everything a bit more time.
 	 */
 	timeout_us *= 5;
+	port->tx_pending = true;
 	ret = read_poll_timeout(tcpm_transmit_helper, tx_complete,
-				!tx_complete, false, timeout_us, dev);
+				tx_complete, false, timeout_us, dev);
+	port->tx_pending = false;
 	if (ret < 0) {
 		dev_err(dev, "TCPM: PD transmit data failed: %d\n", ret);
 		return ret;
@@ -798,7 +801,7 @@ static void tcpm_pd_ctrl_request(struct udevice *dev,
 		tcpm_set_state(dev, SOFT_RESET, 0);
 		break;
 	case PD_CTRL_DR_SWAP:
-		if (port->port_type != TYPEC_PORT_DRP) {
+		if (!port->dual_data_role) {
 			tcpm_queue_message(dev, PD_MSG_CTRL_REJECT);
 			break;
 		}
@@ -836,8 +839,10 @@ static void tcpm_pd_ctrl_request(struct udevice *dev,
 static void tcpm_pd_rx_handler(struct udevice *dev,
 			       const struct pd_message *msg)
 {
+	const struct dm_tcpm_ops *ops = dev_get_driver_ops(dev);
 	struct tcpm_port *port = dev_get_uclass_plat(dev);
 	unsigned int cnt = pd_header_cnt_le(msg->header);
+	u16 header = le16_to_cpu(msg->header);
 	bool remote_is_host, local_is_host;
 
 	dev_dbg(dev, "TCPM: PD RX, header: %#x [%d]\n",
@@ -860,11 +865,25 @@ static void tcpm_pd_rx_handler(struct udevice *dev,
 			return;
 		port->rx_msgid = msgid;
 
+		remote_is_host = !!(header & PD_HEADER_DATA_ROLE);
 		/*
-		 * If both ends believe to be DFP/host, we have a data role
-		 * mismatch.
+		 * A source can retain its UFP role across a board reset.
+		 * Recover our DFP role from its startup capabilities or its
+		 * response to Soft Reset before sending a power request.
 		 */
-		remote_is_host = !!(le16_to_cpu(msg->header) & PD_HEADER_DATA_ROLE);
+		if (ops->preserve_sink_power &&
+		    port->dual_data_role && port->pwr_role == TYPEC_SINK &&
+		    !port->explicit_contract && port->data_role == TYPEC_DEVICE &&
+		    !remote_is_host && (header & PD_HEADER_PWR_ROLE) &&
+		    !(header & PD_HEADER_EXT_HDR) &&
+		    ((port->state == SOFT_RESET_SEND && !cnt && !msgid &&
+		      type == PD_CTRL_ACCEPT) ||
+		     ((port->state == SNK_WAIT_CAPABILITIES ||
+		       port->state == SNK_GET_SOURCE_CAP ||
+		       port->state == SOFT_RESET_SEND) && cnt &&
+		      pd_header_type_le(msg->header) == PD_DATA_SOURCE_CAP)))
+			tcpm_set_roles(dev, true, TYPEC_SINK, TYPEC_HOST);
+
 		local_is_host = port->data_role == TYPEC_HOST;
 		if (remote_is_host == local_is_host) {
 			dev_err(dev, "TCPM: data role mismatch, initiating error recovery\n");
@@ -1362,6 +1381,8 @@ static void tcpm_reset_port(struct udevice *dev)
 	tcpm_set_current_limit(dev, 0, 0);
 	tcpm_set_polarity(dev, TYPEC_POLARITY_CC1);
 	tcpm_set_attached_state(dev, false);
+	port->explicit_contract = false;
+	port->nr_source_caps = 0;
 	port->nr_sink_caps = 0;
 }
 
@@ -1447,6 +1468,7 @@ static void run_state_machine(struct udevice *dev)
 {
 	const struct dm_tcpm_ops *drvops = dev_get_driver_ops(dev);
 	struct tcpm_port *port = dev_get_uclass_plat(dev);
+	enum tcpm_state fallback;
 	int ret;
 
 	port->enter_state = port->state;
@@ -1640,19 +1662,28 @@ static void run_state_machine(struct udevice *dev)
 			break;
 		}
 		/*
-		 * If VBUS has never been low, and we time out waiting
-		 * for source cap, try a soft reset first, in case we
-		 * were already in a stable contract before this boot.
-		 * Do this only once.
+		 * A live sink may already have a contract in either data role.
+		 * Query the source before resetting message IDs on ports that
+		 * preserve sink power.
 		 */
-		if (port->vbus_never_low) {
+		if (port->vbus_never_low && drvops->preserve_sink_power &&
+		    port->dual_data_role) {
+			tcpm_set_state(dev, SNK_GET_SOURCE_CAP, PD_T_SINK_WAIT_CAP);
+		} else if (port->vbus_never_low) {
 			port->vbus_never_low = false;
 			tcpm_set_state(dev, SOFT_RESET_SEND,
 				       PD_T_SINK_WAIT_CAP);
 		} else {
-			tcpm_set_state(dev, hard_reset_state(port),
+			tcpm_set_state(dev, drvops->preserve_sink_power ? SNK_GET_SOURCE_CAP :
+				       hard_reset_state(port),
 				       PD_T_SINK_WAIT_CAP);
 		}
+		break;
+	case SNK_GET_SOURCE_CAP:
+		fallback = port->vbus_never_low ? SOFT_RESET_SEND : SNK_READY;
+		port->vbus_never_low = false;
+		ret = tcpm_pd_send_control(dev, PD_CTRL_GET_SOURCE_CAP);
+		tcpm_set_state_cond(dev, fallback, ret ? 0 : PD_T_SENDER_RESPONSE);
 		break;
 	case SNK_NEGOTIATE_CAPABILITIES:
 		port->pd_capable = true;
@@ -1685,6 +1716,11 @@ static void run_state_machine(struct udevice *dev)
 
 	/* Hard_Reset states */
 	case HARD_RESET_SEND:
+		if (drvops->preserve_sink_power && port->pwr_role == TYPEC_SINK) {
+			port->wait_dr_swap_message = false;
+			tcpm_set_state(dev, SNK_READY, 0);
+			break;
+		}
 		tcpm_pd_transmit(dev, TCPC_TX_HARD_RESET, NULL);
 		tcpm_set_state(dev, HARD_RESET_START, 0);
 		port->wait_dr_swap_message = false;
@@ -1771,11 +1807,12 @@ static void run_state_machine(struct udevice *dev)
 	case SOFT_RESET_SEND:
 		port->message_id = 0;
 		port->rx_msgid = -1;
+		fallback = drvops->preserve_sink_power && port->pwr_role == TYPEC_SINK &&
+			   !port->explicit_contract ? SNK_GET_SOURCE_CAP : hard_reset_state(port);
 		if (tcpm_pd_send_control(dev, PD_CTRL_SOFT_RESET))
-			tcpm_set_state_cond(dev, hard_reset_state(port), 0);
+			tcpm_set_state_cond(dev, fallback, 0);
 		else
-			tcpm_set_state_cond(dev, hard_reset_state(port),
-					    PD_T_SENDER_RESPONSE);
+			tcpm_set_state_cond(dev, fallback, PD_T_SENDER_RESPONSE);
 		break;
 
 	/* DR_Swap states */
@@ -2087,13 +2124,41 @@ void tcpm_pd_hard_reset(struct udevice *dev)
 		       0);
 }
 
-static void tcpm_init(struct udevice *dev)
+static int tcpm_init(struct udevice *dev)
 {
 	const struct dm_tcpm_ops *drvops = dev_get_driver_ops(dev);
 	struct tcpm_port *port = dev_get_uclass_plat(dev);
 	enum typec_cc_status cc1, cc2;
+	enum typec_data_role data;
+	int ret;
 
-	drvops->init(dev);
+	ret = drvops->init(dev);
+	if (ret)
+		return ret;
+
+	if (drvops->get_boot_sink) {
+		ret = drvops->get_boot_sink(dev, &cc1, &cc2, &data);
+		if (ret < 0)
+			return ret;
+		if (ret) {
+			/* Preserve the live Rd, BMC orientation and GoodCRC header.
+			 * A new PS_RDY is still required before publishing a contract.
+			 */
+			port->cc1 = cc1;
+			port->cc2 = cc2;
+			port->polarity = cc2 ? TYPEC_POLARITY_CC2 : TYPEC_POLARITY_CC1;
+			port->cc_req = TYPEC_CC_RD;
+			port->pwr_role = TYPEC_SINK;
+			port->data_role = data;
+			port->attached = true;
+			port->vbus_present = true;
+			port->vbus_never_low = true;
+			printf("TCPM: retaining sink/%s on CC%u\n",
+			       typec_data_role_name[data], port->polarity + 1);
+			tcpm_set_state(dev, SNK_STARTUP, 0);
+			return 0;
+		}
+	}
 
 	tcpm_reset_port(dev);
 
@@ -2126,6 +2191,7 @@ static void tcpm_init(struct udevice *dev)
 
 	if (drvops->get_cc(dev, &cc1, &cc2) == 0)
 		_tcpm_cc_change(dev, cc1, cc2);
+	return 0;
 }
 
 static int tcpm_fw_get_caps(struct udevice *dev)
@@ -2155,6 +2221,9 @@ static int tcpm_fw_get_caps(struct udevice *dev)
 		return -EINVAL;
 
 	port->port_type = port->typec_type;
+	cap_str = ofnode_read_string(node, "data-role");
+	port->dual_data_role = cap_str ? !strcmp(cap_str, "dual") :
+					port->typec_type == TYPEC_PORT_DRP;
 
 	if (port->port_type == TYPEC_PORT_SNK)
 		goto sink;
@@ -2222,30 +2291,36 @@ static int tcpm_port_init(struct udevice *dev)
 	port->try_role = port->typec_prefer_role;
 	port->port_type = port->typec_type;
 
-	tcpm_init(dev);
+	return tcpm_init(dev);
+}
 
-	dev_info(dev, "TCPM: init finished\n");
+void tcpm_service(struct udevice *dev)
+{
+	const struct dm_tcpm_ops *ops = dev_get_driver_ops(dev);
 
-	return 0;
+	ops->poll_event(dev);
+	tcpm_check_and_run_delayed_work(dev);
 }
 
 static void tcpm_poll_event(struct udevice *dev)
 {
 	const struct dm_tcpm_ops *drvops = dev_get_driver_ops(dev);
 	struct tcpm_port *port = dev_get_uclass_plat(dev);
+	unsigned long start = get_timer(0);
 
 	if (!drvops->get_vbus(dev))
 		return;
 
 	while (port->poll_event_cnt < TCPM_POLL_EVENT_TIME_OUT) {
+		if (drvops->preserve_sink_power && get_timer(start) >= 2000)
+			break;
 		if (!port->wait_dr_swap_message &&
 		    (port->state == SNK_READY || port->state == SRC_READY))
 			break;
 
-		drvops->poll_event(dev);
+		tcpm_service(dev);
 		port->poll_event_cnt++;
 		udelay(500);
-		tcpm_check_and_run_delayed_work(dev);
 	}
 
 	if (port->state != SNK_READY && port->state != SRC_READY)

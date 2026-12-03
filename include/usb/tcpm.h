@@ -49,8 +49,13 @@ enum tcpm_transmit_type {
 };
 
 struct dm_tcpm_ops {
+	/* Preserve the board's input supply on PD negotiation timeout. */
+	bool preserve_sink_power;
 	int (*get_connector_node)(struct udevice *dev, ofnode *connector_node);
 	int (*init)(struct udevice *dev);
+	/* 1: live sink attachment, 0: cold attach, negative: I/O error. */
+	int (*get_boot_sink)(struct udevice *dev, enum typec_cc_status *cc1,
+			     enum typec_cc_status *cc2, enum typec_data_role *data);
 	int (*get_vbus)(struct udevice *dev);
 	int (*set_cc)(struct udevice *dev, enum typec_cc_status cc);
 	int (*get_cc)(struct udevice *dev, enum typec_cc_status *cc1,
@@ -87,6 +92,8 @@ extern const char * const typec_data_role_name[];
 extern const char * const typec_cc_status_name[];
 
 int tcpm_get(int index, struct udevice **devp);
+int husb311_fixup_contract(struct udevice *dev, void *fdt);
+void husb311_start_polling(struct udevice *dev);
 int tcpm_get_pd_rev(struct udevice *dev);
 int tcpm_get_current(struct udevice *dev);
 int tcpm_get_voltage(struct udevice *dev);

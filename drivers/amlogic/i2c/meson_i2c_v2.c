@@ -112,6 +112,7 @@ struct meson_i2c {
 	struct i2c_regs *regs;
 	struct i2c_msg *msg;	/* Current I2C message */
 	bool last;		/* Whether the message is the last */
+	bool busy;
 	uint count;		/* Number of bytes in the current transfer */
 	uint pos;		/* Position of current transfer in message */
 	uint fifo_depth;
@@ -458,6 +459,10 @@ static int meson_i2c_xfer(struct udevice *bus, struct i2c_msg *msg,
 	struct meson_i2c *i2c = dev_get_priv(bus);
 	int i, ret = 0;
 
+	/* A cyclic PD poll may run from udelay() inside another I2C transfer. */
+	if (i2c->busy)
+		return -EBUSY;
+	i2c->busy = true;
 	meson_i2c_init(i2c);//must init i2c in every xfer
 	for (i = 0; i < nmsgs; i++) {
 		ret = meson_i2c_xfer_msg(i2c, msg + i, i == nmsgs - 1);
@@ -466,6 +471,7 @@ static int meson_i2c_xfer(struct udevice *bus, struct i2c_msg *msg,
 	}
 
 	meson_i2c_cleanup(i2c);
+	i2c->busy = false;
 
 	return ret;
 }

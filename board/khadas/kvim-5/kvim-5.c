@@ -20,6 +20,7 @@
 #include <linux/sizes.h>
 #include <asm-generic/gpio.h>
 #include <dm.h>
+#include <usb/tcpm.h>
 #include <amlogic/aml_v3_burning.h>
 #include <amlogic/aml_v2_burning.h>
 #include <linux/mtd/partitions.h>
@@ -56,6 +57,10 @@
 #endif
 
 DECLARE_GLOBAL_DATA_PTR;
+
+#if IS_ENABLED(CONFIG_TYPEC_HUSB311)
+static struct udevice *boot_pd;
+#endif
 
 #define VIM5_AO_GPIOD_PINMUX_REG	0xffa0400c
 
@@ -206,6 +211,13 @@ int board_init(void)
 	//Please keep try usb boot first in board_init,
 	//as other init before usb may cause burning failure
 	pinctrl_devices_active(PIN_CONTROLLER_NUM);
+#if IS_ENABLED(CONFIG_TYPEC_HUSB311)
+	/* I2C0 is available now. Start PD before autoboot and USB enumeration. */
+	if (uclass_get_device_by_driver(UCLASS_TCPM, DM_DRIVER_GET(husb311), &boot_pd))
+		printf("HUSB311 unavailable; continuing boot\n");
+	else
+		husb311_start_polling(boot_pd);
+#endif
 	i3c_devices_active(I3C_HOST_NUM);
 #ifdef CONFIG_AMLOGIC_AMFC
 	amfc_init();
@@ -486,6 +498,10 @@ int mach_cpu_init(void)
 
 int ft_board_setup(void *blob, bd_t *bd)
 {
+#if IS_ENABLED(CONFIG_TYPEC_HUSB311)
+	if (boot_pd)
+		return husb311_fixup_contract(boot_pd, blob);
+#endif
 	/* eg: bl31/32 rsv */
 	return 0;
 }

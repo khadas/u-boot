@@ -30,6 +30,7 @@
 	S(SNK_DISCOVERY_DEBOUNCE),		\
 	S(SNK_DISCOVERY_DEBOUNCE_DONE),		\
 	S(SNK_WAIT_CAPABILITIES),		\
+	S(SNK_GET_SOURCE_CAP),			\
 	S(SNK_NEGOTIATE_CAPABILITIES),		\
 	S(SNK_TRANSITION_SINK),			\
 	S(SNK_TRANSITION_SINK_VBUS),		\
@@ -119,6 +120,7 @@ struct tcpm_port {
 	bool state_machine_running;
 
 	bool tx_complete;
+	bool tx_pending;
 	enum tcpm_transmit_status tx_status;
 
 	unsigned int negotiated_rev;
@@ -143,6 +145,7 @@ struct tcpm_port {
 	 * device to initiate DR_swap Message.
 	 */
 	bool wait_dr_swap_message;
+	bool dual_data_role;
 
 	/* Local capabilities */
 	u32 src_pdo[PDO_MAX_OBJECTS];
@@ -169,5 +172,6 @@ struct tcpm_port {
 extern const char * const tcpm_states[];
 
 int tcpm_post_probe(struct udevice *dev);
+void tcpm_service(struct udevice *dev);
 
 #endif

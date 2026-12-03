@@ -14,3 +14,10 @@ config TYPEC_FUSB302
 	  The Fairchild FUSB302 Type-C chip driver that works with
 	  Type-C Port Controller Manager to provide USB PD and USB
 	  Type-C functionalities.
+
+config TYPEC_HUSB311
+	bool "Hynetek HUSB311 boot sink"
+	depends on DM_I2C && TYPEC_TCPM
+	select CYCLIC
+	help
+	  Negotiate a sink contract through HUSB311 before booting Linux.

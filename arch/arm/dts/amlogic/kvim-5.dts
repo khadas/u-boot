@@ -7,6 +7,7 @@
 
 #include "amlogic/kvim-5.dtsi"
 #include "amlogic/meson-a9-panel.dtsi"
+#include <dt-bindings/usb/pd.h>
 
 / {
 	compatible =  "khadas,vim-5", "amlogic,meson-a9";
@@ -54,6 +55,21 @@
     pinctrl-names="default";
     pinctrl-0=<&i2c0_pins3>;
     clock-frequency = <300000>;
+
+	husb311@4e {
+		compatible = "hynetek,husb311";
+		reg = <0x4e>;
+
+		connector {
+			compatible = "usb-c-connector";
+			power-role = "sink";
+			data-role = "dual";
+			op-sink-microwatt = <1000000>;
+			sink-pdos = <PDO_FIXED(5000, 3000, PDO_FIXED_USB_COMM)
+				     PDO_FIXED(9000, 2000, PDO_FIXED_USB_COMM)
+				     PDO_FIXED(12000, 2000, PDO_FIXED_USB_COMM)>;
+		};
+	};
 };
 
 /* lcd i2c */
