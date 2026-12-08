@@ -15,6 +15,7 @@ config BOARD_BY402_A311Y3
 	select STR
 	select GPIO
 	select KEY
+	select I2C_V2
 	select PWM
 	select TIMER_SOURCE
 	select SARADC_S7D

@@ -15,4 +15,12 @@ u32 str_power_on(int shutdown_flag);
 
 u32 str_power_off(int shutdown_flag);
 
+/*
+ * Arm/disarm the PMIC power key (IP6232 INT) STR wakeup source.
+ * The power key is wired to the PMIC, not to a SoC GPIO.
+ */
+void vPwrKeyWakeInit(void);
+
+void vPwrKeyWakeDeinit(void);
+
 #endif

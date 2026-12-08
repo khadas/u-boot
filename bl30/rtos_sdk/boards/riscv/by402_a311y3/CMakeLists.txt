@@ -9,6 +9,7 @@ aml_library_include_directories(
 aml_library_sources(
 	keypad.c
 	power.c
+	power_rail.c
 	hw_business.c
 )
 
