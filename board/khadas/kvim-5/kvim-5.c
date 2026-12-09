@@ -496,8 +496,54 @@ int mach_cpu_init(void)
 	return 0;
 }
 
+#ifdef CONFIG_ARCH_FIXUP_FDT_MEMORY
+static int kvim_5_fixup_memory(void *blob)
+{
+	/* DDR ranges on either side of the 512 MiB address hole. */
+	u64 start[] = { 0, SZ_4G };
+	u64 size[] = { SZ_4G - SZ_512M, 0 };
+	phys_size_t ddr_size;
+	int ret;
+
+	if (fdt_node_check_compatible(blob, 0, "a9_a311y3_kvim-5"))
+		return 0;
+
+	ddr_size = (readl(SYSCTRL_SEC_STATUS_REG4) & ~0xfffffUL) << 4;
+	switch (ddr_size) {
+	case SZ_4G:
+		size[1] = SZ_512M;
+		break;
+	case 2 * SZ_4G:
+		size[1] = SZ_4G + SZ_512M;
+		break;
+	case 4 * SZ_4G:
+		size[1] = 3 * SZ_4G;
+		break;
+	default:
+		return 0;
+	}
+
+	ret = fdt_set_usable_memory(blob, start, size, ARRAY_SIZE(start));
+	if (ret)
+		return ret;
+
+	printf("DDR %u GiB, Linux memory banks %u MiB + %u MiB\n",
+	       (unsigned int)(ddr_size / SZ_1G),
+	       (unsigned int)(size[0] / SZ_1M),
+	       (unsigned int)(size[1] / SZ_1M));
+	return 0;
+}
+#endif
+
 int ft_board_setup(void *blob, bd_t *bd)
 {
+#ifdef CONFIG_ARCH_FIXUP_FDT_MEMORY
+	int ret;
+
+	ret = kvim_5_fixup_memory(blob);
+	if (ret)
+		return ret;
+#endif
 #if IS_ENABLED(CONFIG_TYPEC_HUSB311)
 	if (boot_pd)
 		return husb311_fixup_contract(boot_pd, blob);
