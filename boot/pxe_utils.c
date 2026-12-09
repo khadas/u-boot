@@ -844,32 +844,6 @@ static int label_boot(struct pxe_context *ctx, struct pxe_label *label)
 				fdt_overlay_helper(ctx, label, fdtfile);
 #endif
 			free(fdtfilefree);
-
-			char *lcd_exist_value = env_get("lcd_exist");
-			const char *panel_type = env_get("panel_type");
-			if (lcd_exist_value != NULL) {
-				if (!strcmp(lcd_exist_value, "0")) {
-					printf("No MIPI LCD, set amhdmitx enc_idx and clk_source_idx to 0 in kernel DTB.\n");
-					run_command("fdt addr ${fdt_addr_r}; fdt resize 65536; fdt set /lcd status disabled;fdt set /lcd1 status disabled; fdt set /soc/bus@ffa00000/i2c@e200/gt9xx@14 status disabled; fdt set  /soc/bus@ffa00000/i2c@e200/ft5336@38 status disabled; fdt set /amhdmitx enc_idx <0>; fdt set /amhdmitx clk_source_idx <0>;", 0);
-				} else if (!strcmp(lcd_exist_value, "1")) {
-					if (panel_type && !strcmp(panel_type, "mipi_1")) {
-						// Set fbdev size to TS101 MIPI LCD resolution 1200x1920
-						run_command("fdt addr ${fdt_addr_r}; fdt resize 65536; fdt set /drm-subsystem fbdev_sizes <1920 1200 1920 2400 32>; fdt set /soc/bus@ffa00000/i2c@e200/gt9xx@14 status okay; fdt set /soc/bus@ffa00000/i2c@e200/ft5336@38 status disabled;", 0);
-					} else if (panel_type && !strcmp(panel_type, "mipi_3")) {
-						/* TS047: keep the shared DTS defaults for TS050. */
-						run_command("fdt addr ${fdt_addr_r}; fdt resize 65536; "
-							"fdt set /drm-subsystem fbdev_sizes <1280 960 1280 1920 32>; "
-							"fdt set /soc/bus@ffa00000/i2c@e200/gt9xx@14 status disabled; "
-							"fdt set /soc/bus@ffa00000/i2c@e200/ft5336@38 status okay; "
-							"fdt set /soc/bus@ffa00000/i2c@e200/ft5336@38 compatible focaltech,ft8201; "
-							"fdt set /soc/bus@ffa00000/i2c@e200/ft5336@38 touchscreen-size-x <1280>; "
-							"fdt set /soc/bus@ffa00000/i2c@e200/ft5336@38 touchscreen-size-y <960>;", 0);
-					} else {
-						// Set fbdev size to TS050 MIPI LCD resolution 1080x1920
-						run_command("fdt addr ${fdt_addr_r}; fdt resize 65536; fdt set /drm-subsystem fbdev_sizes <1080 1920 1080 3840 32>; fdt set /soc/bus@ffa00000/i2c@e200/gt9xx@14 status disabled; fdt set /soc/bus@ffa00000/i2c@e200/ft5336@38 status okay;", 0);
-					}
-				}
-			}
 		} else {
 			bootm_argv[3] = NULL;
 		}
