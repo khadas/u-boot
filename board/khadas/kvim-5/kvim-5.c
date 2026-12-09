@@ -294,6 +294,21 @@ void board_vout_prepare(void)
 	const char *secondary = env_get("connector1_type");
 	int node;
 
+#if defined(CONFIG_AML_LCD) && defined(CONFIG_ARMV8_MULTIENTRY)
+	const char *bootup_display = env_get("bootup_display");
+
+	/* Avoid concurrent allocations during MIPI startup. */
+	if ((primary & (CONNECTOR_DEV_MASK | CONNECTOR_SUB_DEV_MASK)) ==
+	    (CONNECTOR_DEV_LCD | CONNECTOR_SUB_DEV_LCD_MIPI) &&
+	    (!bootup_display || strcmp(bootup_display, "off")) &&
+	    env_get_ulong("display_on_smp", 10, 0)) {
+		if (env_set("display_on_smp", "0"))
+			printf("Failed to disable SMP display initialization\n");
+		else
+			printf("MIPI: initialize display on boot CPU\n");
+	}
+#endif
+
 	/* Only extend the default HDMI-A-A route; preserve other displays. */
 	if (primary != CONNECTOR_DEV_HDMI)
 		return;
