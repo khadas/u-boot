@@ -535,6 +535,74 @@ static int kvim_5_fixup_memory(void *blob)
 }
 #endif
 
+#ifdef CONFIG_AML_LCD
+static void kvim_5_fixup_mipi(void *blob)
+{
+	static const u32 ts101_sizes[] = { 1920, 1200, 1920, 2400, 32 };
+	static const u32 ts047_sizes[] = { 1280, 960, 1280, 1920, 32 };
+	static const u32 ts050_sizes[] = { 1080, 1920, 1080, 3840, 32 };
+	const char *goodix_path = "/soc/bus@ffa00000/i2c@e200/gt9xx@14";
+	const char *focaltech_path = "/soc/bus@ffa00000/i2c@e200/ft5336@38";
+	const char *lcd_exist, *panel_type;
+	const u32 *sizes;
+	fdt32_t fbdev_sizes[ARRAY_SIZE(ts050_sizes)];
+	bool ts101, ts047;
+	int i;
+
+	if (fdt_node_check_compatible(blob, 0, "a9_a311y3_kvim-5"))
+		return;
+
+	lcd_exist = env_get("lcd_exist");
+	if (!lcd_exist)
+		return;
+
+	if (!strcmp(lcd_exist, "0")) {
+		printf("No MIPI LCD, set amhdmitx enc_idx and clk_source_idx to 0 in kernel DTB.\n");
+		do_fixup_by_path_string(blob, "/lcd", "status", "disabled");
+		do_fixup_by_path_string(blob, "/lcd1", "status", "disabled");
+		if (fdt_path_offset(blob, goodix_path) >= 0)
+			do_fixup_by_path_string(blob, goodix_path, "status", "disabled");
+		if (fdt_path_offset(blob, focaltech_path) >= 0)
+			do_fixup_by_path_string(blob, focaltech_path, "status", "disabled");
+		do_fixup_by_path_u32(blob, "/amhdmitx", "enc_idx", 0, 1);
+		do_fixup_by_path_u32(blob, "/amhdmitx", "clk_source_idx", 0, 1);
+		return;
+	}
+	if (strcmp(lcd_exist, "1"))
+		return;
+
+	panel_type = env_get("panel_type");
+	ts101 = panel_type && !strcmp(panel_type, "mipi_1");
+	ts047 = panel_type && !strcmp(panel_type, "mipi_3");
+	if (ts101)
+		sizes = ts101_sizes;
+	else if (ts047)
+		sizes = ts047_sizes;
+	else
+		sizes = ts050_sizes;
+
+	for (i = 0; i < ARRAY_SIZE(fbdev_sizes); i++)
+		fbdev_sizes[i] = cpu_to_fdt32(sizes[i]);
+	do_fixup_by_path(blob, "/drm-subsystem", "fbdev_sizes", fbdev_sizes,
+			 sizeof(fbdev_sizes), 1);
+	if (fdt_path_offset(blob, goodix_path) >= 0)
+		do_fixup_by_path_string(blob, goodix_path, "status",
+					ts101 ? "okay" : "disabled");
+	if (fdt_path_offset(blob, focaltech_path) < 0)
+		return;
+
+	do_fixup_by_path_string(blob, focaltech_path, "status",
+				ts101 ? "disabled" : "okay");
+
+	if (ts047) {
+		do_fixup_by_path_string(blob, focaltech_path, "compatible",
+					"focaltech,ft8201");
+		do_fixup_by_path_u32(blob, focaltech_path, "touchscreen-size-x", 1280, 1);
+		do_fixup_by_path_u32(blob, focaltech_path, "touchscreen-size-y", 960, 1);
+	}
+}
+#endif
+
 int ft_board_setup(void *blob, bd_t *bd)
 {
 #ifdef CONFIG_ARCH_FIXUP_FDT_MEMORY
@@ -543,6 +611,9 @@ int ft_board_setup(void *blob, bd_t *bd)
 	ret = kvim_5_fixup_memory(blob);
 	if (ret)
 		return ret;
+#endif
+#ifdef CONFIG_AML_LCD
+	kvim_5_fixup_mipi(blob);
 #endif
 #if IS_ENABLED(CONFIG_TYPEC_HUSB311)
 	if (boot_pd)
