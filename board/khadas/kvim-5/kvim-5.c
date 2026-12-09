@@ -531,6 +531,16 @@ static int kvim_5_fixup_memory(void *blob)
 	       (unsigned int)(ddr_size / SZ_1G),
 	       (unsigned int)(size[0] / SZ_1M),
 	       (unsigned int)(size[1] / SZ_1M));
+
+	if (ddr_size == SZ_4G) {
+		fdt64_t heap_gfx_size = cpu_to_fdt64(420 * SZ_1M);
+
+		printf("DDR size is 4GB, optimize graphics memory.\n");
+		do_fixup_by_path_string(blob, "/drm-subsystem", "pref_mode", "1080p");
+		do_fixup_by_path(blob, "/reserved-memory/heap-gfx", "size",
+				 &heap_gfx_size, sizeof(heap_gfx_size), 1);
+	}
+
 	return 0;
 }
 #endif
